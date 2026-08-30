@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+namespace App\Core;
+
+final class Scheduler
+{
+    public static function due(int $limit = 1): array
+    {
+        $limit = min(10, max(1, $limit));
+        $stmt = Database::connection()->prepare("SELECT job_key FROM scheduled_jobs WHERE is_enabled=1 AND allow_pseudo_cron=1 AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (lease_expires_at IS NULL OR lease_expires_at<NOW()) ORDER BY COALESCE(next_run_at,'1970-01-01') LIMIT " . $limit);
+        $stmt->execute();
+        return $stmt->fetchAll(\PDO::FETCH_COLUMN);
+    }
+
+    public static function runDue(string $source = 'pseudo_cron', int $limit = 1): array
+    {
+        $results = [];
+        foreach (self::due($limit) as $jobKey) $results[$jobKey] = self::run((string) $jobKey, $source, null);
+        return $results;
+    }
+
+    public static function run(string $jobKey, string $source, ?int $userId): array
+    {
+        if (!in_array($source, ['pseudo_cron', 'cron', 'manual'], true)) throw new \InvalidArgumentException('Invalid scheduler trigger source.');
+        $pdo = Database::connection();
+        $token = bin2hex(random_bytes(16));
+        $claim = $pdo->prepare('UPDATE scheduled_jobs SET lease_token=?,lease_expires_at=DATE_ADD(NOW(),INTERVAL 10 MINUTE),last_started_at=NOW(),updated_at=NOW() WHERE job_key=? AND is_enabled=1 AND (lease_expires_at IS NULL OR lease_expires_at<NOW())');
+        $claim->execute([$token, $jobKey]);
+        if ($claim->rowCount() !== 1) return ['status' => 'busy', 'message' => 'The job is disabled or already running.'];
+        $pdo->prepare("INSERT INTO scheduled_job_runs(job_key,trigger_source,started_by,started_at,status) VALUES(?,?,?,NOW(),'running')")->execute([$jobKey, $source, $userId]);
+        $runId = (int) $pdo->lastInsertId();
+        $started = microtime(true);
+        try {
+            $result = self::execute($jobKey);
+            $status = !empty($result['errors']) ? 'completed_with_errors' : 'success';
+            $summary = self::summary($result);
+            $runtime = (int) round((microtime(true) - $started) * 1000);
+            $pdo->prepare('UPDATE scheduled_job_runs SET completed_at=NOW(),status=?,result_summary=?,result_data=?,runtime_ms=? WHERE id=?')->execute([$status, $summary, json_encode($result, JSON_UNESCAPED_SLASHES), $runtime, $runId]);
+            $pdo->prepare("UPDATE scheduled_jobs SET next_run_at=DATE_ADD(NOW(),INTERVAL interval_seconds SECOND),last_completed_at=NOW(),last_success_at=IF(?='success',NOW(),last_success_at),last_result=?,consecutive_failures=IF(?='success',0,consecutive_failures+1),lease_token=NULL,lease_expires_at=NULL,updated_at=NOW() WHERE job_key=? AND lease_token=?")->execute([$status, $summary, $status, $jobKey, $token]);
+            return ['status' => $status, 'message' => $summary, 'result' => $result];
+        } catch (\Throwable $error) {
+            ErrorHandler::log($error, 'scheduler-' . $jobKey);
+            $runtime = (int) round((microtime(true) - $started) * 1000);
+            $pdo->prepare("UPDATE scheduled_job_runs SET completed_at=NOW(),status='failed',result_summary=?,runtime_ms=? WHERE id=?")->execute(['Background job failed. Review the protected application log.', $runtime, $runId]);
+            $pdo->prepare('UPDATE scheduled_jobs SET next_run_at=DATE_ADD(NOW(),INTERVAL LEAST(3600,GREATEST(60,interval_seconds)) SECOND),last_completed_at=NOW(),last_result=?,consecutive_failures=consecutive_failures+1,lease_token=NULL,lease_expires_at=NULL,updated_at=NOW() WHERE job_key=? AND lease_token=?')->execute(['Background job failed. Review the protected application log.', $jobKey, $token]);
+            return ['status' => 'failed', 'message' => 'Background job failed. Review the protected application log.'];
+        }
+    }
+
+    private static function execute(string $jobKey): array
+    {
+        if ($jobKey !== 'pager_audio_scan') throw new \RuntimeException('The scheduled job is not registered in this application version.');
+        ModuleRegistry::boot();
+        $module = ModuleRegistry::get('pager-audio');
+        if (!$module || !$module['enabled']) throw new \RuntimeException('Pager Audio is not enabled.');
+        $lock = @fopen(ROOT_PATH . '/storage/cache/pager-audio-scan.lock', 'c');
+        if (!$lock) throw new \RuntimeException('The Pager Audio lock file could not be opened.');
+        if (!flock($lock, LOCK_EX | LOCK_NB)) { fclose($lock); throw new \RuntimeException('Another Pager Audio scan is already running.'); }
+        try { return (new \Plugins\PagerAudio\PagerScanner())->scan(); }
+        finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
+    private static function summary(array $result): string
+    {
+        return sprintf('%s Scanned: %d; imported: %d; waiting: %d; errors: %d.', (string) ($result['message'] ?? 'Completed.'), (int) ($result['scanned'] ?? 0), (int) ($result['imported'] ?? 0), (int) ($result['waiting'] ?? 0), (int) ($result['errors'] ?? 0));
+    }
+}

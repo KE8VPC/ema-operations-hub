@@ -1,0 +1,53 @@
+# EMA Operations Hub — Beta
+
+A modular-monolith PHP 8.1+ and MySQL 8/MariaDB emergency-management operations platform designed for standard shared or managed hosting. Organization identity is configurable, and the application supports the domain root, a subfolder such as `/ema/`, or a subdomain without code changes.
+
+## Included in this milestone
+
+- First-run web installer and server readiness checks
+- Configurable public URL, base path, timezone, and database connection
+- Retry-safe MySQL schema setup and initial administrator creation
+- Password hashing/verification, login throttling, secure sessions, and CSRF protection
+- Users, roles, permissions, organizations, and audit logging
+- Responsive Bootstrap dashboard and administration shell
+- Central exception handling and protected daily logs
+- Private upload storage with random names, extension allowlist, size limits, hashes, and metadata
+- Subfolder-safe Apache rewrite and access-control rules
+- Authenticated system health page
+- One-time database migrations and application version checks
+- Last-administrator lockout prevention and session revocation
+- Organization management and role permission matrix
+- CLI-only emergency administrator recovery
+- Organization-scoped incident management and activity timelines
+- Participating organizations, assignments, and protected incident attachments
+- EOC activations, linked incidents, and operational periods
+- Live operational dashboard and incident classification administration
+- Pager MP3 filename mappings, incident-generation policies, correlation windows, and recurring test schedules
+- Editable footer and revision display
+- Unit narratives with amendment history, activity corrections, and assignment completion
+- Operational/training/test classifications and printable incident reports
+- Audited, recoverable incident and EOC void/restore controls
+- Durable integration event outbox for future Google Chat, RSS, Active911, and pager delivery workers
+- Authenticator-app TOTP with encrypted secrets, one-time recovery codes, replay protection, and role-based enforcement
+- Administrator 2FA policy/reset controls and SSH-only emergency authenticator recovery
+- Validated SFTP-installed module manifests with compatibility and dependency checks
+- Module-owned routes, navigation, permissions, migrations, views, health, and isolated logs
+- Administrator activation/deactivation controls and SSH-only emergency module disable
+- Protected default-theme boundary for later presentation separation
+- Public What’s New page with administrator-managed release status and publication controls
+- Server-side Audit Log pagination with bounded page sizes
+- Disabled-by-default Pager Audio integration plugin for externally recorded two-tone MP3 files
+- Upload-completion checks, filename parsing, duplicate hashes, pager-test exclusions, and extended incident matching
+- Authenticated range playback, administrator review decisions, scanner health, and scheduled-task support
+- Multiple organization memberships per user with centralized incident and EOC access checks
+- Explicit incident sharing, participating-organization access, share revocation, and related incidents
+- Pager identity discovery with administrator approval, organization mapping, ignoring, and reprocessing
+- Printable EOC activation reports and incident-linked pager audio controls
+- Optional visitor-triggered pseudo-cron with shared leases and manual scheduled-job controls
+- Multi-capability organizations with local, countywide, regional, statewide, and federal response scope
+- Multiple stations, posts, offices, warehouses, and partner facilities with map-ready coordinates and visibility controls
+- Optional NERIS entity and station crosswalks as a Level 1 data-model foundation; no API submission or compliance claim
+- Separate NERIS reportability, reporting-owner, local validation, and immutable non-submittable snapshot workflow
+- Semantic changelog ordering by version within pinned and unpinned release groups
+
+Start with [docs/HOSTING.md](docs/HOSTING.md). Existing installations should follow [docs/UPGRADING.md](docs/UPGRADING.md). Architecture and security notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the staged external-reporting boundary is in [docs/NERIS-COMPATIBILITY.md](docs/NERIS-COMPATIBILITY.md). Optional provider-specific notes may be kept as separate supplemental guides.

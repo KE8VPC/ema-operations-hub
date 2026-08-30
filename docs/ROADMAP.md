@@ -1,0 +1,51 @@
+# EMA Operations Hub roadmap
+
+## Current baseline
+
+- Core 1.3.4 with accepted 1.3.4a and 1.3.4b hotfixes.
+- Grouped Role Permissions 1.3.4c prepared for hosted acceptance.
+- Pager Audio operational through manual scanning and live observation.
+- Damage Assessment and Field Operations 1.0.0-beta active, with an initial two-device offline/reconnection test completed successfully.
+- Local NERIS report-readiness foundation implemented; official submission remains gated on authoritative specifications, enrollment, and sandbox access.
+
+## Near term
+
+1. Accept the grouped Roles interface.
+2. Improve Damage Assessment mobile layout, recoverable deletion, and field-device duration settings.
+3. Expand Damage Assessment photos, review, verification, printing, CSV export, coordinates, and offline reliability testing.
+4. Add delegated organization user administration so agency administrators can manage only their own members and approved roles.
+5. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
+6. Implement an authorized Active911 or CAD intake and incident-linking workflow.
+
+## Mapping plan
+
+1. Build a secure organization and facility map using existing station coordinates and visibility settings.
+2. Add authorized incident, EOC, shelter, staging, hazard, and participating-agency layers.
+3. Add Damage Assessment markers, severity, review status, clustering, photos, and offline coordinate capture.
+4. Add historical activity reports and heat maps after enough reliable operational data exists.
+5. Add regional mutual-aid facilities, hospitals, utilities, specialized resources, and out-of-county assets.
+6. Integrate inventory and apparatus availability after those modules are implemented.
+7. Add configurable GIS layers and offline/local map services after provider, licensing, privacy, and continuity requirements are defined.
+
+All map-data endpoints must enforce organization membership, record sharing, incident classification, and facility visibility on the server. The planned client library is provider-neutral; production base maps and geocoding require an approved provider and licensing review.
+
+## Planned modules and integrations
+
+- Google Chat webhooks, outbound RSS/XML, external RSS sidebar, email, and SMS.
+- Contacts and operational Rolodex.
+- Document Library.
+- Inventory Management.
+- Apparatus and monthly Rig Checks.
+- Building Inspections and Pre-Plans.
+- Expanded Incident and EOC operations.
+- Incident analytics, activity heat maps, and graphical reports.
+- Unit deployment, hours, and payroll-support exports.
+- Cost recovery and controlled financial-record support.
+
+## NERIS progression
+
+Obtain official Entity IDs, current schemas, controlled values, reporting-owner rules, state requirements, and sandbox credentials. Then implement authoritative validation, approval, submission attempts, acknowledgements, corrections, and amendments. Do not claim full NERIS compatibility until an authorized sandbox submission succeeds.
+
+## Release hardening
+
+Complete security, permission, session, upload, scheduled-job, backup/restore, retention, clean-install, upgrade, and extended offline acceptance testing. Produce verified clean-install and upgrade archives with checksums and provider-neutral deployment documentation.

@@ -1,0 +1,49 @@
+# Installed configuration and environment secrets
+/config/app.php
+/.env
+/.env.*
+!/.env.example
+
+# Runtime data (retain directory protection/placeholders)
+/storage/cache/*
+!/storage/cache/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/uploads/*
+!/storage/uploads/.gitkeep
+/storage/backups/
+/storage/sessions/
+/storage/tmp/
+
+# External operational data
+/audio/
+*.mp3
+*.wav
+*.m4a
+
+# Database dumps and credentials
+*.sql.gz
+*.sql.zip
+*.dump
+*.bak
+
+# Generated release packages and historical working copies
+/outputs/
+/archive/
+/work/
+
+# Local development state
+/docker/data/
+/docker/volumes/
+/.idea/
+/.vscode/
+/.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
+
+# Dependency folders, if introduced later
+/vendor/
+/node_modules/
+

@@ -1,0 +1,102 @@
+<?php
+declare(strict_types=1);
+namespace App\Controllers;
+
+use App\Core\AgencyScope;
+use App\Core\Auth;
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Migrations;
+use App\Core\ModuleMigrator;
+use App\Core\ModuleRegistry;
+use App\Core\ThemeRegistry;
+use App\Core\Url;
+use App\Core\View;
+
+final class HomeController
+{
+    public function dashboard(): void
+    {
+        Auth::requireLogin();
+        $pdo = Database::connection();
+        $updateRequired = count(Migrations::pending()) > 0;
+        $recent = [];
+        $activeEoc = null;
+        if ($updateRequired) {
+            $metrics = [
+                'Users' => (int) $pdo->query('SELECT COUNT(*) FROM users WHERE is_active=1')->fetchColumn(),
+                'Organizations' => (int) $pdo->query('SELECT COUNT(*) FROM organizations WHERE is_active=1')->fetchColumn(),
+                'Pending update' => 'Required',
+                'Core status' => 'Ready',
+            ];
+        } else {
+            [$incidentScope, $incidentArgs] = AgencyScope::incidentSql('i');
+            $operational = "i.voided_at IS NULL AND i.record_classification='Operational'";
+            $visible = "$operational AND $incidentScope";
+            $active = $pdo->prepare("SELECT i.organization_id,i.is_restricted,s.is_closed,p.level FROM incidents i JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id WHERE $visible");
+            $active->execute($incidentArgs);
+            $visibleIncidents = array_values(array_filter($active->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
+            $criticalLevel = (int) $pdo->query('SELECT COALESCE(MAX(level),0) FROM incident_priorities WHERE is_active=1')->fetchColumn();
+            $metrics = [
+                'Active incidents' => count(array_filter($visibleIncidents, fn($incident) => !(bool) $incident['is_closed'])),
+                'Critical incidents' => count(array_filter($visibleIncidents, fn($incident) => !(bool) $incident['is_closed'] && $criticalLevel > 0 && (int) $incident['level'] === $criticalLevel)),
+            ];
+            [$eocScope, $eocArgs] = AgencyScope::eocSql('e');
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM eoc_activations e WHERE e.status<>'Deactivated' AND e.voided_at IS NULL AND e.record_classification='Operational' AND $eocScope");
+            $stmt->execute($eocArgs);
+            $metrics['Active EOC'] = (int) $stmt->fetchColumn();
+            $stmt = $pdo->prepare("SELECT a.*,u.name author_name,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incident_activity a JOIN users u ON u.id=a.created_by JOIN incidents i ON i.id=a.incident_id WHERE $visible ORDER BY a.created_at DESC LIMIT 50");
+            $stmt->execute($incidentArgs);
+            $visibleActivity = array_values(array_filter($stmt->fetchAll(), fn($row) => !$row['is_restricted'] || AgencyScope::canViewRestricted((int) $row['organization_id'])));
+            $recent = array_slice($visibleActivity, 0, 12);
+            $stmt = $pdo->prepare("SELECT i.organization_id,i.is_restricted FROM incident_activity a JOIN incidents i ON i.id=a.incident_id WHERE a.is_significant=1 AND a.created_at>=DATE_SUB(NOW(),INTERVAL 1 DAY) AND $visible");
+            $stmt->execute($incidentArgs);
+            $metrics['Significant events (24h)'] = count(array_filter($stmt->fetchAll(), fn($row) => !$row['is_restricted'] || AgencyScope::canViewRestricted((int) $row['organization_id'])));
+            $stmt = $pdo->prepare("SELECT e.* FROM eoc_activations e WHERE e.status<>'Deactivated' AND e.voided_at IS NULL AND e.record_classification='Operational' AND $eocScope ORDER BY e.activated_at DESC LIMIT 1");
+            $stmt->execute($eocArgs);
+            $activeEoc = $stmt->fetch() ?: null;
+        }
+        View::render('dashboard', compact('metrics', 'recent', 'activeEoc', 'updateRequired'));
+    }
+
+    public function health(): void
+    {
+        Auth::requirePermission('health.view');
+        $path = Url::detectBasePath();
+        $pending = count(Migrations::pending());
+        $key = (string) Config::get('app.key', '');
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || str_starts_with((string) Config::get('app.base_url', ''), 'https://');
+        $nerisFoundation = false; $nerisReportingFoundation = false;
+        if ($pending === 0 && Database::available()) {
+            $nerisFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('reporting_system_entities','reporting_system_facilities')")->fetchColumn() === 2;
+            $nerisReportingFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('neris_reports','neris_report_snapshots','neris_value_mappings')")->fetchColumn() === 3;
+        }
+        $checks = [
+            ['Application version', Migrations::APP_VERSION, true],
+            ['Pending database updates', (string) $pending, $pending === 0],
+            ['NERIS readiness level', $nerisReportingFoundation ? 'Level 2 local workflow' : ($nerisFoundation ? 'Level 1 foundation' : 'Migration required'), $nerisFoundation],
+            ['PHP version', PHP_VERSION, version_compare(PHP_VERSION, '8.1.0', '>=')],
+            ['PDO MySQL', extension_loaded('pdo_mysql') ? 'Loaded' : 'Missing', extension_loaded('pdo_mysql')],
+            ['OpenSSL', extension_loaded('openssl') ? 'Loaded' : 'Missing', extension_loaded('openssl')],
+            ['Sodium for 2FA', extension_loaded('sodium') ? 'Loaded' : 'Missing', extension_loaded('sodium')],
+            ['Application encryption key', ctype_xdigit($key) && strlen($key) === 64 ? 'Valid 256-bit key' : 'Missing or invalid', ctype_xdigit($key) && strlen($key) === 64],
+            ['HTTPS for secure login', $https ? 'Enabled' : 'Not detected', $https],
+            ['Server time', date('Y-m-d H:i:s T'), true],
+            ['Fileinfo', extension_loaded('fileinfo') ? 'Loaded' : 'Missing', extension_loaded('fileinfo')],
+            ['Database', Database::available() ? 'Connected' : 'Unavailable', Database::available()],
+            ['Configured base path', (string) Config::get('app.base_path', '') ?: '(root)', true],
+            ['Detected base path', $path ?: '(root)', $path === (string) Config::get('app.base_path', '')],
+            ['Storage writable', is_writable(ROOT_PATH . '/storage') ? 'Yes' : 'No', is_writable(ROOT_PATH . '/storage')],
+            ['Uploads writable', is_writable(ROOT_PATH . '/storage/uploads') ? 'Yes' : 'No', is_writable(ROOT_PATH . '/storage/uploads')],
+        ];
+        $modules = [];
+        foreach (ModuleRegistry::all() as $module) {
+            try { $module['pending_count'] = count(ModuleMigrator::pending($module)); }
+            catch (\Throwable $error) { $module['pending_count'] = -1; $module['last_error'] = $error->getMessage(); }
+            $module['health'] = ModuleRegistry::health($module);
+            $modules[] = $module;
+        }
+        $theme = ThemeRegistry::active();
+        View::render('health', compact('checks', 'modules', 'theme'));
+    }
+}

@@ -1,0 +1,353 @@
+<?php
+declare(strict_types=1);
+namespace App\Controllers;
+
+use App\Core\AgencyScope;
+use App\Core\Audit;
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Database;
+use App\Core\HttpException;
+use App\Core\ModuleRegistry;
+use App\Core\Request;
+use App\Core\Session;
+use App\Core\Url;
+use App\Core\View;
+
+final class AccessController
+{
+    private const ORGANIZATION_TYPES = ['Emergency Management','County EMA','Fire Department','EMS','Combined Fire and EMS','Law Enforcement','Emergency Communications','Public Health','Public Works','Municipality','Hospital','School','Utility','Railroad','Regional Response Team','Nonprofit','Volunteer Organization','State Agency','Federal Agency','Private Partner','Other'];
+    private const RESPONSE_SCOPES = ['local','multi_jurisdictional','countywide','regional','statewide','federal'];
+    private const FACILITY_TYPES = ['headquarters','fire_station','ems_station','combined_station','office','dispatch_center','hospital','shelter','warehouse','equipment_site','public_works','utility','partner_facility','temporary','other'];
+    public function organizations(): void
+    {
+        Auth::requirePermission('organizations.manage');
+        $organizations = Database::connection()->query("SELECT o.*,COUNT(DISTINCT uo.user_id) membership_count,COUNT(DISTINCT u.id) legacy_user_count,COUNT(DISTINCT f.id) facility_count,GROUP_CONCAT(DISTINCT c.name ORDER BY c.sort_order,c.name SEPARATOR ', ') capability_names,MAX(CASE WHEN rse.reporting_system='neris' THEN rse.external_entity_id END) neris_entity_id,MAX(CASE WHEN rse.reporting_system='neris' THEN rse.reporting_enabled ELSE 0 END) neris_reporting_enabled FROM organizations o LEFT JOIN user_organizations uo ON uo.organization_id=o.id AND uo.is_active=1 LEFT JOIN users u ON u.organization_id=o.id AND u.is_active=1 LEFT JOIN organization_facilities f ON f.organization_id=o.id AND f.is_active=1 LEFT JOIN organization_capability_assignments ca ON ca.organization_id=o.id LEFT JOIN organization_capabilities c ON c.id=ca.capability_id LEFT JOIN reporting_system_entities rse ON rse.organization_id=o.id GROUP BY o.id ORDER BY o.name")->fetchAll();
+        View::render('admin/organizations', compact('organizations'));
+    }
+
+    public function organizationForm(): void
+    {
+        Auth::requirePermission('organizations.manage');
+        $id = (int) Request::input('id');
+        $organization = null; $selectedCapabilities = []; $primaryCapabilityId = 0; $facilities = []; $neris = null;
+        $pdo = Database::connection();
+        if ($id) {
+            $stmt = $pdo->prepare('SELECT * FROM organizations WHERE id=?');
+            $stmt->execute([$id]);
+            $organization = $stmt->fetch();
+            if (!$organization) throw new HttpException(404, 'Organization not found.');
+            $stmt = $pdo->prepare('SELECT capability_id,is_primary FROM organization_capability_assignments WHERE organization_id=?');
+            $stmt->execute([$id]);
+            foreach ($stmt->fetchAll() as $assignment) { $selectedCapabilities[] = (int) $assignment['capability_id']; if ($assignment['is_primary']) $primaryCapabilityId = (int) $assignment['capability_id']; }
+            $stmt = $pdo->prepare('SELECT * FROM organization_facilities WHERE organization_id=? ORDER BY is_primary DESC,is_active DESC,name');
+            $stmt->execute([$id]); $facilities = $stmt->fetchAll();
+            $stmt = $pdo->prepare("SELECT * FROM reporting_system_entities WHERE organization_id=? AND reporting_system='neris'");
+            $stmt->execute([$id]); $neris = $stmt->fetch() ?: null;
+        }
+        $capabilities = $pdo->query('SELECT * FROM organization_capabilities ORDER BY is_active DESC,sort_order,name')->fetchAll();
+        $types = self::ORGANIZATION_TYPES; $scopes = self::RESPONSE_SCOPES;
+        View::render('admin/organization-form', compact('organization','capabilities','selectedCapabilities','primaryCapabilityId','facilities','types','scopes','neris'));
+    }
+
+    public function saveOrganization(): void
+    {
+        Auth::requirePermission('organizations.manage');
+        Csrf::verify();
+        $id = (int) Request::input('id');
+        $name = trim((string) Request::input('name'));
+        $type = trim((string) Request::input('type'));
+        $abbreviation = trim((string) Request::input('abbreviation'));
+        $scope = (string) Request::input('response_scope','local');
+        $notes = trim((string) Request::input('notes'));
+        $external = Request::input('is_external') ? 1 : 0;
+        $active = Request::input('is_active') ? 1 : 0;
+        $capabilityIds = array_values(array_unique(array_filter(array_map('intval',(array) Request::input('capabilities',[])))));
+        $primaryCapabilityId = (int) Request::input('primary_capability_id');
+        $nerisId = strtoupper(trim((string) Request::input('neris_entity_id')));
+        $nerisType = trim((string) Request::input('neris_entity_type'));
+        $nerisEnrollment = (string) Request::input('neris_enrollment_status','not_enrolled');
+        $nerisEnabled = Request::input('neris_reporting_enabled') ? 1 : 0;
+        $headquartersFips = trim((string) Request::input('neris_headquarters_fips'));
+        $stateReportingId = trim((string) Request::input('state_reporting_id'));
+        if (!$name || !in_array($type,self::ORGANIZATION_TYPES,true) || !in_array($scope,self::RESPONSE_SCOPES,true) || mb_strlen($name)>150 || mb_strlen($abbreviation)>40 || mb_strlen($notes)>1000 || !$capabilityIds || !$primaryCapabilityId || !in_array($primaryCapabilityId,$capabilityIds,true)) throw new HttpException(422, 'Enter a valid organization, primary classification, response scope, and at least one capability with a selected primary capability.');
+        if ($nerisId !== '' && !preg_match('/^[A-Z0-9]{10}$/', $nerisId)) throw new HttpException(422, 'A NERIS Entity ID must contain exactly 10 letters or numbers.');
+        if (!in_array($nerisEnrollment,['not_enrolled','pending','enrolled','suspended','retired'],true) || mb_strlen($nerisType)>100 || mb_strlen($headquartersFips)>15 || mb_strlen($stateReportingId)>100) throw new HttpException(422,'Enter valid NERIS reporting details.');
+        if ($nerisEnabled && ($nerisId === '' || $nerisEnrollment !== 'enrolled')) throw new HttpException(422,'NERIS reporting can only be marked enabled after an official Entity ID is entered and enrollment is confirmed.');
+        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-'));
+        if (!$slug) throw new HttpException(422, 'The organization name must contain letters or numbers.');
+        $pdo = Database::connection();
+        $marks = implode(',',array_fill(0,count($capabilityIds),'?'));
+        $valid = $pdo->prepare("SELECT COUNT(*) FROM organization_capabilities c WHERE c.id IN ($marks) AND (c.is_active=1 OR EXISTS(SELECT 1 FROM organization_capability_assignments a WHERE a.capability_id=c.id AND a.organization_id=?))"); $valid->execute([...$capabilityIds,$id]);
+        if ((int)$valid->fetchColumn() !== count($capabilityIds)) throw new HttpException(422,'One or more selected capabilities are invalid or inactive.');
+        $duplicate = $pdo->prepare('SELECT id FROM organizations WHERE slug=? AND id<>?');
+        $duplicate->execute([$slug, $id]);
+        if ($duplicate->fetchColumn()) throw new HttpException(409, 'Another organization already uses that name or URL key.');
+        $pdo->beginTransaction();
+        try {
+            if ($id) {
+                $exists=$pdo->prepare('SELECT id FROM organizations WHERE id=? FOR UPDATE');$exists->execute([$id]);if(!$exists->fetchColumn())throw new HttpException(404,'Organization not found.');
+                $pdo->prepare('UPDATE organizations SET name=?,abbreviation=?,slug=?,type=?,response_scope=?,is_external=?,notes=?,is_active=?,updated_at=NOW() WHERE id=?')->execute([$name,$abbreviation?:null,$slug,$type,$scope,$external,$notes?:null,$active,$id]);
+            } else {
+                $pdo->prepare('INSERT INTO organizations(name,abbreviation,slug,type,response_scope,is_external,notes,is_active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$name,$abbreviation?:null,$slug,$type,$scope,$external,$notes?:null,$active]);
+                $id=(int)$pdo->lastInsertId();
+            }
+            $pdo->prepare('DELETE FROM organization_capability_assignments WHERE organization_id=?')->execute([$id]);
+            $insert=$pdo->prepare('INSERT INTO organization_capability_assignments(organization_id,capability_id,is_primary,created_by,created_at) VALUES(?,?,?,?,NOW())');
+            foreach($capabilityIds as $capabilityId)$insert->execute([$id,$capabilityId,$capabilityId===$primaryCapabilityId?1:0,(int)Auth::user()['id']]);
+            if ($nerisId !== '' || $nerisType !== '' || $nerisEnrollment !== 'not_enrolled' || $headquartersFips !== '' || $stateReportingId !== '') {
+                $pdo->prepare("INSERT INTO reporting_system_entities(organization_id,reporting_system,external_entity_id,external_entity_type,reporting_enabled,enrollment_status,integration_status,headquarters_fips,state_reporting_id,created_by,updated_by,created_at,updated_at) VALUES(?,'neris',?,?,?,?,? ,?,?,?, ?,NOW(),NOW()) ON DUPLICATE KEY UPDATE external_entity_id=VALUES(external_entity_id),external_entity_type=VALUES(external_entity_type),reporting_enabled=VALUES(reporting_enabled),enrollment_status=VALUES(enrollment_status),headquarters_fips=VALUES(headquarters_fips),state_reporting_id=VALUES(state_reporting_id),updated_by=VALUES(updated_by),updated_at=NOW()")->execute([$id,$nerisId?:null,$nerisType?:null,$nerisEnabled,$nerisEnrollment,'not_configured',$headquartersFips?:null,$stateReportingId?:null,(int)Auth::user()['id'],(int)Auth::user()['id']]);
+            } else {
+                $pdo->prepare("UPDATE reporting_system_entities SET external_entity_id=NULL,external_entity_type=NULL,reporting_enabled=0,enrollment_status='not_enrolled',headquarters_fips=NULL,state_reporting_id=NULL,updated_by=?,updated_at=NOW() WHERE organization_id=? AND reporting_system='neris'")->execute([(int)Auth::user()['id'],$id]);
+            }
+            $pdo->commit();
+        } catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+        Audit::log('admin.organization_saved', 'organization', $id);
+        Session::flash('success', 'Organization saved.');
+        Url::redirect('admin/organizations/form?id='.$id);
+    }
+
+    public function facilityForm(): void
+    {
+        Auth::requirePermission('organizations.manage'); $pdo=Database::connection(); $id=(int)Request::input('id'); $organizationId=(int)Request::input('organization_id'); $facility=null; $nerisFacility=null;
+        if($id){$stmt=$pdo->prepare('SELECT * FROM organization_facilities WHERE id=?');$stmt->execute([$id]);$facility=$stmt->fetch();if(!$facility)throw new HttpException(404,'Facility not found.');$organizationId=(int)$facility['organization_id'];$stmt=$pdo->prepare("SELECT * FROM reporting_system_facilities WHERE facility_id=? AND reporting_system='neris'");$stmt->execute([$id]);$nerisFacility=$stmt->fetch()?:null;}
+        $stmt=$pdo->prepare('SELECT id,name FROM organizations WHERE id=?');$stmt->execute([$organizationId]);$organization=$stmt->fetch();if(!$organization)throw new HttpException(404,'Organization not found.');
+        $facilityTypes=self::FACILITY_TYPES;View::render('admin/organization-facility-form',compact('organization','facility','facilityTypes','nerisFacility'));
+    }
+
+    public function saveFacility(): void
+    {
+        Auth::requirePermission('organizations.manage');Csrf::verify();$pdo=Database::connection();$id=(int)Request::input('id');$organizationId=(int)Request::input('organization_id');$name=trim((string)Request::input('name'));$type=(string)Request::input('facility_type');
+        $address1=trim((string)Request::input('address_line1'));$address2=trim((string)Request::input('address_line2'));$city=trim((string)Request::input('city'));$state=trim((string)Request::input('state'));$postal=trim((string)Request::input('postal_code'));$phone=trim((string)Request::input('phone'));$notes=trim((string)Request::input('notes'));$visibility=(string)Request::input('map_visibility','authorized');
+        $latitude=$this->coordinate(Request::input('latitude'),-90,90);$longitude=$this->coordinate(Request::input('longitude'),-180,180);if(($latitude===null)!==($longitude===null))throw new HttpException(422,'Enter both latitude and longitude, or leave both blank.');
+        $nerisStationId=trim((string)Request::input('neris_station_id'));if(mb_strlen($nerisStationId)>100)throw new HttpException(422,'The NERIS Station ID is too long.');
+        if(!$organizationId||$name===''||mb_strlen($name)>150||!in_array($type,self::FACILITY_TYPES,true)||!in_array($visibility,['authorized','organization','public','hidden'],true)||mb_strlen($address1)>190||mb_strlen($address2)>190||mb_strlen($city)>100||mb_strlen($state)>40||mb_strlen($postal)>20||mb_strlen($phone)>50||mb_strlen($notes)>1000)throw new HttpException(422,'Enter valid facility details within the field limits.');
+        $org=$pdo->prepare('SELECT id FROM organizations WHERE id=?');$org->execute([$organizationId]);if(!$org->fetchColumn())throw new HttpException(404,'Organization not found.');$primary=Request::input('is_primary')?1:0;$active=Request::input('is_active')?1:0;$values=[$organizationId,$name,$type,$address1?:null,$address2?:null,$city?:null,$state?:null,$postal?:null,$latitude,$longitude,$phone?:null,$primary,$visibility,$active,$notes?:null,(int)Auth::user()['id']];
+        $pdo->beginTransaction();try{if($primary)$pdo->prepare('UPDATE organization_facilities SET is_primary=0,updated_at=NOW() WHERE organization_id=?')->execute([$organizationId]);if($id){$existing=$pdo->prepare('SELECT organization_id FROM organization_facilities WHERE id=? FOR UPDATE');$existing->execute([$id]);if((int)$existing->fetchColumn()!==$organizationId)throw new HttpException(404,'Facility not found.');$pdo->prepare('UPDATE organization_facilities SET organization_id=?,name=?,facility_type=?,address_line1=?,address_line2=?,city=?,state=?,postal_code=?,latitude=?,longitude=?,phone=?,is_primary=?,map_visibility=?,is_active=?,notes=?,updated_by=?,updated_at=NOW() WHERE id=?')->execute([...$values,$id]);}else{$pdo->prepare('INSERT INTO organization_facilities(organization_id,name,facility_type,address_line1,address_line2,city,state,postal_code,latitude,longitude,phone,is_primary,map_visibility,is_active,notes,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([...$values,(int)Auth::user()['id']]);$id=(int)$pdo->lastInsertId();}if($nerisStationId!==''){$pdo->prepare("INSERT INTO reporting_system_facilities(facility_id,reporting_system,external_facility_id,sync_status,created_by,updated_by,created_at,updated_at) VALUES(?,'neris',?,'not_synced',?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE external_facility_id=VALUES(external_facility_id),updated_by=VALUES(updated_by),updated_at=NOW()")->execute([$id,$nerisStationId,(int)Auth::user()['id'],(int)Auth::user()['id']]);}else{$pdo->prepare("DELETE FROM reporting_system_facilities WHERE facility_id=? AND reporting_system='neris' AND sync_status='not_synced' AND last_synced_at IS NULL")->execute([$id]);}$pdo->commit();}catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw$error;}
+        Audit::log('admin.organization_facility_saved','organization_facility',$id,['organization_id'=>$organizationId]);Session::flash('success','Organization facility saved.');Url::redirect('admin/organizations/form?id='.$organizationId);
+    }
+
+    public function deleteFacility(): void
+    {
+        Auth::requirePermission('organizations.manage');Csrf::verify();$id=(int)Request::input('id');$pdo=Database::connection();$stmt=$pdo->prepare('SELECT organization_id,name FROM organization_facilities WHERE id=?');$stmt->execute([$id]);$facility=$stmt->fetch();if(!$facility)throw new HttpException(404,'Facility not found.');$pdo->prepare('DELETE FROM organization_facilities WHERE id=?')->execute([$id]);Audit::log('admin.organization_facility_deleted','organization_facility',$id,['organization_id'=>(int)$facility['organization_id'],'name'=>$facility['name']]);Session::flash('success','Organization facility deleted.');Url::redirect('admin/organizations/form?id='.$facility['organization_id']);
+    }
+
+    public function capabilities(): void
+    {
+        Auth::requirePermission('organizations.manage');$capabilities=Database::connection()->query('SELECT c.*,COUNT(a.organization_id) organization_count FROM organization_capabilities c LEFT JOIN organization_capability_assignments a ON a.capability_id=c.id GROUP BY c.id ORDER BY c.sort_order,c.name')->fetchAll();View::render('admin/organization-capabilities',compact('capabilities'));
+    }
+
+    public function saveCapability(): void
+    {
+        Auth::requirePermission('organizations.manage');Csrf::verify();$id=(int)Request::input('id');$action=(string)Request::input('action','create');if(!in_array($action,['create','update','delete'],true))throw new HttpException(422,'Invalid capability action.');$pdo=Database::connection();if($action==='delete'){$use=$pdo->prepare('SELECT COUNT(*) FROM organization_capability_assignments WHERE capability_id=?');$use->execute([$id]);if((int)$use->fetchColumn())throw new HttpException(409,'That capability is assigned to an organization. Make it inactive instead.');$pdo->prepare('DELETE FROM organization_capabilities WHERE id=?')->execute([$id]);Audit::log('admin.organization_capability_deleted','organization_capability',$id);Session::flash('success','Capability deleted.');Url::redirect('admin/organization-capabilities');}
+        $name=trim((string)Request::input('name'));$color=(string)Request::input('color');if($name===''||mb_strlen($name)>100||!preg_match('/^#[0-9a-fA-F]{6}$/',$color))throw new HttpException(422,'Enter a valid capability name and color.');$slug=strtolower(trim((string)preg_replace('/[^a-zA-Z0-9]+/','-',$name),'-'));if($slug==='')throw new HttpException(422,'Capability name must contain letters or numbers.');$duplicate=$pdo->prepare('SELECT id FROM organization_capabilities WHERE (LOWER(name)=LOWER(?) OR slug=?) AND id<>?');$duplicate->execute([$name,$slug,$id]);if($duplicate->fetchColumn())throw new HttpException(409,'That capability already exists.');$active=Request::input('is_active')?1:0;if($action==='create'){$pdo->prepare('INSERT INTO organization_capabilities(name,slug,color,is_active,sort_order) VALUES(?,?,?,?,999)')->execute([$name,$slug,strtolower($color),1]);$id=(int)$pdo->lastInsertId();}else{$pdo->prepare('UPDATE organization_capabilities SET name=?,slug=?,color=?,is_active=? WHERE id=?')->execute([$name,$slug,strtolower($color),$active,$id]);}Audit::log('admin.organization_capability_saved','organization_capability',$id);Session::flash('success','Organization capability saved.');Url::redirect('admin/organization-capabilities');
+    }
+
+    private function coordinate(mixed $value,float $minimum,float $maximum): ?string
+    {
+        $value=trim((string)$value);if($value==='')return null;if(!is_numeric($value)||(float)$value<$minimum||(float)$value>$maximum)throw new HttpException(422,'Enter valid map coordinates.');return number_format((float)$value,7,'.','');
+    }
+
+    public function relationships(): void
+    {
+        Auth::requirePermission('agency_relationships.manage');
+        $pdo = Database::connection();
+        $ownerIds = Auth::isSystemAdmin() ? [] : AgencyScope::organizationIds(null, 'update');
+        $where = '1=1';
+        $args = [];
+        if (!Auth::isSystemAdmin()) {
+            if (!$ownerIds) $where = '1=0';
+            else { $marks = implode(',', array_fill(0, count($ownerIds), '?')); $where = "ar.owner_organization_id IN ($marks)"; $args = $ownerIds; }
+        }
+        $stmt = $pdo->prepare("SELECT ar.*,owner.name owner_name,partner.name partner_name,u.name updated_by_name FROM agency_relationships ar JOIN organizations owner ON owner.id=ar.owner_organization_id JOIN organizations partner ON partner.id=ar.partner_organization_id LEFT JOIN users u ON u.id=ar.updated_by WHERE $where ORDER BY owner.name,partner.name");
+        $stmt->execute($args);
+        $relationships = $stmt->fetchAll();
+        $organizations = $pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        $owners = Auth::isSystemAdmin() ? $organizations : array_values(array_filter($organizations, fn($organization) => in_array((int) $organization['id'], $ownerIds, true)));
+        $relationship = null;
+        $id = (int) Request::input('id');
+        if ($id) {
+            $stmt = $pdo->prepare('SELECT * FROM agency_relationships WHERE id=?');
+            $stmt->execute([$id]);
+            $relationship = $stmt->fetch();
+            if (!$relationship || !Auth::isSystemAdmin() && !in_array((int) $relationship['owner_organization_id'], $ownerIds, true)) throw new HttpException(404, 'Agency relationship not found.');
+        }
+        View::render('admin/agency-relationships', compact('relationships', 'relationship', 'organizations', 'owners'));
+    }
+
+    public function saveRelationship(): void
+    {
+        Auth::requirePermission('agency_relationships.manage');
+        Csrf::verify();
+        $id = (int) Request::input('id');
+        $ownerId = (int) Request::input('owner_organization_id');
+        $partnerId = (int) Request::input('partner_organization_id');
+        $type = (string) Request::input('relationship_type', 'partner');
+        $level = (string) Request::input('default_access_level', 'view');
+        $notes = trim((string) Request::input('notes'));
+        $types = ['partner', 'mutual_aid', 'automatic_aid', 'support', 'oversight', 'other'];
+        $levels = ['view', 'participate', 'collaborate'];
+        if (!$ownerId || !$partnerId || $ownerId === $partnerId || !in_array($type, $types, true) || !in_array($level, $levels, true) || mb_strlen($notes) > 500) throw new HttpException(422, 'Select two different agencies and valid relationship settings.');
+        if (!AgencyScope::ownsOrganization($ownerId, 'update')) throw new HttpException(403, 'You cannot configure sharing for that owning agency.');
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM organizations WHERE id IN (?,?) AND is_active=1');
+        $stmt->execute([$ownerId, $partnerId]);
+        if ((int) $stmt->fetchColumn() !== 2) throw new HttpException(422, 'Both agencies must be active.');
+        $startsAt = $this->date('starts_at');
+        $endsAt = $this->date('ends_at');
+        if ($startsAt && $endsAt && strtotime($endsAt) <= strtotime($startsAt)) throw new HttpException(422, 'The relationship end must be after its start.');
+        $values = [$ownerId, $partnerId, $type, $level, Request::input('automatic_share') ? 1 : 0, Request::input('participant_grants_access') ? 1 : 0, Request::input('allows_restricted') ? 1 : 0, Request::input('is_active') ? 1 : 0, $startsAt, $endsAt, $notes, Auth::user()['id']];
+        $pdo->beginTransaction();
+        try {
+            if ($id) {
+                $existing = $pdo->prepare('SELECT owner_organization_id FROM agency_relationships WHERE id=?');
+                $existing->execute([$id]);
+                $existingOwner = $existing->fetchColumn();
+                if (!$existingOwner || !AgencyScope::ownsOrganization((int) $existingOwner, 'update')) throw new HttpException(404, 'Agency relationship not found.');
+                $duplicate = $pdo->prepare('SELECT id FROM agency_relationships WHERE owner_organization_id=? AND partner_organization_id=? AND id<>?');
+                $duplicate->execute([$ownerId, $partnerId, $id]);
+                if ($duplicate->fetchColumn()) throw new HttpException(409, 'That directional agency relationship already exists. Edit the existing entry instead.');
+                $pdo->prepare('UPDATE agency_relationships SET owner_organization_id=?,partner_organization_id=?,relationship_type=?,default_access_level=?,automatic_share=?,participant_grants_access=?,allows_restricted=?,is_active=?,starts_at=?,ends_at=?,notes=?,updated_by=?,updated_at=NOW() WHERE id=?')->execute([...$values, $id]);
+            } else {
+                $pdo->prepare('INSERT INTO agency_relationships(owner_organization_id,partner_organization_id,relationship_type,default_access_level,automatic_share,participant_grants_access,allows_restricted,is_active,starts_at,ends_at,notes,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id),relationship_type=VALUES(relationship_type),default_access_level=VALUES(default_access_level),automatic_share=VALUES(automatic_share),participant_grants_access=VALUES(participant_grants_access),allows_restricted=VALUES(allows_restricted),is_active=VALUES(is_active),starts_at=VALUES(starts_at),ends_at=VALUES(ends_at),notes=VALUES(notes),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([...$values, Auth::user()['id']]);
+                $id = (int) $pdo->lastInsertId();
+            }
+            if (Request::input('create_reciprocal')) {
+                if (!AgencyScope::ownsOrganization($partnerId, 'update')) throw new HttpException(403, 'You cannot create a reciprocal rule without management authority for the partner agency.');
+                $pdo->prepare('INSERT INTO agency_relationships(owner_organization_id,partner_organization_id,relationship_type,default_access_level,automatic_share,participant_grants_access,allows_restricted,is_active,starts_at,ends_at,notes,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE relationship_type=VALUES(relationship_type),default_access_level=VALUES(default_access_level),automatic_share=VALUES(automatic_share),participant_grants_access=VALUES(participant_grants_access),allows_restricted=VALUES(allows_restricted),is_active=VALUES(is_active),starts_at=VALUES(starts_at),ends_at=VALUES(ends_at),notes=VALUES(notes),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([$partnerId, $ownerId, $type, $level, $values[4], $values[5], $values[6], $values[7], $startsAt, $endsAt, $notes, Auth::user()['id'], Auth::user()['id']]);
+            }
+            $pdo->commit();
+        } catch (\Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        Audit::log('agency.relationship_saved', 'agency_relationship', $id ?: null, ['owner_organization_id' => $ownerId, 'partner_organization_id' => $partnerId, 'reciprocal' => (bool) Request::input('create_reciprocal')]);
+        Session::flash('success', 'Agency relationship saved.');
+        Url::redirect('admin/agency-relationships');
+    }
+
+    private function date(string $key): ?string
+    {
+        $value = trim((string) Request::input($key));
+        if ($value === '') return null;
+        $time = strtotime($value);
+        if (!$time) throw new HttpException(422, 'Enter valid relationship start and end dates.');
+        return date('Y-m-d H:i:s', $time);
+    }
+
+    public function roles(): void
+    {
+        Auth::requirePermission('roles.manage');
+        $roles = Database::connection()->query('SELECT r.*,COUNT(DISTINCT ur.user_id) user_count,COUNT(DISTINCT rp.permission_id) permission_count FROM roles r LEFT JOIN user_roles ur ON ur.role_id=r.id LEFT JOIN role_permissions rp ON rp.role_id=r.id GROUP BY r.id ORDER BY r.name')->fetchAll();
+        View::render('admin/roles', compact('roles'));
+    }
+
+    public function roleForm(): void
+    {
+        Auth::requirePermission('roles.manage');
+        $id = (int) Request::input('id');
+        $role = null;
+        $selected = [];
+        $pdo = Database::connection();
+        if ($id) {
+            $stmt = $pdo->prepare('SELECT * FROM roles WHERE id=?');
+            $stmt->execute([$id]);
+            $role = $stmt->fetch();
+            if (!$role) throw new HttpException(404, 'Role not found.');
+            $stmt = $pdo->prepare('SELECT permission_id FROM role_permissions WHERE role_id=?');
+            $stmt->execute([$id]);
+            $selected = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        }
+        $permissions = $pdo->query('SELECT * FROM permissions ORDER BY name')->fetchAll();
+        $permissionGroups = $this->permissionGroups($permissions);
+        View::render('admin/role-form', compact('role', 'permissions', 'selected', 'permissionGroups'));
+    }
+
+    private function permissionGroups(array $permissions): array
+    {
+        $extensionPermissions = []; $groups = [];
+        foreach (ModuleRegistry::all() as $extension) {
+            $key = 'extension:' . $extension['id'];
+            $groups[$key] = ['key'=>$key,'name'=>$extension['name'],'type'=>ucfirst($extension['type']),'version'=>$extension['version'],'enabled'=>$extension['enabled'],'permissions'=>[]];
+            foreach ($extension['permissions'] ?? [] as $definition) if (!empty($definition['slug'])) $extensionPermissions[(string)$definition['slug']] = $key;
+        }
+        $coreCategories = [
+            'users-organizations'=>['Users and organizations',['users.','organizations.','roles.','agency_']],
+            'incidents'=>['Incidents and operational records',['incidents.','incident_']],
+            'eoc'=>['EOC operations',['eoc.']],
+            'neris'=>['NERIS reporting',['neris_']],
+            'security'=>['Security, sessions, and accounts',['security.','sessions.','account.']],
+            'system'=>['System, modules, and health',['modules.','health.','scheduler.','updates.']],
+            'administration'=>['Administration, audit, and settings',['audit.','settings.','changelog.','incident_config.']],
+            'pager-core'=>['Pager configuration',['pager_']],
+            'other'=>['Other Core permissions',[]],
+        ];
+        foreach ($coreCategories as $key=>$definition) $groups['core:'.$key]=['key'=>'core:'.$key,'name'=>$definition[0],'type'=>'Core','version'=>null,'enabled'=>true,'permissions'=>[]];
+        foreach ($permissions as $permission) {
+            $slug=(string)$permission['slug']; $groupKey=$extensionPermissions[$slug]??null;
+            if (!$groupKey) {
+                foreach ($coreCategories as $key=>$definition) foreach ($definition[1] as $prefix) if (str_starts_with($slug,$prefix)) {$groupKey='core:'.$key;break 2;}
+                $groupKey??='core:other';
+            }
+            $groups[$groupKey]['permissions'][]=$permission;
+        }
+        $groups=array_values(array_filter($groups,fn($group)=>$group['permissions']));
+        usort($groups,fn($a,$b)=>[$a['type']==='Core'?0:1,$a['name']]<=>[$b['type']==='Core'?0:1,$b['name']]);
+        return $groups;
+    }
+
+    public function saveRole(): void
+    {
+        Auth::requirePermission('roles.manage');
+        Csrf::verify();
+        $id = (int) Request::input('id');
+        $name = trim((string) Request::input('name'));
+        $description = trim((string) Request::input('description'));
+        $permissions = array_values(array_unique(array_filter(array_map('intval', (array) Request::input('permissions', [])))));
+        if (!$name || mb_strlen($name) > 120 || mb_strlen($description) > 500) throw new HttpException(422, 'Enter a valid role name and description.');
+        $pdo = Database::connection();
+        $system = false;
+        $slug = '';
+        if ($id) {
+            $stmt = $pdo->prepare('SELECT is_system,slug FROM roles WHERE id=?');
+            $stmt->execute([$id]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new HttpException(404, 'Role not found.');
+            $system = (bool) $existing['is_system'];
+            $slug = (string) $existing['slug'];
+        }
+        $duplicate = $pdo->prepare('SELECT id FROM roles WHERE LOWER(name)=LOWER(?) AND id<>?');
+        $duplicate->execute([$name, $id]);
+        if ($duplicate->fetchColumn()) throw new HttpException(409, 'Another role already uses that name.');
+        if ($permissions) {
+            $marks = implode(',', array_fill(0, count($permissions), '?'));
+            $valid = $pdo->prepare("SELECT COUNT(*) FROM permissions WHERE id IN ($marks)");
+            $valid->execute($permissions);
+            if ((int) $valid->fetchColumn() !== count($permissions)) throw new HttpException(422, 'One or more selected permissions no longer exist. Reload the role form and try again.');
+        }
+        if ($slug === 'system-admin') $permissions = array_map('intval', $pdo->query('SELECT id FROM permissions')->fetchAll(\PDO::FETCH_COLUMN));
+        $pdo->beginTransaction();
+        try {
+            if ($id) $pdo->prepare('UPDATE roles SET name=?,description=? WHERE id=?')->execute([$name, $description, $id]);
+            else {
+                $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-'));
+                if (!$slug) throw new HttpException(422, 'The role name must contain letters or numbers.');
+                $duplicateSlug = $pdo->prepare('SELECT id FROM roles WHERE slug=?');
+                $duplicateSlug->execute([$slug]);
+                if ($duplicateSlug->fetchColumn()) throw new HttpException(409, 'Another role already uses that generated identifier. Choose a different name.');
+                $pdo->prepare('INSERT INTO roles(name,slug,description,is_system,created_at) VALUES(?,?,?,0,NOW())')->execute([$name, $slug, $description]);
+                $id = (int) $pdo->lastInsertId();
+            }
+            $pdo->prepare('DELETE FROM role_permissions WHERE role_id=?')->execute([$id]);
+            $insert = $pdo->prepare('INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)');
+            foreach ($permissions as $permission) $insert->execute([$id, $permission]);
+            $pdo->commit();
+        } catch (\Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        Audit::log('admin.role_saved', 'role', $id, ['system' => $system]);
+        Session::flash('success', $slug === 'system-admin' ? 'System Administrators retain every permission.' : 'Role permissions saved.');
+        Url::redirect('admin/roles');
+    }
+}

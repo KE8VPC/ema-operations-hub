@@ -1,0 +1,1 @@
+<?php use App\Core\View; ?><div class="text-center py-5"><div class="display-1 fw-bold text-secondary"><?=View::e($status)?></div><h1 class="h3">Something needs attention</h1><p class="text-secondary"><?=View::e($message)?></p><a class="btn btn-primary" href="javascript:history.back()">Go back</a></div>

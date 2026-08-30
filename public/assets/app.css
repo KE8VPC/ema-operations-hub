@@ -1,0 +1,23 @@
+body{min-height:100vh;display:flex;flex-direction:column}
+.navbar-brand{letter-spacing:.02em}
+.card{border:0}
+.table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--bs-secondary-color)}
+code{color:#8b1e3f}
+.display-6{font-size:2.25rem}
+.incident-config-list{max-height:60rem;overflow-y:auto}
+.incident-config-item summary{cursor:pointer;list-style:none}
+.incident-config-item summary::-webkit-details-marker{display:none}
+.incident-color-swatch{display:inline-block;width:1.25rem;height:1.25rem;border-radius:50%;border:1px solid rgba(0,0,0,.2);flex:0 0 auto}
+.system-health-table td,.system-health-table th{padding:.55rem .75rem}
+.system-health-table td:first-child{width:42%}
+.system-health-table td:nth-child(2){overflow-wrap:anywhere}
+.pager-record-card{overflow:hidden}
+.pager-decision-reason{max-width:34rem}
+.pager-card-player{display:block;width:100%;max-width:34rem;height:40px}
+.pager-incident-box{padding:.75rem 1rem;border:1px solid var(--bs-border-color);border-radius:.5rem;background:var(--bs-tertiary-bg)}
+.pager-card-review summary{list-style:none}
+.pager-card-review summary::-webkit-details-marker{display:none}
+.pager-card-actions{max-width:70rem}
+.pager-action-group{max-width:38rem}
+@media(max-width:767.98px){.pager-card-player{max-width:100%}.pager-card-actions .input-group{align-items:stretch}.pager-card-actions .input-group>.form-control,.pager-card-actions .input-group>.form-select{min-width:0}}
+@media print{nav,footer,.no-print,.btn,form{display:none!important}body{background:#fff!important}.card{box-shadow:none!important;border:1px solid #ddd!important}main{max-width:none!important;padding:0!important}}

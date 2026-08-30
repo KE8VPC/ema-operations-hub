@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+namespace App\Core;
+
+final class ErrorHandler
+{
+    public static function register(): void
+    {
+        date_default_timezone_set((string) Config::get('app.timezone', 'UTC'));
+        error_reporting(E_ALL); ini_set('display_errors', '0');
+        set_error_handler(static fn(int $severity, string $message, string $file, int $line) => throw new \ErrorException($message, 0, $severity, $file, $line));
+        set_exception_handler([self::class, 'handle']);
+    }
+    public static function handle(\Throwable $e): void
+    {
+        self::log($e); $status = $e instanceof HttpException ? $e->status : 500; http_response_code($status);
+        $message = $status === 500 && !Config::get('app.debug') ? 'An unexpected error occurred. The incident was logged.' : $e->getMessage();
+        try { View::render('errors/error', compact('status','message'), Config::installed() ? 'app' : 'installer'); }
+        catch (\Throwable) { echo '<h1>Application error</h1><p>' . htmlspecialchars($message) . '</p>'; }
+    }
+    public static function log(\Throwable $e, string $channel = 'app'): void
+    {
+        $dir = ROOT_PATH . '/storage/logs'; if (!is_dir($dir)) @mkdir($dir, 0750, true);
+        $channel=preg_replace('/[^a-z0-9-]/i','-',strtolower($channel))?:'app';
+        @error_log(sprintf("[%s] %s: %s in %s:%d\n%s\n", date('c'), get_class($e), $e->getMessage(), $e->getFile(), $e->getLine(), $e->getTraceAsString()), 3, $dir . '/'.$channel.'-' . date('Y-m-d') . '.log');
+    }
+}

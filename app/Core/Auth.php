@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+namespace App\Core;
+final class Auth
+{
+ private static ?array $user=null;
+ public static function attempt(string $email,string $password):bool
+ {
+  $pdo=Database::connection();$stmt=$pdo->prepare('SELECT u.*,o.name organization_name,r.name role_name FROM users u LEFT JOIN organizations o ON o.id=u.organization_id LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id WHERE LOWER(u.email)=LOWER(?) LIMIT 1');$stmt->execute([trim($email)]);$user=$stmt->fetch();
+  if(!$user||!$user['is_active']||($user['locked_until']&&strtotime($user['locked_until'])>time())||!password_verify($password,$user['password_hash'])){if($user){$attempts=(int)$user['failed_login_attempts']+1;$lock=$attempts>=(int)Config::get('security.max_login_attempts',5)?date('Y-m-d H:i:s',time()+(int)Config::get('security.lockout_seconds',900)):null;$pdo->prepare('UPDATE users SET failed_login_attempts=?,locked_until=? WHERE id=?')->execute([$attempts,$lock,$user['id']]);}Audit::log('auth.login_failed','user',$user['id']??null,['email'=>$email]);return false;}
+  if(!empty($user['two_factor_enabled'])){TwoFactor::begin($user);Audit::log('auth.two_factor_challenge_started','user',(int)$user['id']);return true;}
+  session_regenerate_id(true);Session::put('user_id',(int)$user['id']);if(!SessionRegistry::register((int)$user['id'])){Session::forget('user_id');Audit::log('auth.session_registration_failed','user',(int)$user['id']);return false;}self::$user=null;$pdo->prepare('UPDATE users SET failed_login_attempts=0,locked_until=NULL,last_login_at=NOW() WHERE id=?')->execute([$user['id']]);Audit::log('auth.login','user',(int)$user['id']);return true;
+ }
+ public static function user():?array
+ {
+  if(self::$user!==null)return self::$user;$id=Session::get('user_id');if(!$id)return null;if(!SessionRegistry::valid((int)$id)){Session::destroy();return null;}$stmt=Database::connection()->prepare('SELECT u.*,o.name organization_name,r.name role_name FROM users u LEFT JOIN organizations o ON o.id=u.organization_id LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id WHERE u.id=? AND u.is_active=1 LIMIT 1');$stmt->execute([$id]);self::$user=$stmt->fetch()?:null;return self::$user;
+ }
+ public static function check():bool{return self::user()!==null;}
+ public static function isSystemAdmin(?int $userId=null):bool{$id=$userId??(int)(self::user()['id']??0);if(!$id)return false;$stmt=Database::connection()->prepare("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.slug='system-admin'");$stmt->execute([$id]);return(int)$stmt->fetchColumn()>0;}
+ public static function requireLogin():void{if(!self::check()){Session::flash('error','Please sign in to continue.');Url::redirect('login');}}
+ public static function can(string $permission):bool{$user=self::user();if(!$user)return false;$stmt=Database::connection()->prepare('SELECT COUNT(*) FROM user_roles ur JOIN role_permissions rp ON rp.role_id=ur.role_id JOIN permissions p ON p.id=rp.permission_id WHERE ur.user_id=? AND p.slug=?');$stmt->execute([$user['id'],$permission]);return(int)$stmt->fetchColumn()>0;}
+ public static function requirePermission(string $permission):void{self::requireLogin();if(!self::can($permission))throw new HttpException(403,'You do not have permission to access this page.');}
+ public static function refresh():void{self::$user=null;}
+ public static function logout():void{if(self::check())Audit::log('auth.logout','user',(int)self::user()['id']);SessionRegistry::revokeCurrent();self::$user=null;Session::destroy();}
+}

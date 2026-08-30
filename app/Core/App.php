@@ -1,0 +1,83 @@
+<?php
+declare(strict_types=1);
+namespace App\Core;
+use App\Controllers\AdminController;
+use App\Controllers\AuthController;
+use App\Controllers\HomeController;
+use App\Controllers\InstallerController;
+use App\Controllers\AccessController;
+use App\Controllers\SystemController;
+use App\Controllers\AccountController;
+use App\Controllers\IncidentController;
+use App\Controllers\EocController;
+use App\Controllers\IncidentConfigController;
+use App\Controllers\PagerConfigController;
+use App\Controllers\SettingsController;
+use App\Controllers\NarrativeController;
+use App\Controllers\RecordLifecycleController;
+use App\Controllers\ReportController;
+use App\Controllers\TwoFactorController;
+use App\Controllers\SecurityController;
+use App\Controllers\ModuleController;
+use App\Controllers\ChangelogController;
+use App\Controllers\NerisReportController;
+
+final class App
+{
+    public static function run(): void
+    {
+        Session::start(); $path = Request::path();
+        if (!Config::installed()) { (new InstallerController())->handle($path); return; }
+        ModuleRegistry::boot();
+        if (str_starts_with($path, '/install')) { Url::redirect(''); }
+        if(Auth::check()&&!empty(Auth::user()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
+        if(Auth::check()&&TwoFactor::required(Auth::user())&&empty(Auth::user()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
+        $routes = [
+            'GET /' => [HomeController::class,'dashboard'], 'GET /health' => [HomeController::class,'health'],
+            'GET /changelog' => [ChangelogController::class,'publicIndex'],
+            'GET /login' => [AuthController::class,'login'], 'POST /login' => [AuthController::class,'authenticate'], 'POST /logout' => [AuthController::class,'logout'],
+            'GET /two-factor/challenge' => [TwoFactorController::class,'challenge'], 'POST /two-factor/challenge' => [TwoFactorController::class,'verify'],
+            'GET /account/password' => [AccountController::class,'password'], 'POST /account/password' => [AccountController::class,'updatePassword'],
+            'GET /account/security' => [TwoFactorController::class,'security'], 'GET /account/two-factor/setup' => [TwoFactorController::class,'setup'], 'POST /account/two-factor/enable' => [TwoFactorController::class,'enable'],
+            'GET /account/two-factor/recovery-codes' => [TwoFactorController::class,'recoveryCodes'], 'POST /account/two-factor/recovery-codes' => [TwoFactorController::class,'acknowledgeCodes'], 'POST /account/two-factor/regenerate' => [TwoFactorController::class,'regenerate'],
+            'GET /admin/users' => [AdminController::class,'users'], 'GET /admin/users/create' => [AdminController::class,'create'], 'POST /admin/users/create' => [AdminController::class,'store'],
+            'GET /admin/users/edit' => [AdminController::class,'edit'], 'POST /admin/users/edit' => [AdminController::class,'update'],
+            'POST /admin/users/revoke-sessions' => [AdminController::class,'revokeSessions'],
+            'GET /admin/audit' => [AdminController::class,'audit'],
+            'GET /admin/changelog' => [ChangelogController::class,'adminIndex'], 'GET /admin/changelog/create' => [ChangelogController::class,'create'], 'POST /admin/changelog/create' => [ChangelogController::class,'store'],
+            'GET /admin/changelog/edit' => [ChangelogController::class,'edit'], 'POST /admin/changelog/edit' => [ChangelogController::class,'update'],
+            'GET /admin/organizations' => [AccessController::class,'organizations'], 'GET /admin/organizations/form' => [AccessController::class,'organizationForm'], 'POST /admin/organizations/save' => [AccessController::class,'saveOrganization'],
+            'GET /admin/organizations/facility' => [AccessController::class,'facilityForm'], 'POST /admin/organizations/facility' => [AccessController::class,'saveFacility'], 'POST /admin/organizations/facility/delete' => [AccessController::class,'deleteFacility'],
+            'GET /admin/organization-capabilities' => [AccessController::class,'capabilities'], 'POST /admin/organization-capabilities' => [AccessController::class,'saveCapability'],
+            'GET /admin/agency-relationships' => [AccessController::class,'relationships'], 'POST /admin/agency-relationships' => [AccessController::class,'saveRelationship'],
+            'GET /admin/roles' => [AccessController::class,'roles'], 'GET /admin/roles/form' => [AccessController::class,'roleForm'], 'POST /admin/roles/save' => [AccessController::class,'saveRole'],
+            'GET /admin/updates' => [SystemController::class,'updates'], 'POST /admin/updates' => [SystemController::class,'apply'],
+            'GET /admin/scheduled-jobs' => [SystemController::class,'scheduler'], 'POST /admin/scheduled-jobs' => [SystemController::class,'saveScheduler'], 'POST /admin/scheduled-jobs/run' => [SystemController::class,'runJob'],
+            'GET /incidents' => [IncidentController::class,'index'], 'GET /incidents/create' => [IncidentController::class,'create'], 'POST /incidents/create' => [IncidentController::class,'store'],
+            'GET /incidents/edit' => [IncidentController::class,'edit'], 'POST /incidents/edit' => [IncidentController::class,'update'], 'GET /incidents/view' => [IncidentController::class,'show'],
+            'POST /incidents/activity' => [IncidentController::class,'addActivity'], 'POST /incidents/participant' => [IncidentController::class,'addParticipant'], 'POST /incidents/assignment' => [IncidentController::class,'addAssignment'],
+            'POST /incidents/share/revoke' => [IncidentController::class,'revokeShare'],
+            'POST /incidents/relationship' => [IncidentController::class,'addRelationship'],
+            'POST /incidents/activity/correct' => [IncidentController::class,'correctActivity'], 'POST /incidents/assignment/complete' => [IncidentController::class,'completeAssignment'],
+            'POST /incidents/classify' => [IncidentController::class,'classify'],
+            'GET /incidents/neris' => [NerisReportController::class,'form'], 'POST /incidents/neris' => [NerisReportController::class,'save'], 'POST /incidents/neris/validate' => [NerisReportController::class,'validateAndSnapshot'],
+            'POST /incidents/upload' => [IncidentController::class,'upload'], 'GET /incidents/download' => [IncidentController::class,'download'],
+            'GET /eoc' => [EocController::class,'index'], 'GET /eoc/create' => [EocController::class,'create'], 'POST /eoc/create' => [EocController::class,'store'], 'GET /eoc/edit' => [EocController::class,'edit'], 'POST /eoc/edit' => [EocController::class,'update'], 'GET /eoc/view' => [EocController::class,'show'],
+            'POST /eoc/link-incident' => [EocController::class,'linkIncident'], 'POST /eoc/period' => [EocController::class,'addPeriod'],
+            'GET /admin/incident-config' => [IncidentConfigController::class,'index'], 'POST /admin/incident-config' => [IncidentConfigController::class,'save'],
+            'GET /admin/pager-rules' => [PagerConfigController::class,'index'], 'POST /admin/pager-rules/save' => [PagerConfigController::class,'saveRule'], 'POST /admin/pager-schedules/save' => [PagerConfigController::class,'saveSchedule'],
+            'GET /admin/footer-settings' => [SettingsController::class,'footer'], 'POST /admin/footer-settings' => [SettingsController::class,'saveFooter'],
+            'GET /admin/security' => [SecurityController::class,'index'], 'POST /admin/security' => [SecurityController::class,'savePolicy'], 'POST /admin/security/reset' => [SecurityController::class,'resetUser'],
+            'GET /admin/modules' => [ModuleController::class,'index'], 'POST /admin/modules/activate' => [ModuleController::class,'activate'], 'POST /admin/modules/deactivate' => [ModuleController::class,'deactivate'], 'POST /admin/modules/migrate' => [ModuleController::class,'migrate'],
+            'GET /incidents/narrative' => [NarrativeController::class,'form'], 'POST /incidents/narrative/save' => [NarrativeController::class,'save'],
+            'POST /incidents/void' => [RecordLifecycleController::class,'voidIncident'], 'POST /incidents/restore' => [RecordLifecycleController::class,'restoreIncident'],
+            'POST /eoc/void' => [RecordLifecycleController::class,'voidEoc'], 'POST /eoc/restore' => [RecordLifecycleController::class,'restoreEoc'],
+            'GET /incidents/report' => [ReportController::class,'incident'],
+            'GET /eoc/report' => [ReportController::class,'eoc'],
+        ];
+        $routes += ModuleRegistry::routes($routes);
+        $key = Request::method() . ' ' . $path;
+        if (!isset($routes[$key])) throw new HttpException(404, 'The requested page was not found.');
+        [$class,$method,$permission] = array_pad($routes[$key],3,null);if($permission)Auth::requirePermission((string)$permission);(new $class())->$method();
+    }
+}

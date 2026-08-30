@@ -1,0 +1,167 @@
+<?php
+declare(strict_types=1);
+namespace App\Controllers;
+
+use App\Core\AgencyScope;
+use App\Core\Audit;
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Database;
+use App\Core\EventBus;
+use App\Core\HttpException;
+use App\Core\Request;
+use App\Core\Session;
+use App\Core\Url;
+use App\Core\View;
+
+final class EocController
+{
+    private function activation(int $id, bool $manage = false): array
+    {
+        [$scope, $args] = AgencyScope::eocSql('e');
+        $stmt = Database::connection()->prepare("SELECT e.*,o.name organization_name FROM eoc_activations e JOIN organizations o ON o.id=e.organization_id WHERE e.id=? AND $scope");
+        $stmt->execute([$id, ...$args]);
+        $activation = $stmt->fetch();
+        if (!$activation) throw new HttpException(404, 'EOC activation not found.');
+        if ($manage && !AgencyScope::canManageEoc((int) $activation['organization_id'])) throw new HttpException(403, 'Only an authorized member of the owning organization can change this activation.');
+        return $activation;
+    }
+
+    public function index(): void
+    {
+        Auth::requirePermission('eoc.view');
+        $showVoided = Request::input('voided') === '1' && Auth::can('eoc.restore');
+        [$scope, $args] = AgencyScope::eocSql('e');
+        $voidScope = $showVoided ? 'e.voided_at IS NOT NULL' : 'e.voided_at IS NULL';
+        $stmt = Database::connection()->prepare("SELECT e.*,o.name organization_name FROM eoc_activations e JOIN organizations o ON o.id=e.organization_id WHERE $voidScope AND $scope ORDER BY e.activated_at DESC");
+        $stmt->execute($args);
+        $activations = $stmt->fetchAll();
+        View::render('eoc/index', compact('activations', 'showVoided'));
+    }
+
+    public function create(): void { Auth::requirePermission('eoc.manage'); $this->form(); }
+    public function edit(): void { Auth::requirePermission('eoc.manage'); $this->form($this->activation((int) Request::input('id'), true)); }
+
+    private function form(?array $activation = null): void
+    {
+        $ids = Auth::isSystemAdmin() ? [] : AgencyScope::organizationIds(null, $activation ? 'update' : 'create');
+        if (Auth::isSystemAdmin()) $organizations = Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        elseif ($ids) {
+            $marks = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::connection()->prepare("SELECT id,name FROM organizations WHERE is_active=1 AND id IN ($marks) ORDER BY name");
+            $stmt->execute($ids);
+            $organizations = $stmt->fetchAll();
+        } else $organizations = [];
+        if (!$organizations) throw new HttpException(403, 'You do not have an active agency membership that can manage EOC activations.');
+        View::render('eoc/form', compact('activation', 'organizations'));
+    }
+
+    public function store(): void { $this->save(null); }
+    public function update(): void { $this->save((int) Request::input('id')); }
+
+    private function save(?int $id): void
+    {
+        Auth::requirePermission('eoc.manage');
+        Csrf::verify();
+        $current = $id ? $this->activation($id, true) : null;
+        if ($current && $current['voided_at']) throw new HttpException(409, 'Restore this activation before editing it.');
+        $organizationId = (int) Request::input('organization_id');
+        if (!$organizationId || !AgencyScope::ownsOrganization($organizationId, $id ? 'update' : 'create')) throw new HttpException(403, 'Select an agency membership you are authorized to manage.');
+        $name = trim((string) Request::input('name'));
+        $level = trim((string) Request::input('activation_level'));
+        $status = (string) Request::input('status', 'Active');
+        $classification = (string) Request::input('record_classification', 'Operational');
+        if (!in_array($status, ['Active', 'Monitoring', 'Deactivated'], true)) throw new HttpException(422, 'Select a valid activation status.');
+        if (!in_array($classification, ['Operational', 'Exercise', 'Training', 'Test'], true)) throw new HttpException(422, 'Select a valid record classification.');
+        if (!$name || !$level || mb_strlen($name) > 190 || mb_strlen($level) > 80) throw new HttpException(422, 'Enter a valid activation name and level.');
+        $location = trim((string) Request::input('location'));
+        $manager = trim((string) Request::input('eoc_manager'));
+        $textFields = array_map(static fn($value) => trim((string) $value), [Request::input('objectives'), Request::input('priorities'), Request::input('situation_summary'), Request::input('unmet_needs'), Request::input('planned_actions')]);
+        if (mb_strlen($location) > 255 || mb_strlen($manager) > 150 || array_filter($textFields, static fn($value) => mb_strlen($value) > 30000)) throw new HttpException(422, 'One or more EOC detail fields exceed the permitted length.');
+        $activatedAt = strtotime((string) Request::input('activated_at'));
+        if (!$activatedAt) throw new HttpException(422, 'Enter a valid activation date and time.');
+        $pdo = Database::connection();
+        $fields = [$organizationId, $name, $level, $status, $classification, $location, $manager, ...$textFields, date('Y-m-d H:i:s', $activatedAt), (int) Auth::user()['id']];
+        if ($id) {
+            $pdo->prepare("UPDATE eoc_activations SET organization_id=?,name=?,activation_level=?,status=?,record_classification=?,location=?,eoc_manager=?,objectives=?,priorities=?,situation_summary=?,unmet_needs=?,planned_actions=?,activated_at=?,updated_by=?,updated_at=NOW(),deactivated_at=IF(?='Deactivated',COALESCE(deactivated_at,NOW()),NULL) WHERE id=?")->execute([...$fields, $status, $id]);
+            $number = $current['activation_number'];
+            $event = 'eoc.updated';
+        } else {
+            $temporary = 'PENDING-' . bin2hex(random_bytes(8));
+            $pdo->prepare('INSERT INTO eoc_activations(organization_id,activation_number,name,activation_level,status,record_classification,location,eoc_manager,objectives,priorities,situation_summary,unmet_needs,planned_actions,activated_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$organizationId, $temporary, $name, $level, $status, $classification, $fields[5], $fields[6], $fields[7], $fields[8], $fields[9], $fields[10], $fields[11], $fields[12], Auth::user()['id'], Auth::user()['id']]);
+            $id = (int) $pdo->lastInsertId();
+            $number = 'EOC-' . date('Y') . '-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
+            $pdo->prepare('UPDATE eoc_activations SET activation_number=? WHERE id=?')->execute([$number, $id]);
+            $event = 'eoc.created';
+        }
+        Audit::log($event, 'eoc_activation', $id, ['classification' => $classification]);
+        EventBus::publish($event, 'eoc_activation', $id, $organizationId, ['activation_number' => $number, 'name' => $name, 'classification' => $classification]);
+        Session::flash('success', 'EOC activation saved.');
+        Url::redirect('eoc/view?id=' . $id);
+    }
+
+    public function show(): void
+    {
+        Auth::requirePermission('eoc.view');
+        $activation = $this->activation((int) Request::input('id'));
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT * FROM operational_periods WHERE activation_id=? ORDER BY period_number DESC');
+        $stmt->execute([$activation['id']]);
+        $periods = $stmt->fetchAll();
+        [$incidentScope, $incidentArgs] = AgencyScope::incidentSql('i');
+        $stmt = $pdo->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,i.is_restricted FROM eoc_incidents ei JOIN incidents i ON i.id=ei.incident_id WHERE ei.activation_id=? AND $incidentScope ORDER BY i.opened_at DESC");
+        $stmt->execute([$activation['id'], ...$incidentArgs]);
+        $incidents = array_values(array_filter($stmt->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
+        $stmt = $pdo->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,i.is_restricted FROM incidents i WHERE i.voided_at IS NULL AND $incidentScope ORDER BY i.opened_at DESC LIMIT 100");
+        $stmt->execute($incidentArgs);
+        $available = array_values(array_filter($stmt->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
+        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available'));
+    }
+
+    public function linkIncident(): void
+    {
+        Auth::requirePermission('eoc.manage');
+        Csrf::verify();
+        $activation = $this->activation((int) Request::input('activation_id'), true);
+        if ($activation['voided_at']) throw new HttpException(409, 'Restore this activation before changing it.');
+        $incidentId = (int) Request::input('incident_id');
+        if (!AgencyScope::incidentCan($incidentId, 'view')) throw new HttpException(404, 'Incident not found.');
+        $stmt = Database::connection()->prepare('SELECT organization_id,is_restricted FROM incidents WHERE id=? AND voided_at IS NULL');
+        $stmt->execute([$incidentId]);
+        $incident = $stmt->fetch();
+        if (!$incident || $incident['is_restricted'] && !AgencyScope::canViewRestricted((int) $incident['organization_id'])) throw new HttpException(404, 'Incident not found.');
+        Database::connection()->prepare('INSERT IGNORE INTO eoc_incidents(activation_id,incident_id) VALUES(?,?)')->execute([$activation['id'], $incidentId]);
+        Audit::log('eoc.incident_linked', 'eoc_activation', $activation['id'], ['incident_id' => $incidentId]);
+        Url::redirect('eoc/view?id=' . $activation['id']);
+    }
+
+    public function addPeriod(): void
+    {
+        Auth::requirePermission('eoc.manage');
+        Csrf::verify();
+        $activation = $this->activation((int) Request::input('activation_id'), true);
+        if ($activation['voided_at']) throw new HttpException(409, 'Restore this activation before changing it.');
+        $start = strtotime((string) Request::input('start_at'));
+        $end = strtotime((string) Request::input('end_at'));
+        if (!$start || !$end || $end <= $start) throw new HttpException(422, 'Enter a valid operational-period start and end.');
+        $details = array_map(static fn($value) => trim((string) $value), [Request::input('objectives'), Request::input('situation_summary'), Request::input('weather_summary'), Request::input('safety_message'), Request::input('shift_notes')]);
+        if (array_filter($details, static fn($value) => mb_strlen($value) > 30000)) throw new HttpException(422, 'One or more operational-period fields exceed the permitted length.');
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+        try {
+            $lock = $pdo->prepare('SELECT id FROM eoc_activations WHERE id=? FOR UPDATE');
+            $lock->execute([$activation['id']]);
+            $stmt = $pdo->prepare('SELECT COALESCE(MAX(period_number),0)+1 FROM operational_periods WHERE activation_id=?');
+            $stmt->execute([$activation['id']]);
+            $number = (int) $stmt->fetchColumn();
+            $pdo->prepare('INSERT INTO operational_periods(activation_id,period_number,start_at,end_at,objectives,situation_summary,weather_summary,safety_message,shift_notes,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$activation['id'], $number, date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $end), ...$details, Auth::user()['id']]);
+            $pdo->commit();
+        } catch (\Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        Audit::log('eoc.operational_period_created', 'eoc_activation', $activation['id'], ['period' => $number]);
+        EventBus::publish('eoc.operational_period_created', 'eoc_activation', (int) $activation['id'], (int) $activation['organization_id'], ['period' => $number]);
+        Url::redirect('eoc/view?id=' . $activation['id']);
+    }
+}

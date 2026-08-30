@@ -1,0 +1,24 @@
+<?php use App\Core\Auth;use App\Core\Csrf;use App\Core\Url;use App\Core\View;?>
+<div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4">
+    <div><h1 class="h2">Pager Audio importer settings</h1><p class="text-secondary mb-0">Connect the importer to the folder populated by the existing two-tone recorder program.</p></div>
+    <div class="d-flex flex-wrap gap-2 align-self-start"><a class="btn btn-outline-primary" href="<?=Url::to('admin/pager-audio/agencies')?>">Pending agencies</a><?php if(Auth::can('scheduler.manage')):?><a class="btn btn-outline-primary" href="<?=Url::to('admin/scheduled-jobs')?>">Scheduled jobs</a><?php endif;?><a class="btn btn-outline-secondary" href="<?=Url::to('pager-audio')?>">Back to Pager Audio</a></div>
+</div>
+<div class="alert alert-warning"><strong>Storage preparation:</strong> protect a web-accessible audio folder with its own deny-all <code>.htaccess</code>, or preferably store recordings outside the public web directory. This application serves audio only after login and permission checks.</div>
+<div class="alert alert-light border"><strong>Last scan started:</strong> <?=View::e($settings['last_scan_started_at']?:'Never')?> · <strong>Completed:</strong> <?=View::e($settings['last_scan_completed_at']?:'Never')?><?php if($settings['last_scan_result']):?><br><code><?=View::e($settings['last_scan_result'])?></code><?php endif;?></div>
+<form method="post" action="<?=Url::to('admin/pager-audio/run')?>" class="mb-4"><?=Csrf::field()?><input type="hidden" name="return_to" value="settings"><button class="btn btn-primary">Run scanner now</button><span class="text-secondary ms-2">Checks the configured folder immediately without changing scheduled-job settings.</span></form>
+<form method="post" action="<?=Url::to('admin/pager-audio')?>" class="card shadow-sm" style="max-width:900px">
+    <div class="card-body">
+        <?=Csrf::field()?>
+        <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled" value="1" <?=$settings['enabled']?'checked':''?>><label class="form-check-label" for="enabled">Enable Pager Audio folder importer</label></div>
+        <div class="form-text mb-3">Required for both manual and scheduled scans. Enabling the importer does not create or enable a scheduled job.</div>
+        <div class="mb-3"><label class="form-label" for="audio_path">Absolute server folder</label><input class="form-control" id="audio_path" name="audio_path" maxlength="1000" value="<?=View::e($settings['audio_path'])?>" placeholder="/home/username/example.org/audio"><div class="form-text">Enter a filesystem path, not a web address. The scanner does not recurse into subfolders.</div></div>
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label" for="minimum_file_age_seconds">Upload completion delay</label><div class="input-group"><input class="form-control" type="number" min="10" max="3600" id="minimum_file_age_seconds" name="minimum_file_age_seconds" value="<?=View::e($settings['minimum_file_age_seconds'])?>"><span class="input-group-text">seconds</span></div></div>
+            <div class="col-md-4"><label class="form-label" for="scan_limit">Maximum files per scan</label><input class="form-control" type="number" min="1" max="1000" id="scan_limit" name="scan_limit" value="<?=View::e($settings['scan_limit'])?>"></div>
+            <div class="col-md-4"><label class="form-label" for="service_user_id">Service user</label><select class="form-select" id="service_user_id" name="service_user_id"><option value="">Not selected</option><?php foreach($users as $user):?><option value="<?=$user['id']?>" <?=($settings['service_user_id']??0)==$user['id']?'selected':''?>><?=View::e($user['name'].' · '.$user['email'])?></option><?php endforeach;?></select><div class="form-text">Required before automatic incident creation is enabled.</div></div>
+        </div>
+        <hr class="my-4"><label class="form-label" for="current_password">Current administrator password</label><input class="form-control" style="max-width:420px" type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+    </div>
+    <div class="card-footer d-flex justify-content-between"><a class="btn btn-outline-secondary" href="<?=Url::to('pager-audio')?>">Cancel</a><button class="btn btn-primary">Save importer settings</button></div>
+</form>
+<div class="card mt-4" style="max-width:900px"><div class="card-header fw-semibold">Scheduled-task command</div><div class="card-body"><p>After the plugin migration is applied, configured, and activated, run this from the application directory:</p><pre class="bg-dark text-light p-3 rounded mb-0"><code>php tools/scan-pager-audio.php</code></pre><p class="small text-secondary mt-3 mb-0">A five-minute interval is a reasonable starting point. Do not overlap scanner processes.</p></div></div>

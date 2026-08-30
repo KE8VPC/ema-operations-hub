@@ -1,0 +1,15 @@
+{
+  "id": "developer-example",
+  "name": "Developer Example",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Optional non-operational example demonstrating module routes, navigation, permissions, views, and health metadata.",
+  "minimum_core_version": "1.2.4",
+  "namespace": "Modules\\DeveloperExample\\",
+  "dependencies": [],
+  "permissions": [
+    {"name": "View developer example", "slug": "developer-example.view", "description": "Open the optional developer example module"}
+  ],
+  "routes": "routes.php",
+  "navigation": "navigation.php"
+}

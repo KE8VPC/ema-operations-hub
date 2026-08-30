@@ -1,0 +1,48 @@
+<?php
+use App\Core\Auth;
+use App\Core\Url;
+use App\Core\View;
+
+$checkColumns = array_chunk($checks, (int) ceil(max(1, count($checks)) / 2));
+?>
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3 mb-4">
+    <div><h1 class="h2">System health</h1><p class="text-secondary mb-0">Deployment, connectivity, security, module, and theme checks for this installation.</p></div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" href="<?=Url::to('account/security')?>">My account security</a>
+        <?php if (Auth::can('scheduler.manage')): ?><a class="btn btn-outline-primary" href="<?=Url::to('admin/scheduled-jobs')?>">Scheduled jobs</a><?php endif; ?>
+        <?php if (Auth::isSystemAdmin()): ?><a class="btn btn-outline-primary" href="<?=Url::to('admin/updates')?>">System updates</a><?php endif; ?>
+        <?php if (Auth::can('modules.manage')): ?><a class="btn btn-primary" href="<?=Url::to('admin/modules')?>">Manage modules</a><?php endif; ?>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <?php foreach ($checkColumns as $columnIndex => $column): ?>
+    <div class="col-12 col-xl-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold"><?=$columnIndex === 0 ? 'Application and database' : 'Server and storage'?></div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 system-health-table">
+                    <thead><tr><th>Check</th><th>Value</th><th class="text-end">Status</th></tr></thead>
+                    <tbody><?php foreach ($column as [$name, $value, $ok]): ?><tr><td><?=View::e($name)?></td><td><code><?=View::e($value)?></code></td><td class="text-end"><span class="badge text-bg-<?=$ok ? 'success' : 'danger'?>"><?=$ok ? 'Pass' : 'Check'?></span></td></tr><?php endforeach; ?></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <?php endforeach; ?>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold">Module health</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Extension</th><th>Version</th><th>State</th><th>Compatibility</th><th>Database</th><th>Health</th></tr></thead>
+            <tbody>
+            <?php foreach ($modules as $module): ?><tr><td><?=View::e($module['name'])?><br><code><?=View::e($module['id'])?></code></td><td><?=View::e($module['version'])?></td><td><?=$module['enabled'] ? 'Enabled' : 'Disabled'?></td><td><?=$module['compatible'] && $module['dependencies_ok'] ? 'Pass' : 'Check'?></td><td><?=$module['pending_count'] < 0 ? 'Error' : $module['pending_count'].' pending'?></td><td><?=View::e(ucfirst($module['health']['status']).' · '.$module['health']['message'])?><?php if ($module['last_error']): ?><br><?=View::e($module['last_error'])?><?php endif; ?></td></tr><?php endforeach; ?>
+            <?php if (!$modules): ?><tr><td colspan="6" class="text-secondary">No module manifests detected.</td></tr><?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-light border"><strong>Active theme:</strong> <?=View::e($theme['name'])?> · <?=View::e($theme['version'])?><?php if (!empty($theme['error'])): ?> · <?=View::e($theme['error'])?><?php endif; ?></div>
+<p class="text-secondary small mt-3">Detailed diagnostics are limited to users with the <code>health.view</code> permission.</p>

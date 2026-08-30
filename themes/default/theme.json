@@ -1,0 +1,7 @@
+{
+  "id": "default",
+  "name": "EMA Operations Hub Default",
+  "version": "1.0.0",
+  "description": "Bootstrap-based responsive presentation supplied with Core.",
+  "minimum_core_version": "1.2.4"
+}

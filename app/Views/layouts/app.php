@@ -1,0 +1,125 @@
+<?php
+use App\Core\Auth;
+use App\Core\Config;
+use App\Core\Csrf;
+use App\Core\Migrations;
+use App\Core\ModuleRegistry;
+use App\Core\Request;
+use App\Core\Session;
+use App\Core\Settings;
+use App\Core\Url;
+use App\Core\View;
+
+$user=Auth::user();
+$currentPath=Request::path();
+$footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.copyright','© {year}'));
+$moduleNavigation=ModuleRegistry::navigation();
+$pathActive=static function(array $paths)use($currentPath):bool{
+    foreach($paths as $path){
+        if($path==='/'&&$currentPath==='/')return true;
+        if($path!=='/'&&($currentPath===$path||str_starts_with($currentPath,$path.'/')))return true;
+    }
+    return false;
+};
+$organizationsActive=$pathActive(['/admin/organizations','/admin/organization-capabilities','/admin/agency-relationships','/admin/users','/admin/roles']);
+$administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings']);
+$systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates']);
+$accountActive=$pathActive(['/account']);
+$showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('roles.manage');
+$showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer');
+$showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSystemAdmin();
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title><?=View::e(Config::get('app.name'))?></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="<?=View::e(Url::to('public/assets/app.css'))?>" rel="stylesheet">
+</head>
+<body class="bg-body-tertiary">
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary" aria-label="Primary navigation">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-semibold" href="<?=Url::to('')?>"><?=View::e(Config::get('app.name'))?></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#primary-navigation" aria-controls="primary-navigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+        <div id="primary-navigation" class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link <?=$pathActive(['/'])?'active':''?>" <?=$pathActive(['/'])?'aria-current="page"':''?> href="<?=Url::to('')?>">Dashboard</a></li>
+                <?php if(Auth::can('incidents.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">Incidents</a></li><?php endif; ?>
+                <?php if(Auth::can('eoc.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/eoc'])?'active':''?>" <?=$pathActive(['/eoc'])?'aria-current="page"':''?> href="<?=Url::to('eoc')?>">EOC</a></li><?php endif; ?>
+                <?php foreach($moduleNavigation as $item): ?>
+                    <?php if(empty($item['permission'])||Auth::can($item['permission'])): ?>
+                    <?php $modulePath='/'.trim((string)$item['url'],'/'); ?>
+                    <li class="nav-item"><a class="nav-link <?=$pathActive([$modulePath])?'active':''?>" <?=$pathActive([$modulePath])?'aria-current="page"':''?> href="<?=Url::to($item['url'])?>"><?=View::e($item['label'])?></a></li>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+
+                <?php if($showOrganizations): ?>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle <?=$organizationsActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Organizations</a>
+                    <ul class="dropdown-menu">
+                        <?php if(Auth::can('organizations.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/organizations'])?'active':''?>" href="<?=Url::to('admin/organizations')?>">Organizations and agencies</a></li><li><a class="dropdown-item <?=$pathActive(['/admin/organization-capabilities'])?'active':''?>" href="<?=Url::to('admin/organization-capabilities')?>">Capabilities</a></li><?php endif; ?>
+                        <?php if(Auth::can('agency_relationships.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/agency-relationships'])?'active':''?>" href="<?=Url::to('admin/agency-relationships')?>">Sharing relationships</a></li><?php endif; ?>
+                        <?php if(Auth::can('users.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/users'])?'active':''?>" href="<?=Url::to('admin/users')?>">Users</a></li><?php endif; ?>
+                        <?php if(Auth::can('roles.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/roles'])?'active':''?>" href="<?=Url::to('admin/roles')?>">Roles</a></li><?php endif; ?>
+                    </ul>
+                </li>
+                <?php endif; ?>
+
+                <?php if($showAdministration): ?>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle <?=$administrationActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administration</a>
+                    <ul class="dropdown-menu">
+                        <?php if(Auth::can('incident_config.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/incident-config'])?'active':''?>" href="<?=Url::to('admin/incident-config')?>">Incident configuration</a></li><?php endif; ?>
+                        <?php if(Auth::can('security.2fa.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/security'])?'active':''?>" href="<?=Url::to('admin/security')?>">Login security</a></li><?php endif; ?>
+                        <?php if(Auth::can('modules.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/modules'])?'active':''?>" href="<?=Url::to('admin/modules')?>">Modules</a></li><?php endif; ?>
+                        <?php if(Auth::can('changelog.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/changelog'])?'active':''?>" href="<?=Url::to('admin/changelog')?>">Changelog</a></li><?php endif; ?>
+                        <?php if(Auth::can('audit.view')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/audit'])?'active':''?>" href="<?=Url::to('admin/audit')?>">Audit log</a></li><?php endif; ?>
+                        <?php if(Auth::can('settings.footer')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/footer-settings'])?'active':''?>" href="<?=Url::to('admin/footer-settings')?>">Footer settings</a></li><?php endif; ?>
+                    </ul>
+                </li>
+                <?php endif; ?>
+
+                <?php if($showSystem): ?>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle <?=$systemActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">System</a>
+                    <ul class="dropdown-menu">
+                        <?php if(Auth::can('health.view')): ?><li><a class="dropdown-item <?=$pathActive(['/health'])?'active':''?>" href="<?=Url::to('health')?>">System health</a></li><?php endif; ?>
+                        <?php if(Auth::can('scheduler.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/scheduled-jobs'])?'active':''?>" href="<?=Url::to('admin/scheduled-jobs')?>">Scheduled jobs</a></li><?php endif; ?>
+                        <?php if(Auth::isSystemAdmin()): ?><li><a class="dropdown-item <?=$pathActive(['/admin/updates'])?'active':''?>" href="<?=Url::to('admin/updates')?>">System updates</a></li><?php endif; ?>
+                    </ul>
+                </li>
+                <?php endif; ?>
+            </ul>
+
+            <ul class="navbar-nav ms-lg-2">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle <?=$accountActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="d-lg-none d-xl-inline">Account · </span><?=View::e($user['name']??'')?></a>
+                    <ul class="dropdown-menu dropdown-menu-lg-end">
+                        <li><h2 class="dropdown-header"><?=View::e($user['organization_name']??'No organization')?></h2></li>
+                        <li><a class="dropdown-item <?=$accountActive?'active':''?>" href="<?=Url::to('account/security')?>">My security</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><form method="post" action="<?=Url::to('logout')?>"><?=Csrf::field()?><button class="dropdown-item" type="submit">Sign out</button></form></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+    <?php if($m=Session::pullFlash('success')): ?><div class="alert alert-success"><?=View::e($m)?></div><?php endif; ?>
+    <?php if($m=Session::pullFlash('error')): ?><div class="alert alert-danger"><?=View::e($m)?></div><?php endif; ?>
+    <?=$content?>
+</main>
+
+<footer class="border-top bg-white py-3 mt-auto">
+    <div class="container d-flex flex-column flex-md-row justify-content-between gap-2 small text-secondary">
+        <span><?=View::e($footerCopyright)?><?php if(Settings::get('footer.organization')): ?> · <?=View::e(Settings::get('footer.organization'))?><?php endif; ?> · <a href="<?=Url::to('changelog')?>">What’s new</a></span>
+        <span><?=View::e(Settings::get('footer.credit',''))?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Revision <?=View::e(Migrations::APP_VERSION)?><?php endif; ?><?php if(Auth::can('settings.footer')): ?> · <a href="<?=Url::to('admin/footer-settings')?>">Edit footer</a><?php endif; ?></span>
+    </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<?php
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Url;
+use App\Core\View;
+$colors = ['linked'=>'success','created'=>'success','ignored'=>'secondary','duplicate'=>'secondary','review'=>'warning','candidate'=>'warning','pending_match'=>'info','pending_create'=>'info','unmapped'=>'danger','malformed'=>'danger','error'=>'danger'];
+?>
+<div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4"><div><h1 class="h2">Pager Audio</h1><p class="text-secondary mb-0">Externally recorded two-tone pager files, agency mappings, and incident-linking status.</p></div></div>
+<?php if (Auth::can('pager_config.manage') || Auth::can('pager_audio.manage')): ?>
+<div class="card shadow-sm mb-4"><div class="card-header fw-semibold">Pager MP3 intake configuration</div><div class="card-body"><p class="text-secondary">Manage the complete Pager Audio intake process from here: filename-to-agency rules, incident actions, matching windows, recurring pager-test schedules, newly detected agencies, and folder-import settings.</p><div class="d-flex flex-wrap gap-2"><?php if (Auth::can('pager_config.manage')): ?><a class="btn btn-outline-primary" href="<?=Url::to('admin/pager-rules')?>">Agency rules and test schedules</a><?php endif; ?><?php if (Auth::can('pager_audio.manage')): ?><a class="btn btn-outline-primary" href="<?=Url::to('admin/pager-audio/agencies')?>">Pending agencies</a><a class="btn btn-outline-primary" href="<?=Url::to('admin/pager-audio')?>">Importer settings</a><form method="post" action="<?=Url::to('admin/pager-audio/run')?>" class="d-inline"><?=Csrf::field()?><button class="btn btn-primary">Run scanner now</button></form><?php endif; ?></div><div class="form-text mt-2">Manual scans use the same settings, upload-completion delay, duplicate checks, and lock as scheduled scans. The folder importer must be enabled for either method.</div></div></div>
+<?php endif; ?>
+<div class="alert alert-light border"><strong><?=View::e($total)?></strong> detected audio record(s). Files remain in the recorder folder and are streamed only through authenticated access.</div>
+
+<div class="vstack gap-3">
+<?php foreach ($records as $record): ?>
+<article class="card shadow-sm pager-record-card">
+    <div class="card-header bg-body d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-2">
+        <div><strong class="d-block fs-5"><?=View::e($record['rule_name'] ?: $record['agency_key'] ?: 'Unparsed')?></strong><?php if ($record['organization_name']): ?><span class="d-block text-secondary"><?=View::e($record['organization_name'])?></span><?php endif; ?><small class="d-block text-secondary mt-1"><?=View::e($record['paged_at'] ?: $record['detected_at'])?></small></div>
+        <div class="text-md-end"><span class="badge text-bg-<?=View::e($colors[$record['status']] ?? 'secondary')?>"><?=View::e(str_replace('_', ' ', ucfirst($record['status'])))?></span><?php if ($record['decision_reason']): ?><small class="d-block text-secondary mt-1 pager-decision-reason"><?=View::e($record['decision_reason'])?></small><?php endif; ?></div>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-12 col-lg-7"><label class="form-label small text-secondary">Recording</label><audio controls preload="none" class="pager-card-player"><source src="<?=Url::to('pager-audio/play?id='.$record['id'])?>" type="audio/mpeg"></audio><details class="small text-secondary mt-2"><summary>File details</summary><code class="d-block text-break mt-1"><?=View::e($record['file_name'])?></code><span><?=View::e(number_format($record['file_size']/1024, 1))?> KB</span></details></div>
+            <div class="col-12 col-lg-5"><div class="pager-incident-box"><span class="small text-secondary d-block">Linked incident</span><?php if ($record['incident_id']): ?><a class="fw-semibold text-break" href="<?=Url::to('incidents/view?id='.$record['incident_id'])?>"><?=View::e($record['incident_number'])?></a><?php else: ?><span class="text-secondary">Not linked</span><?php endif; ?></div></div>
+        </div>
+    </div>
+    <?php if (Auth::can('pager_audio.manage') && !in_array($record['status'], ['duplicate'], true)): ?>
+    <div class="card-footer bg-body-tertiary">
+        <details class="pager-card-review"><summary class="btn btn-sm btn-outline-primary">Review actions</summary><div class="pager-card-actions mt-3">
+        <?php if ($record['incident_id']): ?>
+            <?php if ($record['can_unlink']): ?><form method="post" action="<?=Url::to('pager-audio/unlink')?>"><?=Csrf::field()?><input type="hidden" name="id" value="<?=(int)$record['id']?>"><label class="form-label small">Unlink this recording</label><div class="input-group input-group-sm pager-action-group"><input class="form-control" name="reason" minlength="5" maxlength="500" placeholder="Required reason" required><button class="btn btn-outline-danger">Unlink</button></div></form><?php else: ?><div class="small text-secondary">You need collaboration access to unlink this recording.</div><?php endif; ?>
+        <?php else: ?>
+            <div class="row g-3"><div class="col-12 col-xl-7"><form method="post" action="<?=Url::to('pager-audio/link')?>"><?=Csrf::field()?><input type="hidden" name="id" value="<?=(int)$record['id']?>"><label class="form-label small">Link to an active incident</label><div class="input-group input-group-sm"><select class="form-select" name="incident_id" required><option value="">Select incident…</option><?php foreach ($incidents as $incident): ?><option value="<?=(int)$incident['id']?>"><?=View::e($incident['incident_number'].' · '.$incident['name'])?></option><?php endforeach; ?></select><button class="btn btn-outline-primary">Link</button></div></form></div><div class="col-12 col-xl-5"><form method="post" action="<?=Url::to('pager-audio/ignore')?>"><?=Csrf::field()?><input type="hidden" name="id" value="<?=(int)$record['id']?>"><label class="form-label small">Ignore this recording</label><div class="input-group input-group-sm"><input class="form-control" name="reason" minlength="5" maxlength="500" placeholder="Required reason" required><button class="btn btn-outline-danger">Ignore</button></div></form></div><?php if ($record['pager_rule_id']): ?><div class="col-12"><form method="post" action="<?=Url::to('pager-audio/create')?>"><?=Csrf::field()?><input type="hidden" name="id" value="<?=(int)$record['id']?>"><button class="btn btn-sm btn-outline-success">Create incident from rule defaults</button></form></div><?php endif; ?></div>
+        <?php endif; ?>
+        </div></details>
+    </div>
+    <?php endif; ?>
+</article>
+<?php endforeach; ?>
+<?php if (!$records): ?><div class="card shadow-sm"><div class="card-body text-center text-secondary py-4">No pager audio has been imported.</div></div><?php endif; ?>
+</div>
+
+<?php if ($lastPage > 1): ?><nav class="mt-3" aria-label="Pager audio pages"><ul class="pagination pagination-sm"><li class="page-item <?=$page<=1?'disabled':''?>"><a class="page-link" href="<?=Url::to('pager-audio?page='.max(1,$page-1))?>">Previous</a></li><li class="page-item disabled"><span class="page-link">Page <?=View::e($page)?> of <?=View::e($lastPage)?></span></li><li class="page-item <?=$page>=$lastPage?'disabled':''?>"><a class="page-link" href="<?=Url::to('pager-audio?page='.min($lastPage,$page+1))?>">Next</a></li></ul></nav><?php endif; ?>
+

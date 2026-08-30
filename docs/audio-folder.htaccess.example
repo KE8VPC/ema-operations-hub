@@ -1,0 +1,3 @@
+# Rename this file to .htaccess inside the recorder's web-accessible audio folder.
+# Verify direct requests to every MP3 return HTTP 403 before enabling imports.
+Require all denied
