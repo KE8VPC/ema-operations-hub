@@ -1,16 +1,17 @@
 {
   "id": "damage-assessment",
   "name": "Damage Assessment and Field Operations",
-  "version": "1.1.0-beta",
+  "version": "1.3.0-beta",
   "type": "module",
-  "description": "Organization-owned storm damage assessments with protected photos and an offline-capable mobile field queue.",
+  "description": "Organization-owned damage assessments with protected photos, review history, printable reports, CSV export, and an offline-capable field queue.",
   "minimum_core_version": "1.3.4",
   "namespace": "Modules\\DamageAssessment\\",
   "dependencies": [],
   "permissions": [
     {"name":"View damage assessments","slug":"damage_assessment.view","description":"View assessments for accessible incidents"},
     {"name":"Create damage assessments","slug":"damage_assessment.create","description":"Create online and field assessment drafts"},
-    {"name":"Review damage assessments","slug":"damage_assessment.review","description":"Review and verify submitted assessments"},
+    {"name":"Review damage assessments","slug":"damage_assessment.review","description":"Manage photo metadata and review or verify submitted assessments"},
+    {"name":"Export damage assessments","slug":"damage_assessment.export","description":"Export accessible incident assessment data as CSV"},
     {"name":"Delete damage assessments","slug":"damage_assessment.delete","description":"Delete assessments recoverably with an audited reason"},
     {"name":"Restore damage assessments","slug":"damage_assessment.restore","description":"Restore recoverably deleted assessments"},
     {"name":"Manage field devices","slug":"damage_assessment.devices","description":"Enroll, renew, revoke, and configure offline field devices"}

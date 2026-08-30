@@ -181,7 +181,7 @@ final class FieldController
             }
 
             if ($photos) {
-                $this->storePhotos($id, $photos);
+                $this->storePhotos($id, $photos, is_array($payload['photo_metadata'] ?? null) ? $payload['photo_metadata'] : []);
             }
             $result = [
                 'status' => 'synced',
@@ -262,7 +262,7 @@ final class FieldController
         ]);
     }
 
-    private function storePhotos(int $assessmentId, array $files): void
+    private function storePhotos(int $assessmentId, array $files, array $photoMetadata): void
     {
         foreach ((array) $files['name'] as $index => $name) {
             if (($files['error'][$index] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($files['tmp_name'][$index])) {
@@ -286,10 +286,12 @@ final class FieldController
                 throw new \RuntimeException('Could not store a field photo.');
             }
             @chmod($destination, 0640);
+            [$caption, $category, $capturedAt, $latitude, $longitude] = $this->fieldPhotoMetadata($photoMetadata[$index] ?? null);
             Database::connection()->prepare(
                 'INSERT INTO damage_assessment_photos(
-                    assessment_id, photo_uuid, original_name, stored_name, mime_type, size_bytes, sha256, uploaded_by, created_at
-                 ) VALUES(?,?,?,?,?,?,?,?,NOW())'
+                    assessment_id, photo_uuid, original_name, stored_name, mime_type, size_bytes, sha256,
+                    caption, view_category, captured_at, latitude, longitude, uploaded_by, created_at
+                 ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())'
             )->execute([
                 $assessmentId,
                 $this->uuid(),
@@ -298,9 +300,47 @@ final class FieldController
                 $mime,
                 $size,
                 hash_file('sha256', $destination),
+                $caption,
+                $category,
+                $capturedAt,
+                $latitude,
+                $longitude,
                 Auth::user()['id'],
             ]);
         }
+    }
+
+    private function fieldPhotoMetadata(mixed $metadata): array
+    {
+        if (!is_array($metadata)) {
+            return [null, null, null, null, null];
+        }
+        $caption = mb_substr(trim((string) ($metadata['caption'] ?? '')), 0, 500) ?: null;
+        $category = trim((string) ($metadata['view_category'] ?? ''));
+        $categories = ['overview', 'front', 'rear', 'side', 'interior', 'utility', 'roadway', 'debris', 'hazard', 'other'];
+        $category = in_array($category, $categories, true) ? $category : null;
+        $capturedAt = trim((string) ($metadata['captured_at'] ?? ''));
+        $capturedAt = str_replace('T', ' ', $capturedAt);
+        if ($capturedAt !== '') {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $capturedAt);
+            $capturedAt = $date && $date->format('Y-m-d H:i:s') === $capturedAt ? $capturedAt : null;
+        } else {
+            $capturedAt = null;
+        }
+        $number = static function (mixed $value, float $min, float $max, int $scale): ?string {
+            $value = trim((string) $value);
+            if ($value === '' || !is_numeric($value) || (float) $value < $min || (float) $value > $max) {
+                return null;
+            }
+            return number_format((float) $value, $scale, '.', '');
+        };
+        $latitude = $number($metadata['latitude'] ?? null, -90, 90, 7);
+        $longitude = $number($metadata['longitude'] ?? null, -180, 180, 7);
+        if (($latitude === null) !== ($longitude === null)) {
+            $latitude = null;
+            $longitude = null;
+        }
+        return [$caption, $category, $capturedAt, $latitude, $longitude];
     }
 
     public function devices(): void
@@ -424,7 +464,7 @@ final class FieldController
         header('Content-Type: application/javascript');
         header('Service-Worker-Allowed: ' . ((string) Config::get('app.base_path', '') ?: '/') . '/');
         $app = json_encode(Url::to('field-assessment'));
-        echo "const CACHE='ema-field-v2',APP=$app;"
+        echo "const CACHE='ema-field-v4',APP=$app;"
             . "self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.add(APP))));"
             . "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ema-field-')&&k!==CACHE).map(k=>caches.delete(k))))));"
             . "self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match(APP))))});"

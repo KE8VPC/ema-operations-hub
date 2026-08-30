@@ -4,6 +4,7 @@ use App\Core\Url;
 use App\Core\View;
 
 $showDeleted = (bool) ($showDeleted ?? false);
+$incidentOptions = $incidentOptions ?? [];
 $statusClass = static fn (string $status): string => $status === 'verified' ? 'success' : ($status === 'needs_correction' ? 'danger' : 'secondary');
 $assessmentName = static fn (array $assessment): string => trim((string) ($assessment['address'] ?: $assessment['location_description'])) ?: 'Assessment ' . substr($assessment['assessment_uuid'], 0, 8);
 ?>
@@ -23,6 +24,17 @@ $assessmentName = static fn (array $assessment): string => trim((string) ($asses
         <?php endif; ?>
     </div>
 </div>
+
+<?php if (Auth::can('damage_assessment.export') && $incidentOptions): ?>
+    <form class="card card-body shadow-sm mb-4" method="get" action="<?= Url::to('damage-assessments/export') ?>">
+        <div class="row g-2 align-items-end">
+            <div class="col-md"><label class="form-label" for="export-incident">Incident CSV export</label><select id="export-incident" class="form-select" name="incident_id" required><?php foreach ($incidentOptions as $incidentId => $incidentLabel): ?><option value="<?= (int) $incidentId ?>"><?= View::e($incidentLabel) ?></option><?php endforeach; ?></select></div>
+            <?php if ($showDeleted): ?><input type="hidden" name="include_deleted" value="1"><?php endif; ?>
+            <div class="col-md-auto"><button class="btn btn-outline-primary w-100">Download <?= $showDeleted ? 'complete' : 'active' ?> CSV</button></div>
+        </div>
+        <div class="form-text">Exports only incidents and assessments you are authorized to view. Spreadsheet-formula prefixes are neutralized.</div>
+    </form>
+<?php endif; ?>
 
 <div class="d-lg-none">
     <?php foreach ($assessments as $assessment): ?>
@@ -45,6 +57,7 @@ $assessmentName = static fn (array $assessment): string => trim((string) ($asses
                     <dt class="col-5 text-secondary">Organization</dt><dd class="col-7"><?= View::e($assessment['organization_name']) ?></dd>
                     <dt class="col-5 text-secondary">Type / severity</dt><dd class="col-7"><?= View::e(ucfirst($assessment['assessment_type']) . ' · ' . ucfirst($assessment['verified_severity'] ?: $assessment['severity'])) ?></dd>
                     <dt class="col-5 text-secondary">Photos</dt><dd class="col-7"><?= (int) $assessment['photo_count'] ?></dd>
+                    <dt class="col-5 text-secondary">Coordinates</dt><dd class="col-7"><?= $assessment['latitude'] !== null ? View::e($assessment['latitude'] . ', ' . $assessment['longitude']) : '—' ?></dd>
                     <dt class="col-5 text-secondary"><?= $showDeleted ? 'Deleted' : 'Updated' ?></dt><dd class="col-7"><?= View::e($showDeleted ? $assessment['deleted_at'] : $assessment['updated_at']) ?></dd>
                 </dl>
                 <?php if ($showDeleted): ?>
@@ -62,13 +75,14 @@ $assessmentName = static fn (array $assessment): string => trim((string) ($asses
 <div class="card shadow-sm d-none d-lg-block">
     <div class="table-responsive">
         <table class="table align-middle mb-0">
-            <thead><tr><th>Assessment</th><th>Incident</th><th>Organization</th><th>Type</th><th>Severity</th><th>Photos</th><th>Status</th><th><?= $showDeleted ? 'Deleted' : 'Updated' ?></th></tr></thead>
+            <thead><tr><th>Assessment / location</th><th>Incident</th><th>Organization</th><th>Type</th><th>Severity</th><th>Photos</th><th>Status</th><th><?= $showDeleted ? 'Deleted' : 'Updated' ?></th></tr></thead>
             <tbody>
             <?php foreach ($assessments as $assessment): ?>
                 <tr>
                     <td>
                         <a class="fw-semibold" href="<?= Url::to('damage-assessments/form?id=' . $assessment['id']) ?>"><?= View::e($assessmentName($assessment)) ?></a>
                         <small class="d-block text-secondary"><code><?= View::e(substr($assessment['assessment_uuid'], 0, 8)) ?></code></small>
+                        <?php if ($assessment['latitude'] !== null): ?><small class="d-block text-secondary"><?= View::e($assessment['latitude'] . ', ' . $assessment['longitude']) ?></small><?php endif; ?>
                         <?php if ($showDeleted): ?><small class="d-block text-danger"><?= View::e($assessment['delete_reason']) ?></small><?php endif; ?>
                     </td>
                     <td><?= View::e($assessment['incident_number'] . ' · ' . $assessment['incident_name']) ?></td>

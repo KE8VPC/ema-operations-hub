@@ -5,16 +5,22 @@ $pdo = Database::connection();
 $tableCount = (int) $pdo->query(
     "SELECT COUNT(*) FROM information_schema.TABLES
      WHERE TABLE_SCHEMA=DATABASE()
-       AND TABLE_NAME IN ('damage_assessments','damage_assessment_photos','field_devices','damage_sync_receipts','damage_assessment_conflicts')"
+       AND TABLE_NAME IN ('damage_assessments','damage_assessment_photos','damage_assessment_reviews','field_devices','damage_sync_receipts','damage_assessment_conflicts')"
 )->fetchColumn();
 $lifecycleColumnCount = (int) $pdo->query(
     "SELECT COUNT(*) FROM information_schema.COLUMNS
      WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='damage_assessments'
        AND COLUMN_NAME IN ('deleted_at','deleted_by','delete_reason','restored_at','restored_by')"
 )->fetchColumn();
-$healthy = $tableCount === 5 && $lifecycleColumnCount === 5;
+$photoAuditColumnCount = (int) $pdo->query(
+    "SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='damage_assessment_photos'
+       AND COLUMN_NAME IN ('metadata_updated_at','metadata_updated_by')"
+)->fetchColumn();
+$exportPermissionCount = (int) $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug='damage_assessment.export'")->fetchColumn();
+$healthy = $tableCount === 6 && $lifecycleColumnCount === 5 && $photoAuditColumnCount === 2 && $exportPermissionCount === 1;
 
 return [
     'status' => $healthy ? 'healthy' : 'error',
-    'message' => $healthy ? 'Online, offline, and recoverable-lifecycle fields ready' : 'Apply the module migration',
+    'message' => $healthy ? 'Field capture, review, reports, and exports ready' : 'Apply the module migration',
 ];

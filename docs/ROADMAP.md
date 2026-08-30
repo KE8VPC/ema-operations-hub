@@ -6,14 +6,15 @@
 - Grouped Role Permissions 1.3.4c accepted on the hosted environment on 2026-08-30.
 - Pager Audio operational through manual scanning and live observation.
 - Damage Assessment and Field Operations 1.1.0-beta accepted on the hosted environment on 2026-08-30, including mobile GPS normalization, repeated multi-photo offline capture and reconnect synchronization, address-based display names, recoverable deletion/restoration, and configurable device authorization with renewal.
+- Damage Assessment and Field Operations 1.2.0-beta installed and interface-verified on the hosted environment on 2026-08-30, with zero pending migrations and healthy status.
+- Damage Assessment and Field Operations 1.3.0-beta accepted on the hosted environment on 2026-08-30, including printable reports, permission-restricted incident CSV export, coordinate handoff, and offline queue/reconnect verification.
 - Local NERIS report-readiness foundation implemented; official submission remains gated on authoritative specifications, enrollment, and sandbox access.
 
 ## Near term
 
-1. Expand Damage Assessment photo metadata, review, verification, printing, CSV export, coordinates, and offline reliability testing.
-2. Add delegated organization user administration so agency administrators can manage only their own members and approved roles.
-3. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
-4. Implement an authorized Active911 or CAD intake and incident-linking workflow.
+1. Add delegated organization user administration so agency administrators can manage only their own members and approved roles.
+2. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
+3. Implement an authorized Active911 or CAD intake and incident-linking workflow.
 
 ## Mapping plan
 

@@ -19,6 +19,8 @@ Local browser storage is not represented as cryptographically encrypted by this 
 - If the server version changed, the client payload is preserved in the conflict table and is not silently applied.
 - Background Sync is opportunistic. The visible Sync pending button is the authoritative user control.
 - An expired session or CSRF token requires reconnecting and reloading the field page; local queued work remains until successful sync or deliberate removal.
+- Each failed queue item shows the server or connectivity message, photo count and size, a deliberate retry control, and a local-removal control. A non-JSON server response is treated as a recoverable sync error instead of discarding the queue item.
+- Version conflicts are not retried automatically. Resolve the server record deliberately, then retain or remove the local evidence according to agency procedure.
 
 ## Device controls
 
@@ -38,6 +40,8 @@ Users with the dedicated restore permission and incident manager access may view
 
 The field form is organized into assignment, classification/location, conditions/impact, and photo sections. Mobile controls use touch-sized targets, status indicators remain visible, and the queue actions remain reachable at the bottom of the viewport. Saving a record retains the selected device and incident for the next field observation. Raw phone GPS precision is accepted; latitude and longitude are normalized to seven decimal places and accuracy is normalized to two decimal places when the record enters the queue.
 
+Administrative assessment pages display the recorded coordinate pair and accuracy without selecting a commercial map provider. The Open in map app link uses the device-neutral `geo:` scheme, and the copy control supports transfer into an agency-approved GIS or mapping tool.
+
 If a reconnect occurs after the authenticated form session expires, synchronization returns an explicit session-expired message. Reload the field page while online to refresh the session, then use Sync pending. Reloading does not delete IndexedDB queue records.
 
 ## Photo controls
@@ -45,6 +49,18 @@ If a reconnect occurs after the authenticated form session expires, synchronizat
 Only content-validated JPEG and PNG files up to 10 MB each are accepted. Files receive randomized protected storage names and SHA-256 hashes. They are served through an authenticated incident-access route, not a public upload URL. Mobile browsers may offer direct camera capture, but behavior varies by device.
 
 The offline field form maintains a photo tray for the current assessment. A responder may open the camera or photo picker repeatedly; every accepted selection is accumulated instead of replacing the previous capture. The tray shows the photo count and total size and allows individual photos to be removed before the assessment is queued. All retained photos synchronize with the same assessment.
+
+Each queued photo may carry a category and caption. Capture time is derived from the selected file when available, and the assessment coordinates are copied to each photo at queue time. Authorized reviewers may correct the category, caption, capture time, and photo coordinates without exposing the protected storage path. Metadata edits increment the assessment version and write an audit event.
+
+## Review and verification
+
+Reviewers select Reviewed, Verified, or Needs correction. Verification requires an explicit verified severity; it does not silently assume the initial field severity. Correction requests require explanatory notes. Every decision is appended to an immutable review-history table while the assessment retains its current decision for list and reporting use.
+
+## Reporting and export
+
+Every accessible assessment has a printable report containing incident context, current and verified severity, coordinates, conditions, impact, provenance, review history, and protected photos. The report uses the same incident visibility and deleted-record rules as the assessment page; photo requests still pass through the authenticated photo route.
+
+Incident CSV export requires the dedicated `damage_assessment.export` permission in addition to incident visibility. Active-list exports exclude deleted assessments. The deleted-record view may produce a complete export only for users with restore access. Export actions are audited, and text fields beginning with spreadsheet-formula characters are neutralized before download.
 
 ## Not included
 
@@ -64,10 +80,18 @@ Upload the module folder, open System > Modules, apply its migration, activate i
 
 ## Acceptance
 
-Test on a non-production Test incident. Exercise connected save, multiple repeated phone-camera captures on one assessment, photo removal before queueing, photo validation, unauthorized photo access, device enrollment, configurable duration boundaries, renewal, airplane-mode draft/photo capture, mobile layout at narrow viewport widths, manual sync, duplicate retry, expired enrollment, revoked enrollment, server-version conflict, delete/restricted visibility/restore, sync rejection against a deleted record, session expiry, deliberate local-data removal, and module disable/re-enable with data preservation.
+Test on a non-production Test incident. Exercise connected save, multiple repeated phone-camera captures on one assessment, offline photo category/caption/capture metadata, administrative metadata correction, photo removal before queueing, photo validation, unauthorized photo access, explicit verified severity, correction-note enforcement, review-history persistence, printable report/photo output, permission-restricted CSV export, spreadsheet-formula neutralization, coordinate copy/map-app handoff, device enrollment, configurable duration boundaries, renewal, airplane-mode draft/photo capture, mobile layout at narrow viewport widths, manual sync, non-JSON server failure, per-record retry and removal, duplicate retry, expired enrollment, revoked enrollment, server-version conflict, delete/restricted visibility/restore, sync rejection against a deleted record, session expiry, deliberate local-data removal, and module disable/re-enable with data preservation.
 
 ### Hosted 1.1.0-beta acceptance result
 
 Accepted on the hosted environment on 2026-08-30. Migration `002_recoverable_deletion_and_device_duration.sql` applied successfully. The accepted checks included the mobile field layout, raw phone GPS input normalization, repeated multi-photo capture on one offline assessment, reconnect synchronization with all photos, address-based assessment names, recoverable deletion and restoration, configurable device-duration settings, and device authorization renewal.
 
 The initial upload briefly produced a 500 response because the enabled module code was opened before migration `002` was applied. Applying the pending module migration resolved the response. Future upgrades must apply a module's pending migration before opening its operational routes.
+
+### Hosted 1.2.0-beta acceptance result
+
+Installed and interface-verified on the hosted environment on 2026-08-30. Migration `003_photo_metadata_and_review_history.sql` applied successfully; the module reported version `1.2.0-beta`, zero pending migrations, and healthy status. Protected-photo metadata controls, explicit severity verification, and the immutable review-history interface loaded successfully.
+
+### Hosted 1.3.0-beta acceptance result
+
+Accepted on the hosted environment on 2026-08-30. Migration `004_damage_assessment_export_permission.sql` applied successfully; the module reported version `1.3.0-beta`, zero pending migrations, and zero failures. Printable reports, protected report photos, provider-neutral coordinate handoff, incident CSV export with three active assessment rows, the `ema-field-v4` cache, offline queue capture with a photo, reconnection synchronization, and return to zero pending records were verified. FTP revision `r1` resolved an empty CSV attachment response by buffering the completed export and sending an explicit content length.

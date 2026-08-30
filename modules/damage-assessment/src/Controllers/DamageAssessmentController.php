@@ -36,7 +36,119 @@ final class DamageAssessmentController
             $stmt->fetchAll(),
             fn (array $assessment): bool => AgencyScope::incidentCan((int) $assessment['incident_id'], 'view')
         ));
-        View::renderModule('damage-assessment', 'index', compact('assessments', 'showDeleted'));
+        $incidentOptions = [];
+        foreach ($assessments as $assessment) {
+            $incidentOptions[(int) $assessment['incident_id']] = $assessment['incident_number'] . ' · ' . $assessment['incident_name'];
+        }
+        asort($incidentOptions, SORT_NATURAL | SORT_FLAG_CASE);
+        View::renderModule('damage-assessment', 'index', compact('assessments', 'showDeleted', 'incidentOptions'));
+    }
+
+    public function report(): void
+    {
+        $id = (int) Request::input('id');
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare(
+            'SELECT d.*, i.incident_number, i.name incident_name, o.name organization_name,
+                    creator.name created_by_name, updater.name updated_by_name, reviewer.name reviewed_by_name,
+                    device.label device_label
+             FROM damage_assessments d
+             JOIN incidents i ON i.id=d.incident_id
+             JOIN organizations o ON o.id=d.organization_id
+             LEFT JOIN users creator ON creator.id=d.created_by
+             LEFT JOIN users updater ON updater.id=d.updated_by
+             LEFT JOIN users reviewer ON reviewer.id=d.reviewed_by
+             LEFT JOIN field_devices device ON device.id=d.device_id
+             WHERE d.id=?'
+        );
+        $stmt->execute([$id]);
+        $assessment = $stmt->fetch();
+        if (!$assessment || !AgencyScope::incidentCan((int) $assessment['incident_id'], 'view')
+            || ($assessment['deleted_at'] !== null && !Auth::can('damage_assessment.restore'))) {
+            throw new HttpException(404, 'Assessment not found.');
+        }
+        $stmt = $pdo->prepare('SELECT * FROM damage_assessment_photos WHERE assessment_id=? ORDER BY created_at, id');
+        $stmt->execute([$id]);
+        $photos = $stmt->fetchAll();
+        $stmt = $pdo->prepare(
+            'SELECT r.*, u.name reviewer_name FROM damage_assessment_reviews r
+             LEFT JOIN users u ON u.id=r.reviewed_by
+             WHERE r.assessment_id=? ORDER BY r.created_at, r.id'
+        );
+        $stmt->execute([$id]);
+        $reviews = $stmt->fetchAll();
+        View::renderModule('damage-assessment', 'report', compact('assessment', 'photos', 'reviews'), 'print');
+    }
+
+    public function export(): void
+    {
+        $incidentId = (int) Request::input('incident_id');
+        if (!$incidentId || !AgencyScope::incidentCan($incidentId, 'view')) {
+            throw new HttpException(404, 'Incident not found.');
+        }
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT incident_number, name FROM incidents WHERE id=? AND voided_at IS NULL');
+        $stmt->execute([$incidentId]);
+        $incident = $stmt->fetch();
+        if (!$incident) {
+            throw new HttpException(404, 'Incident not found.');
+        }
+        $includeDeleted = Request::input('include_deleted') === '1' && Auth::can('damage_assessment.restore');
+        $deletedFilter = $includeDeleted ? '1=1' : 'd.deleted_at IS NULL';
+        $stmt = $pdo->prepare(
+            "SELECT d.*, o.name organization_name, reviewer.name reviewed_by_name,
+                    (SELECT COUNT(*) FROM damage_assessment_photos p WHERE p.assessment_id=d.id) photo_count
+             FROM damage_assessments d
+             JOIN organizations o ON o.id=d.organization_id
+             LEFT JOIN users reviewer ON reviewer.id=d.reviewed_by
+             WHERE d.incident_id=? AND $deletedFilter
+             ORDER BY d.created_at, d.id"
+        );
+        $stmt->execute([$incidentId]);
+        $rows = $stmt->fetchAll();
+        $safeIncident = trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $incident['incident_number']), '-');
+        $output = fopen('php://temp', 'w+b');
+        if ($output === false) {
+            throw new \RuntimeException('CSV output is unavailable.');
+        }
+        fwrite($output, "\xEF\xBB\xBF");
+        fputcsv($output, [
+            'assessment_uuid', 'incident_number', 'incident_name', 'organization', 'status', 'assessment_type',
+            'initial_severity', 'verified_severity', 'effective_severity', 'address', 'location_description',
+            'latitude', 'longitude', 'gps_accuracy_meters', 'property_use', 'occupancy_status', 'access_status',
+            'immediate_hazards', 'utility_conditions', 'affected_units', 'affected_people', 'needs_referrals',
+            'field_notes', 'photo_count', 'submitted_at', 'reviewed_at', 'reviewed_by', 'review_notes',
+            'record_version', 'created_at', 'updated_at', 'deleted_at', 'delete_reason',
+        ], ',', '"', '');
+        foreach ($rows as $row) {
+            $values = [
+                $row['assessment_uuid'], $incident['incident_number'], $incident['name'], $row['organization_name'],
+                $row['status'], $row['assessment_type'], $row['severity'], $row['verified_severity'],
+                $row['verified_severity'] ?: $row['severity'], $row['address'], $row['location_description'],
+                $row['latitude'], $row['longitude'], $row['gps_accuracy_meters'], $row['property_use'],
+                $row['occupancy_status'], $row['access_status'], $row['immediate_hazards'], $row['utility_conditions'],
+                $row['affected_units'], $row['affected_people'], $row['needs_referrals'], $row['field_notes'],
+                $row['photo_count'], $row['submitted_at'], $row['reviewed_at'], $row['reviewed_by_name'],
+                $row['review_notes'], $row['record_version'], $row['created_at'], $row['updated_at'],
+                $row['deleted_at'], $row['delete_reason'],
+            ];
+            fputcsv($output, array_map(fn (mixed $value): string => $this->csvCell($value), $values), ',', '"', '');
+        }
+        rewind($output);
+        $csv = stream_get_contents($output);
+        fclose($output);
+        if ($csv === false || $csv === '') {
+            throw new \RuntimeException('CSV generation returned no content.');
+        }
+        Audit::log('damage_assessment.exported', 'incident', $incidentId, ['records' => count($rows), 'include_deleted' => $includeDeleted, 'bytes' => strlen($csv)]);
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="damage-assessments-' . ($safeIncident ?: $incidentId) . '-' . date('Ymd-His') . '.csv"');
+        header('Content-Length: ' . strlen($csv));
+        header('X-Content-Type-Options: nosniff');
+        header('X-EMA-Record-Count: ' . count($rows));
+        header('Cache-Control: no-store, private');
+        echo $csv;
+        exit;
     }
 
     public function form(): void
@@ -45,6 +157,7 @@ final class DamageAssessmentController
         $incidentId = (int) Request::input('incident_id');
         $assessment = null;
         $photos = [];
+        $reviews = [];
         $pdo = Database::connection();
 
         if ($id) {
@@ -69,6 +182,14 @@ final class DamageAssessmentController
             $stmt = $pdo->prepare('SELECT * FROM damage_assessment_photos WHERE assessment_id=? ORDER BY created_at');
             $stmt->execute([$id]);
             $photos = $stmt->fetchAll();
+            $stmt = $pdo->prepare(
+                'SELECT r.*, u.name reviewer_name
+                 FROM damage_assessment_reviews r
+                 LEFT JOIN users u ON u.id=r.reviewed_by
+                 WHERE r.assessment_id=? ORDER BY r.created_at DESC, r.id DESC'
+            );
+            $stmt->execute([$id]);
+            $reviews = $stmt->fetchAll();
         }
 
         if (!$incidentId || !AgencyScope::incidentCan($incidentId, $id ? 'view' : 'manager')) {
@@ -81,7 +202,7 @@ final class DamageAssessmentController
         $stmt->execute([$incidentId]);
         $incident = $stmt->fetch();
         $deleted = $assessment !== null && $assessment['deleted_at'] !== null;
-        View::renderModule('damage-assessment', 'form', compact('assessment', 'incident', 'photos', 'deleted'));
+        View::renderModule('damage-assessment', 'form', compact('assessment', 'incident', 'photos', 'reviews', 'deleted'));
     }
 
     public function save(): void
@@ -155,20 +276,108 @@ final class DamageAssessmentController
         if (mb_strlen($notes) > 1000) {
             throw new HttpException(422, 'Review notes are too long.');
         }
-        $stmt = Database::connection()->prepare('SELECT incident_id, deleted_at FROM damage_assessments WHERE id=?');
+        if ($status === 'needs_correction' && mb_strlen($notes) < 5) {
+            throw new HttpException(422, 'Correction requests require explanatory review notes.');
+        }
+        $stmt = Database::connection()->prepare('SELECT incident_id, deleted_at, severity FROM damage_assessments WHERE id=?');
         $stmt->execute([$id]);
         $assessment = $stmt->fetch();
         if (!$assessment || $assessment['deleted_at'] !== null || !AgencyScope::incidentCan((int) $assessment['incident_id'], 'manager')) {
             throw new HttpException(404, 'Assessment not found.');
         }
-        Database::connection()->prepare(
-            "UPDATE damage_assessments SET status=?, verified_severity=IF(?='verified',severity,verified_severity),
-                reviewed_at=NOW(), reviewed_by=?, review_notes=?, record_version=record_version+1,
-                updated_by=?, updated_at=NOW() WHERE id=? AND deleted_at IS NULL"
-        )->execute([$status, $status, Auth::user()['id'], $notes, Auth::user()['id'], $id]);
-        Audit::log('damage_assessment.reviewed', 'damage_assessment', $id, ['status' => $status]);
+        $severityValues = ['undetermined', 'affected', 'minor', 'major', 'destroyed', 'inaccessible'];
+        $verifiedSeverity = null;
+        if ($status === 'verified') {
+            $verifiedSeverity = (string) Request::input('verified_severity', $assessment['severity']);
+            if (!in_array($verifiedSeverity, $severityValues, true)) {
+                throw new HttpException(422, 'Select a valid verified severity.');
+            }
+        }
+        $pdo = Database::connection();
+        $userId = (int) Auth::user()['id'];
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare(
+                'UPDATE damage_assessments SET status=?, verified_severity=?, reviewed_at=NOW(), reviewed_by=?,
+                    review_notes=?, record_version=record_version+1, updated_by=?, updated_at=NOW()
+                 WHERE id=? AND deleted_at IS NULL'
+            )->execute([$status, $verifiedSeverity, $userId, $notes ?: null, $userId, $id]);
+            $pdo->prepare(
+                'INSERT INTO damage_assessment_reviews(
+                    assessment_id, decision, verified_severity, review_notes, reviewed_by, created_at
+                 ) VALUES(?,?,?,?,?,NOW())'
+            )->execute([$id, $status, $verifiedSeverity, $notes ?: null, $userId]);
+            $pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
+        Audit::log('damage_assessment.reviewed', 'damage_assessment', $id, ['status' => $status, 'verified_severity' => $verifiedSeverity]);
         Session::flash('success', 'Assessment review saved.');
         Url::redirect('damage-assessments/form?id=' . $id);
+    }
+
+    public function updatePhotos(): void
+    {
+        Csrf::verify();
+        $assessmentId = (int) Request::input('assessment_id');
+        $stmt = Database::connection()->prepare('SELECT incident_id, deleted_at FROM damage_assessments WHERE id=?');
+        $stmt->execute([$assessmentId]);
+        $assessment = $stmt->fetch();
+        if (!$assessment || $assessment['deleted_at'] !== null || !AgencyScope::incidentCan((int) $assessment['incident_id'], 'manager')) {
+            throw new HttpException(404, 'Assessment not found.');
+        }
+        $submitted = $_POST['photo'] ?? [];
+        if (!is_array($submitted)) {
+            throw new HttpException(422, 'Photo metadata is invalid.');
+        }
+        $categories = ['overview', 'front', 'rear', 'side', 'interior', 'utility', 'roadway', 'debris', 'hazard', 'other'];
+        $pdo = Database::connection();
+        $userId = (int) Auth::user()['id'];
+        $updated = 0;
+        $pdo->beginTransaction();
+        try {
+            $update = $pdo->prepare(
+                'UPDATE damage_assessment_photos SET caption=?, view_category=?, captured_at=?, latitude=?, longitude=?,
+                    metadata_updated_at=NOW(), metadata_updated_by=? WHERE id=? AND assessment_id=?'
+            );
+            foreach ($submitted as $photoId => $metadata) {
+                if (!ctype_digit((string) $photoId) || !is_array($metadata)) {
+                    continue;
+                }
+                $caption = trim((string) ($metadata['caption'] ?? ''));
+                if (mb_strlen($caption) > 500) {
+                    throw new HttpException(422, 'Photo captions must be 500 characters or fewer.');
+                }
+                $category = trim((string) ($metadata['view_category'] ?? ''));
+                if ($category !== '' && !in_array($category, $categories, true)) {
+                    throw new HttpException(422, 'Select a valid photo category.');
+                }
+                $capturedAt = $this->photoDateTime($metadata['captured_at'] ?? null);
+                $latitude = $this->number($metadata['latitude'] ?? null, -90, 90, 7);
+                $longitude = $this->number($metadata['longitude'] ?? null, -180, 180, 7);
+                if (($latitude === null) !== ($longitude === null)) {
+                    throw new HttpException(422, 'Photo latitude and longitude must be entered together.');
+                }
+                $update->execute([$caption ?: null, $category ?: null, $capturedAt, $latitude, $longitude, $userId, (int) $photoId, $assessmentId]);
+                $updated += $update->rowCount();
+            }
+            $pdo->prepare(
+                'UPDATE damage_assessments SET record_version=record_version+1, updated_by=?, updated_at=NOW()
+                 WHERE id=? AND deleted_at IS NULL'
+            )->execute([$userId, $assessmentId]);
+            $pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
+        Audit::log('damage_assessment.photo_metadata_updated', 'damage_assessment', $assessmentId, ['photo_count' => $updated]);
+        Session::flash('success', 'Photo details saved.');
+        Url::redirect('damage-assessments/form?id=' . $assessmentId);
     }
 
     public function delete(): void
@@ -347,6 +556,28 @@ final class DamageAssessmentController
                 Auth::user()['id'],
             ]);
         }
+    }
+
+    private function csvCell(mixed $value): string
+    {
+        $string = (string) ($value ?? '');
+        if ($string !== '' && !is_numeric($string) && preg_match('/^[=+\-@]/u', $string)) {
+            return "'" . $string;
+        }
+        return $string;
+    }
+
+    private function photoDateTime(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+        if (!$date || $date->format('Y-m-d\TH:i') !== $value) {
+            throw new HttpException(422, 'Enter a valid photo capture date and time.');
+        }
+        return $date->format('Y-m-d H:i:00');
     }
 
     private function number(mixed $value, float $min, float $max, int $scale): ?string

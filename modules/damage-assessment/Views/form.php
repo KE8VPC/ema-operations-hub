@@ -7,6 +7,8 @@ use App\Core\View;
 $assessmentData = $assessment ?? [];
 $editing = (bool) $assessment;
 $deleted = (bool) ($deleted ?? false);
+$reviews = $reviews ?? [];
+$photoCategories = ['' => 'Uncategorized', 'overview' => 'Overview', 'front' => 'Front', 'rear' => 'Rear', 'side' => 'Side', 'interior' => 'Interior', 'utility' => 'Utility', 'roadway' => 'Roadway', 'debris' => 'Debris', 'hazard' => 'Hazard', 'other' => 'Other'];
 $assessmentName = $editing
     ? (trim((string) ($assessmentData['address'] ?: $assessmentData['location_description'])) ?: 'Assessment ' . substr($assessmentData['assessment_uuid'], 0, 8))
     : 'New damage assessment';
@@ -17,7 +19,10 @@ $assessmentName = $editing
         <h1 class="h2 mb-0"><?= View::e($assessmentName) ?></h1>
         <?php if ($editing): ?><small class="text-secondary">Damage assessment · <code><?= View::e(substr($assessmentData['assessment_uuid'], 0, 8)) ?></code></small><?php endif; ?>
     </div>
-    <a class="btn btn-outline-secondary align-self-start" href="<?= Url::to($deleted ? 'damage-assessments?deleted=1' : 'damage-assessments') ?>">Back</a>
+    <div class="d-flex flex-wrap gap-2 align-self-start">
+        <?php if ($editing): ?><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="<?= Url::to('damage-assessments/report?id=' . $assessmentData['id']) ?>">Printable report</a><?php endif; ?>
+        <a class="btn btn-outline-secondary" href="<?= Url::to($deleted ? 'damage-assessments?deleted=1' : 'damage-assessments') ?>">Back</a>
+    </div>
 </div>
 
 <?php if ($deleted): ?>
@@ -29,6 +34,15 @@ $assessmentName = $editing
     </div>
 <?php elseif ($editing && $assessmentData['restored_at']): ?>
     <div class="alert alert-info">Restored <?= View::e($assessmentData['restored_at']) ?><?php if ($assessmentData['restored_by_name']): ?> by <?= View::e($assessmentData['restored_by_name']) ?><?php endif; ?>.</div>
+<?php endif; ?>
+
+<?php if ($editing && $assessmentData['latitude'] !== null && $assessmentData['longitude'] !== null): $coordinateText = $assessmentData['latitude'] . ', ' . $assessmentData['longitude']; ?>
+    <div class="card card-body shadow-sm mb-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+            <div><div class="small text-secondary">Recorded coordinates<?= $assessmentData['gps_accuracy_meters'] !== null ? ' · accuracy ' . View::e($assessmentData['gps_accuracy_meters']) . ' m' : '' ?></div><code id="assessment-coordinates"><?= View::e($coordinateText) ?></code></div>
+            <div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-primary" href="geo:<?= View::e($assessmentData['latitude'] . ',' . $assessmentData['longitude']) ?>">Open in map app</a><button id="copy-assessment-coordinates" class="btn btn-sm btn-outline-secondary" type="button">Copy coordinates</button></div>
+        </div>
+    </div>
 <?php endif; ?>
 
 <form class="card shadow-sm mb-4" method="post" enctype="multipart/form-data" action="<?= Url::to('damage-assessments/save') ?>">
@@ -62,11 +76,36 @@ $assessmentName = $editing
     <?php if (!$deleted && Auth::can('damage_assessment.create')): ?><div class="card-footer text-end"><button class="btn btn-primary w-100 w-sm-auto">Save assessment</button></div><?php endif; ?>
 </form>
 
-<?php if ($photos): ?>
+<?php if ($photos): $canEditPhotoMetadata = !$deleted && Auth::can('damage_assessment.review'); ?>
+    <?php if ($canEditPhotoMetadata): ?><form method="post" action="<?= Url::to('damage-assessments/photos/update') ?>"><?= Csrf::field() ?><input type="hidden" name="assessment_id" value="<?= (int) $assessmentData['id'] ?>"><?php endif; ?>
     <div class="card shadow-sm mb-4">
-        <div class="card-header fw-semibold">Protected photos</div>
-        <div class="row g-3 p-3"><?php foreach ($photos as $photo): ?><div class="col-6 col-lg-3"><a href="<?= Url::to('damage-assessments/photo?id=' . $photo['id']) ?>" target="_blank" rel="noopener"><img class="img-fluid rounded border" loading="lazy" src="<?= Url::to('damage-assessments/photo?id=' . $photo['id']) ?>" alt="Assessment photo"></a></div><?php endforeach; ?></div>
+        <div class="card-header"><h2 class="h5 mb-0">Protected photos</h2></div>
+        <div class="row g-3 p-3">
+            <?php foreach ($photos as $photo): $capturedValue = $photo['captured_at'] ? date('Y-m-d\TH:i', strtotime($photo['captured_at'])) : ''; ?>
+                <div class="col-12 col-xl-6">
+                    <div class="card h-100">
+                        <a href="<?= Url::to('damage-assessments/photo?id=' . $photo['id']) ?>" target="_blank" rel="noopener"><img class="card-img-top" style="max-height:20rem;object-fit:contain;background:#f8f9fa" loading="lazy" src="<?= Url::to('damage-assessments/photo?id=' . $photo['id']) ?>" alt="<?= View::e($photo['caption'] ?: 'Assessment photo') ?>"></a>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between gap-2 mb-3"><code><?= View::e(substr($photo['photo_uuid'], 0, 8)) ?></code><small class="text-secondary"><?= number_format(((int) $photo['size_bytes']) / 1048576, 1) ?> MB</small></div>
+                            <?php if ($canEditPhotoMetadata): ?>
+                                <div class="row g-2">
+                                    <div class="col-sm-4"><label class="form-label">Category</label><select class="form-select" name="photo[<?= (int) $photo['id'] ?>][view_category]"><?php foreach ($photoCategories as $value => $label): ?><option value="<?= $value ?>" <?= ($photo['view_category'] ?? '') === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
+                                    <div class="col-sm-8"><label class="form-label">Caption</label><input class="form-control" name="photo[<?= (int) $photo['id'] ?>][caption]" maxlength="500" value="<?= View::e($photo['caption'] ?? '') ?>"></div>
+                                    <div class="col-sm-4"><label class="form-label">Captured</label><input class="form-control" type="datetime-local" name="photo[<?= (int) $photo['id'] ?>][captured_at]" value="<?= View::e($capturedValue) ?>"></div>
+                                    <div class="col-sm-4"><label class="form-label">Latitude</label><input class="form-control" type="number" step="any" min="-90" max="90" name="photo[<?= (int) $photo['id'] ?>][latitude]" value="<?= View::e($photo['latitude'] ?? '') ?>"></div>
+                                    <div class="col-sm-4"><label class="form-label">Longitude</label><input class="form-control" type="number" step="any" min="-180" max="180" name="photo[<?= (int) $photo['id'] ?>][longitude]" value="<?= View::e($photo['longitude'] ?? '') ?>"></div>
+                                </div>
+                            <?php else: ?>
+                                <dl class="row small mb-0"><dt class="col-4 text-secondary">Category</dt><dd class="col-8"><?= View::e($photoCategories[$photo['view_category'] ?? ''] ?? ucfirst((string) $photo['view_category'])) ?></dd><dt class="col-4 text-secondary">Caption</dt><dd class="col-8"><?= View::e($photo['caption'] ?: '—') ?></dd><dt class="col-4 text-secondary">Captured</dt><dd class="col-8"><?= View::e($photo['captured_at'] ?: '—') ?></dd><dt class="col-4 text-secondary">Coordinates</dt><dd class="col-8"><?= $photo['latitude'] !== null ? View::e($photo['latitude'] . ', ' . $photo['longitude']) : '—' ?></dd></dl>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php if ($canEditPhotoMetadata): ?><div class="card-footer text-end"><button class="btn btn-outline-primary">Save photo details</button></div><?php endif; ?>
     </div>
+    <?php if ($canEditPhotoMetadata): ?></form><?php endif; ?>
 <?php endif; ?>
 
 <?php if ($editing && !$deleted && Auth::can('damage_assessment.review')): ?>
@@ -74,9 +113,31 @@ $assessmentName = $editing
         <div class="card-body">
             <?= Csrf::field() ?><input type="hidden" name="id" value="<?= (int) $assessmentData['id'] ?>">
             <h2 class="h5">Review decision</h2>
-            <div class="row g-2"><div class="col-md-4"><select class="form-select" name="status"><option value="reviewed">Reviewed</option><option value="verified">Verified</option><option value="needs_correction">Needs correction</option></select></div><div class="col-md-6"><input class="form-control" name="review_notes" maxlength="1000" placeholder="Review notes"></div><div class="col-md-2"><button class="btn btn-outline-primary w-100">Save review</button></div></div>
+            <p class="small text-secondary">Initial severity: <strong><?= View::e(ucfirst($assessmentData['severity'])) ?></strong><?php if ($assessmentData['verified_severity']): ?> · Current verified severity: <strong><?= View::e(ucfirst($assessmentData['verified_severity'])) ?></strong><?php endif; ?></p>
+            <div class="row g-3">
+                <div class="col-md-4"><label class="form-label" for="review-status">Decision</label><select id="review-status" class="form-select" name="status"><?php foreach (['reviewed' => 'Reviewed', 'verified' => 'Verified', 'needs_correction' => 'Needs correction'] as $value => $label): ?><option value="<?= $value ?>" <?= $assessmentData['status'] === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
+                <div class="col-md-4"><label class="form-label" for="verified-severity">Verified severity</label><select id="verified-severity" class="form-select" name="verified_severity"><?php foreach (['undetermined', 'affected', 'minor', 'major', 'destroyed', 'inaccessible'] as $value): ?><option value="<?= $value ?>" <?= ($assessmentData['verified_severity'] ?: $assessmentData['severity']) === $value ? 'selected' : '' ?>><?= ucfirst($value) ?></option><?php endforeach; ?></select><div class="form-text">Applied only when the decision is Verified.</div></div>
+                <div class="col-md-4 d-flex align-items-end"><button class="btn btn-outline-primary w-100">Save review</button></div>
+                <div class="col-12"><label class="form-label" for="review-notes">Review notes</label><textarea id="review-notes" class="form-control" name="review_notes" maxlength="1000" rows="3" placeholder="Decision context or required corrections"><?= View::e($assessmentData['review_notes'] ?? '') ?></textarea></div>
+            </div>
         </div>
     </form>
+    <script>(()=>{const status=document.getElementById('review-status'),severity=document.getElementById('verified-severity'),notes=document.getElementById('review-notes');const update=()=>{severity.disabled=status.value!=='verified';notes.required=status.value==='needs_correction';notes.minLength=status.value==='needs_correction'?5:0};status.addEventListener('change',update);update()})();</script>
+<?php endif; ?>
+
+<?php if ($editing && $reviews): ?>
+    <div class="card shadow-sm mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Review history</h2></div>
+        <div class="list-group list-group-flush">
+            <?php foreach ($reviews as $review): ?>
+                <div class="list-group-item py-3">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between gap-1"><strong><?= View::e(ucwords(str_replace('_', ' ', $review['decision']))) ?><?php if ($review['verified_severity']): ?> · <?= View::e(ucfirst($review['verified_severity'])) ?><?php endif; ?></strong><small class="text-secondary"><?= View::e($review['created_at']) ?></small></div>
+                    <small class="text-secondary d-block"><?= View::e($review['reviewer_name'] ?: 'Former user') ?></small>
+                    <?php if ($review['review_notes']): ?><p class="mb-0 mt-2"><?= nl2br(View::e($review['review_notes'])) ?></p><?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
 <?php endif; ?>
 
 <?php if ($editing && !$deleted && Auth::can('damage_assessment.delete')): ?>
@@ -95,4 +156,8 @@ $assessmentName = $editing
         <?= Csrf::field() ?><input type="hidden" name="id" value="<?= (int) $assessmentData['id'] ?>">
         <button class="btn btn-success w-100 w-sm-auto">Restore assessment</button>
     </form>
+<?php endif; ?>
+
+<?php if (isset($coordinateText)): ?>
+<script>(()=>{const button=document.getElementById('copy-assessment-coordinates');button?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(<?= json_encode($coordinateText) ?>);button.textContent='Copied'}catch(error){window.prompt('Copy coordinates',<?= json_encode($coordinateText) ?>)}})})();</script>
 <?php endif; ?>

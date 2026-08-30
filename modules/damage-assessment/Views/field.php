@@ -103,14 +103,21 @@ use App\Core\View;
     const uuid = () => crypto.randomUUID();
     const hash = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).map(byte => byte.toString(16).padStart(2, '0')).join('');
     const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[character]));
+    const photoCategories = ['', 'overview', 'front', 'rear', 'side', 'interior', 'utility', 'roadway', 'debris', 'hazard', 'other'];
+    const localDateTime = value => {
+        const date = new Date(value);
+        const pad = number => String(number).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    };
     function all() { return new Promise((resolve, reject) => { const request = tx().getAll(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
+    function get(id) { return new Promise((resolve, reject) => { const request = tx().get(id); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
     function put(value) { return new Promise((resolve, reject) => { const request = tx('readwrite').put(value); request.onsuccess = resolve; request.onerror = () => reject(request.error); }); }
     function remove(id) { return new Promise((resolve, reject) => { const request = tx('readwrite').delete(id); request.onsuccess = resolve; request.onerror = () => reject(request.error); }); }
     function renderSelectedPhotos() {
-        const totalBytes = selectedPhotos.reduce((total, photo) => total + photo.size, 0);
+        const totalBytes = selectedPhotos.reduce((total, item) => total + item.file.size, 0);
         selectedPhotoSummary.textContent = selectedPhotos.length ? `${selectedPhotos.length} photo(s) selected · ${(totalBytes / 1048576).toFixed(1)} MB total` : 'No photos selected.';
         selectedPhotoList.hidden = selectedPhotos.length === 0;
-        selectedPhotoList.innerHTML = selectedPhotos.map((photo, index) => `<div class="list-group-item d-flex justify-content-between align-items-center gap-3"><div class="text-truncate"><strong class="d-block text-truncate">${escapeHtml(photo.name || `Photo ${index + 1}`)}</strong><small class="text-secondary">${(photo.size / 1048576).toFixed(1)} MB</small></div><button class="btn btn-sm btn-outline-danger flex-shrink-0" type="button" data-remove-photo="${index}" aria-label="Remove ${escapeHtml(photo.name || `photo ${index + 1}`)}">Remove</button></div>`).join('');
+        selectedPhotoList.innerHTML = selectedPhotos.map((item, index) => `<div class="list-group-item"><div class="d-flex justify-content-between align-items-center gap-3 mb-2"><div class="text-truncate"><strong class="d-block text-truncate">${escapeHtml(item.file.name || `Photo ${index + 1}`)}</strong><small class="text-secondary">${(item.file.size / 1048576).toFixed(1)} MB · captured ${escapeHtml(item.captured_at)}</small></div><button class="btn btn-sm btn-outline-danger flex-shrink-0" type="button" data-remove-photo="${index}" aria-label="Remove ${escapeHtml(item.file.name || `photo ${index + 1}`)}">Remove</button></div><div class="row g-2"><div class="col-sm-4"><label class="visually-hidden" for="photo-category-${index}">Photo category</label><select id="photo-category-${index}" class="form-select form-select-sm" data-photo-category="${index}">${photoCategories.map(category => `<option value="${category}"${item.view_category === category ? ' selected' : ''}>${category ? category.charAt(0).toUpperCase() + category.slice(1) : 'Uncategorized'}</option>`).join('')}</select></div><div class="col-sm-8"><label class="visually-hidden" for="photo-caption-${index}">Photo caption</label><input id="photo-caption-${index}" class="form-control form-control-sm" maxlength="500" data-photo-caption="${index}" value="${escapeHtml(item.caption)}" placeholder="Caption or observation"></div></div></div>`).join('');
     }
     photoInput.addEventListener('change', () => {
         const incoming = Array.from(photoInput.files || []);
@@ -119,7 +126,12 @@ use App\Core\View;
             alert(`${photo.name || 'A photo'} is larger than 10 MB and was not added.`);
             return false;
         });
-        selectedPhotos.push(...accepted);
+        selectedPhotos.push(...accepted.map(photo => ({
+            file: photo,
+            caption: '',
+            view_category: '',
+            captured_at: localDateTime(photo.lastModified || Date.now()),
+        })));
         photoInput.value = '';
         renderSelectedPhotos();
     });
@@ -129,6 +141,14 @@ use App\Core\View;
         selectedPhotos.splice(Number(button.dataset.removePhoto), 1);
         renderSelectedPhotos();
     });
+    selectedPhotoList.addEventListener('input', event => {
+        const caption = event.target.closest('[data-photo-caption]');
+        if (caption) selectedPhotos[Number(caption.dataset.photoCaption)].caption = caption.value;
+    });
+    selectedPhotoList.addEventListener('change', event => {
+        const category = event.target.closest('[data-photo-category]');
+        if (category) selectedPhotos[Number(category.dataset.photoCategory)].view_category = category.value;
+    });
     async function render() {
         const rows = await all();
         const pending = rows.filter(row => row.sync_status !== 'synced').length;
@@ -137,9 +157,30 @@ use App\Core\View;
         queue.innerHTML = rows.length ? rows.sort((a, b) => b.client_updated_at.localeCompare(a.client_updated_at)).map(row => {
             const label = row.sync_status === 'syncing' ? 'Synchronizing' : row.sync_status.charAt(0).toUpperCase() + row.sync_status.slice(1);
             const color = row.sync_status === 'synced' ? 'success' : ['conflict', 'error'].includes(row.sync_status) ? 'danger' : row.sync_status === 'syncing' ? 'info' : 'warning';
-            return `<div class="list-group-item field-queue-item py-3" data-status="${escapeHtml(row.sync_status)}"><div class="d-flex justify-content-between align-items-start gap-2"><div><strong>${escapeHtml(row.address || row.location_description || 'Unnamed assessment')}</strong><small class="d-block text-secondary">${escapeHtml(row.assessment_uuid.slice(0, 8))} · ${escapeHtml(row.severity)} · ${row.photos.length} photo(s)</small></div><span class="badge text-bg-${color}">${escapeHtml(label)}</span></div>${row.sync_message ? `<div class="small mt-2 text-${['conflict', 'error'].includes(row.sync_status) ? 'danger' : 'secondary'}">${escapeHtml(row.sync_message)}</div>` : ''}</div>`;
+            const photos = Array.isArray(row.photos) ? row.photos : [];
+            const bytes = photos.reduce((total, photo) => total + (photo.size || 0), 0);
+            const retry = row.sync_status === 'error' ? `<button class="btn btn-sm btn-outline-primary" type="button" data-retry-record="${escapeHtml(row.assessment_uuid)}">Retry</button>` : '';
+            const removeLocal = row.sync_status === 'syncing' ? '' : `<button class="btn btn-sm btn-outline-danger" type="button" data-remove-record="${escapeHtml(row.assessment_uuid)}">Remove local copy</button>`;
+            return `<div class="list-group-item field-queue-item py-3" data-status="${escapeHtml(row.sync_status)}"><div class="d-flex justify-content-between align-items-start gap-2"><div><strong>${escapeHtml(row.address || row.location_description || 'Unnamed assessment')}</strong><small class="d-block text-secondary">${escapeHtml(row.assessment_uuid.slice(0, 8))} · ${escapeHtml(row.severity)} · ${photos.length} photo(s) · ${(bytes / 1048576).toFixed(1)} MB</small><small class="d-block text-secondary">Saved ${escapeHtml(row.client_updated_at)}</small></div><span class="badge text-bg-${color}">${escapeHtml(label)}</span></div>${row.sync_message ? `<div class="small mt-2 text-${['conflict', 'error'].includes(row.sync_status) ? 'danger' : 'secondary'}">${escapeHtml(row.sync_message)}</div>` : ''}${retry || removeLocal ? `<div class="d-flex flex-wrap gap-2 mt-2">${retry}${removeLocal}</div>` : ''}</div>`;
         }).join('') : '<div class="list-group-item text-secondary py-4 text-center">No local records.</div>';
     }
+    queue.addEventListener('click', async event => {
+        const retryButton = event.target.closest('[data-retry-record]');
+        if (retryButton) {
+            const record = await get(retryButton.dataset.retryRecord);
+            if (!record) return;
+            record.sync_status = 'pending';
+            record.sync_message = '';
+            await put(record);
+            await render();
+            if (navigator.onLine) syncAll();
+            return;
+        }
+        const removeButton = event.target.closest('[data-remove-record]');
+        if (!removeButton || !confirm('Remove this local assessment and its queued photos? Unsynchronized data cannot be recovered.')) return;
+        await remove(removeButton.dataset.removeRecord);
+        await render();
+    });
     function updateNetwork() {
         network.textContent = navigator.onLine ? 'Online' : 'Offline';
         network.className = 'badge text-bg-' + (navigator.onLine ? 'success' : 'danger');
@@ -155,17 +196,26 @@ use App\Core\View;
         const selectedIncident = formData.get('incident_id');
         const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
         const id = uuid();
-        const photos = [...selectedPhotos];
         const rounded = (value, places) => value === '' ? '' : Number(value).toFixed(places);
+        const latitude = rounded(formData.get('latitude'), 7);
+        const longitude = rounded(formData.get('longitude'), 7);
+        const photos = selectedPhotos.map(item => item.file);
+        const photoMetadata = selectedPhotos.map(item => ({
+            caption: item.caption,
+            view_category: item.view_category,
+            captured_at: item.captured_at,
+            latitude,
+            longitude,
+        }));
         const record = {
             assessment_uuid: id, device_uuid: selectedDevice, incident_id: Number(selectedIncident), record_version: 1,
             status: formData.get('status'), assessment_type: formData.get('assessment_type'), severity: formData.get('severity'),
-            address: formData.get('address'), location_description: formData.get('location_description'), latitude: rounded(formData.get('latitude'), 7),
-            longitude: rounded(formData.get('longitude'), 7), gps_accuracy_meters: rounded(formData.get('gps_accuracy_meters'), 2), property_use: formData.get('property_use'),
+            address: formData.get('address'), location_description: formData.get('location_description'), latitude,
+            longitude, gps_accuracy_meters: rounded(formData.get('gps_accuracy_meters'), 2), property_use: formData.get('property_use'),
             occupancy_status: formData.get('occupancy_status'), access_status: formData.get('access_status'), immediate_hazards: formData.get('immediate_hazards'),
             utility_conditions: formData.get('utility_conditions'), affected_units: formData.get('affected_units'), affected_people: formData.get('affected_people'),
             needs_referrals: formData.get('needs_referrals'), field_notes: formData.get('field_notes'), client_created_at: now, client_updated_at: now,
-            photos, sync_status: 'pending', sync_message: ''
+            photos, photo_metadata: photoMetadata, sync_status: 'pending', sync_message: ''
         };
         record.idempotency_key = await hash(id + '|' + now);
         await put(record);
@@ -197,7 +247,10 @@ use App\Core\View;
             record.photos.forEach((photo, index) => formData.append('photos[]', photo, photo.name || `field-${index}.jpg`));
             try {
                 const response = await fetch('<?= Url::to('field-assessment/sync') ?>', {method: 'POST', body: formData, credentials: 'same-origin'});
-                const result = await response.json();
+                const contentType = response.headers.get('content-type') || '';
+                const result = contentType.includes('json')
+                    ? await response.json()
+                    : {status: 'error', message: `Server returned ${response.status} instead of a sync response. Reload the field app while online, then retry. The local record is preserved.`};
                 if (response.ok && result.status === 'synced') {
                     await remove(record.assessment_uuid);
                 } else {
@@ -207,7 +260,7 @@ use App\Core\View;
                 }
             } catch (error) {
                 record.sync_status = 'error';
-                record.sync_message = 'Network unavailable; retry when connected.';
+                record.sync_message = 'Sync could not complete. Confirm connectivity, reload online if the session expired, then retry. The local record is preserved.';
                 await put(record);
             }
         }
