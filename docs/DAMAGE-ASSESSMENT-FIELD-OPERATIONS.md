@@ -22,13 +22,29 @@ Local browser storage is not represented as cryptographically encrypted by this 
 
 ## Device controls
 
-Administrators enroll a specific user, primary organization, device label, and authorization duration from 1 to 168 hours. The device UUID is selected in the field app. Synchronization requires the signed-in user, active enrollment, matching device UUID, non-revoked state, unexpired authorization, and current manager access to the selected incident.
+Administrators enroll a specific user, primary organization, device label, and authorization duration. The default is 24 hours and the initial maximum is 168 hours. Administrators may configure both values, subject to a hard maximum of 720 hours (30 days), and may renew an active or expired authorization without changing the device UUID. Each enrollment and renewal records its actual duration in the audit log.
+
+The device UUID is selected in the field app. Synchronization requires the signed-in user, active enrollment, matching device UUID, non-revoked state, unexpired authorization, and current manager access to the selected incident.
 
 Revocation cannot reach a disconnected browser immediately. Expiration bounds this risk. On reconnection the server rejects revoked or expired devices. A lost device still requires normal agency mobile-device response, credential reset when appropriate, session revocation, and device-management controls.
+
+## Assessment lifecycle
+
+Damage assessment deletion is recoverable. Users require the dedicated delete permission, manager access to the incident, and a reason between 5 and 500 characters. Deleted assessments are excluded from active lists and become read-only. Their photos remain protected and available only to users authorized to view deleted records.
+
+Users with the dedicated restore permission and incident manager access may view the deleted list and restore an assessment. Delete and restore operations increment the record version and write audit events. An offline copy cannot synchronize over a deleted server record; it remains in the local queue with an instruction to restore the server record first.
+
+## Mobile capture layout
+
+The field form is organized into assignment, classification/location, conditions/impact, and photo sections. Mobile controls use touch-sized targets, status indicators remain visible, and the queue actions remain reachable at the bottom of the viewport. Saving a record retains the selected device and incident for the next field observation. Raw phone GPS precision is accepted; latitude and longitude are normalized to seven decimal places and accuracy is normalized to two decimal places when the record enters the queue.
+
+If a reconnect occurs after the authenticated form session expires, synchronization returns an explicit session-expired message. Reload the field page while online to refresh the session, then use Sync pending. Reloading does not delete IndexedDB queue records.
 
 ## Photo controls
 
 Only content-validated JPEG and PNG files up to 10 MB each are accepted. Files receive randomized protected storage names and SHA-256 hashes. They are served through an authenticated incident-access route, not a public upload URL. Mobile browsers may offer direct camera capture, but behavior varies by device.
+
+The offline field form maintains a photo tray for the current assessment. A responder may open the camera or photo picker repeatedly; every accepted selection is accumulated instead of replacing the previous capture. The tray shows the photo count and total size and allows individual photos to be removed before the assessment is queued. All retained photos synchronize with the same assessment.
 
 ## Not included
 
@@ -48,4 +64,10 @@ Upload the module folder, open System > Modules, apply its migration, activate i
 
 ## Acceptance
 
-Test on a non-production Test incident. Exercise connected save, photo validation, unauthorized photo access, device enrollment, airplane-mode draft/photo capture, manual sync, duplicate retry, expired enrollment, revoked enrollment, server-version conflict, session expiry, deliberate local-data removal, and module disable/re-enable with data preservation.
+Test on a non-production Test incident. Exercise connected save, multiple repeated phone-camera captures on one assessment, photo removal before queueing, photo validation, unauthorized photo access, device enrollment, configurable duration boundaries, renewal, airplane-mode draft/photo capture, mobile layout at narrow viewport widths, manual sync, duplicate retry, expired enrollment, revoked enrollment, server-version conflict, delete/restricted visibility/restore, sync rejection against a deleted record, session expiry, deliberate local-data removal, and module disable/re-enable with data preservation.
+
+### Hosted 1.1.0-beta acceptance result
+
+Accepted on the hosted environment on 2026-08-30. Migration `002_recoverable_deletion_and_device_duration.sql` applied successfully. The accepted checks included the mobile field layout, raw phone GPS input normalization, repeated multi-photo capture on one offline assessment, reconnect synchronization with all photos, address-based assessment names, recoverable deletion and restoration, configurable device-duration settings, and device authorization renewal.
+
+The initial upload briefly produced a 500 response because the enabled module code was opened before migration `002` was applied. Applying the pending module migration resolved the response. Future upgrades must apply a module's pending migration before opening its operational routes.

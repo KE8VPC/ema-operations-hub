@@ -1,15 +1,383 @@
 <?php
 declare(strict_types=1);
+
 namespace Modules\DamageAssessment\Controllers;
-use App\Core\AgencyScope;use App\Core\Audit;use App\Core\Auth;use App\Core\Csrf;use App\Core\Database;use App\Core\HttpException;use App\Core\Request;use App\Core\Session;use App\Core\Url;use App\Core\View;
+
+use App\Core\AgencyScope;
+use App\Core\Audit;
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Database;
+use App\Core\HttpException;
+use App\Core\Request;
+use App\Core\Session;
+use App\Core\Url;
+use App\Core\View;
+
 final class DamageAssessmentController
 {
- public function index():void{[$scope,$args]=AgencyScope::incidentSql('i');$stmt=Database::connection()->prepare("SELECT d.*,i.incident_number,i.name incident_name,o.name organization_name,(SELECT COUNT(*) FROM damage_assessment_photos p WHERE p.assessment_id=d.id) photo_count FROM damage_assessments d JOIN incidents i ON i.id=d.incident_id JOIN organizations o ON o.id=d.organization_id WHERE i.voided_at IS NULL AND $scope ORDER BY d.updated_at DESC LIMIT 500");$stmt->execute($args);$assessments=array_values(array_filter($stmt->fetchAll(),fn($d)=>AgencyScope::incidentCan((int)$d['incident_id'],'view')));View::renderModule('damage-assessment','index',compact('assessments'));}
- public function form():void{$id=(int)Request::input('id');$incidentId=(int)Request::input('incident_id');$assessment=null;$photos=[];$pdo=Database::connection();if($id){$stmt=$pdo->prepare('SELECT d.*,i.incident_number,i.name incident_name FROM damage_assessments d JOIN incidents i ON i.id=d.incident_id WHERE d.id=?');$stmt->execute([$id]);$assessment=$stmt->fetch();if(!$assessment||!AgencyScope::incidentCan((int)$assessment['incident_id'],'view'))throw new HttpException(404,'Assessment not found.');$incidentId=(int)$assessment['incident_id'];$stmt=$pdo->prepare('SELECT * FROM damage_assessment_photos WHERE assessment_id=? ORDER BY created_at');$stmt->execute([$id]);$photos=$stmt->fetchAll();}if(!$incidentId||!AgencyScope::incidentCan($incidentId,$id?'view':'manager'))throw new HttpException(404,'Incident not found.');$stmt=$pdo->prepare('SELECT i.id,i.incident_number,i.name,i.organization_id,o.name organization_name FROM incidents i JOIN organizations o ON o.id=i.organization_id WHERE i.id=?');$stmt->execute([$incidentId]);$incident=$stmt->fetch();View::renderModule('damage-assessment','form',compact('assessment','incident','photos'));}
- public function save():void{Csrf::verify();$id=(int)Request::input('id');$incidentId=(int)Request::input('incident_id');if(!AgencyScope::incidentCan($incidentId,'manager'))throw new HttpException(403,'Manager access to the incident is required.');$data=$this->data();$pdo=Database::connection();$user=(int)Auth::user()['id'];if($id){$stmt=$pdo->prepare('SELECT record_version FROM damage_assessments WHERE id=? AND incident_id=?');$stmt->execute([$id,$incidentId]);$version=$stmt->fetchColumn();if($version===false)throw new HttpException(404,'Assessment not found.');$pdo->prepare('UPDATE damage_assessments SET status=?,assessment_type=?,severity=?,address=?,location_description=?,latitude=?,longitude=?,gps_accuracy_meters=?,property_use=?,occupancy_status=?,access_status=?,immediate_hazards=?,utility_conditions=?,affected_units=?,affected_people=?,needs_referrals=?,field_notes=?,record_version=record_version+1,submitted_at=IF(?="submitted",NOW(),submitted_at),updated_by=?,updated_at=NOW() WHERE id=?')->execute([...$data,$data[0],$user,$id]);}else{$uuid=$this->uuid();$org=(int)Auth::user()['organization_id'];if(!AgencyScope::ownsOrganization($org,'create'))$org=(int)$pdo->query('SELECT organization_id FROM incidents WHERE id='.(int)$incidentId)->fetchColumn();$pdo->prepare('INSERT INTO damage_assessments(assessment_uuid,incident_id,organization_id,status,assessment_type,severity,address,location_description,latitude,longitude,gps_accuracy_meters,property_use,occupancy_status,access_status,immediate_hazards,utility_conditions,affected_units,affected_people,needs_referrals,field_notes,record_version,submitted_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,IF(?="submitted",NOW(),NULL),?,?,NOW(),NOW())')->execute([$uuid,$incidentId,$org,...$data,$data[0],$user,$user]);$id=(int)$pdo->lastInsertId();}if(!empty($_FILES['photos']['name'][0]))$this->photos($id,$_FILES['photos']);Audit::log('damage_assessment.saved','damage_assessment',$id,['incident_id'=>$incidentId,'status'=>$data[0]]);Session::flash('success','Damage assessment saved.');Url::redirect('damage-assessments/form?id='.$id);}
- public function review():void{Csrf::verify();$id=(int)Request::input('id');$status=(string)Request::input('status');if(!in_array($status,['reviewed','verified','needs_correction'],true))throw new HttpException(422,'Select a valid review decision.');$notes=trim((string)Request::input('review_notes'));if(mb_strlen($notes)>1000)throw new HttpException(422,'Review notes are too long.');$stmt=Database::connection()->prepare('SELECT incident_id FROM damage_assessments WHERE id=?');$stmt->execute([$id]);$incidentId=(int)$stmt->fetchColumn();if(!$incidentId||!AgencyScope::incidentCan($incidentId,'manager'))throw new HttpException(404,'Assessment not found.');Database::connection()->prepare('UPDATE damage_assessments SET status=?,verified_severity=IF(?="verified",severity,verified_severity),reviewed_at=NOW(),reviewed_by=?,review_notes=?,record_version=record_version+1,updated_by=?,updated_at=NOW() WHERE id=?')->execute([$status,$status,Auth::user()['id'],$notes,Auth::user()['id'],$id]);Audit::log('damage_assessment.reviewed','damage_assessment',$id,['status'=>$status]);Session::flash('success','Assessment review saved.');Url::redirect('damage-assessments/form?id='.$id);}
- public function photo():void{$id=(int)Request::input('id');$stmt=Database::connection()->prepare('SELECT p.*,d.incident_id FROM damage_assessment_photos p JOIN damage_assessments d ON d.id=p.assessment_id WHERE p.id=?');$stmt->execute([$id]);$p=$stmt->fetch();if(!$p||!AgencyScope::incidentCan((int)$p['incident_id'],'view'))throw new HttpException(404,'Photo not found.');$path=ROOT_PATH.'/storage/uploads/'.$p['stored_name'];if(!is_file($path))throw new HttpException(404,'Photo file not found.');header('Content-Type: '.$p['mime_type']);header('Content-Length: '.$p['size_bytes']);header('Content-Disposition: inline; filename="assessment-photo-'.$p['id'].'.'.($p['mime_type']==='image/png'?'png':'jpg').'"');header('X-Content-Type-Options: nosniff');readfile($path);}
- private function data():array{$status=(string)Request::input('status','draft');$type=(string)Request::input('assessment_type','structure');$severity=(string)Request::input('severity','undetermined');if(!in_array($status,['draft','submitted'],true)||!in_array($type,['structure','infrastructure','roadway','utility','agriculture','debris','other'],true)||!in_array($severity,['undetermined','affected','minor','major','destroyed','inaccessible'],true))throw new HttpException(422,'Select valid assessment values.');$text=[];foreach(['address'=>255,'location_description'=>255,'property_use'=>100,'occupancy_status'=>60,'access_status'=>60,'immediate_hazards'=>5000,'utility_conditions'=>5000,'needs_referrals'=>5000,'field_notes'=>20000] as $k=>$max){$v=trim((string)Request::input($k));if(mb_strlen($v)>$max)throw new HttpException(422,'An assessment field exceeds its limit.');$text[$k]=$v?:null;}$lat=$this->number(Request::input('latitude'),-90,90,7);$lon=$this->number(Request::input('longitude'),-180,180,7);if(($lat===null)!==($lon===null))throw new HttpException(422,'Enter both coordinates or leave both blank.');$accuracy=$this->number(Request::input('gps_accuracy_meters'),0,100000,2);$units=$this->integer(Request::input('affected_units'));$people=$this->integer(Request::input('affected_people'));return[$status,$type,$severity,$text['address'],$text['location_description'],$lat,$lon,$accuracy,$text['property_use'],$text['occupancy_status'],$text['access_status'],$text['immediate_hazards'],$text['utility_conditions'],$units,$people,$text['needs_referrals'],$text['field_notes']];}
- private function photos(int $assessmentId,array $files):void{foreach($files['name'] as $n=>$name){if(($files['error'][$n]??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_NO_FILE)continue;if(($files['error'][$n]??1)!==UPLOAD_ERR_OK||!is_uploaded_file($files['tmp_name'][$n]))throw new HttpException(422,'A photo did not upload completely.');$size=filesize($files['tmp_name'][$n]);if(!$size||$size>10485760)throw new HttpException(422,'Each photo must be 10 MB or smaller.');$mime=(new \finfo(FILEINFO_MIME_TYPE))->file($files['tmp_name'][$n]);if(!in_array($mime,['image/jpeg','image/png'],true)||@getimagesize($files['tmp_name'][$n])===false)throw new HttpException(422,'Only valid JPEG and PNG photos are accepted.');$ext=$mime==='image/png'?'png':'jpg';$stored=date('Y/m').'/damage-'.bin2hex(random_bytes(24)).'.'.$ext;$dest=ROOT_PATH.'/storage/uploads/'.$stored;if(!is_dir(dirname($dest))&&!mkdir(dirname($dest),0750,true))throw new \RuntimeException('Photo storage is unavailable.');if(!move_uploaded_file($files['tmp_name'][$n],$dest))throw new \RuntimeException('Could not store the photo.');@chmod($dest,0640);$original=substr(trim(basename((string)$name)),0,255);Database::connection()->prepare('INSERT INTO damage_assessment_photos(assessment_id,photo_uuid,original_name,stored_name,mime_type,size_bytes,sha256,uploaded_by,created_at) VALUES(?,?,?,?,?,?,?,?,NOW())')->execute([$assessmentId,$this->uuid(),$original?:'field-photo.'.$ext,$stored,$mime,$size,hash_file('sha256',$dest),Auth::user()['id']]);}}
- private function number(mixed $v,float $min,float $max,int $scale):?string{$v=trim((string)$v);if($v==='')return null;if(!is_numeric($v)||(float)$v<$min||(float)$v>$max)throw new HttpException(422,'Enter valid numeric field values.');return number_format((float)$v,$scale,'.','');}private function integer(mixed $v):?int{$v=trim((string)$v);if($v==='')return null;if(!ctype_digit($v)||(int)$v>1000000)throw new HttpException(422,'Enter valid affected counts.');return(int)$v;}private function uuid():string{$b=random_bytes(16);$b[6]=chr((ord($b[6])&15)|64);$b[8]=chr((ord($b[8])&63)|128);return vsprintf('%s%s-%s-%s-%s-%s%s%s',str_split(bin2hex($b),4));}
+    public function index(): void
+    {
+        $showDeleted = Request::input('deleted') === '1' && Auth::can('damage_assessment.restore');
+        [$scope, $args] = AgencyScope::incidentSql('i');
+        $deletedFilter = $showDeleted ? 'd.deleted_at IS NOT NULL' : 'd.deleted_at IS NULL';
+        $sql = "SELECT d.*, i.incident_number, i.name incident_name, o.name organization_name,
+                    du.name deleted_by_name,
+                    (SELECT COUNT(*) FROM damage_assessment_photos p WHERE p.assessment_id=d.id) photo_count
+                FROM damage_assessments d
+                JOIN incidents i ON i.id=d.incident_id
+                JOIN organizations o ON o.id=d.organization_id
+                LEFT JOIN users du ON du.id=d.deleted_by
+                WHERE i.voided_at IS NULL AND $deletedFilter AND $scope
+                ORDER BY d.updated_at DESC LIMIT 500";
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($args);
+        $assessments = array_values(array_filter(
+            $stmt->fetchAll(),
+            fn (array $assessment): bool => AgencyScope::incidentCan((int) $assessment['incident_id'], 'view')
+        ));
+        View::renderModule('damage-assessment', 'index', compact('assessments', 'showDeleted'));
+    }
+
+    public function form(): void
+    {
+        $id = (int) Request::input('id');
+        $incidentId = (int) Request::input('incident_id');
+        $assessment = null;
+        $photos = [];
+        $pdo = Database::connection();
+
+        if ($id) {
+            $stmt = $pdo->prepare(
+                'SELECT d.*, i.incident_number, i.name incident_name,
+                        du.name deleted_by_name, ru.name restored_by_name
+                 FROM damage_assessments d
+                 JOIN incidents i ON i.id=d.incident_id
+                 LEFT JOIN users du ON du.id=d.deleted_by
+                 LEFT JOIN users ru ON ru.id=d.restored_by
+                 WHERE d.id=?'
+            );
+            $stmt->execute([$id]);
+            $assessment = $stmt->fetch();
+            if (!$assessment || !AgencyScope::incidentCan((int) $assessment['incident_id'], 'view')) {
+                throw new HttpException(404, 'Assessment not found.');
+            }
+            if ($assessment['deleted_at'] !== null && !Auth::can('damage_assessment.restore')) {
+                throw new HttpException(404, 'Assessment not found.');
+            }
+            $incidentId = (int) $assessment['incident_id'];
+            $stmt = $pdo->prepare('SELECT * FROM damage_assessment_photos WHERE assessment_id=? ORDER BY created_at');
+            $stmt->execute([$id]);
+            $photos = $stmt->fetchAll();
+        }
+
+        if (!$incidentId || !AgencyScope::incidentCan($incidentId, $id ? 'view' : 'manager')) {
+            throw new HttpException(404, 'Incident not found.');
+        }
+        $stmt = $pdo->prepare(
+            'SELECT i.id, i.incident_number, i.name, i.organization_id, o.name organization_name
+             FROM incidents i JOIN organizations o ON o.id=i.organization_id WHERE i.id=?'
+        );
+        $stmt->execute([$incidentId]);
+        $incident = $stmt->fetch();
+        $deleted = $assessment !== null && $assessment['deleted_at'] !== null;
+        View::renderModule('damage-assessment', 'form', compact('assessment', 'incident', 'photos', 'deleted'));
+    }
+
+    public function save(): void
+    {
+        Csrf::verify();
+        $id = (int) Request::input('id');
+        $incidentId = (int) Request::input('incident_id');
+        if (!AgencyScope::incidentCan($incidentId, 'manager')) {
+            throw new HttpException(403, 'Manager access to the incident is required.');
+        }
+        $data = $this->data();
+        $pdo = Database::connection();
+        $user = (int) Auth::user()['id'];
+
+        if ($id) {
+            $stmt = $pdo->prepare('SELECT record_version, deleted_at FROM damage_assessments WHERE id=? AND incident_id=?');
+            $stmt->execute([$id, $incidentId]);
+            $existing = $stmt->fetch();
+            if (!$existing) {
+                throw new HttpException(404, 'Assessment not found.');
+            }
+            if ($existing['deleted_at'] !== null) {
+                throw new HttpException(409, 'Restore this assessment before editing it.');
+            }
+            $stmt = $pdo->prepare(
+                "UPDATE damage_assessments SET status=?, assessment_type=?, severity=?, address=?,
+                    location_description=?, latitude=?, longitude=?, gps_accuracy_meters=?, property_use=?,
+                    occupancy_status=?, access_status=?, immediate_hazards=?, utility_conditions=?, affected_units=?,
+                    affected_people=?, needs_referrals=?, field_notes=?, record_version=record_version+1,
+                    submitted_at=IF(?='submitted', NOW(), submitted_at), updated_by=?, updated_at=NOW()
+                 WHERE id=? AND deleted_at IS NULL"
+            );
+            $stmt->execute([...$data, $data[0], $user, $id]);
+        } else {
+            $uuid = $this->uuid();
+            $organizationId = (int) Auth::user()['organization_id'];
+            if (!AgencyScope::ownsOrganization($organizationId, 'create')) {
+                $stmt = $pdo->prepare('SELECT organization_id FROM incidents WHERE id=?');
+                $stmt->execute([$incidentId]);
+                $organizationId = (int) $stmt->fetchColumn();
+            }
+            $stmt = $pdo->prepare(
+                "INSERT INTO damage_assessments(
+                    assessment_uuid, incident_id, organization_id, status, assessment_type, severity, address,
+                    location_description, latitude, longitude, gps_accuracy_meters, property_use, occupancy_status,
+                    access_status, immediate_hazards, utility_conditions, affected_units, affected_people,
+                    needs_referrals, field_notes, record_version, submitted_at, created_by, updated_by, created_at, updated_at
+                 ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,IF(?='submitted',NOW(),NULL),?,?,NOW(),NOW())"
+            );
+            $stmt->execute([$uuid, $incidentId, $organizationId, ...$data, $data[0], $user, $user]);
+            $id = (int) $pdo->lastInsertId();
+        }
+
+        if (!empty($_FILES['photos']['name'][0])) {
+            $this->photos($id, $_FILES['photos']);
+        }
+        Audit::log('damage_assessment.saved', 'damage_assessment', $id, ['incident_id' => $incidentId, 'status' => $data[0]]);
+        Session::flash('success', 'Damage assessment saved.');
+        Url::redirect('damage-assessments/form?id=' . $id);
+    }
+
+    public function review(): void
+    {
+        Csrf::verify();
+        $id = (int) Request::input('id');
+        $status = (string) Request::input('status');
+        if (!in_array($status, ['reviewed', 'verified', 'needs_correction'], true)) {
+            throw new HttpException(422, 'Select a valid review decision.');
+        }
+        $notes = trim((string) Request::input('review_notes'));
+        if (mb_strlen($notes) > 1000) {
+            throw new HttpException(422, 'Review notes are too long.');
+        }
+        $stmt = Database::connection()->prepare('SELECT incident_id, deleted_at FROM damage_assessments WHERE id=?');
+        $stmt->execute([$id]);
+        $assessment = $stmt->fetch();
+        if (!$assessment || $assessment['deleted_at'] !== null || !AgencyScope::incidentCan((int) $assessment['incident_id'], 'manager')) {
+            throw new HttpException(404, 'Assessment not found.');
+        }
+        Database::connection()->prepare(
+            "UPDATE damage_assessments SET status=?, verified_severity=IF(?='verified',severity,verified_severity),
+                reviewed_at=NOW(), reviewed_by=?, review_notes=?, record_version=record_version+1,
+                updated_by=?, updated_at=NOW() WHERE id=? AND deleted_at IS NULL"
+        )->execute([$status, $status, Auth::user()['id'], $notes, Auth::user()['id'], $id]);
+        Audit::log('damage_assessment.reviewed', 'damage_assessment', $id, ['status' => $status]);
+        Session::flash('success', 'Assessment review saved.');
+        Url::redirect('damage-assessments/form?id=' . $id);
+    }
+
+    public function delete(): void
+    {
+        Csrf::verify();
+        $id = (int) Request::input('id');
+        $reason = trim((string) Request::input('delete_reason'));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw new HttpException(422, 'Enter a deletion reason between 5 and 500 characters.');
+        }
+        $assessment = $this->lifecycleAssessment($id);
+        if ($assessment['deleted_at'] !== null) {
+            Session::flash('success', 'That assessment is already deleted.');
+            Url::redirect('damage-assessments?deleted=1');
+        }
+        $userId = (int) Auth::user()['id'];
+        Database::connection()->prepare(
+            'UPDATE damage_assessments SET deleted_at=NOW(), deleted_by=?, delete_reason=?,
+                restored_at=NULL, restored_by=NULL, record_version=record_version+1, updated_by=?, updated_at=NOW()
+             WHERE id=? AND deleted_at IS NULL'
+        )->execute([$userId, $reason, $userId, $id]);
+        Audit::log('damage_assessment.deleted', 'damage_assessment', $id, ['reason' => $reason]);
+        Session::flash('success', 'Damage assessment deleted. It can be restored by an authorized user.');
+        Url::redirect('damage-assessments');
+    }
+
+    public function restore(): void
+    {
+        Csrf::verify();
+        $id = (int) Request::input('id');
+        $assessment = $this->lifecycleAssessment($id);
+        if ($assessment['deleted_at'] === null) {
+            Session::flash('success', 'That assessment is already active.');
+            Url::redirect('damage-assessments/form?id=' . $id);
+        }
+        $userId = (int) Auth::user()['id'];
+        Database::connection()->prepare(
+            'UPDATE damage_assessments SET deleted_at=NULL, deleted_by=NULL, delete_reason=NULL,
+                restored_at=NOW(), restored_by=?, record_version=record_version+1, updated_by=?, updated_at=NOW()
+             WHERE id=? AND deleted_at IS NOT NULL'
+        )->execute([$userId, $userId, $id]);
+        Audit::log('damage_assessment.restored', 'damage_assessment', $id);
+        Session::flash('success', 'Damage assessment restored.');
+        Url::redirect('damage-assessments/form?id=' . $id);
+    }
+
+    public function photo(): void
+    {
+        $id = (int) Request::input('id');
+        $stmt = Database::connection()->prepare(
+            'SELECT p.*, d.incident_id, d.deleted_at
+             FROM damage_assessment_photos p JOIN damage_assessments d ON d.id=p.assessment_id WHERE p.id=?'
+        );
+        $stmt->execute([$id]);
+        $photo = $stmt->fetch();
+        if (!$photo || !AgencyScope::incidentCan((int) $photo['incident_id'], 'view')
+            || ($photo['deleted_at'] !== null && !Auth::can('damage_assessment.restore'))) {
+            throw new HttpException(404, 'Photo not found.');
+        }
+        $path = ROOT_PATH . '/storage/uploads/' . $photo['stored_name'];
+        if (!is_file($path)) {
+            throw new HttpException(404, 'Photo file not found.');
+        }
+        header('Content-Type: ' . $photo['mime_type']);
+        header('Content-Length: ' . $photo['size_bytes']);
+        header('Content-Disposition: inline; filename="assessment-photo-' . $photo['id'] . '.' . ($photo['mime_type'] === 'image/png' ? 'png' : 'jpg') . '"');
+        header('X-Content-Type-Options: nosniff');
+        readfile($path);
+    }
+
+    private function lifecycleAssessment(int $id): array
+    {
+        $stmt = Database::connection()->prepare('SELECT id, incident_id, deleted_at FROM damage_assessments WHERE id=?');
+        $stmt->execute([$id]);
+        $assessment = $stmt->fetch();
+        if (!$assessment || !AgencyScope::incidentCan((int) $assessment['incident_id'], 'manager')) {
+            throw new HttpException(404, 'Assessment not found.');
+        }
+        return $assessment;
+    }
+
+    private function data(): array
+    {
+        $status = (string) Request::input('status', 'draft');
+        $type = (string) Request::input('assessment_type', 'structure');
+        $severity = (string) Request::input('severity', 'undetermined');
+        if (!in_array($status, ['draft', 'submitted'], true)
+            || !in_array($type, ['structure', 'infrastructure', 'roadway', 'utility', 'agriculture', 'debris', 'other'], true)
+            || !in_array($severity, ['undetermined', 'affected', 'minor', 'major', 'destroyed', 'inaccessible'], true)) {
+            throw new HttpException(422, 'Select valid assessment values.');
+        }
+        $text = [];
+        foreach ([
+            'address' => 255,
+            'location_description' => 255,
+            'property_use' => 100,
+            'occupancy_status' => 60,
+            'access_status' => 60,
+            'immediate_hazards' => 5000,
+            'utility_conditions' => 5000,
+            'needs_referrals' => 5000,
+            'field_notes' => 20000,
+        ] as $key => $max) {
+            $value = trim((string) Request::input($key));
+            if (mb_strlen($value) > $max) {
+                throw new HttpException(422, 'An assessment field exceeds its limit.');
+            }
+            $text[$key] = $value ?: null;
+        }
+        $latitude = $this->number(Request::input('latitude'), -90, 90, 7);
+        $longitude = $this->number(Request::input('longitude'), -180, 180, 7);
+        if (($latitude === null) !== ($longitude === null)) {
+            throw new HttpException(422, 'Enter both coordinates or leave both blank.');
+        }
+        return [
+            $status,
+            $type,
+            $severity,
+            $text['address'],
+            $text['location_description'],
+            $latitude,
+            $longitude,
+            $this->number(Request::input('gps_accuracy_meters'), 0, 100000, 2),
+            $text['property_use'],
+            $text['occupancy_status'],
+            $text['access_status'],
+            $text['immediate_hazards'],
+            $text['utility_conditions'],
+            $this->integer(Request::input('affected_units')),
+            $this->integer(Request::input('affected_people')),
+            $text['needs_referrals'],
+            $text['field_notes'],
+        ];
+    }
+
+    private function photos(int $assessmentId, array $files): void
+    {
+        foreach ($files['name'] as $index => $name) {
+            if (($files['error'][$index] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            if (($files['error'][$index] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($files['tmp_name'][$index])) {
+                throw new HttpException(422, 'A photo did not upload completely.');
+            }
+            $size = filesize($files['tmp_name'][$index]);
+            if (!$size || $size > 10485760) {
+                throw new HttpException(422, 'Each photo must be 10 MB or smaller.');
+            }
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($files['tmp_name'][$index]);
+            if (!in_array($mime, ['image/jpeg', 'image/png'], true) || @getimagesize($files['tmp_name'][$index]) === false) {
+                throw new HttpException(422, 'Only valid JPEG and PNG photos are accepted.');
+            }
+            $extension = $mime === 'image/png' ? 'png' : 'jpg';
+            $stored = date('Y/m') . '/damage-' . bin2hex(random_bytes(24)) . '.' . $extension;
+            $destination = ROOT_PATH . '/storage/uploads/' . $stored;
+            if (!is_dir(dirname($destination)) && !mkdir(dirname($destination), 0750, true)) {
+                throw new \RuntimeException('Photo storage is unavailable.');
+            }
+            if (!move_uploaded_file($files['tmp_name'][$index], $destination)) {
+                throw new \RuntimeException('Could not store the photo.');
+            }
+            @chmod($destination, 0640);
+            $original = substr(trim(basename((string) $name)), 0, 255);
+            Database::connection()->prepare(
+                'INSERT INTO damage_assessment_photos(
+                    assessment_id, photo_uuid, original_name, stored_name, mime_type, size_bytes, sha256, uploaded_by, created_at
+                 ) VALUES(?,?,?,?,?,?,?,?,NOW())'
+            )->execute([
+                $assessmentId,
+                $this->uuid(),
+                $original ?: 'field-photo.' . $extension,
+                $stored,
+                $mime,
+                $size,
+                hash_file('sha256', $destination),
+                Auth::user()['id'],
+            ]);
+        }
+    }
+
+    private function number(mixed $value, float $min, float $max, int $scale): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (!is_numeric($value) || (float) $value < $min || (float) $value > $max) {
+            throw new HttpException(422, 'Enter valid numeric field values.');
+        }
+        return number_format((float) $value, $scale, '.', '');
+    }
+
+    private function integer(mixed $value): ?int
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (!ctype_digit($value) || (int) $value > 1000000) {
+            throw new HttpException(422, 'Enter valid affected counts.');
+        }
+        return (int) $value;
+    }
+
+    private function uuid(): string
+    {
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 15) | 64);
+        $bytes[8] = chr((ord($bytes[8]) & 63) | 128);
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+    }
 }
