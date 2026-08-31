@@ -23,7 +23,7 @@
 
 ## Mapping plan
 
-1. Build a secure organization and facility map using existing station coordinates and visibility settings.
+1. Operational Mapping 1.0.1-beta accepted: authenticated facility markers, server-enforced visibility, OpenFreeMap vector maps, selectable styles, and provider-neutral continuity fallback.
 2. Add authorized incident, EOC, shelter, staging, hazard, and participating-agency layers.
 3. Add Damage Assessment markers, severity, review status, clustering, photos, and offline coordinate capture.
 4. Add historical activity reports and heat maps after enough reliable operational data exists.
@@ -31,7 +31,7 @@
 6. Integrate inventory and apparatus availability after those modules are implemented.
 7. Add configurable GIS layers and offline/local map services after provider, licensing, privacy, and continuity requirements are defined.
 
-All map-data endpoints must enforce organization membership, record sharing, incident classification, and facility visibility on the server. The planned client library is provider-neutral; production base maps and geocoding require an approved provider and licensing review.
+All map-data endpoints must enforce organization membership, record sharing, incident classification, and facility visibility on the server. OpenFreeMap is the sole basemap source for the current beta and MapLibre is the client renderer; geocoding remains disabled and future provider changes require a new licensing and privacy review.
 
 ## Planned modules and integrations
 

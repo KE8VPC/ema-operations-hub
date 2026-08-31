@@ -54,5 +54,6 @@ A modular-monolith PHP 8.1+ and MySQL 8/MariaDB emergency-management operations 
 - Offline Damage Assessment location resilience with live-GPS diagnostics, local JPEG EXIF extraction, and explicit location provenance
 - Delegated organization user administration with explicit per-membership authority and protected Operator/Viewer-only scope
 - Organization contact directory, tenant/incident eligibility, station numbers, and structured mutual-aid participation status and timestamps
+- Optional Operational Mapping 1.0.1-beta module with authenticated facility markers, server-enforced visibility, OpenFreeMap vector maps, selectable styles, and a provider-neutral continuity fallback
 
 Start with [docs/HOSTING.md](docs/HOSTING.md). Existing installations should follow [docs/UPGRADING.md](docs/UPGRADING.md). Architecture and security notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the staged external-reporting boundary is in [docs/NERIS-COMPATIBILITY.md](docs/NERIS-COMPATIBILITY.md). Optional provider-specific notes may be kept as separate supplemental guides.

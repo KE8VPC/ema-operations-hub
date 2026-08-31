@@ -1,0 +1,17 @@
+{
+  "id": "operational-map",
+  "name": "Operational Mapping",
+  "version": "1.0.1-beta",
+  "type": "module",
+  "description": "Permission-aware organization and facility mapping with OpenFreeMap vector maps and a provider-neutral continuity mode.",
+  "minimum_core_version": "1.3.7",
+  "namespace": "Modules\\OperationalMap\\",
+  "dependencies": [],
+  "permissions": [
+    {"name":"View operational map","slug":"mapping.view","description":"View authorized operational map layers and facility details"},
+    {"name":"Manage map settings","slug":"mapping.manage","description":"Configure OpenFreeMap presentation, continuity mode, and the default map view"}
+  ],
+  "routes": "routes.php",
+  "navigation": "navigation.php",
+  "health": "health.php"
+}

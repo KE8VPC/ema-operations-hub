@@ -19,5 +19,12 @@ code{color:#8b1e3f}
 .pager-card-review summary::-webkit-details-marker{display:none}
 .pager-card-actions{max-width:70rem}
 .pager-action-group{max-width:38rem}
+.operational-map-canvas{height:clamp(28rem,68vh,52rem);min-height:28rem;background:#e9ecef}
+.operational-map-grid{background-color:#eef2f5;background-image:linear-gradient(rgba(13,110,253,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(13,110,253,.08) 1px,transparent 1px);background-size:32px 32px}
+.operational-map-message{position:absolute;z-index:500;left:0;right:0;bottom:0;max-width:42rem}
+.operational-map-list{max-height:68vh;overflow-y:auto}
+.operational-map-list button[hidden]{display:none}
+.operational-map-marker{width:1.5rem;height:1.5rem;border:3px solid #fff;border-radius:50%;background:#0d6efd;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
+.operational-map-marker:focus-visible{outline:3px solid #ffc107;outline-offset:3px}
 @media(max-width:767.98px){.pager-card-player{max-width:100%}.pager-card-actions .input-group{align-items:stretch}.pager-card-actions .input-group>.form-control,.pager-card-actions .input-group>.form-select{min-width:0}}
 @media print{nav,footer,.no-print,.btn,form{display:none!important}body{background:#fff!important}.card{box-shadow:none!important;border:1px solid #ddd!important}main{max-width:none!important;padding:0!important}}
