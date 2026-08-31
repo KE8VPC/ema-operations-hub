@@ -10,6 +10,7 @@ use App\Core\Database;
 use App\Core\EventBus;
 use App\Core\HttpException;
 use App\Core\Request;
+use App\Core\ProtectedFileResponse;
 use App\Core\Session;
 use App\Core\UploadStorage;
 use App\Core\Url;
@@ -413,7 +414,8 @@ final class IncidentController
         Csrf::verify();
         $incident = $this->incident((int) Request::input('incident_id'));
         $this->requireWritable($incident, 'collaborate');
-        UploadStorage::store($_FILES['attachment'] ?? [], $incident['id']);
+        UploadStorage::store($_FILES['attachment'] ?? [], $incident['id'], (string) Request::input('caption'));
+        Session::flash('success', 'Incident attachment uploaded.');
         Url::redirect('incidents/view?id=' . $incident['id']);
     }
 
@@ -429,13 +431,10 @@ final class IncidentController
         $root = realpath(ROOT_PATH . '/storage/uploads');
         $path = $root ? realpath($root . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) $file['stored_name'])) : false;
         if (!$root || !$path || !str_starts_with(str_replace('\\', '/', $path), rtrim(str_replace('\\', '/', $root), '/') . '/') || !is_file($path)) $this->notFound();
-        header('Content-Type: ' . $file['mime_type']);
-        header('Content-Length: ' . filesize($path));
-        header('X-Content-Type-Options: nosniff');
         $downloadName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename((string) $file['original_name'])) ?: 'incident-attachment';
-        header('Content-Disposition: attachment; filename="' . $downloadName . '"');
-        readfile($path);
-        exit;
+        $inline = Request::input('inline') === '1' && in_array($file['mime_type'], ['image/jpeg','image/png','video/mp4'], true);
+        if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+        ProtectedFileResponse::send($path, (string) $file['mime_type'], $downloadName, $inline, $file['mime_type'] === 'video/mp4');
     }
 
     private function notFound(): never { throw new HttpException(404, 'File not found.'); }

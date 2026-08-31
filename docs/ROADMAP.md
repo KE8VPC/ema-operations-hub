@@ -2,19 +2,22 @@
 
 ## Current baseline
 
-- Core 1.3.4 with accepted 1.3.4a and 1.3.4b hotfixes.
+- Core 1.3.5 incident media and printable-photo update accepted on the hosted environment on 2026-08-30.
 - Grouped Role Permissions 1.3.4c accepted on the hosted environment on 2026-08-30.
+- Safety References and NIOSH NMAM 1.0.0-beta framework installed and acceptance-tested on the hosted environment; no unverified method records are preloaded.
 - Pager Audio operational through manual scanning and live observation.
 - Damage Assessment and Field Operations 1.1.0-beta accepted on the hosted environment on 2026-08-30, including mobile GPS normalization, repeated multi-photo offline capture and reconnect synchronization, address-based display names, recoverable deletion/restoration, and configurable device authorization with renewal.
 - Damage Assessment and Field Operations 1.2.0-beta installed and interface-verified on the hosted environment on 2026-08-30, with zero pending migrations and healthy status.
-- Damage Assessment and Field Operations 1.3.0-beta accepted on the hosted environment on 2026-08-30, including printable reports, permission-restricted incident CSV export, coordinate handoff, and offline queue/reconnect verification.
+- Damage Assessment and Field Operations 1.4.0-beta GPS/EXIF provenance update accepted on the hosted environment on 2026-08-30.
 - Local NERIS report-readiness foundation implemented; official submission remains gated on authoritative specifications, enrollment, and sandbox access.
 
 ## Near term
 
 1. Add delegated organization user administration so agency administrators can manage only their own members and approved roles.
-2. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
-3. Implement an authorized Active911 or CAD intake and incident-linking workflow.
+2. Clarify organization, agency, service-type, station, and multi-organization membership relationships.
+3. Add reviewed Safety References records or offline documents only through an approved curation workflow.
+4. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
+5. Implement an authorized Active911 or CAD intake and incident-linking workflow.
 
 ## Mapping plan
 

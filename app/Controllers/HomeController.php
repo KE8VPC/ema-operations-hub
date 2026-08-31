@@ -66,6 +66,9 @@ final class HomeController
         $pending = count(Migrations::pending());
         $key = (string) Config::get('app.key', '');
         $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || str_starts_with((string) Config::get('app.base_url', ''), 'https://');
+        $phpUploadBytes = min($this->iniBytes((string) ini_get('upload_max_filesize')), $this->iniBytes((string) ini_get('post_max_size')));
+        $documentBytes = (int) Config::get('uploads.document_max_bytes', Config::get('uploads.max_bytes', 10485760));
+        $videoBytes = (int) Config::get('uploads.video_max_bytes', 104857600);
         $nerisFoundation = false; $nerisReportingFoundation = false;
         if ($pending === 0 && Database::available()) {
             $nerisFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('reporting_system_entities','reporting_system_facilities')")->fetchColumn() === 2;
@@ -83,6 +86,10 @@ final class HomeController
             ['HTTPS for secure login', $https ? 'Enabled' : 'Not detected', $https],
             ['Server time', date('Y-m-d H:i:s T'), true],
             ['Fileinfo', extension_loaded('fileinfo') ? 'Loaded' : 'Missing', extension_loaded('fileinfo')],
+            ['Server EXIF verification', function_exists('exif_read_data') ? 'Loaded' : 'Browser extraction only', true],
+            ['Document/photo application limit', $this->formatBytes($documentBytes), $documentBytes > 0],
+            ['MP4 application limit', $this->formatBytes($videoBytes), $videoBytes > 0],
+            ['Effective PHP request limit', $this->formatBytes($phpUploadBytes), $phpUploadBytes >= max($documentBytes, $videoBytes)],
             ['Database', Database::available() ? 'Connected' : 'Unavailable', Database::available()],
             ['Configured base path', (string) Config::get('app.base_path', '') ?: '(root)', true],
             ['Detected base path', $path ?: '(root)', $path === (string) Config::get('app.base_path', '')],
@@ -99,4 +106,10 @@ final class HomeController
         $theme = ThemeRegistry::active();
         View::render('health', compact('checks', 'modules', 'theme'));
     }
+
+    private function iniBytes(string $value): int
+    {
+        $value=trim($value);if($value===''||$value==='-1')return PHP_INT_MAX;$number=(float)$value;$unit=strtolower(substr($value,-1));return (int)round($number*match($unit){'g'=>1073741824,'m'=>1048576,'k'=>1024,default=>1});
+    }
+    private function formatBytes(int $bytes): string { return $bytes===PHP_INT_MAX?'Unlimited':number_format($bytes/1048576,$bytes%1048576?1:0).' MB'; }
 }

@@ -1,5 +1,6 @@
 <?php
 use App\Core\Auth;
+use App\Core\Config;
 use App\Core\Csrf;
 use App\Core\Url;
 use App\Core\View;
@@ -8,6 +9,8 @@ $accessValue = $accessValues[$incidentAccess] ?? 0;
 $canParticipate = $accessValue >= 2;
 $canCollaborate = $accessValue >= 3;
 $canManage = $accessValue >= 4;
+$documentLimitMb = (int) ceil((int) Config::get('uploads.document_max_bytes', 10485760) / 1048576);
+$videoLimitMb = (int) ceil((int) Config::get('uploads.video_max_bytes', 104857600) / 1048576);
 $displayName = (string) $incident['name'];
 $pagerDispatch = null;
 if (preg_match('/^PAGER-(\d{8})-(\d{6})-([A-F0-9]{6})$/i', (string) $incident['incident_number'], $pagerParts)) {
@@ -44,7 +47,14 @@ if (preg_match('/^PAGER-(\d{8})-(\d{6})-([A-F0-9]{6})$/i', (string) $incident['i
         <?php if ($canCollaborate && Auth::can('incidents.assign_complete')): ?><?php foreach ($assignments as $assignment): ?><?php if ($assignment['status'] !== 'Completed'): ?><form class="mt-2" method="post" action="<?=Url::to('incidents/assignment/complete')?>"><?=Csrf::field()?><input type="hidden" name="id" value="<?=$assignment['id']?>"><button class="btn btn-sm btn-outline-success">Complete: <?=View::e($assignment['function_name'])?></button></form><?php endif; ?><?php endforeach; ?><?php endif; ?>
     </div></div>
 
-    <div class="card shadow-sm mb-3"><div class="card-header fw-semibold">Attachments</div><div class="card-body"><ul><?php foreach ($uploads as $file): ?><li><a href="<?=Url::to('incidents/download?id='.$file['id'])?>"><?=View::e($file['original_name'])?></a></li><?php endforeach; ?><?php if (!$uploads): ?><li class="text-secondary">No attachments.</li><?php endif; ?></ul><?php if ($canCollaborate && Auth::can('incident_files.upload')): ?><form method="post" enctype="multipart/form-data" action="<?=Url::to('incidents/upload')?>"><?=Csrf::field()?><input type="hidden" name="incident_id" value="<?=$incident['id']?>"><input class="form-control mb-2" type="file" name="attachment" required><button class="btn btn-outline-primary btn-sm">Upload</button></form><?php endif; ?></div></div>
+    <div class="card shadow-sm mb-3"><div class="card-header fw-semibold">Incident media and attachments</div><div class="card-body">
+        <?php foreach ($uploads as $file): $kind=$file['media_kind']??(str_starts_with((string)$file['mime_type'],'image/')?'image':($file['mime_type']==='video/mp4'?'video':'document')); ?>
+            <div class="border rounded p-2 mb-3"><div class="d-flex justify-content-between gap-2 mb-2"><div class="text-break"><strong><?=View::e($file['caption']?:$file['original_name'])?></strong><?php if($file['caption']):?><div class="small text-secondary"><?=View::e($file['original_name'])?></div><?php endif;?></div><span class="badge text-bg-secondary align-self-start"><?=View::e(ucfirst($kind))?></span></div>
+            <?php if($kind==='image'):?><a target="_blank" rel="noopener" href="<?=Url::to('incidents/download?id='.$file['id'].'&inline=1')?>"><img class="img-fluid rounded d-block mx-auto mb-2" style="max-height:24rem;object-fit:contain" loading="lazy" src="<?=Url::to('incidents/download?id='.$file['id'].'&inline=1')?>" alt="<?=View::e($file['caption']?:$file['original_name'])?>"></a>
+            <?php elseif($kind==='video'):?><video class="w-100 rounded bg-dark mb-2" style="max-height:24rem" controls preload="metadata"><source src="<?=Url::to('incidents/download?id='.$file['id'].'&inline=1')?>" type="video/mp4">Your browser cannot play this protected video.</video><?php endif;?>
+            <div class="d-flex justify-content-between gap-2 small"><span class="text-secondary"><?=number_format(((int)$file['size_bytes'])/1048576,1)?> MB · <?=View::e($file['created_at'])?></span><a href="<?=Url::to('incidents/download?id='.$file['id'])?>">Download</a></div></div>
+        <?php endforeach; ?><?php if (!$uploads): ?><p class="text-secondary">No attachments.</p><?php endif; ?>
+        <?php if ($canCollaborate && Auth::can('incident_files.upload')): ?><form method="post" enctype="multipart/form-data" action="<?=Url::to('incidents/upload')?>"><?=Csrf::field()?><input type="hidden" name="incident_id" value="<?=$incident['id']?>"><label class="form-label">Add document, photo, or MP4 video</label><input class="form-control mb-2" type="file" name="attachment" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.csv,.mp4" required><input class="form-control mb-2" name="caption" maxlength="500" placeholder="Caption or description (optional)"><div class="form-text mb-2">Documents/photos: up to <?=$documentLimitMb?> MB. MP4 video: up to <?=$videoLimitMb?> MB. The server's PHP limits may be lower; check System Health.</div><button class="btn btn-outline-primary btn-sm">Upload attachment</button></form><?php endif; ?></div></div>
 
     <div class="card shadow-sm mb-3"><div class="card-body d-grid gap-2"><a class="btn btn-outline-primary" href="<?=Url::to('incidents/report?id='.$incident['id'])?>" target="_blank" rel="noopener">Printable incident report</a><?php if(Auth::can('neris_reports.view')):?><a class="btn btn-outline-danger" href="<?=Url::to('incidents/neris?incident_id='.$incident['id'])?>">NERIS report readiness</a><?php endif;?></div></div>
     <?php if ($canManage && Auth::can('incidents.update')): ?><div class="card shadow-sm mb-3"><div class="card-header fw-semibold">Record classification</div><div class="card-body"><form method="post" action="<?=Url::to('incidents/classify')?>"><?=Csrf::field()?><input type="hidden" name="id" value="<?=$incident['id']?>"><select class="form-select mb-2" name="record_classification"><?php foreach (['Operational','Exercise','Training','Test'] as $classification): ?><option <?=($incident['record_classification'] ?? 'Operational') === $classification ? 'selected' : ''?>><?=$classification?></option><?php endforeach; ?></select><button class="btn btn-outline-primary btn-sm">Update classification</button></form></div></div><?php endif; ?>

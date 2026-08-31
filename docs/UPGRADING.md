@@ -84,3 +84,7 @@ After migration, open **Organizations → Capabilities**, review the seeded list
 Version 1.3.4 adds a separate NERIS report-readiness record linked to an operational incident. It includes reportability, official reporting owner, external/source identifiers, version-labelled working codes, response times, local completeness checks, and immutable SHA-256 draft snapshots. Snapshots are explicitly schema-unverified and cannot be submitted.
 
 Back up files and database, disable scheduled imports during upload, and upload the 1.3.4 upgrade package without deleting configuration, storage, or external audio. Open **System → System updates** and apply `014_neris_schema_ready_reporting.sql`. Review role permissions before testing. Open an owned incident and select **NERIS report readiness**. Do not enter invented codes into production data; use a clearly classified Test incident until authoritative controlled values are available.
+
+# Upgrade to 1.3.5
+
+Version 1.3.5 adds protected MP4 incident uploads/playback, printable incident photos, attachment captions, media/PHP limit diagnostics, and Damage Assessment 1.4.0-beta GPS/EXIF provenance. Back up files and database, preserve configuration and private storage, upload the complete package, apply Core migration `015_incident_media.sql`, then apply Damage Assessment module migration `005_offline_location_provenance.sql`. Reopen Field Assessment online to install cache `ema-field-v5`. Follow `docs/RELEASE-1.3.5.md` before using operational media.

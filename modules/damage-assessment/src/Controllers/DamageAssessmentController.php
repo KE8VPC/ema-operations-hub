@@ -256,6 +256,12 @@ final class DamageAssessmentController
             $id = (int) $pdo->lastInsertId();
         }
 
+        $locationSource=($data[5]===null||$data[6]===null)?'unknown':(string)Request::input('location_source','manual');
+        if(!in_array($locationSource,['device_gps','photo_exif','manual','unknown'],true))$locationSource='unknown';
+        $locationCaptured=trim((string)Request::input('location_captured_at'));$locationCaptured=str_replace('T',' ',$locationCaptured);$locationDate=$locationCaptured!==''?\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$locationCaptured):false;
+        $locationCaptured=$locationDate&&$locationDate->format('Y-m-d H:i:s')===$locationCaptured?$locationCaptured:null;
+        $pdo->prepare('UPDATE damage_assessments SET location_source=?,location_captured_at=? WHERE id=?')->execute([$locationSource,$locationCaptured,$id]);
+
         if (!empty($_FILES['photos']['name'][0])) {
             $this->photos($id, $_FILES['photos']);
         }

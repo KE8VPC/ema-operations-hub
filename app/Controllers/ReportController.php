@@ -29,7 +29,12 @@ final class ReportController
         $stmt->execute([$id]);
         $memberIds = AgencyScope::organizationIds();
         $narratives = array_values(array_filter($stmt->fetchAll(), fn($n) => !$n['is_restricted'] || Auth::isSystemAdmin() || in_array((int) $n['organization_id'], $memberIds, true) && AgencyScope::canViewRestricted((int) $n['organization_id'])));
-        View::render('incidents/report', compact('incident', 'activity', 'narratives'), 'print');
+        $stmt = $pdo->prepare('SELECT up.*,u.name uploader_name FROM uploads up JOIN users u ON u.id=up.uploaded_by WHERE up.incident_id=? ORDER BY up.created_at');
+        $stmt->execute([$id]);
+        $attachments = $stmt->fetchAll();
+        $photos = array_values(array_filter($attachments, fn(array $file): bool => ($file['media_kind'] ?? '') === 'image' || in_array($file['mime_type'], ['image/jpeg','image/png'], true)));
+        $otherAttachments = array_values(array_filter($attachments, fn(array $file): bool => !in_array($file, $photos, true)));
+        View::render('incidents/report', compact('incident', 'activity', 'narratives', 'photos', 'otherAttachments'), 'print');
     }
 
     public function eoc(): void

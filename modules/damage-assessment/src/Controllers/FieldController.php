@@ -180,6 +180,9 @@ final class FieldController
                 $version = 1;
             }
 
+            [$locationSource,$locationCapturedAt]=$this->locationMetadata($payload,$values[5],$values[6]);
+            $pdo->prepare('UPDATE damage_assessments SET location_source=?,location_captured_at=? WHERE id=?')->execute([$locationSource,$locationCapturedAt,$id]);
+
             if ($photos) {
                 $this->storePhotos($id, $photos, is_array($payload['photo_metadata'] ?? null) ? $payload['photo_metadata'] : []);
             }
@@ -286,12 +289,13 @@ final class FieldController
                 throw new \RuntimeException('Could not store a field photo.');
             }
             @chmod($destination, 0640);
-            [$caption, $category, $capturedAt, $latitude, $longitude] = $this->fieldPhotoMetadata($photoMetadata[$index] ?? null);
+            [$caption, $category, $capturedAt, $latitude, $longitude, $locationSource, $gpsAccuracy] = $this->fieldPhotoMetadata($photoMetadata[$index] ?? null);
+            if($mime==='image/jpeg'&&($serverExif=$this->serverExifLocation($destination))){[$latitude,$longitude,$exifCaptured]=$serverExif;$locationSource='photo_exif';$gpsAccuracy=null;if($exifCaptured)$capturedAt=$exifCaptured;}
             Database::connection()->prepare(
                 'INSERT INTO damage_assessment_photos(
                     assessment_id, photo_uuid, original_name, stored_name, mime_type, size_bytes, sha256,
-                    caption, view_category, captured_at, latitude, longitude, uploaded_by, created_at
-                 ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())'
+                    caption, view_category, captured_at, latitude, longitude, location_source, gps_accuracy_meters, uploaded_by, created_at
+                 ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())'
             )->execute([
                 $assessmentId,
                 $this->uuid(),
@@ -305,6 +309,8 @@ final class FieldController
                 $capturedAt,
                 $latitude,
                 $longitude,
+                $locationSource,
+                $gpsAccuracy,
                 Auth::user()['id'],
             ]);
         }
@@ -313,7 +319,7 @@ final class FieldController
     private function fieldPhotoMetadata(mixed $metadata): array
     {
         if (!is_array($metadata)) {
-            return [null, null, null, null, null];
+            return [null, null, null, null, null, 'unknown', null];
         }
         $caption = mb_substr(trim((string) ($metadata['caption'] ?? '')), 0, 500) ?: null;
         $category = trim((string) ($metadata['view_category'] ?? ''));
@@ -340,7 +346,27 @@ final class FieldController
             $latitude = null;
             $longitude = null;
         }
-        return [$caption, $category, $capturedAt, $latitude, $longitude];
+        $sources=['device_gps','photo_exif','manual','unknown'];
+        $source=in_array($metadata['location_source']??'unknown',$sources,true)?$metadata['location_source']:'unknown';
+        if($latitude===null)$source='unknown';
+        $accuracy=$source==='photo_exif'?null:$number($metadata['gps_accuracy_meters']??null,0,100000,2);
+        return [$caption, $category, $capturedAt, $latitude, $longitude, $source, $accuracy];
+    }
+
+    private function locationMetadata(array $payload,mixed $latitude,mixed $longitude):array
+    {
+        if($latitude===null||$longitude===null)return ['unknown',null];
+        $sources=['device_gps','photo_exif','manual','unknown'];$source=in_array($payload['location_source']??'unknown',$sources,true)?$payload['location_source']:'unknown';
+        $captured=trim((string)($payload['location_captured_at']??''));$captured=str_replace('T',' ',$captured);$date=$captured!==''?\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$captured):false;
+        return [$source,$date&&$date->format('Y-m-d H:i:s')===$captured?$captured:null];
+    }
+
+    private function serverExifLocation(string $path):?array
+    {
+        if(!function_exists('exif_read_data'))return null;$exif=@exif_read_data($path,null,true,false);$gps=is_array($exif)?($exif['GPS']??[]):[];
+        $coordinate=static function(mixed $parts):?float{if(!is_array($parts)||count($parts)<3)return null;$values=[];foreach(array_slice($parts,0,3) as $part){if(is_string($part)&&str_contains($part,'/')){[$n,$d]=array_map('floatval',explode('/',$part,2));if($d==0.0)return null;$values[]=$n/$d;}elseif(is_numeric($part))$values[]=(float)$part;else return null;}return $values[0]+$values[1]/60+$values[2]/3600;};
+        $latitude=$coordinate($gps['GPSLatitude']??null);$longitude=$coordinate($gps['GPSLongitude']??null);if($latitude===null||$longitude===null)return null;if(strtoupper((string)($gps['GPSLatitudeRef']??''))==='S')$latitude=-$latitude;if(strtoupper((string)($gps['GPSLongitudeRef']??''))==='W')$longitude=-$longitude;
+        $captured=(string)($exif['EXIF']['DateTimeOriginal']??$exif['IFD0']['DateTime']??'');$date=\DateTimeImmutable::createFromFormat('!Y:m:d H:i:s',$captured);return [number_format($latitude,7,'.',''),number_format($longitude,7,'.',''),$date?$date->format('Y-m-d H:i:s'):null];
     }
 
     public function devices(): void
@@ -464,7 +490,7 @@ final class FieldController
         header('Content-Type: application/javascript');
         header('Service-Worker-Allowed: ' . ((string) Config::get('app.base_path', '') ?: '/') . '/');
         $app = json_encode(Url::to('field-assessment'));
-        echo "const CACHE='ema-field-v4',APP=$app;"
+        echo "const CACHE='ema-field-v5',APP=$app;"
             . "self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.add(APP))));"
             . "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ema-field-')&&k!==CACHE).map(k=>caches.delete(k))))));"
             . "self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match(APP))))});"

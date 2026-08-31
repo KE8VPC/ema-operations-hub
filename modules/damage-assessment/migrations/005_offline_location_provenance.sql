@@ -1,0 +1,10 @@
+SET @damage_location_source_exists=(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='damage_assessments' AND COLUMN_NAME='location_source');
+SET @damage_location_source_sql=IF(@damage_location_source_exists=0,'ALTER TABLE damage_assessments ADD COLUMN location_source VARCHAR(30) NOT NULL DEFAULT ''unknown'' AFTER gps_accuracy_meters, ADD COLUMN location_captured_at DATETIME NULL AFTER location_source','SELECT 1');
+PREPARE damage_location_source_statement FROM @damage_location_source_sql;
+EXECUTE damage_location_source_statement;
+DEALLOCATE PREPARE damage_location_source_statement;
+SET @damage_photo_location_source_exists=(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='damage_assessment_photos' AND COLUMN_NAME='location_source');
+SET @damage_photo_location_source_sql=IF(@damage_photo_location_source_exists=0,'ALTER TABLE damage_assessment_photos ADD COLUMN location_source VARCHAR(30) NOT NULL DEFAULT ''unknown'' AFTER longitude, ADD COLUMN gps_accuracy_meters DECIMAL(10,2) NULL AFTER location_source','SELECT 1');
+PREPARE damage_photo_location_source_statement FROM @damage_photo_location_source_sql;
+EXECUTE damage_photo_location_source_statement;
+DEALLOCATE PREPARE damage_photo_location_source_statement;

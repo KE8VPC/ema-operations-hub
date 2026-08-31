@@ -8,6 +8,7 @@ use App\Core\View;
 <style>
 .field-capture .form-control,.field-capture .form-select,.field-capture .btn{min-height:44px}
 .field-capture .field-section{scroll-margin-top:1rem}
+.field-capture,.field-capture .row,.field-capture [class*="col-"]{min-width:0;max-width:100%}.field-capture input,.field-capture textarea,.field-capture select{max-width:100%}.field-queue-item{overflow-wrap:anywhere}
 .field-queue-item{border-left:4px solid var(--bs-warning)}
 .field-queue-item[data-status="error"],.field-queue-item[data-status="conflict"]{border-left-color:var(--bs-danger)}
 @media(max-width:767.98px){.field-action-bar{position:sticky;bottom:0;z-index:10;background:rgba(248,249,250,.96);box-shadow:0 -.25rem .75rem rgba(0,0,0,.08);padding:1rem;margin-inline:-.75rem}.field-action-bar .btn{width:100%}.field-status-badges{position:sticky;top:.5rem;z-index:9}.field-capture textarea{min-height:6rem}}
@@ -42,6 +43,8 @@ use App\Core\View;
             <div class="col-sm-6 col-lg-3"><label class="form-label">Longitude</label><input class="form-control" name="longitude" type="number" step="any" min="-180" max="180" inputmode="decimal"></div>
             <div class="col-sm-6 col-lg-3"><label class="form-label">Accuracy, meters</label><input class="form-control" name="gps_accuracy_meters" type="number" step="any" min="0" max="100000" inputmode="decimal"><div class="form-text">Raw phone GPS values are accepted and rounded when queued.</div></div>
             <div class="col-sm-6 col-lg-3 d-flex align-items-end"><button id="gps" class="btn btn-outline-primary w-100" type="button">Use current GPS</button></div>
+            <input type="hidden" name="location_source" value="unknown"><input type="hidden" name="location_captured_at" value="">
+            <div class="col-12"><div id="location-status" class="alert alert-secondary py-2 mb-0" aria-live="polite">No coordinates captured. You may use live GPS, enter coordinates manually, or use GPS metadata from a selected JPEG when available.</div></div>
         </div></div>
     </section>
 
@@ -93,6 +96,7 @@ use App\Core\View;
     const photoInput = document.getElementById('field-photos');
     const selectedPhotoSummary = document.getElementById('selected-photo-summary');
     const selectedPhotoList = document.getElementById('selected-photos');
+    const locationStatus = document.getElementById('location-status');
     let selectedPhotos = [];
     let db;
     const open = indexedDB.open('ema-field-assessment', 1);
@@ -109,6 +113,30 @@ use App\Core\View;
         const pad = number => String(number).padStart(2, '0');
         return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     };
+    const setAssessmentLocation = (latitude, longitude, accuracy, source, capturedAt, message) => {
+        form.elements.latitude.value = Number(latitude).toFixed(7);
+        form.elements.longitude.value = Number(longitude).toFixed(7);
+        form.elements.gps_accuracy_meters.value = accuracy === null || accuracy === '' ? '' : Number(accuracy).toFixed(2);
+        form.elements.location_source.value = source;
+        form.elements.location_captured_at.value = capturedAt || localDateTime(Date.now());
+        locationStatus.className = 'alert alert-success py-2 mb-0';
+        locationStatus.textContent = message;
+    };
+    const parseExifLocation = async file => {
+        if (file.type !== 'image/jpeg') return null;
+        const buffer = await file.slice(0, 1048576).arrayBuffer();
+        const view = new DataView(buffer);if(view.byteLength<12||view.getUint16(0)!==0xFFD8)return null;
+        let marker=2;
+        while(marker+4<view.byteLength){if(view.getUint8(marker)!==0xFF)break;const code=view.getUint8(marker+1);const length=view.getUint16(marker+2);if(code===0xE1&&marker+2+length<=view.byteLength){const data=marker+4;if(String.fromCharCode(...new Uint8Array(buffer,data,6))!=='Exif\0\0')return null;const tiff=data+6;const little=view.getUint16(tiff)===0x4949;const u16=offset=>view.getUint16(offset,little);const u32=offset=>view.getUint32(offset,little);if(u16(tiff+2)!==42)return null;
+                const entries=offset=>{const result=new Map();const count=u16(offset);for(let i=0;i<count&&offset+2+i*12+12<=view.byteLength;i++){const pos=offset+2+i*12;result.set(u16(pos),{type:u16(pos+2),count:u32(pos+4),pos});}return result;};
+                const valueOffset=entry=>{const bytes=entry.count*({1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8}[entry.type]||1);return bytes<=4?entry.pos+8:tiff+u32(entry.pos+8);};
+                const ascii=entry=>{if(!entry)return'';const start=valueOffset(entry);return new TextDecoder('ascii').decode(new Uint8Array(buffer,start,Math.min(entry.count,view.byteLength-start))).replace(/\0.*$/,'').trim();};
+                const first=entries(tiff+u32(tiff+4));const gpsPointer=first.get(0x8825);const exifPointer=first.get(0x8769);let captured='';if(exifPointer){const exif=entries(tiff+u32(exifPointer.pos+8));captured=ascii(exif.get(0x9003)||exif.get(0x9004));if(/^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}$/.test(captured))captured=captured.replace(/^(\d{4}):(\d{2}):(\d{2})/,'$1-$2-$3');else captured='';}
+                if(!gpsPointer)return captured?{captured_at:captured}:null;const gps=entries(tiff+u32(gpsPointer.pos+8));const rationalTriplet=entry=>{if(!entry||entry.type!==5||entry.count<3)return null;const start=valueOffset(entry);const values=[];for(let i=0;i<3;i++){const numerator=u32(start+i*8),denominator=u32(start+i*8+4);if(!denominator)return null;values.push(numerator/denominator);}return values[0]+values[1]/60+values[2]/3600;};
+                let latitude=rationalTriplet(gps.get(2)),longitude=rationalTriplet(gps.get(4));if(latitude===null||longitude===null)return captured?{captured_at:captured}:null;if(ascii(gps.get(1)).toUpperCase()==='S')latitude=-latitude;if(ascii(gps.get(3)).toUpperCase()==='W')longitude=-longitude;return {latitude,longitude,captured_at:captured||localDateTime(file.lastModified||Date.now())};
+            }marker+=2+length;
+        }return null;
+    };
     function all() { return new Promise((resolve, reject) => { const request = tx().getAll(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
     function get(id) { return new Promise((resolve, reject) => { const request = tx().get(id); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
     function put(value) { return new Promise((resolve, reject) => { const request = tx('readwrite').put(value); request.onsuccess = resolve; request.onerror = () => reject(request.error); }); }
@@ -117,25 +145,22 @@ use App\Core\View;
         const totalBytes = selectedPhotos.reduce((total, item) => total + item.file.size, 0);
         selectedPhotoSummary.textContent = selectedPhotos.length ? `${selectedPhotos.length} photo(s) selected · ${(totalBytes / 1048576).toFixed(1)} MB total` : 'No photos selected.';
         selectedPhotoList.hidden = selectedPhotos.length === 0;
-        selectedPhotoList.innerHTML = selectedPhotos.map((item, index) => `<div class="list-group-item"><div class="d-flex justify-content-between align-items-center gap-3 mb-2"><div class="text-truncate"><strong class="d-block text-truncate">${escapeHtml(item.file.name || `Photo ${index + 1}`)}</strong><small class="text-secondary">${(item.file.size / 1048576).toFixed(1)} MB · captured ${escapeHtml(item.captured_at)}</small></div><button class="btn btn-sm btn-outline-danger flex-shrink-0" type="button" data-remove-photo="${index}" aria-label="Remove ${escapeHtml(item.file.name || `photo ${index + 1}`)}">Remove</button></div><div class="row g-2"><div class="col-sm-4"><label class="visually-hidden" for="photo-category-${index}">Photo category</label><select id="photo-category-${index}" class="form-select form-select-sm" data-photo-category="${index}">${photoCategories.map(category => `<option value="${category}"${item.view_category === category ? ' selected' : ''}>${category ? category.charAt(0).toUpperCase() + category.slice(1) : 'Uncategorized'}</option>`).join('')}</select></div><div class="col-sm-8"><label class="visually-hidden" for="photo-caption-${index}">Photo caption</label><input id="photo-caption-${index}" class="form-control form-control-sm" maxlength="500" data-photo-caption="${index}" value="${escapeHtml(item.caption)}" placeholder="Caption or observation"></div></div></div>`).join('');
+        selectedPhotoList.innerHTML = selectedPhotos.map((item, index) => `<div class="list-group-item"><div class="d-flex justify-content-between align-items-center gap-3 mb-2"><div class="text-truncate"><strong class="d-block text-truncate">${escapeHtml(item.file.name || `Photo ${index + 1}`)}</strong><small class="text-secondary">${(item.file.size / 1048576).toFixed(1)} MB · captured ${escapeHtml(item.captured_at)}</small>${item.location_source==='photo_exif'?`<small class="d-block text-success">JPEG GPS: ${Number(item.latitude).toFixed(7)}, ${Number(item.longitude).toFixed(7)} · accuracy not supplied by EXIF</small>`:'<small class="d-block text-secondary">No JPEG GPS metadata found.</small>'}</div><button class="btn btn-sm btn-outline-danger flex-shrink-0" type="button" data-remove-photo="${index}" aria-label="Remove ${escapeHtml(item.file.name || `photo ${index + 1}`)}">Remove</button></div>${item.location_source==='photo_exif'?`<button class="btn btn-sm btn-outline-success mb-2" type="button" data-use-photo-location="${index}">Use photo location for assessment</button>`:''}<div class="row g-2"><div class="col-sm-4"><label class="visually-hidden" for="photo-category-${index}">Photo category</label><select id="photo-category-${index}" class="form-select form-select-sm" data-photo-category="${index}">${photoCategories.map(category => `<option value="${category}"${item.view_category === category ? ' selected' : ''}>${category ? category.charAt(0).toUpperCase() + category.slice(1) : 'Uncategorized'}</option>`).join('')}</select></div><div class="col-sm-8"><label class="visually-hidden" for="photo-caption-${index}">Photo caption</label><input id="photo-caption-${index}" class="form-control form-control-sm" maxlength="500" data-photo-caption="${index}" value="${escapeHtml(item.caption)}" placeholder="Caption or observation"></div></div></div>`).join('');
     }
-    photoInput.addEventListener('change', () => {
+    photoInput.addEventListener('change', async () => {
         const incoming = Array.from(photoInput.files || []);
         const accepted = incoming.filter(photo => {
             if (photo.size <= 10485760) return true;
             alert(`${photo.name || 'A photo'} is larger than 10 MB and was not added.`);
             return false;
         });
-        selectedPhotos.push(...accepted.map(photo => ({
-            file: photo,
-            caption: '',
-            view_category: '',
-            captured_at: localDateTime(photo.lastModified || Date.now()),
-        })));
+        for(const photo of accepted){let metadata=null;try{metadata=await parseExifLocation(photo);}catch(error){metadata=null;}selectedPhotos.push({file:photo,caption:'',view_category:'',captured_at:metadata?.captured_at||localDateTime(photo.lastModified||Date.now()),latitude:metadata?.latitude??null,longitude:metadata?.longitude??null,location_source:metadata?.latitude!==undefined?'photo_exif':'unknown',gps_accuracy_meters:null});}
         photoInput.value = '';
         renderSelectedPhotos();
     });
     selectedPhotoList.addEventListener('click', event => {
+        const useLocation = event.target.closest('[data-use-photo-location]');
+        if(useLocation){const item=selectedPhotos[Number(useLocation.dataset.usePhotoLocation)];setAssessmentLocation(item.latitude,item.longitude,null,'photo_exif',item.captured_at,'Assessment location copied from JPEG EXIF metadata. Accuracy is unknown; verify before operational use.');return;}
         const button = event.target.closest('[data-remove-photo]');
         if (!button) return;
         selectedPhotos.splice(Number(button.dataset.removePhoto), 1);
@@ -204,14 +229,16 @@ use App\Core\View;
             caption: item.caption,
             view_category: item.view_category,
             captured_at: item.captured_at,
-            latitude,
-            longitude,
+            latitude: item.location_source==='photo_exif'?Number(item.latitude).toFixed(7):latitude,
+            longitude: item.location_source==='photo_exif'?Number(item.longitude).toFixed(7):longitude,
+            location_source: item.location_source==='photo_exif'?'photo_exif':formData.get('location_source'),
+            gps_accuracy_meters: item.location_source==='photo_exif'?'':rounded(formData.get('gps_accuracy_meters'),2),
         }));
         const record = {
             assessment_uuid: id, device_uuid: selectedDevice, incident_id: Number(selectedIncident), record_version: 1,
             status: formData.get('status'), assessment_type: formData.get('assessment_type'), severity: formData.get('severity'),
             address: formData.get('address'), location_description: formData.get('location_description'), latitude,
-            longitude, gps_accuracy_meters: rounded(formData.get('gps_accuracy_meters'), 2), property_use: formData.get('property_use'),
+            longitude, gps_accuracy_meters: rounded(formData.get('gps_accuracy_meters'), 2), location_source: formData.get('location_source'), location_captured_at: formData.get('location_captured_at'), property_use: formData.get('property_use'),
             occupancy_status: formData.get('occupancy_status'), access_status: formData.get('access_status'), immediate_hazards: formData.get('immediate_hazards'),
             utility_conditions: formData.get('utility_conditions'), affected_units: formData.get('affected_units'), affected_people: formData.get('affected_people'),
             needs_referrals: formData.get('needs_referrals'), field_notes: formData.get('field_notes'), client_created_at: now, client_updated_at: now,
@@ -222,6 +249,7 @@ use App\Core\View;
         form.reset();
         selectedPhotos = [];
         renderSelectedPhotos();
+        locationStatus.className='alert alert-secondary py-2 mb-0';locationStatus.textContent='No coordinates captured. You may use live GPS, enter coordinates manually, or use GPS metadata from a selected JPEG when available.';
         form.elements.device_uuid.value = selectedDevice;
         form.elements.incident_id.value = selectedIncident;
         await render();
@@ -269,11 +297,12 @@ use App\Core\View;
         await render();
     }
     syncButton.addEventListener('click', syncAll);
-    document.getElementById('gps').addEventListener('click', () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(position => {
-        form.elements.latitude.value = position.coords.latitude.toFixed(7);
-        form.elements.longitude.value = position.coords.longitude.toFixed(7);
-        form.elements.gps_accuracy_meters.value = position.coords.accuracy.toFixed(2);
-    }, error => alert(error.message), {enableHighAccuracy: true, timeout: 15000}) : alert('GPS is unavailable.'));
+    document.getElementById('gps').addEventListener('click', () => {
+        if(!navigator.geolocation){locationStatus.className='alert alert-danger py-2 mb-0';locationStatus.textContent='GPS is unavailable in this browser. Try JPEG location metadata or manual coordinates.';return;}
+        const button=document.getElementById('gps');button.disabled=true;button.textContent='Acquiring GPS…';locationStatus.className='alert alert-info py-2 mb-0';locationStatus.textContent='Requesting a high-accuracy device location. This may take up to 30 seconds outdoors.';
+        navigator.geolocation.getCurrentPosition(position=>{setAssessmentLocation(position.coords.latitude,position.coords.longitude,position.coords.accuracy,'device_gps',localDateTime(position.timestamp||Date.now()),`Live device GPS captured with reported accuracy ±${Number(position.coords.accuracy).toFixed(1)} meters.`);button.disabled=false;button.textContent='Refresh current GPS';},error=>{const reasons={1:'Location permission was denied. Allow location access in browser/site settings, or use JPEG metadata/manual coordinates.',2:'The device could not determine a location. Move to an area with a clearer sky view or use JPEG metadata/manual coordinates.',3:'GPS timed out after 30 seconds. Try again outdoors or use JPEG metadata/manual coordinates.'};locationStatus.className='alert alert-danger py-2 mb-0';locationStatus.textContent=reasons[error.code]||`GPS failed: ${error.message}`;button.disabled=false;button.textContent='Retry current GPS';},{enableHighAccuracy:true,timeout:30000,maximumAge:0});
+    });
+    ['latitude','longitude'].forEach(name=>form.elements[name].addEventListener('input',()=>{if(form.elements.latitude.value!==''&&form.elements.longitude.value!==''){form.elements.location_source.value='manual';form.elements.location_captured_at.value=localDateTime(Date.now());locationStatus.className='alert alert-warning py-2 mb-0';locationStatus.textContent='Coordinates were entered or edited manually. Verify them before synchronization.';}}));
     document.getElementById('clear-local').addEventListener('click', async () => {
         const rows = await all();
         if (rows.length && !confirm(`Remove ${rows.length} local record(s), including unsynchronized photos? This cannot be recovered.`)) return;

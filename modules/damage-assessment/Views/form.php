@@ -39,7 +39,7 @@ $assessmentName = $editing
 <?php if ($editing && $assessmentData['latitude'] !== null && $assessmentData['longitude'] !== null): $coordinateText = $assessmentData['latitude'] . ', ' . $assessmentData['longitude']; ?>
     <div class="card card-body shadow-sm mb-4">
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
-            <div><div class="small text-secondary">Recorded coordinates<?= $assessmentData['gps_accuracy_meters'] !== null ? ' · accuracy ' . View::e($assessmentData['gps_accuracy_meters']) . ' m' : '' ?></div><code id="assessment-coordinates"><?= View::e($coordinateText) ?></code></div>
+            <div><div class="small text-secondary">Recorded coordinates · source <?= View::e(ucwords(str_replace('_',' ',$assessmentData['location_source']??'unknown'))) ?><?= $assessmentData['gps_accuracy_meters'] !== null ? ' · accuracy ' . View::e($assessmentData['gps_accuracy_meters']) . ' m' : ' · accuracy unknown' ?><?= !empty($assessmentData['location_captured_at']) ? ' · captured ' . View::e($assessmentData['location_captured_at']) : '' ?></div><code id="assessment-coordinates"><?= View::e($coordinateText) ?></code></div>
             <div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-primary" href="geo:<?= View::e($assessmentData['latitude'] . ',' . $assessmentData['longitude']) ?>">Open in map app</a><button id="copy-assessment-coordinates" class="btn btn-sm btn-outline-secondary" type="button">Copy coordinates</button></div>
         </div>
     </div>
@@ -50,6 +50,7 @@ $assessmentName = $editing
         <?= Csrf::field() ?>
         <?php if ($editing): ?><input type="hidden" name="id" value="<?= (int) $assessmentData['id'] ?>"><?php endif; ?>
         <input type="hidden" name="incident_id" value="<?= (int) $incident['id'] ?>">
+        <input type="hidden" name="location_source" value="<?= View::e($assessmentData['location_source']??'manual') ?>"><input type="hidden" name="location_captured_at" value="<?= View::e($assessmentData['location_captured_at']??'') ?>">
         <fieldset <?= $deleted ? 'disabled' : '' ?>>
             <div class="row g-3">
                 <div class="col-md-4"><label class="form-label">Status</label><select class="form-select" name="status"><?php foreach (['draft' => 'Draft', 'submitted' => 'Submit for review'] as $value => $label): ?><option value="<?= $value ?>" <?= ($assessmentData['status'] ?? 'draft') === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
@@ -96,7 +97,7 @@ $assessmentName = $editing
                                     <div class="col-sm-4"><label class="form-label">Longitude</label><input class="form-control" type="number" step="any" min="-180" max="180" name="photo[<?= (int) $photo['id'] ?>][longitude]" value="<?= View::e($photo['longitude'] ?? '') ?>"></div>
                                 </div>
                             <?php else: ?>
-                                <dl class="row small mb-0"><dt class="col-4 text-secondary">Category</dt><dd class="col-8"><?= View::e($photoCategories[$photo['view_category'] ?? ''] ?? ucfirst((string) $photo['view_category'])) ?></dd><dt class="col-4 text-secondary">Caption</dt><dd class="col-8"><?= View::e($photo['caption'] ?: '—') ?></dd><dt class="col-4 text-secondary">Captured</dt><dd class="col-8"><?= View::e($photo['captured_at'] ?: '—') ?></dd><dt class="col-4 text-secondary">Coordinates</dt><dd class="col-8"><?= $photo['latitude'] !== null ? View::e($photo['latitude'] . ', ' . $photo['longitude']) : '—' ?></dd></dl>
+                                <dl class="row small mb-0"><dt class="col-4 text-secondary">Category</dt><dd class="col-8"><?= View::e($photoCategories[$photo['view_category'] ?? ''] ?? ucfirst((string) $photo['view_category'])) ?></dd><dt class="col-4 text-secondary">Caption</dt><dd class="col-8"><?= View::e($photo['caption'] ?: '—') ?></dd><dt class="col-4 text-secondary">Captured</dt><dd class="col-8"><?= View::e($photo['captured_at'] ?: '—') ?></dd><dt class="col-4 text-secondary">Coordinates</dt><dd class="col-8"><?= $photo['latitude'] !== null ? View::e($photo['latitude'] . ', ' . $photo['longitude']) : '—' ?></dd><dt class="col-4 text-secondary">Location source</dt><dd class="col-8"><?= View::e(ucwords(str_replace('_',' ',$photo['location_source']??'unknown'))) ?><?= $photo['gps_accuracy_meters']!==null?' · ±'.View::e($photo['gps_accuracy_meters']).' m':' · accuracy unknown' ?></dd></dl>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -161,3 +162,4 @@ $assessmentName = $editing
 <?php if (isset($coordinateText)): ?>
 <script>(()=>{const button=document.getElementById('copy-assessment-coordinates');button?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(<?= json_encode($coordinateText) ?>);button.textContent='Copied'}catch(error){window.prompt('Copy coordinates',<?= json_encode($coordinateText) ?>)}})})();</script>
 <?php endif; ?>
+<script>(()=>{const form=document.querySelector('form[action$="damage-assessments/save"]');if(!form)return;['latitude','longitude'].forEach(name=>form.elements[name]?.addEventListener('input',()=>{form.elements.location_source.value='manual';const d=new Date(),p=n=>String(n).padStart(2,'0');form.elements.location_captured_at.value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}))})();</script>

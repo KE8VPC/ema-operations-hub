@@ -16,5 +16,10 @@ return [
     ],
     'db' => ['host' => 'localhost', 'port' => 3306, 'name' => '', 'user' => '', 'password' => '', 'charset' => 'utf8mb4'],
     'security' => ['session_lifetime' => 7200, 'max_login_attempts' => 5, 'lockout_seconds' => 900],
-    'uploads' => ['max_bytes' => 10485760, 'allowed_extensions' => ['pdf','png','jpg','jpeg','doc','docx','xls','xlsx','csv']],
+    'uploads' => [
+        'max_bytes' => 10485760,
+        'document_max_bytes' => 10485760,
+        'video_max_bytes' => 104857600,
+        'allowed_extensions' => ['pdf','png','jpg','jpeg','doc','docx','xls','xlsx','csv','mp4'],
+    ],
 ];

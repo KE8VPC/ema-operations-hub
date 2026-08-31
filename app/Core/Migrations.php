@@ -4,7 +4,7 @@ namespace App\Core;
 
 final class Migrations
 {
-    public const APP_VERSION = '1.3.4';
+    public const APP_VERSION = '1.3.5';
 
     public static function ensureLedger(): void
     {
