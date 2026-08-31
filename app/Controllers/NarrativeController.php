@@ -30,11 +30,16 @@ final class NarrativeController
     private function organizations(): array
     {
         $ids = AgencyScope::organizationIds();
-        if (Auth::isSystemAdmin()) return Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        $userId = (int) Auth::user()['id'];
+        if (Auth::isSystemAdmin()) {
+            $stmt = Database::connection()->prepare('SELECT o.id,o.name,uo.unit_identifier FROM organizations o LEFT JOIN user_organizations uo ON uo.organization_id=o.id AND uo.user_id=? AND uo.is_active=1 WHERE o.is_active=1 ORDER BY o.name');
+            $stmt->execute([$userId]);
+            return $stmt->fetchAll();
+        }
         if (!$ids) return [];
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = Database::connection()->prepare("SELECT id,name FROM organizations WHERE is_active=1 AND id IN ($marks) ORDER BY name");
-        $stmt->execute($ids);
+        $stmt = Database::connection()->prepare("SELECT o.id,o.name,uo.unit_identifier FROM organizations o LEFT JOIN user_organizations uo ON uo.organization_id=o.id AND uo.user_id=? AND uo.is_active=1 WHERE o.is_active=1 AND o.id IN ($marks) ORDER BY o.name");
+        $stmt->execute([$userId, ...$ids]);
         return $stmt->fetchAll();
     }
 
@@ -55,7 +60,9 @@ final class NarrativeController
             if (!$own && !AgencyScope::ownsOrganization((int) $narrative['organization_id'], 'update')) throw new HttpException(403, 'You cannot review another agency’s narrative.');
         }
         $narrativeOrganizations = $this->organizations();
-        View::render('incidents/narrative-form', compact('incident', 'narrative', 'narrativeOrganizations'));
+        $defaultUnitIdentifier = '';
+        if (!$narrative) foreach ($narrativeOrganizations as $organization) if ((int) $organization['id'] === (int) (Auth::user()['organization_id'] ?? 0)) $defaultUnitIdentifier = (string) ($organization['unit_identifier'] ?? '');
+        View::render('incidents/narrative-form', compact('incident', 'narrative', 'narrativeOrganizations', 'defaultUnitIdentifier'));
     }
 
     public function save(): void
@@ -85,7 +92,8 @@ final class NarrativeController
                 $revision = (int) $stmt->fetchColumn();
                 $pdo->prepare('INSERT INTO incident_narrative_revisions(narrative_id,revision_number,narrative_text,change_reason,changed_by,created_at) VALUES(?,?,?,?,?,NOW())')->execute([$id, $revision, $old['narrative_text'], $reason, Auth::user()['id']]);
             }
-            $pdo->prepare('UPDATE incident_narratives SET unit_name=?,response_at=?,arrival_at=?,clear_at=?,narrative_text=?,is_restricted=?,status=?,submitted_at=IF(?="submitted",COALESCE(submitted_at,NOW()),submitted_at),updated_at=NOW() WHERE id=?')->execute([trim((string) Request::input('unit_name')), $this->date('response_at'), $this->date('arrival_at'), $this->date('clear_at'), $text, Request::input('is_restricted') ? 1 : 0, $status, $status, $id]);
+            $unitName = $this->unitName((int) $old['organization_id'], false);
+            $pdo->prepare('UPDATE incident_narratives SET unit_name=?,response_at=?,arrival_at=?,clear_at=?,narrative_text=?,is_restricted=?,status=?,submitted_at=IF(?="submitted",COALESCE(submitted_at,NOW()),submitted_at),updated_at=NOW() WHERE id=?')->execute([$unitName, $this->date('response_at'), $this->date('arrival_at'), $this->date('clear_at'), $text, Request::input('is_restricted') ? 1 : 0, $status, $status, $id]);
             $organizationId = (int) $old['organization_id'];
         } else {
             $organizationId = (int) Request::input('organization_id');
@@ -93,7 +101,8 @@ final class NarrativeController
             $valid = $pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');
             $valid->execute([$organizationId]);
             if (!$organizationId || !$valid->fetchColumn()) throw new HttpException(422, 'Select a valid agency for this narrative.');
-            $pdo->prepare('INSERT INTO incident_narratives(incident_id,organization_id,author_id,unit_name,status,response_at,arrival_at,clear_at,narrative_text,is_restricted,submitted_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,IF(?="submitted",NOW(),NULL),NOW(),NOW())')->execute([$incident['id'], $organizationId, Auth::user()['id'], trim((string) Request::input('unit_name')), $status, $this->date('response_at'), $this->date('arrival_at'), $this->date('clear_at'), $text, Request::input('is_restricted') ? 1 : 0, $status]);
+            $unitName = $this->unitName($organizationId, true);
+            $pdo->prepare('INSERT INTO incident_narratives(incident_id,organization_id,author_id,unit_name,status,response_at,arrival_at,clear_at,narrative_text,is_restricted,submitted_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,IF(?="submitted",NOW(),NULL),NOW(),NOW())')->execute([$incident['id'], $organizationId, Auth::user()['id'], $unitName, $status, $this->date('response_at'), $this->date('arrival_at'), $this->date('clear_at'), $text, Request::input('is_restricted') ? 1 : 0, $status]);
             $id = (int) $pdo->lastInsertId();
         }
         Audit::log('incident.narrative_saved', 'incident_narrative', $id, ['incident_id' => $incident['id'], 'organization_id' => $organizationId, 'status' => $status]);
@@ -109,5 +118,18 @@ final class NarrativeController
         $time = strtotime($value);
         if (!$time) throw new HttpException(422, 'Enter valid narrative response, arrival, and clear times.');
         return date('Y-m-d H:i:s', $time);
+    }
+
+    private function unitName(int $organizationId, bool $useMembershipDefault): ?string
+    {
+        $submitted = Request::input('unit_name');
+        if (is_array($submitted) || is_object($submitted)) throw new HttpException(422, 'The unit, member ID, or apparatus value must be text.');
+        $value = trim((string) $submitted);
+        if (mb_strlen($value) > 150) throw new HttpException(422, 'The unit, member ID, or apparatus value must not exceed 150 characters.');
+        if ($value !== '' || !$useMembershipDefault) return $value !== '' ? $value : null;
+        $stmt = Database::connection()->prepare('SELECT unit_identifier FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 LIMIT 1');
+        $stmt->execute([(int) Auth::user()['id'], $organizationId]);
+        $identifier = trim((string) $stmt->fetchColumn());
+        return $identifier !== '' ? $identifier : null;
     }
 }

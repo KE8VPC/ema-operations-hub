@@ -16,6 +16,8 @@ Official references:
 
 An internal organization is the broad accountable party used for membership, incident ownership, participation, mutual aid, and access control. Only eligible enrolled organizations receive a NERIS reporting identity. EMA, CERT, EMS-only, utility, railroad, towing, private, nonprofit, and other assisting organizations remain valid participants without being forced into the NERIS entity model.
 
+A state-issued Fire Department Identification Number is stored separately from the national NERIS Entity ID. For Ohio organizations, FDID is a five-digit state reporting identifier; it must not be copied into the ten-character NERIS Entity ID field or treated as proof of NERIS enrollment.
+
 NERIS and NEMSIS are independent. This application must not represent NERIS as a replacement for EMS patient-care reporting, and it must not copy protected patient information merely to link operational records.
 
 ## Record boundary

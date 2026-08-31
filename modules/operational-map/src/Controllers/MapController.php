@@ -3,41 +3,27 @@ declare(strict_types=1);
 
 namespace Modules\OperationalMap\Controllers;
 
-use App\Core\AgencyScope;
 use App\Core\Audit;
 use App\Core\Auth;
 use App\Core\Csrf;
-use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Session;
 use App\Core\Settings;
 use App\Core\Url;
 use App\Core\View;
+use Modules\OperationalMap\MapData;
 
 final class MapController
 {
     public function index(): void
     {
-        $pdo=Database::connection();
-        $organizationIds=AgencyScope::organizationIds();
-        $membershipIds=array_fill_keys($organizationIds,true);
-        $rows=$pdo->query("SELECT f.id,f.organization_id,f.name,f.station_number,f.facility_type,f.address_line1,f.address_line2,f.city,f.county,f.state,f.postal_code,f.phone,f.latitude,f.longitude,f.map_visibility,f.is_primary,o.name organization_name,o.type organization_type,o.is_external FROM organization_facilities f JOIN organizations o ON o.id=f.organization_id WHERE f.is_active=1 AND o.is_active=1 AND f.latitude IS NOT NULL AND f.longitude IS NOT NULL AND f.map_visibility<>'hidden' ORDER BY o.name,f.is_primary DESC,f.name")->fetchAll();
-        $facilities=[];
-        foreach($rows as $row){
-            if($row['map_visibility']==='organization'&&!Auth::isSystemAdmin()&&!isset($membershipIds[(int)$row['organization_id']]))continue;
-            $latitude=(float)$row['latitude'];$longitude=(float)$row['longitude'];
-            if($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180)continue;
-            $facilities[]=[
-                'id'=>(int)$row['id'],'organization_id'=>(int)$row['organization_id'],'organization'=>$row['organization_name'],
-                'organization_type'=>$row['organization_type'],'name'=>$row['name'],'station_number'=>$row['station_number'],
-                'facility_type'=>$row['facility_type'],'address'=>trim(implode(', ',array_filter([$row['address_line1'],$row['address_line2'],$row['city'],$row['county'],$row['state'],$row['postal_code']]))),
-                'phone'=>$row['phone'],'latitude'=>$latitude,'longitude'=>$longitude,'visibility'=>$row['map_visibility'],
-                'is_primary'=>(bool)$row['is_primary'],'is_external'=>(bool)$row['is_external'],
-            ];
-        }
+        $facilities=MapData::facilities();
+        $features=MapData::features();
+        $renderFeatures=MapData::renderFeatures($features);
+        $categories=MapData::categories();
         $settings=$this->mapSettings();
-        View::renderModule('operational-map','index',compact('facilities','settings'));
+        View::renderModule('operational-map','index',compact('facilities','features','renderFeatures','categories','settings'));
     }
 
     public function settings(): void

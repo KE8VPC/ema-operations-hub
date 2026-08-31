@@ -6,6 +6,8 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 
 ## Current baseline
 
+- Core 1.3.9 agency membership identifiers implemented locally pending hosted migration and acceptance; identifiers are per organization and can default new narrative unit/apparatus attribution.
+- Core 1.3.8 fire department identification implemented locally pending hosted migration and acceptance; state-issued FDID remains separate from NERIS identity.
 - Core 1.3.7 organization directory and structured incident participation released after hosted migration and acceptance over the accepted 1.3.6 baseline.
 - Core 1.3.6 delegated organization user administration accepted on the hosted installation over the accepted 1.3.5 baseline.
 - Core 1.3.5 incident media and printable-photo update accepted on the hosted environment on 2026-08-30.
@@ -28,12 +30,13 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 ## Mapping plan
 
 1. Operational Mapping 1.0.1-beta accepted: authenticated facility markers, server-enforced visibility, OpenFreeMap vector maps, selectable styles, and provider-neutral continuity fallback.
-2. Add authorized incident, EOC, shelter, staging, hazard, and participating-agency layers.
-3. Add Damage Assessment markers, severity, review status, clustering, photos, and offline coordinate capture.
-4. Add historical activity reports and heat maps after enough reliable operational data exists.
-5. Add regional mutual-aid facilities, hospitals, utilities, specialized resources, and out-of-county assets.
-6. Integrate inventory and apparatus availability after those modules are implemented.
-7. Add configurable GIS layers and offline/local map services after provider, licensing, privacy, and continuity requirements are defined.
+2. Operational Mapping 1.1.0-beta implemented locally pending hosted acceptance: staged KML point/line/polygon/MultiGeometry imports, agency-specific facility creation, generic hydrant/siren/search layers, organization or incident scope, and permission-filtered KML export.
+3. Add layer lifecycle controls, recoverable feature deletion, row-level categories/styles, GeoJSON/Shapefile support, and tested bulk-update conflict handling.
+4. Add Damage Assessment markers, severity, review status, clustering, photos, and offline coordinate capture.
+5. Add historical activity reports and heat maps after enough reliable operational data exists.
+6. Add regional mutual-aid facilities, hospitals, utilities, specialized resources, and out-of-county assets.
+7. Integrate inventory and apparatus availability after those modules are implemented.
+8. Add configurable offline/local map services after provider, licensing, privacy, and continuity requirements are defined.
 
 All map-data endpoints must enforce organization membership, record sharing, incident classification, and facility visibility on the server. OpenFreeMap is the sole basemap source for the current beta and MapLibre is the client renderer; geocoding remains disabled and future provider changes require a new licensing and privacy review.
 

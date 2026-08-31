@@ -66,6 +66,7 @@ final class AccessController
         $external = Request::input('is_external') ? 1 : 0;
         $active = Request::input('is_active') ? 1 : 0;
         $contactName = trim((string) Request::input('contact_name')); $nonEmergencyPhone = trim((string) Request::input('non_emergency_phone')); $dispatchPhone = trim((string) Request::input('dispatch_phone')); $contactEmail = trim((string) Request::input('contact_email')); $website = trim((string) Request::input('website')); $mailingAddress = trim((string) Request::input('mailing_address')); $physicalAddress = trim((string) Request::input('physical_address')); $county = trim((string) Request::input('county')); $state = trim((string) Request::input('state'));
+        $fireDepartmentId = trim((string) Request::input('fire_department_id')); $fireDepartmentState = strtoupper(trim((string) Request::input('fire_department_state','OH')));
         $canOwnIncidents = Request::input('can_own_incidents') ? 1 : 0; $canParticipate = Request::input('can_participate') ? 1 : 0; $allowsUserAccounts = Request::input('allows_user_accounts') ? 1 : 0; $defaultVisibility = (string) Request::input('default_incident_visibility','organization');
         $capabilityIds = array_values(array_unique(array_filter(array_map('intval',(array) Request::input('capabilities',[])))));
         $primaryCapabilityId = (int) Request::input('primary_capability_id');
@@ -85,8 +86,16 @@ final class AccessController
         if (!$slug) throw new HttpException(422, 'The organization name must contain letters or numbers.');
         $pdo = Database::connection();
         $marks = implode(',',array_fill(0,count($capabilityIds),'?'));
-        $valid = $pdo->prepare("SELECT COUNT(*) FROM organization_capabilities c WHERE c.id IN ($marks) AND (c.is_active=1 OR EXISTS(SELECT 1 FROM organization_capability_assignments a WHERE a.capability_id=c.id AND a.organization_id=?))"); $valid->execute([...$capabilityIds,$id]);
-        if ((int)$valid->fetchColumn() !== count($capabilityIds)) throw new HttpException(422,'One or more selected capabilities are invalid or inactive.');
+        $valid = $pdo->prepare("SELECT c.id,c.slug FROM organization_capabilities c WHERE c.id IN ($marks) AND (c.is_active=1 OR EXISTS(SELECT 1 FROM organization_capability_assignments a WHERE a.capability_id=c.id AND a.organization_id=?))"); $valid->execute([...$capabilityIds,$id]);
+        $validCapabilities=$valid->fetchAll();
+        if (count($validCapabilities) !== count($capabilityIds)) throw new HttpException(422,'One or more selected capabilities are invalid or inactive.');
+        $fireService=in_array($type,['Fire Department','Combined Fire and EMS'],true)||in_array('fire-suppression',array_column($validCapabilities,'slug'),true);
+        if($fireDepartmentId!==''){
+            if(!$fireService)throw new HttpException(422,'An FDID can only be assigned to an organization classified for fire suppression.');
+            if(!preg_match('/^[0-9]{5}$/',$fireDepartmentId)||!preg_match('/^[A-Z]{2}$/',$fireDepartmentState))throw new HttpException(422,'Enter the two-letter state code and the five-digit state-issued FDID.');
+            $fdidDuplicate=$pdo->prepare('SELECT id FROM organizations WHERE fire_department_state=? AND fire_department_id=? AND id<>?');$fdidDuplicate->execute([$fireDepartmentState,$fireDepartmentId,$id]);
+            if($fdidDuplicate->fetchColumn())throw new HttpException(409,'Another organization already uses that state and FDID combination.');
+        }else{$fireDepartmentState='';}
         $duplicate = $pdo->prepare('SELECT id FROM organizations WHERE slug=? AND id<>?');
         $duplicate->execute([$slug, $id]);
         if ($duplicate->fetchColumn()) throw new HttpException(409, 'Another organization already uses that name or URL key.');
@@ -94,9 +103,9 @@ final class AccessController
         try {
             if ($id) {
                 $exists=$pdo->prepare('SELECT id FROM organizations WHERE id=? FOR UPDATE');$exists->execute([$id]);if(!$exists->fetchColumn())throw new HttpException(404,'Organization not found.');
-                $pdo->prepare('UPDATE organizations SET name=?,abbreviation=?,slug=?,type=?,response_scope=?,jurisdiction_class=?,is_external=?,notes=?,contact_name=?,non_emergency_phone=?,dispatch_phone=?,contact_email=?,website=?,mailing_address=?,physical_address=?,county=?,state=?,can_own_incidents=?,can_participate=?,allows_user_accounts=?,default_incident_visibility=?,is_active=?,updated_at=NOW() WHERE id=?')->execute([$name,$abbreviation?:null,$slug,$type,$scope,$jurisdictionClass,$external,$notes?:null,$contactName?:null,$nonEmergencyPhone?:null,$dispatchPhone?:null,$contactEmail?:null,$website?:null,$mailingAddress?:null,$physicalAddress?:null,$county?:null,$state?:null,$canOwnIncidents,$canParticipate,$allowsUserAccounts,$defaultVisibility,$active,$id]);
+                $pdo->prepare('UPDATE organizations SET name=?,abbreviation=?,slug=?,type=?,response_scope=?,jurisdiction_class=?,is_external=?,notes=?,contact_name=?,non_emergency_phone=?,dispatch_phone=?,contact_email=?,website=?,mailing_address=?,physical_address=?,county=?,state=?,fire_department_state=?,fire_department_id=?,can_own_incidents=?,can_participate=?,allows_user_accounts=?,default_incident_visibility=?,is_active=?,updated_at=NOW() WHERE id=?')->execute([$name,$abbreviation?:null,$slug,$type,$scope,$jurisdictionClass,$external,$notes?:null,$contactName?:null,$nonEmergencyPhone?:null,$dispatchPhone?:null,$contactEmail?:null,$website?:null,$mailingAddress?:null,$physicalAddress?:null,$county?:null,$state?:null,$fireDepartmentState?:null,$fireDepartmentId?:null,$canOwnIncidents,$canParticipate,$allowsUserAccounts,$defaultVisibility,$active,$id]);
             } else {
-                $pdo->prepare('INSERT INTO organizations(name,abbreviation,slug,type,response_scope,jurisdiction_class,is_external,notes,contact_name,non_emergency_phone,dispatch_phone,contact_email,website,mailing_address,physical_address,county,state,can_own_incidents,can_participate,allows_user_accounts,default_incident_visibility,is_active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$name,$abbreviation?:null,$slug,$type,$scope,$jurisdictionClass,$external,$notes?:null,$contactName?:null,$nonEmergencyPhone?:null,$dispatchPhone?:null,$contactEmail?:null,$website?:null,$mailingAddress?:null,$physicalAddress?:null,$county?:null,$state?:null,$canOwnIncidents,$canParticipate,$allowsUserAccounts,$defaultVisibility,$active]);
+                $pdo->prepare('INSERT INTO organizations(name,abbreviation,slug,type,response_scope,jurisdiction_class,is_external,notes,contact_name,non_emergency_phone,dispatch_phone,contact_email,website,mailing_address,physical_address,county,state,fire_department_state,fire_department_id,can_own_incidents,can_participate,allows_user_accounts,default_incident_visibility,is_active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$name,$abbreviation?:null,$slug,$type,$scope,$jurisdictionClass,$external,$notes?:null,$contactName?:null,$nonEmergencyPhone?:null,$dispatchPhone?:null,$contactEmail?:null,$website?:null,$mailingAddress?:null,$physicalAddress?:null,$county?:null,$state?:null,$fireDepartmentState?:null,$fireDepartmentId?:null,$canOwnIncidents,$canParticipate,$allowsUserAccounts,$defaultVisibility,$active]);
                 $id=(int)$pdo->lastInsertId();
             }
             $pdo->prepare('DELETE FROM organization_capability_assignments WHERE organization_id=?')->execute([$id]);
@@ -109,7 +118,7 @@ final class AccessController
             }
             $pdo->commit();
         } catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
-        Audit::log('admin.organization_saved', 'organization', $id);
+        Audit::log('admin.organization_saved', 'organization', $id, ['fire_department_id_configured'=>$fireDepartmentId!=='']);
         Session::flash('success', 'Organization saved.');
         Url::redirect('admin/organizations/form?id='.$id);
     }

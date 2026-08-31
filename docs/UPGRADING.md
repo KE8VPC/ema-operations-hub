@@ -9,13 +9,21 @@
 
 Schema migrations are recorded in the `migrations` table and run only once. MySQL DDL statements are intentionally not wrapped in a transaction because MySQL implicitly commits many schema changes. Migration SQL must therefore be idempotent and safe to retry before its ledger entry is written.
 
-## Version 1.3.6 upgrade
+## Version 1.3.9 upgrade
 
-Version 1.3.6 adds explicitly scoped organization user administration. Upload without replacing configuration or storage, apply `016_delegated_user_administration.sql` through **System updates**, and complete `docs/RELEASE-1.3.6.md`. The migration enables delegation only for active primary memberships of built-in Agency Administrators. Review every **Manage users** membership checkbox as a System Administrator before operational use.
+Version 1.3.9 adds an optional unit, member, badge, or call-sign identifier to each user organization membership and uses it as the initial unit/apparatus value for new narratives filed under that agency. Back up files and the database, upload the upgrade, and immediately apply `019_user_organization_unit_identifiers.sql` through **System updates** before opening user administration or the narrative form. Confirm **Agency membership identifiers: Per-agency identifiers ready**, then follow `docs/RELEASE-1.3.9.md`.
+
+## Version 1.3.8 upgrade
+
+Version 1.3.8 adds a dedicated state-issued five-digit FDID to fire-service organization records without reusing the separate NERIS Entity ID. Back up files and the database, upload the upgrade, and immediately apply `018_fire_department_identification.sql` through **System updates** before opening Organizations. Confirm **Fire department identification: State and FDID fields ready**, then follow `docs/RELEASE-1.3.8.md`.
 
 ## Version 1.3.7 upgrade
 
 Version 1.3.7 completes the organization directory and incident-participation model without replacing the multi-capability and facility foundation. Back up files and the database, upload the upgrade without replacing `config/app.php`, `storage/`, uploads, recordings, or external audio, then immediately apply `017_organization_directory_participation.sql` through **System updates**. Review each organization's incident-owner, participant, and user-account eligibility before operational use. Existing IDs, memberships, Pager Audio mappings, NERIS identities, incidents, participants, and shares are preserved. Complete `docs/RELEASE-1.3.7.md` before marking the release accepted.
+
+## Version 1.3.6 upgrade
+
+Version 1.3.6 adds explicitly scoped organization user administration. Upload without replacing configuration or storage, apply `016_delegated_user_administration.sql` through **System updates**, and complete `docs/RELEASE-1.3.6.md`. The migration enables delegation only for active primary memberships of built-in Agency Administrators. Review every **Manage users** membership checkbox as a System Administrator before operational use.
 
 ## Version 1.3.1 upgrade
 

@@ -56,6 +56,8 @@ The initial operational focus is the State of Ohio. The project is intended to s
 - Offline Damage Assessment location resilience with live-GPS diagnostics, local JPEG EXIF extraction, and explicit location provenance
 - Delegated organization user administration with explicit per-membership authority and protected Operator/Viewer-only scope
 - Organization contact directory, tenant/incident eligibility, station numbers, and structured mutual-aid participation status and timestamps
-- Optional Operational Mapping 1.0.1-beta module with authenticated facility markers, server-enforced visibility, OpenFreeMap vector maps, selectable styles, and a provider-neutral continuity fallback
+- Dedicated state-issued five-digit FDID for fire-service organizations, kept separate from the national NERIS Entity ID
+- Per-agency user unit/member identifiers with organization-specific narrative defaults
+- Optional Operational Mapping 1.1.0-beta module with authenticated facility markers, staged KML point/line/polygon/MultiGeometry import, organization and incident feature layers, permission-filtered KML export, OpenFreeMap vector maps, and a provider-neutral continuity fallback
 
 Start with [docs/HOSTING.md](docs/HOSTING.md). Existing installations should follow [docs/UPGRADING.md](docs/UPGRADING.md). The governing scope is in [docs/PROJECT-INTENT.md](docs/PROJECT-INTENT.md), architecture and security notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the staged external-reporting boundary is in [docs/NERIS-COMPATIBILITY.md](docs/NERIS-COMPATIBILITY.md). Optional provider-specific notes may be kept as separate supplemental guides.

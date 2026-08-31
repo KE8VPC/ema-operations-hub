@@ -1,6 +1,11 @@
 <?php
 return [
  ['GET','/operational-map',Modules\OperationalMap\Controllers\MapController::class,'index','mapping.view'],
+ ['GET','/operational-map/imports',Modules\OperationalMap\Controllers\ImportController::class,'index','mapping.import'],
+ ['POST','/operational-map/imports/stage',Modules\OperationalMap\Controllers\ImportController::class,'stage','mapping.import'],
+ ['GET','/operational-map/imports/review',Modules\OperationalMap\Controllers\ImportController::class,'review','mapping.import'],
+ ['POST','/operational-map/imports/commit',Modules\OperationalMap\Controllers\ImportController::class,'commit','mapping.import'],
+ ['GET','/operational-map/export.kml',Modules\OperationalMap\Controllers\ExportController::class,'kml','mapping.export'],
  ['GET','/admin/operational-map',Modules\OperationalMap\Controllers\MapController::class,'settings','mapping.manage'],
  ['POST','/admin/operational-map',Modules\OperationalMap\Controllers\MapController::class,'saveSettings','mapping.manage'],
 ];
