@@ -2,6 +2,8 @@
 
 A modular-monolith PHP 8.1+ and MySQL 8/MariaDB emergency-management operations platform designed for standard shared or managed hosting. Organization identity is configurable, and the application supports the domain root, a subfolder such as `/ema/`, or a subdomain without code changes.
 
+The initial operational focus is the State of Ohio. The project is intended to serve as a broad EOC-style dashboard for operations, monitoring, planning, coordination, documentation, situational awareness, exercises, planned events, response, and recovery. It is jurisdiction-neutral and does not represent an official State of Ohio system or endorsement. See [Project Intent](docs/PROJECT-INTENT.md).
+
 ## Included in this milestone
 
 - First-run web installer and server readiness checks
@@ -56,4 +58,4 @@ A modular-monolith PHP 8.1+ and MySQL 8/MariaDB emergency-management operations 
 - Organization contact directory, tenant/incident eligibility, station numbers, and structured mutual-aid participation status and timestamps
 - Optional Operational Mapping 1.0.1-beta module with authenticated facility markers, server-enforced visibility, OpenFreeMap vector maps, selectable styles, and a provider-neutral continuity fallback
 
-Start with [docs/HOSTING.md](docs/HOSTING.md). Existing installations should follow [docs/UPGRADING.md](docs/UPGRADING.md). Architecture and security notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the staged external-reporting boundary is in [docs/NERIS-COMPATIBILITY.md](docs/NERIS-COMPATIBILITY.md). Optional provider-specific notes may be kept as separate supplemental guides.
+Start with [docs/HOSTING.md](docs/HOSTING.md). Existing installations should follow [docs/UPGRADING.md](docs/UPGRADING.md). The governing scope is in [docs/PROJECT-INTENT.md](docs/PROJECT-INTENT.md), architecture and security notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the staged external-reporting boundary is in [docs/NERIS-COMPATIBILITY.md](docs/NERIS-COMPATIBILITY.md). Optional provider-specific notes may be kept as separate supplemental guides.

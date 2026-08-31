@@ -1,5 +1,9 @@
 # EMA Operations Hub roadmap
 
+## Governing intent
+
+EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style dashboard supporting operations, monitoring, planning, coordination, documentation, situational awareness, exercises, planned events, response, recovery, and related emergency-management work. It is designed to support local agencies, counties, participating organizations, and broader coordination without assuming that one organization owns every record or workflow. This Ohio-first scope does not imply State of Ohio ownership, approval, endorsement, or designation as an official state system. See [Project Intent](PROJECT-INTENT.md).
+
 ## Current baseline
 
 - Core 1.3.7 organization directory and structured incident participation released after hosted migration and acceptance over the accepted 1.3.6 baseline.
@@ -47,6 +51,21 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 - Incident analytics, activity heat maps, and graphical reports.
 - Unit deployment, hours, and payroll-support exports.
 - Cost recovery and controlled financial-record support.
+- NIOSH chemical-hazard references integrated with controlled documents and authorized map layers.
+
+## NIOSH documents and mapping continuation
+
+The accepted Safety References and NIOSH NMAM framework establishes controlled source verification and incident linking. Continue that source-governed model for the NIOSH Pocket Guide to Chemical Hazards and future document/map use:
+
+1. Treat the official NIOSH Pocket Guide as general industrial-hygiene reference material, not a replacement for DOT Emergency Response Guidebook guidance, local protocols, a safety officer, or medical direction.
+2. Use reviewed local imports rather than depending on live CDC availability. Every imported release must retain its official source URL, retrieval date, release/version label when available, content hash, and administrative review state.
+3. Normalize names, synonyms, CAS/RTECS/DOT identifiers, exposure limits, IDLH values, physical properties, incompatibilities, exposure routes, symptoms, target organs, first aid, PPE, and respirator guidance while preserving original wording and source links.
+4. Add permission-controlled reference cards and appendices to the Document Library, incident documents, EOC products, and printable reports. Generated documents must show source version, retrieval date, limitations, and selected operational context.
+5. Allow authorized associations with facilities, pre-plans, incidents, hazard areas, and damage assessments. Map endpoints must reuse server-side organization, classification, sharing, and visibility enforcement; sensitive chemical or facility details must never rely on client-only filtering.
+6. Support offline lookup from an approved snapshot with visible provenance and stale-source warnings. Do not silently refresh or replace the field dataset during an incident.
+7. Test chemical-name, synonym, CAS, and DOT searches; document citations; restricted map visibility; offline lookup; update rollback; audit history; and selected-record comparison against the official source.
+
+Initial authoritative sources: [NIOSH Pocket Guide to Chemical Hazards](https://www.cdc.gov/niosh/npg/default.html) and its [scope and use guidance](https://www.cdc.gov/niosh/npg/pgintrod.html).
 
 ## NERIS progression
 
