@@ -3,6 +3,7 @@ use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Csrf;
 use App\Core\Migrations;
+use App\Core\ModuleMigrator;
 use App\Core\ModuleRegistry;
 use App\Core\Request;
 use App\Core\Session;
@@ -28,6 +29,12 @@ $accountActive=$pathActive(['/account']);
 $showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('roles.manage');
 $showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer');
 $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSystemAdmin();
+$coreUpdateCount=0;$moduleUpdateCount=0;$updateStatusError=false;
+if(Auth::isSystemAdmin()){
+    try{$coreUpdateCount=count(Migrations::pending());}catch(\Throwable){$updateStatusError=true;}
+    try{foreach(ModuleRegistry::all() as $module)$moduleUpdateCount+=count(ModuleMigrator::pending($module));}catch(\Throwable){$updateStatusError=true;}
+}
+$totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 ?>
 <!doctype html>
 <html lang="en">
@@ -83,11 +90,12 @@ $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSys
 
                 <?php if($showSystem): ?>
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle <?=$systemActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">System</a>
+                    <a class="nav-link dropdown-toggle <?=$systemActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">System<?php if($totalUpdateCount):?> <span class="badge text-bg-warning"><?=$totalUpdateCount?></span><?php endif;?></a>
                     <ul class="dropdown-menu">
                         <?php if(Auth::can('health.view')): ?><li><a class="dropdown-item <?=$pathActive(['/health'])?'active':''?>" href="<?=Url::to('health')?>">System health</a></li><?php endif; ?>
                         <?php if(Auth::can('scheduler.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/scheduled-jobs'])?'active':''?>" href="<?=Url::to('admin/scheduled-jobs')?>">Scheduled jobs</a></li><?php endif; ?>
-                        <?php if(Auth::isSystemAdmin()): ?><li><a class="dropdown-item <?=$pathActive(['/admin/updates'])?'active':''?>" href="<?=Url::to('admin/updates')?>">System updates</a></li><?php endif; ?>
+                        <?php if(Auth::isSystemAdmin()): ?><li><a class="dropdown-item <?=$pathActive(['/admin/updates'])?'active':''?>" href="<?=Url::to('admin/updates')?>">System updates<?php if($coreUpdateCount):?> <span class="badge text-bg-warning float-end"><?=$coreUpdateCount?></span><?php endif;?></a></li><?php endif; ?>
+                        <?php if(Auth::can('modules.manage')&&$moduleUpdateCount): ?><li><a class="dropdown-item <?=$pathActive(['/admin/modules'])?'active':''?>" href="<?=Url::to('admin/modules')?>">Module updates <span class="badge text-bg-warning float-end"><?=$moduleUpdateCount?></span></a></li><?php endif; ?>
                     </ul>
                 </li>
                 <?php endif; ?>
@@ -111,6 +119,7 @@ $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSys
 <main class="container py-4">
     <?php if($m=Session::pullFlash('success')): ?><div class="alert alert-success"><?=View::e($m)?></div><?php endif; ?>
     <?php if($m=Session::pullFlash('error')): ?><div class="alert alert-danger"><?=View::e($m)?></div><?php endif; ?>
+    <?php if($totalUpdateCount): ?><div class="alert alert-warning" role="alert"><strong>Database update required.</strong> <?php if($coreUpdateCount):?><?=View::e($coreUpdateCount)?> Core update<?=$coreUpdateCount===1?'':'s'?> pending; <a class="alert-link" href="<?=Url::to('admin/updates')?>">open System updates</a>.<?php endif;?><?php if($coreUpdateCount&&$moduleUpdateCount):?> <?php endif;?><?php if($moduleUpdateCount):?><?=View::e($moduleUpdateCount)?> module update<?=$moduleUpdateCount===1?'':'s'?> pending; <a class="alert-link" href="<?=Url::to('admin/modules')?>">open Modules</a>.<?php endif;?></div><?php elseif($updateStatusError&&Auth::isSystemAdmin()): ?><div class="alert alert-danger" role="alert"><strong>Update status could not be fully verified.</strong> Open <a class="alert-link" href="<?=Url::to('health')?>">System health</a> and review the application logs before continuing operations.</div><?php endif; ?>
     <?=$content?>
 </main>
 

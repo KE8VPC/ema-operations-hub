@@ -6,6 +6,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 
 ## Current baseline
 
+- Core 1.3.10 persistent Core/module update notification fix implemented locally pending hosted migration and acceptance.
 - Core 1.3.9 agency membership identifiers implemented locally pending hosted migration and acceptance; identifiers are per organization and can default new narrative unit/apparatus attribution.
 - Core 1.3.8 fire department identification implemented locally pending hosted migration and acceptance; state-issued FDID remains separate from NERIS identity.
 - Core 1.3.7 organization directory and structured incident participation released after hosted migration and acceptance over the accepted 1.3.6 baseline.

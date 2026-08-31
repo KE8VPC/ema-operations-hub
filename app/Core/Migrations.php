@@ -4,7 +4,8 @@ namespace App\Core;
 
 final class Migrations
 {
-    public const APP_VERSION = '1.3.9';
+    public const APP_VERSION = '1.3.10';
+    private static ?array $pendingCache = null;
 
     public static function ensureLedger(): void
     {
@@ -12,12 +13,13 @@ final class Migrations
     }
     public static function pending(): array
     {
+        if (self::$pendingCache !== null) return self::$pendingCache;
         self::ensureLedger(); $applied=Database::connection()->query('SELECT migration FROM migrations')->fetchAll(\PDO::FETCH_COLUMN);
-        $files=glob(ROOT_PATH.'/database/migrations/*.sql')?:[]; sort($files); return array_values(array_filter($files,fn($f)=>!in_array(basename($f),$applied,true)));
+        $files=glob(ROOT_PATH.'/database/migrations/*.sql')?:[]; sort($files); return self::$pendingCache=array_values(array_filter($files,fn($f)=>!in_array(basename($f),$applied,true)));
     }
     public static function apply(): array
     {
-        $done=[]; foreach(self::pending() as $file){$sql=file_get_contents($file);Database::executeScript(Database::connection(),(string)$sql);Database::connection()->prepare('INSERT INTO migrations(migration,applied_at) VALUES(?,NOW())')->execute([basename($file)]);$done[]=basename($file);Audit::log('system.migration_applied','migration',null,['migration'=>basename($file)]);}return $done;
+        $done=[]; foreach(self::pending() as $file){$sql=file_get_contents($file);Database::executeScript(Database::connection(),(string)$sql);Database::connection()->prepare('INSERT INTO migrations(migration,applied_at) VALUES(?,NOW())')->execute([basename($file)]);$done[]=basename($file);Audit::log('system.migration_applied','migration',null,['migration'=>basename($file)]);}self::$pendingCache=[];return $done;
     }
     public static function appliedCount(): int { try{self::ensureLedger();return (int)Database::connection()->query('SELECT COUNT(*) FROM migrations')->fetchColumn();}catch(\Throwable){return 0;} }
 }

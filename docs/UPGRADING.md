@@ -9,6 +9,10 @@
 
 Schema migrations are recorded in the `migrations` table and run only once. MySQL DDL statements are intentionally not wrapped in a transaction because MySQL implicitly commits many schema changes. Migration SQL must therefore be idempotent and safe to retry before its ledger entry is written.
 
+## Version 1.3.10 upgrade
+
+Version 1.3.10 makes pending Core and module database updates visible to System Administrators on every authenticated application page. Back up files and the database, upload the upgrade, and refresh any authenticated page. The persistent banner must report migration `020_persistent_update_notifications.sql` plus any earlier unapplied Core or module migrations. Apply Core updates through **System updates** and module migrations through **Modules**, then follow `docs/RELEASE-1.3.10.md`.
+
 ## Version 1.3.9 upgrade
 
 Version 1.3.9 adds an optional unit, member, badge, or call-sign identifier to each user organization membership and uses it as the initial unit/apparatus value for new narratives filed under that agency. Back up files and the database, upload the upgrade, and immediately apply `019_user_organization_unit_identifiers.sql` through **System updates** before opening user administration or the narrative form. Confirm **Agency membership identifiers: Per-agency identifiers ready**, then follow `docs/RELEASE-1.3.9.md`.
