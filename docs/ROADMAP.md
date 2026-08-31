@@ -2,6 +2,7 @@
 
 ## Current baseline
 
+- Core 1.3.6 delegated organization user administration accepted on the hosted installation over the accepted 1.3.5 baseline.
 - Core 1.3.5 incident media and printable-photo update accepted on the hosted environment on 2026-08-30.
 - Grouped Role Permissions 1.3.4c accepted on the hosted environment on 2026-08-30.
 - Safety References and NIOSH NMAM 1.0.0-beta framework installed and acceptance-tested on the hosted environment; no unverified method records are preloaded.
@@ -13,8 +14,8 @@
 
 ## Near term
 
-1. Add delegated organization user administration so agency administrators can manage only their own members and approved roles.
-2. Clarify organization, agency, service-type, station, and multi-organization membership relationships.
+1. Preserve the accepted Core 1.3.6 release and continue monitoring delegated organization administration with real operational roles.
+2. Continue clarifying organization, agency, service-type, station, and multi-organization membership relationships in administrator guidance.
 3. Add reviewed Safety References records or offline documents only through an approved curation workflow.
 4. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
 5. Implement an authorized Active911 or CAD intake and incident-linking workflow.

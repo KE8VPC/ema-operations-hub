@@ -1,0 +1,10 @@
+SET @can_manage_users_exists=(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user_organizations' AND COLUMN_NAME='can_manage_users');
+SET @can_manage_users_sql=IF(@can_manage_users_exists=0,'ALTER TABLE user_organizations ADD COLUMN can_manage_users TINYINT(1) NOT NULL DEFAULT 0 AFTER can_view_restricted, ADD INDEX user_org_admin_idx(user_id,is_active,can_manage_users,organization_id)','SELECT 1');
+PREPARE can_manage_users_statement FROM @can_manage_users_sql;
+EXECUTE can_manage_users_statement;
+DEALLOCATE PREPARE can_manage_users_statement;
+INSERT IGNORE INTO permissions(name,slug,description) VALUES ('Manage organization users','users.manage_organization','Create and manage non-system users only within explicitly authorized organizations');
+INSERT IGNORE INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r JOIN permissions p ON p.slug='users.manage_organization' WHERE r.slug IN('system-admin','agency-admin');
+UPDATE user_organizations uo JOIN user_roles ur ON ur.user_id=uo.user_id JOIN roles r ON r.id=ur.role_id AND r.slug='agency-admin' SET uo.can_manage_users=1,uo.updated_at=NOW() WHERE uo.is_primary=1 AND uo.is_active=1;
+INSERT IGNORE INTO changelog_releases(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at) VALUES
+('1.3.6','Delegated Organization User Administration','Adds explicitly scoped organization administrators who can manage Operator and Viewer accounts only inside authorized organizations.','released','2026-08-30','Organization-scoped user administration\nExplicit per-membership user-management authority\nScoped user lists and account forms','Clear system-versus-organization administration boundaries\nOrganization membership summaries on the user list','Prevents delegated administrators from reaching system administrators or users with memberships outside their authority','Every delegated target, role, organization, and membership is validated on the server. Global roles and cross-organization memberships remain system-administrator only.',1,0,NOW(),NOW());

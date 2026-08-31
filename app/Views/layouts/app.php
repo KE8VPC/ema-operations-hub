@@ -25,7 +25,7 @@ $organizationsActive=$pathActive(['/admin/organizations','/admin/organization-ca
 $administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings']);
 $systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates']);
 $accountActive=$pathActive(['/account']);
-$showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('roles.manage');
+$showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('roles.manage');
 $showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer');
 $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSystemAdmin();
 ?>
@@ -61,7 +61,7 @@ $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSys
                     <ul class="dropdown-menu">
                         <?php if(Auth::can('organizations.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/organizations'])?'active':''?>" href="<?=Url::to('admin/organizations')?>">Organizations and agencies</a></li><li><a class="dropdown-item <?=$pathActive(['/admin/organization-capabilities'])?'active':''?>" href="<?=Url::to('admin/organization-capabilities')?>">Capabilities</a></li><?php endif; ?>
                         <?php if(Auth::can('agency_relationships.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/agency-relationships'])?'active':''?>" href="<?=Url::to('admin/agency-relationships')?>">Sharing relationships</a></li><?php endif; ?>
-                        <?php if(Auth::can('users.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/users'])?'active':''?>" href="<?=Url::to('admin/users')?>">Users</a></li><?php endif; ?>
+                        <?php if(Auth::can('users.manage')||Auth::can('users.manage_organization')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/users'])?'active':''?>" href="<?=Url::to('admin/users')?>">Users</a></li><?php endif; ?>
                         <?php if(Auth::can('roles.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/roles'])?'active':''?>" href="<?=Url::to('admin/roles')?>">Roles</a></li><?php endif; ?>
                     </ul>
                 </li>
