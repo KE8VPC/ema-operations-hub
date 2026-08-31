@@ -81,13 +81,13 @@ final class IncidentController
         $types = $pdo->query('SELECT id,name FROM incident_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
         $statuses = $pdo->query('SELECT id,name FROM incident_statuses WHERE is_active=1 ORDER BY sort_order')->fetchAll();
         $priorities = $pdo->query('SELECT id,name FROM incident_priorities WHERE is_active=1 ORDER BY level')->fetchAll();
-        if (Auth::isSystemAdmin()) $organizations = $pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        if (Auth::isSystemAdmin()) { $stmt=$pdo->prepare('SELECT id,name FROM organizations WHERE is_active=1 AND (can_own_incidents=1 OR id=?) ORDER BY name');$stmt->execute([(int)($incident['organization_id']??0)]);$organizations=$stmt->fetchAll(); }
         else {
             $ids = AgencyScope::organizationIds(null, $incident ? 'update' : 'create');
             if (!$ids) throw new HttpException(403, 'You do not have an active agency membership that can own this incident.');
             $marks = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = $pdo->prepare("SELECT id,name FROM organizations WHERE is_active=1 AND id IN ($marks) ORDER BY name");
-            $stmt->execute($ids);
+            $stmt = $pdo->prepare("SELECT id,name FROM organizations WHERE is_active=1 AND (can_own_incidents=1 OR id=?) AND id IN ($marks) ORDER BY name");
+            $stmt->execute([(int)($incident['organization_id']??0),...$ids]);
             $organizations = $stmt->fetchAll();
         }
         View::render('incidents/form', compact('incident', 'types', 'statuses', 'priorities', 'organizations'));
@@ -106,6 +106,7 @@ final class IncidentController
         $organizationId = (int) Request::input('organization_id');
         $capability = $id ? 'update' : 'create';
         if (!$organizationId || !AgencyScope::ownsOrganization($organizationId, $capability)) throw new HttpException(403, 'Select an agency membership authorized to own this incident.');
+        $eligibleOwner=$pdo->prepare('SELECT can_own_incidents FROM organizations WHERE id=? AND is_active=1');$eligibleOwner->execute([$organizationId]);if(!(int)$eligibleOwner->fetchColumn() && (!$current || $organizationId!==(int)$current['organization_id']))throw new HttpException(422,'The selected organization is not eligible to own new incidents.');
         $name = trim((string) Request::input('name'));
         $typeId = (int) Request::input('type_id');
         $statusId = (int) Request::input('status_id');
@@ -216,7 +217,7 @@ final class IncidentController
         $stmt->execute([$incident['id']]);
         $memberIds = AgencyScope::organizationIds();
         $narratives = array_values(array_filter($stmt->fetchAll(), fn($narrative) => !$narrative['is_restricted'] || Auth::isSystemAdmin() || (int) $narrative['author_id'] === (int) Auth::user()['id'] || in_array((int) $narrative['organization_id'], $memberIds, true) && AgencyScope::canViewRestricted((int) $narrative['organization_id'])));
-        $organizations = $pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        $stmt=$pdo->prepare('SELECT id,name FROM organizations WHERE is_active=1 AND (can_participate=1 OR EXISTS(SELECT 1 FROM incident_organizations existing WHERE existing.organization_id=organizations.id AND existing.incident_id=?)) ORDER BY name');$stmt->execute([$incident['id']]);$organizations=$stmt->fetchAll();
         $stmt = $pdo->prepare('SELECT DISTINCT u.id,u.name,u.organization_id FROM users u LEFT JOIN user_organizations uo ON uo.user_id=u.id AND uo.is_active=1 WHERE u.is_active=1 AND (u.organization_id=? OR uo.organization_id=? OR EXISTS(SELECT 1 FROM incident_organizations io WHERE io.incident_id=? AND (io.organization_id=u.organization_id OR io.organization_id=uo.organization_id))) ORDER BY u.name');
         $stmt->execute([$incident['organization_id'], $incident['organization_id'], $incident['id']]);
         $users = $stmt->fetchAll();
@@ -254,13 +255,18 @@ final class IncidentController
         $this->requireWritable($incident, 'manager');
         $organizationId = (int) Request::input('organization_id');
         $role = trim((string) Request::input('role_name'));
+        $participationType = (string) Request::input('participation_type','participating');
+        $participationStatus = (string) Request::input('participation_status','assigned');
         $level = (string) Request::input('access_level', 'participate');
-        if (!in_array($level, ['view', 'participate', 'collaborate'], true)) throw new HttpException(422, 'Select a valid access level.');
+        $participationTypes=['participating','mutual_aid','supporting','notified','requested','cancelled'];$participationStatuses=['assigned','dispatched','enroute','on_scene','released','cancelled'];
+        if (!in_array($level, ['view', 'participate', 'collaborate'], true) || !in_array($participationType,$participationTypes,true) || !in_array($participationStatus,$participationStatuses,true) || mb_strlen($role)>120) throw new HttpException(422, 'Select valid participation, status, role, and access values.');
+        $dispatchedAt=$this->date(Request::input('dispatched_at'));$arrivedAt=$this->date(Request::input('arrived_at'));$releasedAt=$this->date(Request::input('released_at'));
+        if($dispatchedAt&&$arrivedAt&&strtotime($arrivedAt)<strtotime($dispatchedAt) || $arrivedAt&&$releasedAt&&strtotime($releasedAt)<strtotime($arrivedAt))throw new HttpException(422,'Participation timestamps must follow dispatch, arrival, and release order.');
         $pdo = Database::connection();
-        $valid = $pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');
-        $valid->execute([$organizationId]);
+        $valid = $pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1 AND (can_participate=1 OR EXISTS(SELECT 1 FROM incident_organizations existing WHERE existing.organization_id=organizations.id AND existing.incident_id=?))');
+        $valid->execute([$organizationId,$incident['id']]);
         if (!$organizationId || !$valid->fetchColumn() || $organizationId === (int) $incident['organization_id']) throw new HttpException(422, 'Select a valid participating agency other than the owner.');
-        $grant = (bool) Request::input('grant_access');
+        $grant = $participationType==='notified' ? false : (bool) Request::input('grant_access');
         if (!$grant) {
             $relationship = $pdo->prepare('SELECT default_access_level,participant_grants_access,allows_restricted FROM agency_relationships WHERE owner_organization_id=? AND partner_organization_id=? AND is_active=1 AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>NOW())');
             $relationship->execute([$incident['organization_id'], $organizationId]);
@@ -270,7 +276,7 @@ final class IncidentController
         if ($grant && !Auth::can('incidents.share')) throw new HttpException(403, 'You do not have permission to share incidents.');
         $pdo->beginTransaction();
         try {
-            $pdo->prepare('INSERT INTO incident_organizations(incident_id,organization_id,role_name,created_at) VALUES(?,?,?,NOW()) ON DUPLICATE KEY UPDATE role_name=VALUES(role_name)')->execute([$incident['id'], $organizationId, $role]);
+            $pdo->prepare('INSERT INTO incident_organizations(incident_id,organization_id,role_name,participation_type,participation_status,dispatched_at,arrived_at,released_at,updated_by,updated_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),participation_type=VALUES(participation_type),participation_status=VALUES(participation_status),dispatched_at=VALUES(dispatched_at),arrived_at=VALUES(arrived_at),released_at=VALUES(released_at),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([$incident['id'],$organizationId,$role?:null,$participationType,$participationStatus,$dispatchedAt,$arrivedAt,$releasedAt,(int)Auth::user()['id']]);
             if ($grant) {
                 $reason = trim((string) Request::input('share_reason'));
                 $pdo->prepare("INSERT INTO incident_shares(incident_id,organization_id,access_level,share_source,reason,shared_by,shared_at,updated_at) VALUES(?,?,?,'participant',?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE access_level=VALUES(access_level),share_source='participant',reason=VALUES(reason),shared_by=VALUES(shared_by),shared_at=NOW(),expires_at=NULL,revoked_by=NULL,revoked_at=NULL,revocation_reason=NULL,updated_at=NOW()")->execute([$incident['id'], $organizationId, $level, $reason, Auth::user()['id']]);
@@ -281,7 +287,7 @@ final class IncidentController
             throw $error;
         }
         if ($grant) Audit::log('incident.share_granted', 'incident', $incident['id'], ['organization_id' => $organizationId, 'access_level' => $level, 'source' => 'participant']);
-        Audit::log('incident.participant_saved', 'incident', $incident['id'], ['organization_id' => $organizationId, 'access_granted' => $grant]);
+        Audit::log('incident.participant_saved', 'incident', $incident['id'], ['organization_id' => $organizationId, 'participation_type'=>$participationType, 'participation_status'=>$participationStatus, 'access_granted' => $grant]);
         Url::redirect('incidents/view?id=' . $incident['id']);
     }
 

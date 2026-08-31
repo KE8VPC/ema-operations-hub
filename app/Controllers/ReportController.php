@@ -25,6 +25,9 @@ final class ReportController
         $stmt = $pdo->prepare('SELECT a.*,u.name author_name FROM incident_activity a JOIN users u ON u.id=a.created_by WHERE a.incident_id=? ORDER BY a.created_at');
         $stmt->execute([$id]);
         $activity = $stmt->fetchAll();
+        $stmt = $pdo->prepare('SELECT io.*,o.name organization_name FROM incident_organizations io JOIN organizations o ON o.id=io.organization_id WHERE io.incident_id=? ORDER BY o.name');
+        $stmt->execute([$id]);
+        $participants = $stmt->fetchAll();
         $stmt = $pdo->prepare('SELECT n.*,o.name organization_name,u.name author_name FROM incident_narratives n JOIN organizations o ON o.id=n.organization_id JOIN users u ON u.id=n.author_id WHERE n.incident_id=? AND n.status<>"draft" ORDER BY n.created_at');
         $stmt->execute([$id]);
         $memberIds = AgencyScope::organizationIds();
@@ -34,7 +37,7 @@ final class ReportController
         $attachments = $stmt->fetchAll();
         $photos = array_values(array_filter($attachments, fn(array $file): bool => ($file['media_kind'] ?? '') === 'image' || in_array($file['mime_type'], ['image/jpeg','image/png'], true)));
         $otherAttachments = array_values(array_filter($attachments, fn(array $file): bool => !in_array($file, $photos, true)));
-        View::render('incidents/report', compact('incident', 'activity', 'narratives', 'photos', 'otherAttachments'), 'print');
+        View::render('incidents/report', compact('incident', 'activity', 'participants', 'narratives', 'photos', 'otherAttachments'), 'print');
     }
 
     public function eoc(): void
