@@ -53,13 +53,13 @@ The initial operational focus is the State of Ohio. The project is intended to s
 - Semantic changelog ordering by version within pinned and unpinned release groups
 - Optional Safety References module with a curated NIOSH NMAM catalog framework, authoritative-source verification history, incident links, and CSV metadata export
 - Protected incident MP4 playback with validated range requests, configurable media limits, captions, and printable incident photos
-- Offline Damage Assessment location resilience with live-GPS diagnostics, local JPEG EXIF extraction, and explicit location provenance
+- Damage Assessment 2.0.0 with online/offline field capture, live-GPS and JPEG EXIF provenance, recoverable assessment and individual-photo lifecycle controls, duplicate evidence detection, bounded organization-scoped devices, protected reports, and CSV export
 - Delegated organization user administration with explicit per-membership authority and protected Operator/Viewer-only scope
 - Organization contact directory, tenant/incident eligibility, station numbers, and structured mutual-aid participation status and timestamps
 - Dedicated state-issued five-digit FDID for fire-service organizations, kept separate from the national NERIS Entity ID
 - Per-agency user unit/member identifiers with organization-specific narrative defaults
 - Persistent System Administrator notifications for pending Core and module database updates
-- Optional Operational Mapping 1.1.0-beta module with authenticated facility markers, staged KML point/line/polygon/MultiGeometry import, organization and incident feature layers, permission-filtered KML export, OpenFreeMap vector maps, and a provider-neutral continuity fallback
+- Optional Operational Mapping 1.2.0 module with authenticated facility and Damage Assessment markers, staged KML point/line/polygon/MultiGeometry import, organization and incident feature layers, permission-filtered KML export, OpenFreeMap vector maps, and a provider-neutral continuity fallback
 - Confirmed Core update and module lifecycle controls without repeated password entry, while retaining authenticated authorization, CSRF protection, compatibility checks, required deactivation reasons, and audit logging
 - Hosted MySQL-compatible Operational Mapping import migration using a non-reserved source-row sequence column
 - Configurable TwoToneDetect/compatible-recorder source profiles with per-record source identity, source timezone, receipt timing, and optional stale-source health warnings

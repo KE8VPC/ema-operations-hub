@@ -1,5 +1,9 @@
 # Upgrading an installed EMA Operations Hub site
 
+## Version 1.3.13 upgrade
+
+Version 1.3.13 releases Damage Assessment 2.0.0 and Operational Mapping 1.2.0 after hosted acceptance. Back up files and database, preserve configuration and private storage, upload the complete package, apply Core migrations `023_release_1_3_13.sql` and `024_finalize_1_3_13.sql`, then deactivate Damage Assessment, apply module migration `006_photo_lifecycle_and_duplicates.sql`, and reactivate it. Review the new photo lifecycle permissions, which are granted only to System Administrator by default. Follow `docs/RELEASE-1.3.13.md` and confirm zero pending Core and module migrations.
+
 1. Back up the MySQL database, `config/app.php`, and `storage/uploads/`.
 2. Extract the release locally and upload its contents over the existing application directory. Never delete the live directory first.
 3. Confirm the generated `config/app.php` remains present; release ZIP files intentionally omit it.

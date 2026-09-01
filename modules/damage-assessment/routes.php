@@ -7,6 +7,8 @@ return [
  ['POST','/damage-assessments/save',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'save','damage_assessment.create'],
  ['POST','/damage-assessments/review',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'review','damage_assessment.review'],
  ['POST','/damage-assessments/photos/update',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'updatePhotos','damage_assessment.review'],
+ ['POST','/damage-assessments/photos/delete',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'deletePhoto','damage_assessment.photos.delete'],
+ ['POST','/damage-assessments/photos/restore',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'restorePhoto','damage_assessment.photos.restore'],
  ['POST','/damage-assessments/delete',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'delete','damage_assessment.delete'],
  ['POST','/damage-assessments/restore',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'restore','damage_assessment.restore'],
  ['GET','/damage-assessments/photo',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'photo','damage_assessment.view'],

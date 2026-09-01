@@ -7,6 +7,7 @@ use App\Core\AgencyScope;
 use App\Core\Auth;
 use App\Core\Database;
 use App\Core\HttpException;
+use App\Core\Url;
 
 final class MapData
 {
@@ -101,6 +102,76 @@ final class MapData
             ];
         }
         return $features;
+    }
+
+    public static function damageAssessments(): array
+    {
+        if (!Auth::can('damage_assessment.view')) {
+            return [];
+        }
+        $pdo = Database::connection();
+        $available = (int) $pdo->query(
+            "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+             AND TABLE_NAME IN ('damage_assessments','damage_assessment_photos')"
+        )->fetchColumn();
+        if ($available !== 2) {
+            return [];
+        }
+        $photoLifecycleReady = (int) $pdo->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+             AND TABLE_NAME='damage_assessment_photos' AND COLUMN_NAME='deleted_at'"
+        )->fetchColumn();
+        if ($photoLifecycleReady !== 1) {
+            return [];
+        }
+        $rows = $pdo->query(
+            "SELECT d.id,d.assessment_uuid,d.incident_id,d.organization_id,d.status,d.assessment_type,d.severity,
+                    d.verified_severity,d.address,d.location_description,d.latitude,d.longitude,d.gps_accuracy_meters,
+                    d.location_source,d.updated_at,i.incident_number,i.name incident_name,i.is_restricted,
+                    i.organization_id incident_organization_id,o.name organization_name,
+                    (SELECT p.id FROM damage_assessment_photos p
+                     WHERE p.assessment_id=d.id AND p.deleted_at IS NULL ORDER BY p.created_at,p.id LIMIT 1) photo_id
+             FROM damage_assessments d JOIN incidents i ON i.id=d.incident_id
+             JOIN organizations o ON o.id=d.organization_id
+             WHERE d.deleted_at IS NULL AND i.voided_at IS NULL AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
+             ORDER BY d.updated_at DESC LIMIT 2000"
+        )->fetchAll();
+        $assessments = [];
+        foreach ($rows as $row) {
+            $incidentId = (int) $row['incident_id'];
+            if (!AgencyScope::incidentCan($incidentId, 'view')
+                || ($row['is_restricted'] && !AgencyScope::canViewRestricted((int) $row['incident_organization_id']))) {
+                continue;
+            }
+            $latitude = (float) $row['latitude'];
+            $longitude = (float) $row['longitude'];
+            if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+                continue;
+            }
+            $severity = (string) ($row['verified_severity'] ?: $row['severity']);
+            $assessments[] = [
+                'id' => (int) $row['id'],
+                'uuid' => $row['assessment_uuid'],
+                'incident_id' => $incidentId,
+                'incident_number' => $row['incident_number'],
+                'incident_name' => $row['incident_name'],
+                'organization' => $row['organization_name'],
+                'status' => $row['status'],
+                'type' => $row['assessment_type'],
+                'severity' => $severity,
+                'address' => $row['address'],
+                'location_description' => $row['location_description'],
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'accuracy' => $row['gps_accuracy_meters'] === null ? null : (float) $row['gps_accuracy_meters'],
+                'location_source' => $row['location_source'],
+                'updated_at' => $row['updated_at'],
+                'color' => self::damageSeverityColor($severity),
+                'detail_url' => Url::to('damage-assessments/form?id=' . (int) $row['id']),
+                'photo_url' => $row['photo_id'] ? Url::to('damage-assessments/photo?id=' . (int) $row['photo_id']) : null,
+            ];
+        }
+        return $assessments;
     }
 
     public static function renderFeatures(array $features): array
@@ -228,6 +299,19 @@ final class MapData
                 && (!$row['incident_restricted'] || AgencyScope::canViewRestricted((int) $row['incident_organization_id']));
         }
         return $row['visibility'] === 'authorized' || ($row['visibility'] === 'organization' && isset($membershipIds[(int) $row['organization_id']]));
+    }
+
+    private static function damageSeverityColor(string $severity): string
+    {
+        return match ($severity) {
+            'destroyed' => '#6f1d1b',
+            'major' => '#dc3545',
+            'moderate' => '#fd7e14',
+            'minor' => '#ffc107',
+            'affected' => '#0dcaf0',
+            'none' => '#198754',
+            default => '#6c757d',
+        };
     }
 
     private static function validateCoordinates(array $coordinates, int $depth): void

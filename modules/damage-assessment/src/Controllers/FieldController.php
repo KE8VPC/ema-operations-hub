@@ -18,7 +18,7 @@ use App\Core\View;
 
 final class FieldController
 {
-    private const DEVICE_HARD_MAX_HOURS = 720;
+    private const DEVICE_HARD_MAX_HOURS = 168;
 
     public function app(): void
     {
@@ -279,6 +279,13 @@ final class FieldController
             if (!in_array($mime, ['image/jpeg', 'image/png'], true) || @getimagesize($files['tmp_name'][$index]) === false) {
                 throw new HttpException(422, 'A field photo is not a valid JPEG or PNG.');
             }
+            $hash = hash_file('sha256', $files['tmp_name'][$index]);
+            $duplicate = Database::connection()->prepare(
+                'SELECT id FROM damage_assessment_photos WHERE assessment_id=? AND sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1'
+            );
+            $duplicate->execute([$assessmentId, $hash]);
+            $duplicateOf = $duplicate->fetchColumn();
+            $duplicateReason = $duplicateOf ? 'Retained automatically from an idempotent offline field synchronization; review required.' : null;
             $extension = $mime === 'image/png' ? 'png' : 'jpg';
             $stored = date('Y/m') . '/damage-' . bin2hex(random_bytes(24)) . '.' . $extension;
             $destination = ROOT_PATH . '/storage/uploads/' . $stored;
@@ -294,8 +301,9 @@ final class FieldController
             Database::connection()->prepare(
                 'INSERT INTO damage_assessment_photos(
                     assessment_id, photo_uuid, original_name, stored_name, mime_type, size_bytes, sha256,
-                    caption, view_category, captured_at, latitude, longitude, location_source, gps_accuracy_meters, uploaded_by, created_at
-                 ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())'
+                    caption, view_category, captured_at, latitude, longitude, location_source, gps_accuracy_meters,
+                    duplicate_of_photo_id, duplicate_reason, uploaded_by, created_at
+                 ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())'
             )->execute([
                 $assessmentId,
                 $this->uuid(),
@@ -303,7 +311,7 @@ final class FieldController
                 $stored,
                 $mime,
                 $size,
-                hash_file('sha256', $destination),
+                $hash,
                 $caption,
                 $category,
                 $capturedAt,
@@ -311,8 +319,17 @@ final class FieldController
                 $longitude,
                 $locationSource,
                 $gpsAccuracy,
+                $duplicateOf ?: null,
+                $duplicateReason,
                 Auth::user()['id'],
             ]);
+            if ($duplicateOf) {
+                Audit::log('damage_assessment.duplicate_photo_retained', 'damage_assessment_photo', (int) Database::connection()->lastInsertId(), [
+                    'assessment_id' => $assessmentId,
+                    'duplicate_of_photo_id' => (int) $duplicateOf,
+                    'source' => 'offline_sync',
+                ]);
+            }
         }
     }
 
@@ -372,18 +389,26 @@ final class FieldController
     public function devices(): void
     {
         $pdo = Database::connection();
-        $devices = $pdo->query(
+        $organizationIds = Auth::isSystemAdmin() ? [] : AgencyScope::organizationIds(null, 'update');
+        if (!Auth::isSystemAdmin() && !$organizationIds) {
+            throw new HttpException(403, 'You are not authorized to manage field devices for an organization.');
+        }
+        $where = $organizationIds ? ' WHERE d.organization_id IN (' . implode(',', array_fill(0, count($organizationIds), '?')) . ')' : '';
+        $stmt = $pdo->prepare(
             'SELECT d.*, u.name user_name, o.name organization_name
-             FROM field_devices d
-             JOIN users u ON u.id=d.user_id
-             JOIN organizations o ON o.id=d.organization_id
-             ORDER BY d.created_at DESC'
-        )->fetchAll();
-        $users = $pdo->query(
+             FROM field_devices d JOIN users u ON u.id=d.user_id JOIN organizations o ON o.id=d.organization_id'
+             . $where . ' ORDER BY d.created_at DESC'
+        );
+        $stmt->execute($organizationIds);
+        $devices = $stmt->fetchAll();
+        $userWhere = $organizationIds ? ' AND u.organization_id IN (' . implode(',', array_fill(0, count($organizationIds), '?')) . ')' : '';
+        $stmt = $pdo->prepare(
             'SELECT u.id, u.name, u.organization_id, o.name organization_name
              FROM users u LEFT JOIN organizations o ON o.id=u.organization_id
-             WHERE u.is_active=1 ORDER BY u.name'
-        )->fetchAll();
+             WHERE u.is_active=1' . $userWhere . ' ORDER BY u.name'
+        );
+        $stmt->execute($organizationIds);
+        $users = $stmt->fetchAll();
         $duration = $this->durationSettings();
         View::renderModule('damage-assessment', 'devices', compact('devices', 'users', 'duration'));
     }
@@ -395,6 +420,9 @@ final class FieldController
         $pdo = Database::connection();
 
         if ($action === 'save_duration_settings') {
+            if (!Auth::isSystemAdmin()) {
+                throw new HttpException(403, 'Only a System Administrator can change the installation-wide device authorization policy.');
+            }
             $defaultHours = (int) Request::input('default_hours');
             $maximumHours = (int) Request::input('max_hours');
             if ($defaultHours < 1 || $maximumHours < 1 || $maximumHours > self::DEVICE_HARD_MAX_HOURS || $defaultHours > $maximumHours) {
@@ -410,21 +438,27 @@ final class FieldController
 
         if ($action === 'revoke') {
             $id = (int) Request::input('id');
+            $reason = trim((string) Request::input('reason'));
+            if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+                throw new HttpException(422, 'Enter a revocation reason between 5 and 500 characters.');
+            }
+            $this->requireDeviceAuthority($id);
             $stmt = $pdo->prepare(
-                "UPDATE field_devices SET status='revoked', revoked_at=NOW(), revoked_by=?, updated_at=NOW()
+                "UPDATE field_devices SET status='revoked', revoked_at=NOW(), revoked_by=?, revoked_reason=?, updated_at=NOW()
                  WHERE id=? AND status='active' AND revoked_at IS NULL"
             );
-            $stmt->execute([Auth::user()['id'], $id]);
+            $stmt->execute([Auth::user()['id'], $reason, $id]);
             if ($stmt->rowCount() === 0) {
                 throw new HttpException(404, 'Active field device not found.');
             }
-            Audit::log('field_device.revoked', 'field_device', $id);
+            Audit::log('field_device.revoked', 'field_device', $id, ['reason' => $reason]);
             Session::flash('success', 'Field device revoked.');
             Url::redirect('admin/field-devices');
         }
 
         if ($action === 'renew') {
             $id = (int) Request::input('id');
+            $this->requireDeviceAuthority($id);
             $hours = (int) Request::input('hours');
             $duration = $this->durationSettings();
             if ($hours < 1 || $hours > $duration['max_hours']) {
@@ -445,9 +479,10 @@ final class FieldController
 
         $userId = (int) Request::input('user_id');
         $label = trim((string) Request::input('label'));
+        $description = trim((string) Request::input('description'));
         $duration = $this->durationSettings();
         $hours = (int) Request::input('hours', $duration['default_hours']);
-        if (!$userId || $label === '' || mb_strlen($label) > 120) {
+        if (!$userId || $label === '' || mb_strlen($label) > 120 || mb_strlen($description) > 500) {
             throw new HttpException(422, 'Enter a valid user and device label.');
         }
         if ($hours < 1 || $hours > $duration['max_hours']) {
@@ -459,12 +494,15 @@ final class FieldController
         if (!$organizationId) {
             throw new HttpException(422, 'The selected user requires an active primary organization.');
         }
+        if (!AgencyScope::ownsOrganization($organizationId, 'update')) {
+            throw new HttpException(403, 'You cannot enroll devices for the selected organization.');
+        }
         $uuid = $this->uuid();
         $pdo->prepare(
             "INSERT INTO field_devices(
-                device_uuid, user_id, organization_id, label, status, offline_authorized_until, created_at, updated_at
-             ) VALUES(?,?,?,?,'active',DATE_ADD(NOW(),INTERVAL ? HOUR),NOW(),NOW())"
-        )->execute([$uuid, $userId, $organizationId, $label, $hours]);
+                device_uuid, user_id, organization_id, label, description, status, offline_authorized_until, created_at, updated_at
+             ) VALUES(?,?,?,?,?,'active',DATE_ADD(NOW(),INTERVAL ? HOUR),NOW(),NOW())"
+        )->execute([$uuid, $userId, $organizationId, $label, $description ?: null, $hours]);
         $id = (int) $pdo->lastInsertId();
         Audit::log('field_device.enrolled', 'field_device', $id, ['hours' => $hours]);
         Session::flash('success', 'Field device enrolled. Open the field app while signed in on that device and select its label.');
@@ -502,6 +540,16 @@ final class FieldController
         $maximum = max(1, min(self::DEVICE_HARD_MAX_HOURS, (int) Settings::get('damage_assessment.device_max_hours', '168')));
         $default = max(1, min($maximum, (int) Settings::get('damage_assessment.device_default_hours', '24')));
         return ['default_hours' => $default, 'max_hours' => $maximum];
+    }
+
+    private function requireDeviceAuthority(int $deviceId): void
+    {
+        $stmt = Database::connection()->prepare('SELECT organization_id FROM field_devices WHERE id=?');
+        $stmt->execute([$deviceId]);
+        $organizationId = (int) $stmt->fetchColumn();
+        if (!$organizationId || !AgencyScope::ownsOrganization($organizationId, 'update')) {
+            throw new HttpException(404, 'Field device not found.');
+        }
     }
 
     private function uuid(): string

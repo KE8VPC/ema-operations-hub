@@ -7,6 +7,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 ## Current baseline
 
 - Core 1.3.12 and Pager Audio 1.2.0-beta accepted on the hosted environment on 2026-08-31, adding a configurable TwoToneDetect/compatible-recorder source profile without changing existing Pager Audio routes, rules, or incident behavior.
+- Core 1.3.13, Damage Assessment 2.0.0, and Operational Mapping 1.2.0 completed hosted acceptance on 2026-09-01. The release includes recoverable individual-photo lifecycle controls, assessment-scoped duplicate evidence handling, bounded organization-scoped field-device administration, configurable reports, and permission-filtered assessment map markers.
 - Core 1.3.11 accepted on the hosted environment on 2026-08-31, including MySQL-compatible Operational Mapping migration 003 and confirmation-based Core/module administration without repeated password entry.
 - Core 1.3.10 persistent Core/module update notifications accepted on the hosted environment on 2026-08-31.
 - Core 1.3.9 agency membership identifiers accepted on the hosted environment on 2026-08-31; identifiers are per organization and can default new narrative unit/apparatus attribution.
@@ -29,7 +30,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 3. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
 4. Implement an authorized Active911 or CAD intake and incident-linking workflow.
 5. Design the FEMA/NIMS-aligned incident, EOC, operational-period, and SITREP foundation against authoritative guidance.
-6. Add recoverable individual Damage Assessment photo removal and SHA-256 duplicate-photo detection without silently discarding field evidence.
+6. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
 
 ## Mapping plan
 

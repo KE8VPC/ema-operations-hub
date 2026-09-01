@@ -1,5 +1,6 @@
 <?php
 use App\Core\Migrations;
+use App\Core\Settings;
 use App\Core\Url;
 use App\Core\View;
 
@@ -7,6 +8,7 @@ $effectiveSeverity = $assessment['verified_severity'] ?: $assessment['severity']
 $title = trim((string) ($assessment['address'] ?: $assessment['location_description'])) ?: 'Assessment ' . substr($assessment['assessment_uuid'], 0, 8);
 $label = static fn (?string $value): string => $value ? ucwords(str_replace('_', ' ', $value)) : '—';
 $text = static fn (mixed $value): string => trim((string) $value) !== '' ? (string) $value : '—';
+$footerCopyright = str_replace('{year}', date('Y'), (string) Settings::get('footer.copyright', '© {year}'));
 ?>
 <div class="no-print d-flex justify-content-end gap-2 mb-3"><button class="btn btn-primary" type="button" onclick="window.print()">Print report</button></div>
 <header class="report-header">
@@ -75,4 +77,4 @@ $text = static fn (mixed $value): string => trim((string) $value) !== '' ? (stri
     <?php if ($photos): ?><div class="row g-3"><?php foreach ($photos as $photo): ?><div class="col-6"><figure class="border rounded p-2 h-100"><img class="img-fluid d-block mx-auto" style="max-height:4.5in;object-fit:contain" src="<?= Url::to('damage-assessments/photo?id=' . $photo['id']) ?>" alt="<?= View::e($photo['caption'] ?: 'Assessment photo') ?>"><figcaption class="small mt-2"><strong><?= View::e($label($photo['view_category'])) ?></strong><?php if ($photo['caption']): ?> · <?= View::e($photo['caption']) ?><?php endif; ?><br><span class="text-secondary">Captured <?= View::e($text($photo['captured_at'])) ?><?php if ($photo['latitude'] !== null): ?> · <?= View::e($photo['latitude'] . ', ' . $photo['longitude']) ?> · <?= View::e(ucwords(str_replace('_',' ',$photo['location_source']??'unknown'))) ?><?= $photo['gps_accuracy_meters']!==null?' ±'.View::e($photo['gps_accuracy_meters']).' m':' · accuracy unknown' ?><?php endif; ?></span></figcaption></figure></div><?php endforeach; ?></div><?php else: ?><p class="text-secondary">No photos attached.</p><?php endif; ?>
 </section>
 
-<footer class="mt-5 small text-secondary">Generated <?= date('Y-m-d H:i:s T') ?> · County EMA revision <?= Migrations::APP_VERSION ?></footer>
+<footer class="mt-5 pt-2 border-top small text-secondary"><div>Generated <?= date('Y-m-d H:i:s T') ?> · Damage Assessment record version <?= (int) $assessment['record_version'] ?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Application revision <?= View::e(Migrations::APP_VERSION) ?><?php endif; ?></div><div><?= View::e($footerCopyright) ?><?php if(Settings::get('footer.organization')): ?> · <?= View::e(Settings::get('footer.organization')) ?><?php endif; ?><?php if(Settings::get('footer.credit')): ?> · <?= View::e(Settings::get('footer.credit')) ?><?php endif; ?></div></footer>

@@ -53,7 +53,7 @@ $assessmentName = $editing
         <input type="hidden" name="location_source" value="<?= View::e($assessmentData['location_source']??'manual') ?>"><input type="hidden" name="location_captured_at" value="<?= View::e($assessmentData['location_captured_at']??'') ?>">
         <fieldset <?= $deleted ? 'disabled' : '' ?>>
             <div class="row g-3">
-                <div class="col-md-4"><label class="form-label">Status</label><select class="form-select" name="status"><?php foreach (['draft' => 'Draft', 'submitted' => 'Submit for review'] as $value => $label): ?><option value="<?= $value ?>" <?= ($assessmentData['status'] ?? 'draft') === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
+                <div class="col-md-4"><label class="form-label">Status</label><?php if($editing && !in_array($assessmentData['status'],['draft','submitted'],true)): ?><input type="hidden" name="status" value="draft"><div class="form-control bg-body-secondary"><?=View::e(ucwords(str_replace('_',' ',$assessmentData['status'])))?></div><div class="form-text">Use the Review decision section to change a reviewed workflow status.</div><?php else:?><select class="form-select" name="status"><?php foreach (['draft' => 'Draft', 'submitted' => 'Submit for review'] as $value => $label): ?><option value="<?= $value ?>" <?= ($assessmentData['status'] ?? 'draft') === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select><?php endif;?></div>
                 <div class="col-md-4"><label class="form-label">Assessment type</label><select class="form-select" name="assessment_type"><?php foreach (['structure', 'infrastructure', 'roadway', 'utility', 'agriculture', 'debris', 'other'] as $value): ?><option value="<?= $value ?>" <?= ($assessmentData['assessment_type'] ?? 'structure') === $value ? 'selected' : '' ?>><?= ucfirst($value) ?></option><?php endforeach; ?></select></div>
                 <div class="col-md-4"><label class="form-label">Initial severity</label><select class="form-select" name="severity"><?php foreach (['undetermined', 'affected', 'minor', 'major', 'destroyed', 'inaccessible'] as $value): ?><option value="<?= $value ?>" <?= ($assessmentData['severity'] ?? 'undetermined') === $value ? 'selected' : '' ?>><?= ucfirst($value) ?></option><?php endforeach; ?></select></div>
                 <div class="col-md-8"><label class="form-label">Address</label><input class="form-control" name="address" maxlength="255" value="<?= View::e($assessmentData['address'] ?? '') ?>"></div>
@@ -70,14 +70,20 @@ $assessmentName = $editing
                 <div class="col-md-3"><label class="form-label">Affected people</label><input class="form-control" type="number" min="0" name="affected_people" value="<?= View::e($assessmentData['affected_people'] ?? '') ?>"></div>
                 <div class="col-md-6"><label class="form-label">Needs and referrals</label><textarea class="form-control" name="needs_referrals" rows="2"><?= View::e($assessmentData['needs_referrals'] ?? '') ?></textarea></div>
                 <div class="col-12"><label class="form-label">Field notes</label><textarea class="form-control" name="field_notes" rows="5"><?= View::e($assessmentData['field_notes'] ?? '') ?></textarea></div>
-                <div class="col-12"><label class="form-label">Add protected photos</label><input class="form-control" type="file" name="photos[]" accept="image/jpeg,image/png" capture="environment" multiple><div class="form-text">JPEG/PNG, 10 MB each. Photos inherit incident access and are served through permission checks.</div></div>
+                <div class="col-12"><label class="form-label">Add protected photos</label><input class="form-control" type="file" name="photos[]" accept="image/jpeg,image/png" capture="environment" multiple><div class="form-text">JPEG/PNG, 10 MB each. Photos inherit incident access and are served through permission checks. Identical files are detected within this assessment.</div></div>
+                <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" value="1" id="retain-duplicate-photo" name="retain_duplicate_photo"><label class="form-check-label" for="retain-duplicate-photo">Retain an identical duplicate when operationally necessary</label></div></div>
+                <div class="col-12"><label class="form-label" for="duplicate-reason">Duplicate-retention reason</label><input class="form-control" id="duplicate-reason" name="duplicate_reason" minlength="5" maxlength="500" placeholder="Required only when retaining an identical duplicate"><div class="form-text">Duplicate evidence is never silently discarded. Explain why both copies must remain.</div></div>
             </div>
         </fieldset>
     </div>
     <?php if (!$deleted && Auth::can('damage_assessment.create')): ?><div class="card-footer text-end"><button class="btn btn-primary w-100 w-sm-auto">Save assessment</button></div><?php endif; ?>
 </form>
 
-<?php if ($photos): $canEditPhotoMetadata = !$deleted && Auth::can('damage_assessment.review'); ?>
+<?php if ($editing && Auth::can('damage_assessment.photos.restore')): ?>
+    <div class="d-flex justify-content-end mb-2"><a class="btn btn-sm btn-outline-secondary" href="<?= Url::to('damage-assessments/form?id=' . (int) $assessmentData['id'] . ($showDeletedPhotos ? '' : '&deleted_photos=1')) ?>"><?= $showDeletedPhotos ? 'View active photos' : 'View deleted photos' ?></a></div>
+<?php endif; ?>
+
+<?php if ($photos): $canEditPhotoMetadata = !$deleted && !$showDeletedPhotos && Auth::can('damage_assessment.review'); ?>
     <?php if ($canEditPhotoMetadata): ?><form method="post" action="<?= Url::to('damage-assessments/photos/update') ?>"><?= Csrf::field() ?><input type="hidden" name="assessment_id" value="<?= (int) $assessmentData['id'] ?>"><?php endif; ?>
     <div class="card shadow-sm mb-4">
         <div class="card-header"><h2 class="h5 mb-0">Protected photos</h2></div>
@@ -96,8 +102,20 @@ $assessmentName = $editing
                                     <div class="col-sm-4"><label class="form-label">Latitude</label><input class="form-control" type="number" step="any" min="-90" max="90" name="photo[<?= (int) $photo['id'] ?>][latitude]" value="<?= View::e($photo['latitude'] ?? '') ?>"></div>
                                     <div class="col-sm-4"><label class="form-label">Longitude</label><input class="form-control" type="number" step="any" min="-180" max="180" name="photo[<?= (int) $photo['id'] ?>][longitude]" value="<?= View::e($photo['longitude'] ?? '') ?>"></div>
                                 </div>
+                                <?php if (Auth::can('damage_assessment.photos.delete')): ?>
+                                    <div class="border-top mt-3 pt-3">
+                                        <label class="form-label" for="photo-delete-reason-<?= (int) $photo['id'] ?>">Deletion reason</label>
+                                        <div class="input-group"><input id="photo-delete-reason-<?= (int) $photo['id'] ?>" class="form-control" name="delete_reason[<?= (int) $photo['id'] ?>]" minlength="5" maxlength="500" placeholder="Why this individual photo should be removed"><button class="btn btn-outline-danger" name="photo_id" value="<?= (int) $photo['id'] ?>" formaction="<?= Url::to('damage-assessments/photos/delete') ?>" formmethod="post" onclick="return confirm('Delete this individual photo recoverably?');">Delete photo</button></div>
+                                    </div>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <dl class="row small mb-0"><dt class="col-4 text-secondary">Category</dt><dd class="col-8"><?= View::e($photoCategories[$photo['view_category'] ?? ''] ?? ucfirst((string) $photo['view_category'])) ?></dd><dt class="col-4 text-secondary">Caption</dt><dd class="col-8"><?= View::e($photo['caption'] ?: '—') ?></dd><dt class="col-4 text-secondary">Captured</dt><dd class="col-8"><?= View::e($photo['captured_at'] ?: '—') ?></dd><dt class="col-4 text-secondary">Coordinates</dt><dd class="col-8"><?= $photo['latitude'] !== null ? View::e($photo['latitude'] . ', ' . $photo['longitude']) : '—' ?></dd><dt class="col-4 text-secondary">Location source</dt><dd class="col-8"><?= View::e(ucwords(str_replace('_',' ',$photo['location_source']??'unknown'))) ?><?= $photo['gps_accuracy_meters']!==null?' · ±'.View::e($photo['gps_accuracy_meters']).' m':' · accuracy unknown' ?></dd></dl>
+                                <?php if ($showDeletedPhotos): ?>
+                                    <div class="alert alert-danger py-2 mt-3 mb-0"><strong>Deleted <?= View::e($photo['deleted_at']) ?></strong><span class="d-block"><?= View::e($photo['delete_reason']) ?></span></div>
+                                    <form class="mt-2" method="post" action="<?= Url::to('damage-assessments/photos/restore') ?>"><?= Csrf::field() ?><input type="hidden" name="photo_id" value="<?= (int) $photo['id'] ?>"><label class="form-label" for="photo-restore-reason-<?= (int) $photo['id'] ?>">Restoration reason</label><div class="input-group"><input id="photo-restore-reason-<?= (int) $photo['id'] ?>" class="form-control" name="restore_reason" minlength="5" maxlength="500" required><button class="btn btn-success">Restore</button></div></form>
+                                <?php elseif ($photo['duplicate_of_photo_id']): ?>
+                                    <div class="alert alert-warning py-2 mt-3 mb-0"><strong>Retained duplicate of photo #<?= (int) $photo['duplicate_of_photo_id'] ?></strong><span class="d-block"><?= View::e($photo['duplicate_reason']) ?></span></div>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </div>
                     </div>

@@ -1,7 +1,7 @@
 {
   "id": "damage-assessment",
   "name": "Damage Assessment and Field Operations",
-  "version": "1.4.0-beta",
+  "version": "2.0.0",
   "type": "module",
   "description": "Organization-owned damage assessments with protected photos, review history, printable reports, CSV export, offline field queues, and GPS/EXIF location provenance.",
   "minimum_core_version": "1.3.4",
@@ -14,6 +14,8 @@
     {"name":"Export damage assessments","slug":"damage_assessment.export","description":"Export accessible incident assessment data as CSV"},
     {"name":"Delete damage assessments","slug":"damage_assessment.delete","description":"Delete assessments recoverably with an audited reason"},
     {"name":"Restore damage assessments","slug":"damage_assessment.restore","description":"Restore recoverably deleted assessments"},
+    {"name":"Delete damage assessment photos","slug":"damage_assessment.photos.delete","description":"Delete individual assessment photos recoverably with an audited reason"},
+    {"name":"Restore damage assessment photos","slug":"damage_assessment.photos.restore","description":"View and restore recoverably deleted assessment photos"},
     {"name":"Manage field devices","slug":"damage_assessment.devices","description":"Enroll, renew, revoke, and configure offline field devices"}
   ],
   "routes": "routes.php",
