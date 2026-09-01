@@ -21,10 +21,11 @@ final class MapController
         $facilities=MapData::facilities();
         $features=MapData::features();
         $renderFeatures=MapData::renderFeatures($features);
+        $incidents=MapData::incidents();
         $damageAssessments=MapData::damageAssessments();
         $categories=MapData::categories();
         $settings=$this->mapSettings();
-        View::renderModule('operational-map','index',compact('facilities','features','renderFeatures','damageAssessments','categories','settings'));
+        View::renderModule('operational-map','index',compact('facilities','features','renderFeatures','incidents','damageAssessments','categories','settings'));
     }
 
     public function settings(): void

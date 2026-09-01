@@ -104,6 +104,52 @@ final class MapData
         return $features;
     }
 
+    public static function incidents(): array
+    {
+        $rows = Database::connection()->query(
+            "SELECT i.id,i.incident_number,i.name,i.address,i.location_description,i.latitude,i.longitude,
+                    i.is_restricted,i.organization_id,i.opened_at,t.name type_name,s.name status_name,
+                    s.color status_color,p.name priority_name,p.color priority_color,o.name organization_name
+             FROM incidents i
+             JOIN incident_types t ON t.id=i.type_id
+             JOIN incident_statuses s ON s.id=i.status_id
+             JOIN incident_priorities p ON p.id=i.priority_id
+             JOIN organizations o ON o.id=i.organization_id
+             WHERE i.voided_at IS NULL AND i.latitude IS NOT NULL AND i.longitude IS NOT NULL
+             ORDER BY i.opened_at DESC,i.id DESC LIMIT 2000"
+        )->fetchAll();
+        $incidents = [];
+        foreach ($rows as $row) {
+            $incidentId = (int) $row['id'];
+            if (!AgencyScope::incidentCan($incidentId, 'view')
+                || ($row['is_restricted'] && !AgencyScope::canViewRestricted((int) $row['organization_id']))) {
+                continue;
+            }
+            $latitude = (float) $row['latitude'];
+            $longitude = (float) $row['longitude'];
+            if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+                continue;
+            }
+            $incidents[] = [
+                'id' => $incidentId,
+                'number' => $row['incident_number'],
+                'name' => $row['name'],
+                'organization' => $row['organization_name'],
+                'type' => $row['type_name'],
+                'status' => $row['status_name'],
+                'status_color' => $row['status_color'],
+                'priority' => $row['priority_name'],
+                'priority_color' => $row['priority_color'],
+                'address' => trim(implode(' · ', array_filter([$row['address'], $row['location_description']]))),
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'opened_at' => $row['opened_at'],
+                'detail_url' => Url::to('incidents/view?id=' . $incidentId),
+            ];
+        }
+        return $incidents;
+    }
+
     public static function damageAssessments(): array
     {
         if (!Auth::can('damage_assessment.view')) {

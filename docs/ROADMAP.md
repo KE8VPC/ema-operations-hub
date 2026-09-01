@@ -26,11 +26,12 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 ## Near term
 
 1. Continue monitoring delegated organization administration with real operational roles.
-2. Add reviewed Safety References records or offline documents only through an approved curation workflow.
-3. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
-4. Implement an authorized Active911 or CAD intake and incident-linking workflow.
-5. Design the FEMA/NIMS-aligned incident, EOC, operational-period, and SITREP foundation against authoritative guidance.
-6. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
+2. Consolidate the current **Safety References** and **Safety Reference Catalog** navigation entries beneath one top-level **NIOSH** tab, with clear child links for operational reference lookup and catalog administration while retaining their existing permission boundaries.
+3. Add reviewed Safety References records or offline documents only through an approved curation workflow.
+4. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
+5. Design the higher-priority **Weather and Alerts** module and official NWS provider plugin, including monitored jurisdictions, alert lifecycle, acknowledgments, incident/EOC/SITREP linking, map overlays, notification rules, polling, pseudo-cron fallback, and stale-provider warnings. Implement this before Active911/CAD, while keeping it queued behind the immediate NIOSH and Pager Audio items above.
+6. Design the FEMA/NIMS-aligned incident, EOC, operational-period, and SITREP foundation against authoritative guidance.
+7. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
 
 ## Mapping plan
 
@@ -49,6 +50,8 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 
 - FEMA/NIMS-aligned incident and EOC workflows, including configurable ICS terminology, organizational assignments, operational periods, objectives, resource-status concepts, and role-aware access. Treat alignment as an implementation target; do not claim FEMA certification or formal compliance without an authoritative review.
 - Situation Report (SITREP) functionality with configurable reporting periods, incident/EOC linkage, executive summary, current situation, impacts, actions completed, planned actions, resource status, unmet needs, weather and map references, approvals, revision history, printable/PDF output, and controlled distribution/export.
+- Higher-priority Weather and Alerts module with normalized observations, forecasts, watches, warnings and advisories; monitored counties/zones/points; acknowledgment and disposition; incident, EOC and SITREP linkage; alert history; printable summaries; permission-controlled configuration; scheduled polling; pseudo-cron fallback; and server-side map overlays. Weather alerts must not silently create incidents or activate the EOC.
+- Official NWS weather-provider plugin as the initial U.S. source, with provider identifiers, deduplication, update/cancellation handling, source timestamps, severity/urgency/certainty, polygons and zones, forecasts, observations, and explicit stale-data/provider-failure status. Additional licensed local-station, hydrology, lightning, air-quality, or road-sensor plugins may follow later.
 - Google Chat webhooks, outbound RSS/XML, external RSS sidebar, email, and SMS.
 - Contacts and operational Rolodex.
 - Document Library.
@@ -60,6 +63,7 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 - Unit deployment, hours, and payroll-support exports.
 - Cost recovery and controlled financial-record support.
 - NIOSH chemical-hazard references integrated with controlled documents and authorized map layers.
+- Late-project Active911/CAD intake and incident linking, after the core incident, organization, notification, mapping, Weather, FEMA/NIMS, and SITREP workflows are stable. Earlier releases may establish only provider-neutral prerequisites—external source identifiers, deduplication, event outbox records, source attribution, adapter interfaces, and test fixtures—when those foundations are also required by other integrations. Do not enable production Active911 traffic or credentials during general development or acceptance testing.
 
 ## NIOSH documents and mapping continuation
 
