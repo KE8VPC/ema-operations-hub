@@ -1,4 +1,4 @@
-# EMA Operations Hub 1.3.10 ready for testing
+# EMA Operations Hub 1.3.10 released
 
 Version 1.3.10 fixes the update-notification gap discovered during the 1.3.9 FTP test. Previously, the Core migration warning appeared only on the dashboard, and pending module migrations were visible only after opening Modules.
 
@@ -33,4 +33,4 @@ Migration 020 only records the release changelog entry; it does not alter operat
 6. Sign in as a non-administrator and confirm migration filenames, counts, and administrative links are not exposed.
 7. Review System Health and confirm Core 1.3.10, zero pending updates, and healthy module status.
 
-Hosted PHP/MySQL and browser acceptance must pass before changing the changelog status from ready for testing.
+Hosted migration and browser acceptance passed on 2026-08-31. The changelog status is released.

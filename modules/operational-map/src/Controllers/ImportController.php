@@ -95,10 +95,10 @@ final class ImportController
             $statement = $pdo->prepare('INSERT INTO operational_map_imports(import_uuid,organization_id,incident_id,source_name,source_format,source_sha256,document_name,default_category,destination_type,visibility,status,feature_count,error_count,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,\'staged\',?,?,?,NOW())');
             $statement->execute([$uuid, $organizationId, $incidentId, $this->truncate($sourceName, 255), 'kml', $hash, $parsed['document_name'], $category, $destination, $visibility, $parsed['feature_count'], $parsed['error_count'], $userId]);
             $importId = (int) $pdo->lastInsertId();
-            $rowStatement = $pdo->prepare('INSERT INTO operational_map_import_rows(import_id,row_number,name,folder_path,geometry_type,geometry_json,properties_json,status,error_message,created_at) VALUES(?,?,?,?,?,?,?,?,?,NOW())');
+            $rowStatement = $pdo->prepare('INSERT INTO operational_map_import_rows(import_id,source_row_number,name,folder_path,geometry_type,geometry_json,properties_json,status,error_message,created_at) VALUES(?,?,?,?,?,?,?,?,?,NOW())');
             foreach ($parsed['rows'] as $row) {
                 $rowStatement->execute([
-                    $importId, $row['row_number'], $row['name'], $row['folder_path'], $row['geometry_type'],
+                    $importId, $row['source_row_number'], $row['name'], $row['folder_path'], $row['geometry_type'],
                     $row['geometry'] === null ? null : json_encode($row['geometry'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     json_encode($row['properties'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     $row['error'] === null ? 'pending' : 'error', $row['error'],
@@ -120,7 +120,7 @@ final class ImportController
     {
         $import = $this->importRecord((int) Request::input('id'));
         MapData::requireImportRecord($import);
-        $statement = Database::connection()->prepare('SELECT * FROM operational_map_import_rows WHERE import_id=? ORDER BY row_number');
+        $statement = Database::connection()->prepare('SELECT * FROM operational_map_import_rows WHERE import_id=? ORDER BY source_row_number');
         $statement->execute([$import['id']]);
         $rows = $statement->fetchAll();
         $categories = MapData::categories();
@@ -166,7 +166,7 @@ final class ImportController
             $category = MapData::validateCategory(trim((string) Request::input('category', $import['default_category'])));
             $visibility = MapData::validateVisibility(trim((string) Request::input('visibility', $import['visibility'])), $import['incident_id'] === null ? null : (int) $import['incident_id']);
 
-            $rowStatement = $pdo->prepare('SELECT * FROM operational_map_import_rows WHERE import_id=? ORDER BY row_number FOR UPDATE');
+            $rowStatement = $pdo->prepare('SELECT * FROM operational_map_import_rows WHERE import_id=? ORDER BY source_row_number FOR UPDATE');
             $rowStatement->execute([$importId]);
             $rows = $rowStatement->fetchAll();
             $validSelected = array_values(array_filter($rows, static fn (array $row): bool => in_array((int) $row['id'], $selectedIds, true) && $row['status'] === 'pending' && $row['geometry_json'] !== null));

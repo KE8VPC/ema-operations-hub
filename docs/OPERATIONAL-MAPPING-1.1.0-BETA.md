@@ -56,4 +56,4 @@ The current beta imports one category and one visibility scope per feature-layer
 
 ## Acceptance status
 
-Local structural checks and sample-file inspection are documented during development. Hosted PHP/MySQL migration, role-boundary, browser rendering, phone layout, KML round-trip, and multi-account visibility acceptance remain required before this beta is marked accepted.
+Hosted PHP/MySQL migration, module activation, health reporting, and the MySQL reserved-keyword correction passed on 2026-08-31. Role-boundary, phone layout, staged KML facility/feature approval, KML round-trip, and multi-account visibility acceptance remain required before the complete 1.1.0-beta workflow is marked accepted.

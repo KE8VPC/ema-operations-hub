@@ -1,4 +1,4 @@
-# EMA Operations Hub 1.3.8 ready for testing
+# EMA Operations Hub 1.3.8 released
 
 Version 1.3.8 adds a dedicated Fire Department Identification Number to organization records. It is intended for Ohio fire-service organizations initially, while retaining the state code so identifiers remain unambiguous if the project expands.
 
@@ -35,4 +35,4 @@ Use fictional values and remove them afterward.
 6. Confirm the existing NERIS Entity ID, facilities, capabilities, Pager Audio mapping, memberships, and incidents are unchanged.
 7. Review the organization-save audit record and System Health.
 
-Hosted PHP/MySQL and browser acceptance must pass before changing the changelog status from ready for testing.
+Hosted migration and browser acceptance passed on 2026-08-31. The changelog status is released.

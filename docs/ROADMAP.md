@@ -6,9 +6,10 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 
 ## Current baseline
 
-- Core 1.3.10 persistent Core/module update notification fix implemented locally pending hosted migration and acceptance.
-- Core 1.3.9 agency membership identifiers implemented locally pending hosted migration and acceptance; identifiers are per organization and can default new narrative unit/apparatus attribution.
-- Core 1.3.8 fire department identification implemented locally pending hosted migration and acceptance; state-issued FDID remains separate from NERIS identity.
+- Core 1.3.11 accepted on the hosted environment on 2026-08-31, including MySQL-compatible Operational Mapping migration 003 and confirmation-based Core/module administration without repeated password entry.
+- Core 1.3.10 persistent Core/module update notifications accepted on the hosted environment on 2026-08-31.
+- Core 1.3.9 agency membership identifiers accepted on the hosted environment on 2026-08-31; identifiers are per organization and can default new narrative unit/apparatus attribution.
+- Core 1.3.8 fire department identification accepted on the hosted environment on 2026-08-31; state-issued FDID remains separate from NERIS identity.
 - Core 1.3.7 organization directory and structured incident participation released after hosted migration and acceptance over the accepted 1.3.6 baseline.
 - Core 1.3.6 delegated organization user administration accepted on the hosted installation over the accepted 1.3.5 baseline.
 - Core 1.3.5 incident media and printable-photo update accepted on the hosted environment on 2026-08-30.
@@ -27,11 +28,12 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 3. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
 4. Implement an authorized Active911 or CAD intake and incident-linking workflow.
 5. Design the FEMA/NIMS-aligned incident, EOC, operational-period, and SITREP foundation against authoritative guidance.
+6. Add recoverable individual Damage Assessment photo removal and SHA-256 duplicate-photo detection without silently discarding field evidence.
 
 ## Mapping plan
 
 1. Operational Mapping 1.0.1-beta accepted: authenticated facility markers, server-enforced visibility, OpenFreeMap vector maps, selectable styles, and provider-neutral continuity fallback.
-2. Operational Mapping 1.1.0-beta implemented locally pending hosted acceptance: staged KML point/line/polygon/MultiGeometry imports, agency-specific facility creation, generic hydrant/siren/search layers, organization or incident scope, and permission-filtered KML export.
+2. Operational Mapping 1.1.0-beta hosted installation, MySQL-compatible migration 003, activation, and health checks accepted on 2026-08-31. Staged KML point/line/polygon/MultiGeometry imports, agency-specific facility creation, generic hydrant/siren/search layers, organization or incident scope, and permission-filtered KML export still require the documented KML workflow and multi-account acceptance tests.
 3. Add layer lifecycle controls, recoverable feature deletion, row-level categories/styles, GeoJSON/Shapefile support, and tested bulk-update conflict handling.
 4. Add Damage Assessment markers, severity, review status, clustering, photos, and offline coordinate capture.
 5. Add historical activity reports and heat maps after enough reliable operational data exists.

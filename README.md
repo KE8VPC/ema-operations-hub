@@ -60,5 +60,7 @@ The initial operational focus is the State of Ohio. The project is intended to s
 - Per-agency user unit/member identifiers with organization-specific narrative defaults
 - Persistent System Administrator notifications for pending Core and module database updates
 - Optional Operational Mapping 1.1.0-beta module with authenticated facility markers, staged KML point/line/polygon/MultiGeometry import, organization and incident feature layers, permission-filtered KML export, OpenFreeMap vector maps, and a provider-neutral continuity fallback
+- Confirmed Core update and module lifecycle controls without repeated password entry, while retaining authenticated authorization, CSRF protection, compatibility checks, required deactivation reasons, and audit logging
+- Hosted MySQL-compatible Operational Mapping import migration using a non-reserved source-row sequence column
 
 Start with [docs/HOSTING.md](docs/HOSTING.md). Existing installations should follow [docs/UPGRADING.md](docs/UPGRADING.md). The governing scope is in [docs/PROJECT-INTENT.md](docs/PROJECT-INTENT.md), architecture and security notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the staged external-reporting boundary is in [docs/NERIS-COMPATIBILITY.md](docs/NERIS-COMPATIBILITY.md). Optional provider-specific notes may be kept as separate supplemental guides.

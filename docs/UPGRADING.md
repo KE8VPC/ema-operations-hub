@@ -9,6 +9,10 @@
 
 Schema migrations are recorded in the `migrations` table and run only once. MySQL DDL statements are intentionally not wrapped in a transaction because MySQL implicitly commits many schema changes. Migration SQL must therefore be idempotent and safe to retry before its ledger entry is written.
 
+## Version 1.3.11 upgrade
+
+Version 1.3.11 finalizes the hosted acceptance of Core 1.3.8 through 1.3.10 and Operational Mapping 1.1.0-beta. It corrects module migration 003 for MySQL versions that reserve `ROW_NUMBER`, replaces repeated password entry on authorized Core/module lifecycle controls with explicit confirmation prompts, and records the accepted releases in the changelog. Back up files and the database, upload the 1.3.11 package with paths preserved, apply `021_release_1_3_11.sql` through **System updates**, and confirm Core 1.3.11 with zero pending Core or module migrations. Installations where the original module migration 003 failed may safely upload the corrected module files and retry it because the migration ledger was not written and its table creation is idempotent.
+
 ## Version 1.3.10 upgrade
 
 Version 1.3.10 makes pending Core and module database updates visible to System Administrators on every authenticated application page. Back up files and the database, upload the upgrade, and refresh any authenticated page. The persistent banner must report migration `020_persistent_update_notifications.sql` plus any earlier unapplied Core or module migrations. Apply Core updates through **System updates** and module migrations through **Modules**, then follow `docs/RELEASE-1.3.10.md`.

@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS operational_map_features (
 CREATE TABLE IF NOT EXISTS operational_map_import_rows (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   import_id BIGINT UNSIGNED NOT NULL,
-  row_number INT UNSIGNED NOT NULL,
+  source_row_number INT UNSIGNED NOT NULL,
   name VARCHAR(190) NOT NULL,
   folder_path VARCHAR(500) NULL,
   geometry_type VARCHAR(30) NULL,
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS operational_map_import_rows (
   CONSTRAINT map_import_row_import_fk FOREIGN KEY(import_id) REFERENCES operational_map_imports(id) ON DELETE CASCADE,
   CONSTRAINT map_import_row_feature_fk FOREIGN KEY(feature_id) REFERENCES operational_map_features(id) ON DELETE SET NULL,
   CONSTRAINT map_import_row_facility_fk FOREIGN KEY(facility_id) REFERENCES organization_facilities(id) ON DELETE SET NULL,
-  UNIQUE KEY map_import_row_number_uq(import_id,row_number),
+  UNIQUE KEY map_import_row_number_uq(import_id,source_row_number),
   INDEX map_import_row_status_idx(import_id,status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

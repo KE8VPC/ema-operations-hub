@@ -4,7 +4,7 @@ namespace App\Core;
 
 final class Migrations
 {
-    public const APP_VERSION = '1.3.10';
+    public const APP_VERSION = '1.3.11';
     private static ?array $pendingCache = null;
 
     public static function ensureLedger(): void

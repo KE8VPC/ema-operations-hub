@@ -75,7 +75,7 @@ final class KmlParser
                 $geometry = $this->geometryForPlacemark($placemark);
                 $properties = $this->properties($placemark, $folderPath);
                 $rows[] = [
-                    'row_number' => $rowNumber,
+                    'source_row_number' => $rowNumber,
                     'name' => $name,
                     'folder_path' => $folderPath,
                     'geometry_type' => $geometry['type'],
@@ -89,7 +89,7 @@ final class KmlParser
                 }
                 $errorCount++;
                 $rows[] = [
-                    'row_number' => $rowNumber,
+                    'source_row_number' => $rowNumber,
                     'name' => $name,
                     'folder_path' => $folderPath,
                     'geometry_type' => null,

@@ -1,4 +1,4 @@
-# EMA Operations Hub 1.3.9 ready for testing
+# EMA Operations Hub 1.3.9 released
 
 Version 1.3.9 adds an optional agency-specific identifier to each user membership. A person who belongs to CERT and another organization can therefore retain a different member, unit, badge, or call-sign identifier for each agency.
 
@@ -37,4 +37,4 @@ Use fictional identifiers and remove them afterward.
 9. Confirm identifier changes do not alter memberships, roles, access flags, or incident visibility.
 10. Review System Health and the user-save audit event; the identifier value itself must not appear in audit metadata.
 
-Hosted PHP/MySQL and browser acceptance must pass before changing the changelog status from ready for testing.
+Hosted migration and browser acceptance passed on 2026-08-31. The changelog status is released.
