@@ -44,6 +44,7 @@ final class PagerAudioController
         $records = $stmt->fetchAll();
         foreach ($records as &$record) $record['can_unlink'] = !$record['incident_id'] || AgencyScope::incidentCan((int) $record['incident_id'], 'collaborate');
         unset($record);
+        $source = $pdo->query('SELECT source_display_name,source_location,source_coverage,source_identifier,source_timezone,stale_warning_hours,last_scan_completed_at FROM pager_audio_settings WHERE id=1')->fetch() ?: [];
         $incidents = [];
         if (Auth::can('pager_audio.manage')) {
             [$incidentScope, $incidentArgs] = AgencyScope::incidentSql('i');
@@ -51,7 +52,7 @@ final class PagerAudioController
             $available->execute($incidentArgs);
             $incidents = array_values(array_filter($available->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
         }
-        View::renderModule('pager-audio', 'index', compact('records', 'page', 'lastPage', 'total', 'incidents'));
+        View::renderModule('pager-audio', 'index', compact('records', 'page', 'lastPage', 'total', 'incidents', 'source'));
     }
 
     public function settings(): void
@@ -77,6 +78,18 @@ final class PagerAudioController
         $age = min(3600, max(10, (int) Request::input('minimum_file_age_seconds', 60)));
         $limit = min(1000, max(1, (int) Request::input('scan_limit', 100)));
         $service = (int) Request::input('service_user_id') ?: null;
+        $sourceName = trim((string) Request::input('source_display_name'));
+        $sourceLocation = trim((string) Request::input('source_location')) ?: null;
+        $sourceCoverage = trim((string) Request::input('source_coverage')) ?: null;
+        $sourceIdentifier = strtolower(trim((string) Request::input('source_identifier')));
+        $sourceTimezone = trim((string) Request::input('source_timezone'));
+        $staleHours = max(0, (int) Request::input('stale_warning_hours', 0));
+        if ($sourceName === '' || mb_strlen($sourceName) > 120) $this->settingsFail('Enter a recorder source name no longer than 120 characters.');
+        if ($sourceLocation !== null && mb_strlen($sourceLocation) > 190) $this->settingsFail('The recorder location cannot exceed 190 characters.');
+        if ($sourceCoverage !== null && mb_strlen($sourceCoverage) > 500) $this->settingsFail('The coverage description cannot exceed 500 characters.');
+        if (!preg_match('/^[a-z0-9][a-z0-9._-]{0,99}$/', $sourceIdentifier)) $this->settingsFail('The source identifier must begin with a letter or number and use only letters, numbers, dots, underscores, or hyphens.');
+        try { new \DateTimeZone($sourceTimezone); } catch (\Throwable) { $this->settingsFail('Enter a valid PHP timezone, such as America/New_York.'); }
+        if ($staleHours > 720) $this->settingsFail('The stale-source warning cannot exceed 720 hours.');
         if ($enabled) {
             $real = realpath($path);
             if (!$real || !is_dir($real) || !is_readable($real)) $this->settingsFail('The enabled importer requires an existing readable absolute audio directory.');
@@ -86,8 +99,8 @@ final class PagerAudioController
             $stmt->execute([$service]);
             if (!$stmt->fetchColumn()) $this->settingsFail('Select a valid active service user.');
         }
-        Database::connection()->prepare('UPDATE pager_audio_settings SET enabled=?,audio_path=?,minimum_file_age_seconds=?,scan_limit=?,service_user_id=?,updated_by=?,updated_at=NOW() WHERE id=1')->execute([$enabled, $path, $age, $limit, $service, $user['id']]);
-        Audit::log('pager_audio.settings_updated', 'pager_audio_settings', 1, ['enabled' => (bool) $enabled, 'minimum_age' => $age, 'scan_limit' => $limit]);
+        Database::connection()->prepare('UPDATE pager_audio_settings SET enabled=?,audio_path=?,minimum_file_age_seconds=?,scan_limit=?,service_user_id=?,source_display_name=?,source_location=?,source_coverage=?,source_identifier=?,source_timezone=?,stale_warning_hours=?,updated_by=?,updated_at=NOW() WHERE id=1')->execute([$enabled, $path, $age, $limit, $service, $sourceName, $sourceLocation, $sourceCoverage, $sourceIdentifier, $sourceTimezone, $staleHours, $user['id']]);
+        Audit::log('pager_audio.settings_updated', 'pager_audio_settings', 1, ['enabled' => (bool) $enabled, 'minimum_age' => $age, 'scan_limit' => $limit, 'source_identifier' => $sourceIdentifier]);
         Session::flash('success', 'Pager Audio settings saved.');
         Url::redirect('admin/pager-audio');
     }

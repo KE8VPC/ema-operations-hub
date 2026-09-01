@@ -6,6 +6,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 
 ## Current baseline
 
+- Core 1.3.12 and Pager Audio 1.2.0-beta accepted on the hosted environment on 2026-08-31, adding a configurable TwoToneDetect/compatible-recorder source profile without changing existing Pager Audio routes, rules, or incident behavior.
 - Core 1.3.11 accepted on the hosted environment on 2026-08-31, including MySQL-compatible Operational Mapping migration 003 and confirmation-based Core/module administration without repeated password entry.
 - Core 1.3.10 persistent Core/module update notifications accepted on the hosted environment on 2026-08-31.
 - Core 1.3.9 agency membership identifiers accepted on the hosted environment on 2026-08-31; identifiers are per organization and can default new narrative unit/apparatus attribution.

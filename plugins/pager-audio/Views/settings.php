@@ -1,6 +1,6 @@
 <?php use App\Core\Auth;use App\Core\Csrf;use App\Core\Url;use App\Core\View;?>
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4">
-    <div><h1 class="h2">Pager Audio importer settings</h1><p class="text-secondary mb-0">Connect the importer to the folder populated by the existing two-tone recorder program.</p></div>
+    <div><h1 class="h2">Pager Audio importer settings</h1><p class="text-secondary mb-0">Connect TwoToneDetect or another compatible recorder to the Pager Audio intake folder.</p></div>
     <div class="d-flex flex-wrap gap-2 align-self-start"><a class="btn btn-outline-primary" href="<?=Url::to('admin/pager-audio/agencies')?>">Pending agencies</a><?php if(Auth::can('scheduler.manage')):?><a class="btn btn-outline-primary" href="<?=Url::to('admin/scheduled-jobs')?>">Scheduled jobs</a><?php endif;?><a class="btn btn-outline-secondary" href="<?=Url::to('pager-audio')?>">Back to Pager Audio</a></div>
 </div>
 <div class="alert alert-warning"><strong>Storage preparation:</strong> protect a web-accessible audio folder with its own deny-all <code>.htaccess</code>, or preferably store recordings outside the public web directory. This application serves audio only after login and permission checks.</div>
@@ -9,6 +9,18 @@
 <form method="post" action="<?=Url::to('admin/pager-audio')?>" class="card shadow-sm" style="max-width:900px">
     <div class="card-body">
         <?=Csrf::field()?>
+        <h2 class="h5">Recorder source profile</h2>
+        <p class="text-secondary">Identifies the external system that creates and uploads these recordings. New imports retain the source identifier that was active when they were detected.</p>
+        <div class="row g-3 mb-4">
+            <div class="col-md-6"><label class="form-label" for="source_display_name">Source name</label><input class="form-control" id="source_display_name" name="source_display_name" maxlength="120" required value="<?=View::e($settings['source_display_name'] ?? 'TwoToneDetect')?>"><div class="form-text">Example: TwoToneDetect</div></div>
+            <div class="col-md-6"><label class="form-label" for="source_identifier">Stable source identifier</label><input class="form-control font-monospace" id="source_identifier" name="source_identifier" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,99}" required value="<?=View::e($settings['source_identifier'] ?? 'twotonedetect-01')?>"><div class="form-text">Do not change this merely to rename the recorder. Example: <code>twotonedetect-01</code></div></div>
+            <div class="col-md-6"><label class="form-label" for="source_location">Recorder location</label><input class="form-control" id="source_location" name="source_location" maxlength="190" value="<?=View::e($settings['source_location'] ?? '')?>" placeholder="Emergency Operations Center"></div>
+            <div class="col-md-6"><label class="form-label" for="source_timezone">Recorder timezone</label><input class="form-control" id="source_timezone" name="source_timezone" maxlength="64" required value="<?=View::e($settings['source_timezone'] ?? 'America/New_York')?>"><div class="form-text">PHP timezone used by the recorder filename timestamps.</div></div>
+            <div class="col-12"><label class="form-label" for="source_coverage">Coverage description</label><textarea class="form-control" id="source_coverage" name="source_coverage" maxlength="500" rows="2" placeholder="Countywide fire, EMS, EMA, and mutual-aid two-tone pages"><?=View::e($settings['source_coverage'] ?? '')?></textarea></div>
+            <div class="col-md-6"><label class="form-label" for="stale_warning_hours">No-recording warning</label><select class="form-select" id="stale_warning_hours" name="stale_warning_hours"><?php foreach([0=>'Disabled',12=>'12 hours',24=>'24 hours',48=>'2 days',72=>'3 days',168=>'7 days',336=>'14 days',720=>'30 days'] as $hours=>$label):?><option value="<?=$hours?>" <?=((int)($settings['stale_warning_hours']??0)===$hours)?'selected':''?>><?=View::e($label)?></option><?php endforeach;?></select><div class="form-text">Optional health warning if no new recording is imported within this period. Leave disabled where long periods of radio silence are normal.</div></div>
+        </div>
+        <hr class="my-4">
+        <h2 class="h5">Folder importer</h2>
         <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled" value="1" <?=$settings['enabled']?'checked':''?>><label class="form-check-label" for="enabled">Enable Pager Audio folder importer</label></div>
         <div class="form-text mb-3">Required for both manual and scheduled scans. Enabling the importer does not create or enable a scheduled job.</div>
         <div class="mb-3"><label class="form-label" for="audio_path">Absolute server folder</label><input class="form-control" id="audio_path" name="audio_path" maxlength="1000" value="<?=View::e($settings['audio_path'])?>" placeholder="/home/username/example.org/audio"><div class="form-text">Enter a filesystem path, not a web address. The scanner does not recurse into subfolders.</div></div>

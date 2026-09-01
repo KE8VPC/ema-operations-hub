@@ -1,0 +1,7 @@
+INSERT INTO changelog_releases(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES('1.3.12','TwoToneDetect Recorder Source Profiles','Identifies TwoToneDetect or another compatible external recorder as the source of Pager Audio imports while preserving the provider-neutral Pager Audio workflow.','released','2026-08-31',
+'Configurable recorder name, stable source identifier, location, coverage description, timezone, and optional no-recording health threshold\nPer-record source identifier snapshots for newly imported MP3 files',
+'Shows recorder identity on the Pager Audio page and distinguishes page time from server receipt time\nReports the configured recorder and optional stale-source condition through module health',
+'Preserves existing filename parsing, agency rules, duplicate detection, exclusions, incident matching, playback, and scanner scheduling without renaming internal routes or permissions',
+'Source settings require Pager Audio management permission, CSRF validation, and current-password confirmation. Source identifiers are validated and recording files continue to be served only through authenticated authorization checks.',1,0,NOW(),NOW())
+ON DUPLICATE KEY UPDATE title=VALUES(title),summary=VALUES(summary),status=VALUES(status),release_date=VALUES(release_date),additions=VALUES(additions),improvements=VALUES(improvements),fixes=VALUES(fixes),security_notes=VALUES(security_notes),is_public=VALUES(is_public),is_pinned=VALUES(is_pinned),updated_at=NOW();

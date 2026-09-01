@@ -35,7 +35,7 @@ final class PagerScanner
                 $stmt = $pdo->prepare('SELECT id FROM pager_audio_files WHERE source_fingerprint=?');
                 $stmt->execute([$fingerprint]);
                 if ($stmt->fetchColumn()) continue;
-                $this->import($file, $fingerprint);
+                $this->import($file, $fingerprint, $settings);
                 $result['imported']++;
             } catch (\Throwable $e) {
                 $result['errors']++;
@@ -89,10 +89,10 @@ final class PagerScanner
         return $result;
     }
 
-    private function import(\DirectoryIterator $file, string $fingerprint): void
+    private function import(\DirectoryIterator $file, string $fingerprint, array $settings): void
     {
         $pdo = Database::connection();
-        $parsed = $this->parse($file->getFilename());
+        $parsed = $this->parse($file->getFilename(), (string) ($settings['source_timezone'] ?? Config::get('app.timezone', 'America/New_York')));
         $rule = null;
         $schedule = null;
         $candidate = null;
@@ -147,11 +147,11 @@ final class PagerScanner
             $reason = 'Same audio content as record #' . $same['id'] . ' (' . $same['file_name'] . ').';
         }
         if ($this->candidateSchemaAvailable()) {
-            $stmt = $pdo->prepare('INSERT INTO pager_audio_files(file_name,source_fingerprint,content_sha256,file_size,file_modified_at,agency_key,paged_at,pager_rule_id,agency_candidate_id,organization_id,ignore_schedule_id,status,decision_reason,detected_at,processed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW(),NOW(),NOW())');
-            $stmt->execute([$file->getFilename(), $fingerprint, $sha, $file->getSize(), date('Y-m-d H:i:s', $file->getMTime()), $parsed['agency_key'] ?? null, isset($parsed['paged_at']) ? $parsed['paged_at']->format('Y-m-d H:i:s') : null, $rule['id'] ?? null, $candidate['id'] ?? null, $rule['organization_id'] ?? null, $schedule['id'] ?? null, $status, $reason]);
+            $stmt = $pdo->prepare('INSERT INTO pager_audio_files(file_name,source_fingerprint,source_identifier,content_sha256,file_size,file_modified_at,agency_key,paged_at,pager_rule_id,agency_candidate_id,organization_id,ignore_schedule_id,status,decision_reason,detected_at,processed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW(),NOW(),NOW())');
+            $stmt->execute([$file->getFilename(), $fingerprint, $settings['source_identifier'] ?? null, $sha, $file->getSize(), date('Y-m-d H:i:s', $file->getMTime()), $parsed['agency_key'] ?? null, isset($parsed['paged_at']) ? $parsed['paged_at']->format('Y-m-d H:i:s') : null, $rule['id'] ?? null, $candidate['id'] ?? null, $rule['organization_id'] ?? null, $schedule['id'] ?? null, $status, $reason]);
         } else {
-            $stmt = $pdo->prepare('INSERT INTO pager_audio_files(file_name,source_fingerprint,content_sha256,file_size,file_modified_at,agency_key,paged_at,pager_rule_id,organization_id,ignore_schedule_id,status,decision_reason,detected_at,processed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW(),NOW(),NOW())');
-            $stmt->execute([$file->getFilename(), $fingerprint, $sha, $file->getSize(), date('Y-m-d H:i:s', $file->getMTime()), $parsed['agency_key'] ?? null, isset($parsed['paged_at']) ? $parsed['paged_at']->format('Y-m-d H:i:s') : null, $rule['id'] ?? null, $rule['organization_id'] ?? null, $schedule['id'] ?? null, $status, $reason]);
+            $stmt = $pdo->prepare('INSERT INTO pager_audio_files(file_name,source_fingerprint,source_identifier,content_sha256,file_size,file_modified_at,agency_key,paged_at,pager_rule_id,organization_id,ignore_schedule_id,status,decision_reason,detected_at,processed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW(),NOW(),NOW())');
+            $stmt->execute([$file->getFilename(), $fingerprint, $settings['source_identifier'] ?? null, $sha, $file->getSize(), date('Y-m-d H:i:s', $file->getMTime()), $parsed['agency_key'] ?? null, isset($parsed['paged_at']) ? $parsed['paged_at']->format('Y-m-d H:i:s') : null, $rule['id'] ?? null, $rule['organization_id'] ?? null, $schedule['id'] ?? null, $status, $reason]);
         }
         $id = (int) $pdo->lastInsertId();
         if ($candidate && !$candidate['sample_audio_id']) $pdo->prepare('UPDATE pager_agency_candidates SET sample_audio_id=?,updated_at=NOW() WHERE id=?')->execute([$id, $candidate['id']]);
@@ -230,14 +230,17 @@ final class PagerScanner
         return 'created';
     }
 
-    private function parse(string $name): ?array
+    private function parse(string $name, string $timezoneName): ?array
     {
         if (!preg_match('/^(.+)_([0-9]{4})_([0-9]{2})_([0-9]{2})_([0-9]{2})_([0-9]{2})_([0-9]{2})\.mp3$/i', $name, $match)) return null;
-        $timezone = new \DateTimeZone((string) Config::get('app.timezone', 'America/New_York'));
+        try { $timezone = new \DateTimeZone($timezoneName); }
+        catch (\Throwable) { $timezone = new \DateTimeZone((string) Config::get('app.timezone', 'America/New_York')); }
         $value = sprintf('%s-%s-%s %s:%s:%s', $match[2], $match[3], $match[4], $match[5], $match[6], $match[7]);
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, $timezone);
         if (!$date || $date->format('Y-m-d H:i:s') !== $value) return null;
-        return ['agency_key' => $match[1], 'paged_at' => $date];
+        try { $applicationTimezone = new \DateTimeZone((string) Config::get('app.timezone', 'America/New_York')); }
+        catch (\Throwable) { $applicationTimezone = $timezone; }
+        return ['agency_key' => $match[1], 'paged_at' => $date->setTimezone($applicationTimezone)];
     }
 
     private function schedule(int $ruleId, \DateTimeImmutable $pagedAt): ?array

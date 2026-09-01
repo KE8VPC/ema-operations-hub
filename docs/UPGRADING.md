@@ -9,6 +9,10 @@
 
 Schema migrations are recorded in the `migrations` table and run only once. MySQL DDL statements are intentionally not wrapped in a transaction because MySQL implicitly commits many schema changes. Migration SQL must therefore be idempotent and safe to retry before its ledger entry is written.
 
+## Version 1.3.12 upgrade
+
+Version 1.3.12 adds a provider-neutral external-recorder profile to Pager Audio, preconfigured for TwoToneDetect. Back up files and the database, temporarily disable scheduled and pseudo-cron Pager Audio scans, upload the complete 1.3.12 update, apply Core migration `022_release_1_3_12.sql`, then apply Pager Audio migration `003_recorder_source_profile.sql` under **Modules** before running the scanner. Open **Pager Audio → Importer settings**, confirm the source name, stable identifier, recorder location, coverage, timezone, and optional no-recording threshold, save, and re-enable scanning. Existing audio records remain intact; newly imported records snapshot the stable source identifier.
+
 ## Version 1.3.11 upgrade
 
 Version 1.3.11 finalizes the hosted acceptance of Core 1.3.8 through 1.3.10 and Operational Mapping 1.1.0-beta. It corrects module migration 003 for MySQL versions that reserve `ROW_NUMBER`, replaces repeated password entry on authorized Core/module lifecycle controls with explicit confirmation prompts, and records the accepted releases in the changelog. Back up files and the database, upload the 1.3.11 package with paths preserved, apply `021_release_1_3_11.sql` through **System updates**, and confirm Core 1.3.11 with zero pending Core or module migrations. Installations where the original module migration 003 failed may safely upload the corrected module files and retry it because the migration ledger was not written and its table creation is idempotent.
