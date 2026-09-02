@@ -30,8 +30,9 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 3. Add reviewed Safety References records or offline documents only through an approved curation workflow.
 4. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
 5. Design the higher-priority **Weather and Alerts** module and official NWS provider plugin, including monitored jurisdictions, alert lifecycle, acknowledgments, incident/EOC/SITREP linking, map overlays, notification rules, polling, pseudo-cron fallback, and stale-provider warnings. Implement this before Active911/CAD, while keeping it queued behind the immediate NIOSH and Pager Audio items above.
-6. Design the FEMA/NIMS-aligned incident, EOC, operational-period, and SITREP foundation against authoritative guidance.
-7. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
+6. Design the **Situational Awareness Dashboard** module from the reviewed HamDashboard concept and the existing operational dashboard at `/dashboard/v3/`, with a native full-screen wallboard, database-backed source and layout administration, permission-controlled access, audit logging, external-source validation, and a parallel transition that leaves the existing dashboard available until acceptance is complete.
+7. Design the FEMA/NIMS-aligned incident, EOC, operational-period, and SITREP foundation against authoritative guidance.
+8. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
 
 ## Mapping plan
 
@@ -52,6 +53,7 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 - Situation Report (SITREP) functionality with configurable reporting periods, incident/EOC linkage, executive summary, current situation, impacts, actions completed, planned actions, resource status, unmet needs, weather and map references, approvals, revision history, printable/PDF output, and controlled distribution/export.
 - Higher-priority Weather and Alerts module with normalized observations, forecasts, watches, warnings and advisories; monitored counties/zones/points; acknowledgment and disposition; incident, EOC and SITREP linkage; alert history; printable summaries; permission-controlled configuration; scheduled polling; pseudo-cron fallback; and server-side map overlays. Weather alerts must not silently create incidents or activate the EOC.
 - Official NWS weather-provider plugin as the initial U.S. source, with provider identifiers, deduplication, update/cancellation handling, source timestamps, severity/urgency/certainty, polygons and zones, forecasts, observations, and explicit stale-data/provider-failure status. Additional licensed local-station, hydrology, lightning, air-quality, or road-sensor plugins may follow later.
+- Situational Awareness Dashboard module with portal and distraction-free wallboard modes; configurable image, animation, video, iframe, RSS, map, weather, utility, transportation, camera, scanner, ADS-B, and approved external-link tiles; independent refresh and rotation intervals; source attribution and failure fallbacks; responsive EOC, workstation, kiosk, and tablet layouts; database-backed dashboard profiles; organization-aware permissions; CSRF-protected administration; audit logging; source-domain validation; and module health checks. Adapt reusable concepts from the MIT-licensed HamDashboard project while preserving its required attribution. Keep the existing `/dashboard/v3/` installation available as a visual and configuration reference until the native module passes hosted acceptance; do not use a cross-origin full-page iframe as the permanent architecture.
 - Google Chat webhooks, outbound RSS/XML, external RSS sidebar, email, and SMS.
 - Contacts and operational Rolodex.
 - Document Library.
@@ -64,6 +66,19 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 - Cost recovery and controlled financial-record support.
 - NIOSH chemical-hazard references integrated with controlled documents and authorized map layers.
 - Late-project Active911/CAD intake and incident linking, after the core incident, organization, notification, mapping, Weather, FEMA/NIMS, and SITREP workflows are stable. Earlier releases may establish only provider-neutral prerequisites—external source identifiers, deduplication, event outbox records, source attribution, adapter interfaces, and test fixtures—when those foundations are also required by other integrations. Do not enable production Active911 traffic or credentials during general development or acceptance testing.
+
+## Situational Awareness Dashboard progression
+
+1. Preserve the existing `/dashboard/v3/` deployment during development and use it as the accepted visual and source-configuration reference. Do not replace or redirect it until the native module is separately installed, migrated, activated, and accepted.
+2. Create a modular `situational-awareness` package with normal portal and full-screen wallboard routes, dedicated view and administration permissions, module health metadata, a responsive dark display, local and UTC clocks, dashboard selection, source-state indicators, and an explicit exit from wallboard mode.
+3. Adapt the useful tile-grid, source rotation, independent refresh, full-screen viewing, image zoom, alternate-view menu, and feed concepts from HamDashboard. Preserve applicable MIT license and copyright notices and document the adapted components.
+4. Replace executable `config.js` and browser-local setup as the production administration model with MySQL-backed dashboards, tiles, tile sources, menus, feeds, assignments, and source-check records. Keep harmless per-device display preferences separate from authoritative configuration.
+5. Validate and normalize every configured source. Permit HTTPS by default; reject executable and local URL schemes; support an administrator-controlled domain allowlist; escape labels and descriptions; distinguish image, video, iframe, RSS, map, and external-link modes; and never deliver API credentials or private tokens to the browser.
+6. Isolate third-party content with a module-specific Content Security Policy, restrictive iframe sandbox and permissions policies where compatible, and a conservative referrer policy. Respect provider embedding controls, licensing, rate limits, and terms; never proxy or strip protections merely to force a source to display.
+7. Provide visible stale, blocked, unavailable, mixed-content, and provider-failure states. When embedding is prohibited, offer an attributed link to the official source in a new tab rather than leaving a broken tile.
+8. Begin with a system-wide dashboard profile. Add organization, incident, and EOC-activation assignments only after the core display and administration workflow is stable and server-side authorization is verified.
+9. Import a reviewed copy of the current operational source layout, then test 1080p and 4K wallboards, ordinary workstations, tablet landscape mode, click/tap/keyboard tile enlargement and return, source rotation and refresh, failed embeds, permission boundaries, configuration audit events, base-path installs, module health, and prolonged unattended display behavior.
+10. Run the existing and native dashboards in parallel through hosted acceptance. Retire, archive, or redirect `/dashboard/v3/` only through a later explicit deployment decision.
 
 ## NIOSH documents and mapping continuation
 

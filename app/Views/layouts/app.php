@@ -15,6 +15,8 @@ $user=Auth::user();
 $currentPath=Request::path();
 $footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.copyright','© {year}'));
 $moduleNavigation=ModuleRegistry::navigation();
+$nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
+$situationAdminNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='situational-awareness'&&str_starts_with('/'.trim((string)($item['url']??''),'/'),'/admin/')&&(empty($item['permission'])||Auth::can($item['permission']))));
 $pathActive=static function(array $paths)use($currentPath):bool{
     foreach($paths as $path){
         if($path==='/'&&$currentPath==='/')return true;
@@ -23,11 +25,12 @@ $pathActive=static function(array $paths)use($currentPath):bool{
     return false;
 };
 $organizationsActive=$pathActive(['/admin/organizations','/admin/organization-capabilities','/admin/agency-relationships','/admin/users','/admin/roles']);
-$administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings']);
+$administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings','/admin/situational-awareness']);
 $systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates']);
 $accountActive=$pathActive(['/account']);
+$nioshActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$nioshNavigation));
 $showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('roles.manage');
-$showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer');
+$showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer')||$situationAdminNavigation;
 $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSystemAdmin();
 $coreUpdateCount=0;$moduleUpdateCount=0;$updateStatusError=false;
 if(Auth::isSystemAdmin()){
@@ -55,8 +58,20 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/'])?'active':''?>" <?=$pathActive(['/'])?'aria-current="page"':''?> href="<?=Url::to('')?>">Dashboard</a></li>
                 <?php if(Auth::can('incidents.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">Incidents</a></li><?php endif; ?>
                 <?php if(Auth::can('eoc.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/eoc'])?'active':''?>" <?=$pathActive(['/eoc'])?'aria-current="page"':''?> href="<?=Url::to('eoc')?>">EOC</a></li><?php endif; ?>
-                <?php foreach($moduleNavigation as $item): ?>
-                    <?php if(empty($item['permission'])||Auth::can($item['permission'])): ?>
+                <?php $nioshRendered=false;foreach($moduleNavigation as $item): ?>
+                    <?php if(($item['module_id']??'')==='safety-references'): ?>
+                        <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle <?=$nioshActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">NIOSH</a>
+                            <ul class="dropdown-menu">
+                                <?php foreach($nioshNavigation as $nioshItem):$nioshPath='/'.trim((string)$nioshItem['url'],'/'); ?>
+                                <li><a class="dropdown-item <?=$pathActive([$nioshPath])?'active':''?>" <?=$pathActive([$nioshPath])?'aria-current="page"':''?> href="<?=Url::to($nioshItem['url'])?>"><?=View::e($nioshItem['label'])?></a></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </li>
+                        <?php endif; ?>
+                    <?php elseif(($item['module_id']??'')==='situational-awareness'&&str_starts_with('/'.trim((string)$item['url'],'/'),'/admin/')): ?>
+                    <?php elseif(empty($item['permission'])||Auth::can($item['permission'])): ?>
                     <?php $modulePath='/'.trim((string)$item['url'],'/'); ?>
                     <li class="nav-item"><a class="nav-link <?=$pathActive([$modulePath])?'active':''?>" <?=$pathActive([$modulePath])?'aria-current="page"':''?> href="<?=Url::to($item['url'])?>"><?=View::e($item['label'])?></a></li>
                     <?php endif; ?>
@@ -84,6 +99,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                         <?php if(Auth::can('changelog.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/changelog'])?'active':''?>" href="<?=Url::to('admin/changelog')?>">Changelog</a></li><?php endif; ?>
                         <?php if(Auth::can('audit.view')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/audit'])?'active':''?>" href="<?=Url::to('admin/audit')?>">Audit log</a></li><?php endif; ?>
                         <?php if(Auth::can('settings.footer')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/footer-settings'])?'active':''?>" href="<?=Url::to('admin/footer-settings')?>">Footer settings</a></li><?php endif; ?>
+                        <?php foreach($situationAdminNavigation as $adminItem):$adminPath='/'.trim((string)$adminItem['url'],'/'); ?><li><a class="dropdown-item <?=$pathActive([$adminPath])?'active':''?>" <?=$pathActive([$adminPath])?'aria-current="page"':''?> href="<?=Url::to($adminItem['url'])?>"><?=View::e($adminItem['label'])?></a></li><?php endforeach; ?>
                     </ul>
                 </li>
                 <?php endif; ?>
