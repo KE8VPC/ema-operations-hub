@@ -10,4 +10,6 @@ return [
  ['POST','/admin/situational-awareness/source',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'saveSource','situational_awareness.sources.manage'],
  ['POST','/admin/situational-awareness/source/status',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'sourceStatus','situational_awareness.sources.manage'],
  ['POST','/admin/situational-awareness/source/delete',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'deleteSource','situational_awareness.sources.manage'],
+ ['POST','/admin/situational-awareness/source/test',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'testSource','situational_awareness.sources.manage'],
+ ['POST','/admin/situational-awareness/reliability',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'saveReliability','situational_awareness.manage'],
 ];

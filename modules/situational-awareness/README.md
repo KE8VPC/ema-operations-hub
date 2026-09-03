@@ -1,6 +1,8 @@
 # Situational Awareness Dashboard
 
-Version 0.2.1-alpha builds on the MySQL-backed dashboard profiles, tiles, ordered HTTPS sources, independently configured refresh and rotation intervals, audited administration, activation controls, safe source-type rendering, and authenticated portal and wallboard routes. Authorized administrators can also permanently delete an individual source after an explicit confirmation; the deletion retains its identifying metadata in the audit log and does not remove the parent tile or dashboard.
+Version 0.3.0-alpha builds on the MySQL-backed dashboard profiles, tiles, ordered HTTPS sources, independently configured refresh and rotation intervals, audited administration, activation controls, safe source-type rendering, and authenticated portal and wallboard routes. Authorized administrators can permanently delete an individual source after an explicit confirmation; the deletion retains its identifying metadata in the audit log and does not remove the parent tile or dashboard.
+
+Source reliability controls add an optional exact/wildcard approved-domain policy, a configurable stale threshold, administrator-initiated server-side tests, persisted check status and response metadata, and visible wallboard fallback links. Server-side tests pin the validated public IPv4 destination for the request, reject local/private/reserved destinations, do not follow redirects, enforce TLS certificate verification, and never send application credentials. Browser load failures also expose a visible unavailable state instead of leaving a silent broken tile.
 
 Wallboard tiles can be enlarged without navigating or reloading. Image and non-interactive tile space responds to click or tap; every tile also has an explicit button for video and iframe compatibility. A second click, the Return to wallboard button, or Escape restores the grid. Source rotation pauses for the enlarged tile and resumes after return.
 

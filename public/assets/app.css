@@ -26,5 +26,8 @@ code{color:#8b1e3f}
 .operational-map-list button[hidden]{display:none}
 .operational-map-marker{width:1.5rem;height:1.5rem;border:3px solid #fff;border-radius:50%;background:#0d6efd;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
 .operational-map-marker:focus-visible{outline:3px solid #ffc107;outline-offset:3px}
+.situational-admin{max-width:100%;min-width:0;overflow-x:clip}
+.situational-admin .row>*{min-width:0}
+.situational-admin input,.situational-admin select,.situational-admin textarea{max-width:100%}
 @media(max-width:767.98px){.pager-card-player{max-width:100%}.pager-card-actions .input-group{align-items:stretch}.pager-card-actions .input-group>.form-control,.pager-card-actions .input-group>.form-select{min-width:0}}
 @media print{nav,footer,.no-print,.btn,form{display:none!important}body{background:#fff!important}.card{box-shadow:none!important;border:1px solid #ddd!important}main{max-width:none!important;padding:0!important}}
