@@ -40,6 +40,11 @@ final class Scheduler
             return ['status' => $status, 'message' => $summary, 'result' => $result];
         } catch (\Throwable $error) {
             ErrorHandler::log($error, 'scheduler-' . $jobKey);
+            if ($jobKey === 'weather_alert_poll') {
+                Settings::set('weather_alerts.last_status', 'failed', null);
+                Settings::set('weather_alerts.last_message', 'The latest NWS poll failed. Review the protected application log.', null);
+                Settings::set('weather_alerts.last_checked_at', date('Y-m-d H:i:s'), null);
+            }
             $runtime = (int) round((microtime(true) - $started) * 1000);
             $pdo->prepare("UPDATE scheduled_job_runs SET completed_at=NOW(),status='failed',result_summary=?,runtime_ms=? WHERE id=?")->execute(['Background job failed. Review the protected application log.', $runtime, $runId]);
             $pdo->prepare('UPDATE scheduled_jobs SET next_run_at=DATE_ADD(NOW(),INTERVAL LEAST(3600,GREATEST(60,interval_seconds)) SECOND),last_completed_at=NOW(),last_result=?,consecutive_failures=consecutive_failures+1,lease_token=NULL,lease_expires_at=NULL,updated_at=NOW() WHERE job_key=? AND lease_token=?')->execute(['Background job failed. Review the protected application log.', $jobKey, $token]);
@@ -49,8 +54,17 @@ final class Scheduler
 
     private static function execute(string $jobKey): array
     {
-        if ($jobKey !== 'pager_audio_scan') throw new \RuntimeException('The scheduled job is not registered in this application version.');
         ModuleRegistry::boot();
+        if ($jobKey === 'weather_alert_poll') {
+            $module = ModuleRegistry::get('weather-alerts');
+            if (!$module || !$module['enabled']) throw new \RuntimeException('Weather and Alerts is not enabled.');
+            $lock = @fopen(ROOT_PATH . '/storage/cache/weather-alert-poll.lock', 'c');
+            if (!$lock) throw new \RuntimeException('The Weather and Alerts lock file could not be opened.');
+            if (!flock($lock, LOCK_EX | LOCK_NB)) { fclose($lock); throw new \RuntimeException('Another weather alert poll is already running.'); }
+            try { return (new \Modules\WeatherAlerts\NwsAlertImporter())->poll(); }
+            finally { flock($lock, LOCK_UN); fclose($lock); }
+        }
+        if ($jobKey !== 'pager_audio_scan') throw new \RuntimeException('The scheduled job is not registered in this application version.');
         $module = ModuleRegistry::get('pager-audio');
         if (!$module || !$module['enabled']) throw new \RuntimeException('Pager Audio is not enabled.');
         $lock = @fopen(ROOT_PATH . '/storage/cache/pager-audio-scan.lock', 'c');
@@ -62,6 +76,7 @@ final class Scheduler
 
     private static function summary(array $result): string
     {
+        if (array_key_exists('updated', $result)) return sprintf('%s Scanned: %d; imported: %d; updated: %d; unchanged: %d; expired: %d; errors: %d.', (string) ($result['message'] ?? 'Completed.'), (int) ($result['scanned'] ?? 0), (int) ($result['imported'] ?? 0), (int) ($result['updated'] ?? 0), (int) ($result['unchanged'] ?? 0), (int) ($result['expired'] ?? 0), (int) ($result['errors'] ?? 0));
         return sprintf('%s Scanned: %d; imported: %d; waiting: %d; errors: %d.', (string) ($result['message'] ?? 'Completed.'), (int) ($result['scanned'] ?? 0), (int) ($result['imported'] ?? 0), (int) ($result['waiting'] ?? 0), (int) ($result['errors'] ?? 0));
     }
 }

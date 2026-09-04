@@ -7,6 +7,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 ## Current baseline
 
 - Core 1.3.15 Organization Branding foundation completed hosted acceptance on 2026-09-03, adding validated organization logos and report identity text to the public home page and printable Incident, EOC Activation, and Damage Assessment reports.
+- Core 1.3.16 and Weather and Alerts 0.1.0-alpha completed hosted acceptance on 2026-09-04, adding official NWS alert ingestion, lifecycle revisions, monitored area configuration, internal active/history views, provider health, and scheduled or pseudo-cron polling without automatic public or operational actions.
 - Core 1.3.14 Public Home and Status foundation completed initial hosted acceptance on 2026-09-03, with a public root page, separate authenticated dashboard route, explicit public-content settings, manual EOC status, manual weather fallback, public notice and contact links, and no automatic exposure of operational records.
 - Situational Awareness Dashboard 0.3.0-alpha completed hosted acceptance on 2026-09-03 with dashboard profiles, responsive portal and wallboard views, click/tap/keyboard tile enlargement, audited source deletion and source tests, approved-domain policy, persisted source checks, stale/failure states, official-source fallbacks, PHP 8.5 compatibility, zero pending migrations, zero failures, and healthy module status.
 - Core 1.3.12 and Pager Audio 1.2.0-beta accepted on the hosted environment on 2026-08-31, adding a configurable TwoToneDetect/compatible-recorder source profile without changing existing Pager Audio routes, rules, or incident behavior.
@@ -32,11 +33,11 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 2. Consolidate the current **Safety References** and **Safety Reference Catalog** navigation entries beneath one top-level **NIOSH** tab, with clear child links for operational reference lookup and catalog administration while retaining their existing permission boundaries.
 3. Add reviewed Safety References records or offline documents only through an approved curation workflow.
 4. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
-5. Design the higher-priority **Weather and Alerts** module and official NWS provider plugin, including monitored jurisdictions, alert lifecycle, acknowledgments, incident/EOC/SITREP linking, map overlays, notification rules, polling, pseudo-cron fallback, and stale-provider warnings. Implement this before Active911/CAD, while keeping it queued behind the immediate NIOSH and Pager Audio items above.
+5. Continue the accepted **Weather and Alerts 0.1.0-alpha** foundation with reviewed public-home publication rules, Situational Awareness integration, acknowledgments, incident/EOC/SITREP linking, map overlays, notification rules, and stale-provider warnings. Keep Active911/CAD later in the roadmap.
 6. Continue the accepted **Situational Awareness Dashboard 0.3.0-alpha** toward organization/incident/EOC dashboard assignments, additional reviewed source types, and prolonged unattended-display testing. Keep `/dashboard/v3/` available in parallel until a later explicit retirement decision.
 7. Design the FEMA/NIMS-aligned incident, EOC, operational-period, and SITREP foundation against authoritative guidance.
 8. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
-9. Build the higher-priority Weather and Alerts foundation, then connect approved Weather and Alerts and EOC data to the accepted public home through a server-side publication policy.
+9. After accepting the internal Weather and Alerts foundation, connect approved Weather and Alerts and EOC data to the public home through a server-side publication policy.
 10. Simplify primary navigation by moving **Field Devices** beneath the **Damage Assessments** menu. Preserve the existing field-device route and permission checks so the change affects navigation organization only.
 
 ## Mapping plan

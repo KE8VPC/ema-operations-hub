@@ -1,0 +1,40 @@
+<?php
+use App\Core\Auth;
+use App\Core\Url;
+use App\Core\View;
+$severityColors = ['Extreme'=>'danger','Severe'=>'danger','Moderate'=>'warning','Minor'=>'info','Unknown'=>'secondary'];
+$providerClass = $status['is_stale'] ? 'alert-warning' : ($status['last_status'] === 'success' ? 'alert-success' : ($status['last_status'] === 'not_run' ? 'alert-secondary' : 'alert-warning'));
+?>
+<div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
+ <div><h1 class="h2 mb-1">Weather &amp; Alerts</h1><p class="text-secondary mb-0">Internally monitored official National Weather Service alerts.</p></div>
+ <div class="d-flex flex-wrap gap-2">
+  <a class="btn <?=$show === 'active' ? 'btn-primary' : 'btn-outline-primary'?>" href="<?=Url::to('weather-alerts?show=active')?>">Active</a>
+  <a class="btn <?=$show === 'history' ? 'btn-primary' : 'btn-outline-primary'?>" href="<?=Url::to('weather-alerts?show=history')?>">History</a>
+  <?php if (Auth::can('weather_alerts.manage')): ?><a class="btn btn-outline-secondary" href="<?=Url::to('admin/weather-alerts')?>">Settings</a><?php endif; ?>
+ </div>
+</div>
+<div class="alert <?=$providerClass?>">
+ <strong>Provider status:</strong> <?=$status['is_stale'] ? 'Stored alert data is stale. ' : ''?><?=View::e($status['last_message'])?>
+ <?php if ($status['last_checked_at']): ?><span class="small">Last checked <?=View::e($status['last_checked_at'])?>.</span><?php endif; ?>
+</div>
+<div class="row g-3">
+ <?php foreach ($alerts as $alert):
+  $severity = $alert['severity'] ?: 'Unknown';
+  $color = $severityColors[$severity] ?? 'secondary';
+  $headline = $alert['headline'] ?: $alert['area_description'];
+  $expiration = $alert['expires_at'] ?: ($alert['ends_at'] ?: 'Not supplied');
+ ?>
+ <div class="col-12"><article class="card shadow-sm border-<?=$color?>"><div class="card-body">
+  <div class="d-flex flex-column flex-lg-row justify-content-between gap-2"><div>
+   <div class="d-flex flex-wrap gap-2 mb-2"><span class="badge text-bg-<?=$color?>"><?=View::e($severity)?> severity</span><span class="badge text-bg-<?=$alert['is_active'] ? 'success' : 'secondary'?>"><?=$alert['is_active'] ? 'Active' : 'Ended'?></span></div>
+   <h2 class="h5 mb-1"><?=View::e($alert['event_name'])?></h2><div class="text-secondary"><?=View::e($headline)?></div>
+  </div><div class="small text-lg-end text-secondary"><div>Effective <?=View::e($alert['effective_at'] ?: 'Not supplied')?></div><div>Expires <?=View::e($expiration)?></div></div></div>
+  <details class="mt-3"><summary>Operational details</summary><div class="mt-3">
+   <p><strong>Area:</strong> <?=View::e($alert['area_description'] ?: 'Not supplied')?></p><p><?=nl2br(View::e($alert['description']))?></p>
+   <?php if ($alert['instruction']): ?><div class="alert alert-warning"><strong>Instructions</strong><br><?=nl2br(View::e($alert['instruction']))?></div><?php endif; ?>
+   <a href="<?=View::e($alert['source_url'])?>" target="_blank" rel="noopener noreferrer">Open official NWS alert</a>
+  </div></details>
+ </div></article></div>
+ <?php endforeach; ?>
+ <?php if (!$alerts): ?><div class="col-12"><div class="card shadow-sm"><div class="card-body py-5 text-center text-secondary">No <?=$show === 'active' ? 'active' : 'stored'?> alerts match this monitored area.</div></div></div><?php endif; ?>
+</div>
