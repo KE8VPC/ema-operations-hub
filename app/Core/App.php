@@ -33,7 +33,7 @@ final class App
         if(Auth::check()&&!empty(Auth::user()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
         if(Auth::check()&&TwoFactor::required(Auth::user())&&empty(Auth::user()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
         $routes = [
-            'GET /' => [HomeController::class,'dashboard'], 'GET /health' => [HomeController::class,'health'],
+            'GET /' => [HomeController::class,'publicHome'], 'GET /dashboard' => [HomeController::class,'dashboard'], 'GET /health' => [HomeController::class,'health'],
             'GET /changelog' => [ChangelogController::class,'publicIndex'],
             'GET /login' => [AuthController::class,'login'], 'POST /login' => [AuthController::class,'authenticate'], 'POST /logout' => [AuthController::class,'logout'],
             'GET /two-factor/challenge' => [TwoFactorController::class,'challenge'], 'POST /two-factor/challenge' => [TwoFactorController::class,'verify'],
@@ -47,6 +47,7 @@ final class App
             'GET /admin/changelog' => [ChangelogController::class,'adminIndex'], 'GET /admin/changelog/create' => [ChangelogController::class,'create'], 'POST /admin/changelog/create' => [ChangelogController::class,'store'],
             'GET /admin/changelog/edit' => [ChangelogController::class,'edit'], 'POST /admin/changelog/edit' => [ChangelogController::class,'update'],
             'GET /admin/organizations' => [AccessController::class,'organizations'], 'GET /admin/organizations/form' => [AccessController::class,'organizationForm'], 'POST /admin/organizations/save' => [AccessController::class,'saveOrganization'],
+            'GET /organization-logo' => [AccessController::class,'organizationLogo'], 'POST /admin/organizations/branding' => [AccessController::class,'saveBranding'], 'POST /admin/organizations/logo/remove' => [AccessController::class,'removeLogo'],
             'GET /admin/organizations/facility' => [AccessController::class,'facilityForm'], 'POST /admin/organizations/facility' => [AccessController::class,'saveFacility'], 'POST /admin/organizations/facility/delete' => [AccessController::class,'deleteFacility'],
             'GET /admin/organization-capabilities' => [AccessController::class,'capabilities'], 'POST /admin/organization-capabilities' => [AccessController::class,'saveCapability'],
             'GET /admin/agency-relationships' => [AccessController::class,'relationships'], 'POST /admin/agency-relationships' => [AccessController::class,'saveRelationship'],
@@ -67,6 +68,7 @@ final class App
             'GET /admin/incident-config' => [IncidentConfigController::class,'index'], 'POST /admin/incident-config' => [IncidentConfigController::class,'save'],
             'GET /admin/pager-rules' => [PagerConfigController::class,'index'], 'POST /admin/pager-rules/save' => [PagerConfigController::class,'saveRule'], 'POST /admin/pager-schedules/save' => [PagerConfigController::class,'saveSchedule'],
             'GET /admin/footer-settings' => [SettingsController::class,'footer'], 'POST /admin/footer-settings' => [SettingsController::class,'saveFooter'],
+            'GET /admin/public-home' => [SettingsController::class,'publicHome'], 'POST /admin/public-home' => [SettingsController::class,'savePublicHome'],
             'GET /admin/security' => [SecurityController::class,'index'], 'POST /admin/security' => [SecurityController::class,'savePolicy'], 'POST /admin/security/reset' => [SecurityController::class,'resetUser'],
             'GET /admin/modules' => [ModuleController::class,'index'], 'POST /admin/modules/activate' => [ModuleController::class,'activate'], 'POST /admin/modules/deactivate' => [ModuleController::class,'deactivate'], 'POST /admin/modules/migrate' => [ModuleController::class,'migrate'],
             'GET /incidents/narrative' => [NarrativeController::class,'form'], 'POST /incidents/narrative/save' => [NarrativeController::class,'save'],

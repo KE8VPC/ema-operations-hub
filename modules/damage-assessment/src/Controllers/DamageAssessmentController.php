@@ -50,6 +50,9 @@ final class DamageAssessmentController
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
             'SELECT d.*, i.incident_number, i.name incident_name, o.name organization_name,
+                    o.logo_file organization_logo_file, o.report_header_text organization_report_header,
+                    o.report_footer_text organization_report_footer, o.non_emergency_phone organization_phone,
+                    o.contact_email organization_email, o.website organization_website, o.physical_address organization_address,
                     creator.name created_by_name, updater.name updated_by_name, reviewer.name reviewed_by_name,
                     device.label device_label
              FROM damage_assessments d

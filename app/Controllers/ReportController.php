@@ -16,7 +16,7 @@ final class ReportController
         Auth::requirePermission('incidents.view');
         $id = (int) Request::input('id');
         [$scope, $args] = AgencyScope::incidentSql('i');
-        $sql = "SELECT i.*,t.name type_name,s.name status_name,p.name priority_name,o.name organization_name FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id JOIN organizations o ON o.id=i.organization_id WHERE i.id=? AND $scope";
+        $sql = "SELECT i.*,t.name type_name,s.name status_name,p.name priority_name,o.name organization_name,o.logo_file organization_logo_file,o.report_header_text organization_report_header,o.report_footer_text organization_report_footer,o.non_emergency_phone organization_phone,o.contact_email organization_email,o.website organization_website,o.physical_address organization_address FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id JOIN organizations o ON o.id=i.organization_id WHERE i.id=? AND $scope";
         $stmt = Database::connection()->prepare($sql);
         $stmt->execute([$id, ...$args]);
         $incident = $stmt->fetch();
@@ -45,7 +45,7 @@ final class ReportController
         Auth::requirePermission('eoc.view');
         $id = (int) Request::input('id');
         [$scope, $args] = AgencyScope::eocSql('e');
-        $stmt = Database::connection()->prepare("SELECT e.*,o.name organization_name FROM eoc_activations e JOIN organizations o ON o.id=e.organization_id WHERE e.id=? AND $scope");
+        $stmt = Database::connection()->prepare("SELECT e.*,o.name organization_name,o.logo_file organization_logo_file,o.report_header_text organization_report_header,o.report_footer_text organization_report_footer,o.non_emergency_phone organization_phone,o.contact_email organization_email,o.website organization_website,o.physical_address organization_address FROM eoc_activations e JOIN organizations o ON o.id=e.organization_id WHERE e.id=? AND $scope");
         $stmt->execute([$id, ...$args]);
         $activation = $stmt->fetch();
         if (!$activation) throw new HttpException(404, 'EOC activation not found.');

@@ -12,9 +12,45 @@ use App\Core\ModuleRegistry;
 use App\Core\ThemeRegistry;
 use App\Core\Url;
 use App\Core\View;
+use App\Core\Settings;
 
 final class HomeController
 {
+    public function publicHome(): void
+    {
+        $values = [
+            'enabled' => Settings::get('public_home.enabled', '1'),
+            'organization_id' => Settings::get('public_home.organization_id', ''),
+            'show_logo' => Settings::get('public_home.show_logo', '0'),
+            'eyebrow' => Settings::get('public_home.eyebrow', 'Emergency Management'),
+            'title' => Settings::get('public_home.title', (string) Config::get('app.name', 'EMA Operations Hub')),
+            'introduction' => Settings::get('public_home.introduction', 'Preparedness information, emergency contacts, and current public operational status.'),
+            'notice_title' => Settings::get('public_home.notice_title', ''),
+            'notice_text' => Settings::get('public_home.notice_text', ''),
+            'contact_phone' => Settings::get('public_home.contact_phone', ''),
+            'contact_email' => Settings::get('public_home.contact_email', ''),
+            'contact_website' => Settings::get('public_home.contact_website', ''),
+            'preparedness_url' => Settings::get('public_home.preparedness_url', ''),
+            'show_eoc' => Settings::get('public_home.show_eoc', '0'),
+            'eoc_level' => Settings::get('public_home.eoc_level', 'Normal Operations'),
+            'eoc_summary' => Settings::get('public_home.eoc_summary', ''),
+            'eoc_color' => Settings::get('public_home.eoc_color', '#198754'),
+            'eoc_verified_at' => Settings::get('public_home.eoc_verified_at', ''),
+            'show_weather' => Settings::get('public_home.show_weather', '0'),
+            'weather_location' => Settings::get('public_home.weather_location', ''),
+            'weather_summary' => Settings::get('public_home.weather_summary', ''),
+            'weather_updated_at' => Settings::get('public_home.weather_updated_at', ''),
+        ];
+        if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $values['eoc_color'])) $values['eoc_color'] = '#198754';
+        if ($values['contact_email'] !== '' && !filter_var($values['contact_email'], FILTER_VALIDATE_EMAIL)) $values['contact_email'] = '';
+        foreach (['contact_website','preparedness_url'] as $key) {
+            $scheme = strtolower((string) parse_url($values[$key], PHP_URL_SCHEME));
+            if ($values[$key] !== '' && (!filter_var($values[$key], FILTER_VALIDATE_URL) || !in_array($scheme, ['http','https'], true))) $values[$key] = '';
+        }
+        $branding=null;if($values['show_logo']==='1'&&(int)$values['organization_id']){$stmt=Database::connection()->prepare('SELECT id,name,logo_file FROM organizations WHERE id=? AND is_active=1');$stmt->execute([(int)$values['organization_id']]);$branding=$stmt->fetch()?:null;if(!$branding||!$branding['logo_file']||!is_file(ROOT_PATH.'/storage/uploads/organization-logos/'.basename((string)$branding['logo_file'])))$branding=null;}
+        View::render('public-home', compact('values','branding'), 'public');
+    }
+
     public function dashboard(): void
     {
         Auth::requireLogin();

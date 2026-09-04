@@ -29,5 +29,9 @@ code{color:#8b1e3f}
 .situational-admin{max-width:100%;min-width:0;overflow-x:clip}
 .situational-admin .row>*{min-width:0}
 .situational-admin input,.situational-admin select,.situational-admin textarea{max-width:100%}
+.public-hero{color:#fff;background:linear-gradient(135deg,#073b67 0%,#0d6efd 70%,#2b8aef 100%)}
+.public-preserve-lines{white-space:pre-line}
+.public-status-card{border-left:.5rem solid var(--status-color)!important}
+.public-agency-logo{display:block;max-width:12rem;max-height:7rem;object-fit:contain;background:#fff;border-radius:.5rem;padding:.5rem}
 @media(max-width:767.98px){.pager-card-player{max-width:100%}.pager-card-actions .input-group{align-items:stretch}.pager-card-actions .input-group>.form-control,.pager-card-actions .input-group>.form-select{min-width:0}}
 @media print{nav,footer,.no-print,.btn,form{display:none!important}body{background:#fff!important}.card{box-shadow:none!important;border:1px solid #ddd!important}main{max-width:none!important;padding:0!important}}

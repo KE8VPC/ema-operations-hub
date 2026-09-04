@@ -6,4 +6,44 @@ final class SettingsController
 {
  public function footer():void{Auth::requirePermission('settings.footer');$values=['organization'=>Settings::get('footer.organization',''),'copyright'=>Settings::get('footer.copyright','© {year}'),'credit'=>Settings::get('footer.credit',''),'show_version'=>Settings::get('footer.show_version','1')];View::render('admin/footer-settings',compact('values'));}
  public function saveFooter():void{Auth::requirePermission('settings.footer');Csrf::verify();$organization=trim((string)Request::input('organization'));$copyright=trim((string)Request::input('copyright'));$credit=trim((string)Request::input('credit'));if(!$organization||mb_strlen($organization)>190||mb_strlen($copyright)>500||mb_strlen($credit)>500){Session::flash('error','Enter a valid organization and keep footer fields within their limits.');Url::redirect('admin/footer-settings');}foreach(['organization'=>$organization,'copyright'=>$copyright,'credit'=>$credit,'show_version'=>Request::input('show_version')?'1':'0'] as $key=>$value)Settings::set('footer.'.$key,$value,(int)Auth::user()['id']);Audit::log('settings.footer_updated','settings');Session::flash('success','Footer settings saved.');Url::redirect('admin/footer-settings');}
+
+ public function publicHome():void
+ {
+  Auth::requirePermission('settings.public_home');
+  $keys=['enabled','organization_id','show_logo','eyebrow','title','introduction','notice_title','notice_text','contact_phone','contact_email','contact_website','preparedness_url','show_eoc','eoc_level','eoc_summary','eoc_color','eoc_verified_at','show_weather','weather_location','weather_summary','weather_updated_at'];
+  $values=[];foreach($keys as $key)$values[$key]=Settings::get('public_home.'.$key,$this->publicHomeDefaults()[$key]);
+  $organizations=\App\Core\Database::connection()->query('SELECT id,name,logo_file FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+  View::render('admin/public-home',compact('values','organizations'));
+ }
+
+ public function savePublicHome():void
+ {
+  Auth::requirePermission('settings.public_home');Csrf::verify();
+  $values=[
+   'enabled'=>Request::input('enabled')?'1':'0','organization_id'=>(string)((int)Request::input('organization_id')),'show_logo'=>Request::input('show_logo')?'1':'0','show_eoc'=>Request::input('show_eoc')?'1':'0','show_weather'=>Request::input('show_weather')?'1':'0',
+   'eyebrow'=>trim((string)Request::input('eyebrow')),'title'=>trim((string)Request::input('title')),'introduction'=>trim((string)Request::input('introduction')),
+   'notice_title'=>trim((string)Request::input('notice_title')),'notice_text'=>trim((string)Request::input('notice_text')),
+   'contact_phone'=>trim((string)Request::input('contact_phone')),'contact_email'=>trim((string)Request::input('contact_email')),
+   'contact_website'=>trim((string)Request::input('contact_website')),'preparedness_url'=>trim((string)Request::input('preparedness_url')),
+   'eoc_level'=>trim((string)Request::input('eoc_level')),'eoc_summary'=>trim((string)Request::input('eoc_summary')),'eoc_color'=>trim((string)Request::input('eoc_color')),
+   'eoc_verified_at'=>trim((string)Request::input('eoc_verified_at')),'weather_location'=>trim((string)Request::input('weather_location')),
+   'weather_summary'=>trim((string)Request::input('weather_summary')),'weather_updated_at'=>trim((string)Request::input('weather_updated_at')),
+  ];
+  foreach(['eyebrow'=>100,'title'=>190,'introduction'=>2000,'notice_title'=>190,'notice_text'=>5000,'contact_phone'=>60,'contact_email'=>190,'contact_website'=>1000,'preparedness_url'=>1000,'eoc_level'=>100,'eoc_summary'=>2000,'weather_location'=>190,'weather_summary'=>2000] as $key=>$limit)if(mb_strlen($values[$key])>$limit)$this->publicHomeFail('One or more public fields exceed their allowed length.');
+  if($values['title']===''||$values['introduction']==='')$this->publicHomeFail('Enter a public page title and introduction.');
+  if($values['contact_email']!==''&&!filter_var($values['contact_email'],FILTER_VALIDATE_EMAIL))$this->publicHomeFail('Enter a valid public contact email address.');
+  foreach(['contact_website','preparedness_url'] as $key)if($values[$key]!==''&&!$this->publicUrl($values[$key]))$this->publicHomeFail('Public links must use a valid HTTP or HTTPS address.');
+  if(!preg_match('/^#[0-9A-Fa-f]{6}$/',$values['eoc_color']))$this->publicHomeFail('Select a valid EOC status color.');
+  if((int)$values['organization_id']){$stmt=\App\Core\Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$stmt->execute([(int)$values['organization_id']]);if(!$stmt->fetchColumn())$this->publicHomeFail('Select a valid active organization for public branding.');}
+  if($values['show_logo']==='1'&&!(int)$values['organization_id'])$this->publicHomeFail('Select a public organization before displaying its logo.');
+  foreach(['eoc_verified_at','weather_updated_at'] as $key)if($values[$key]!==''&&!$this->validLocalDateTime($values[$key]))$this->publicHomeFail('Enter valid status and weather update times.');
+  $userId=(int)Auth::user()['id'];foreach($values as $key=>$value)Settings::set('public_home.'.$key,$value,$userId);
+  Audit::log('settings.public_home_updated','settings',null,['enabled'=>$values['enabled']==='1','show_eoc'=>$values['show_eoc']==='1','show_weather'=>$values['show_weather']==='1']);
+  Session::flash('success','Public home page settings saved.');Url::redirect('admin/public-home');
+ }
+
+ private function publicHomeDefaults():array{return ['enabled'=>'1','organization_id'=>'','show_logo'=>'0','eyebrow'=>'Emergency Management','title'=>'EMA Operations Hub','introduction'=>'Preparedness information, emergency contacts, and current public operational status.','notice_title'=>'','notice_text'=>'','contact_phone'=>'','contact_email'=>'','contact_website'=>'','preparedness_url'=>'','show_eoc'=>'0','eoc_level'=>'Normal Operations','eoc_summary'=>'','eoc_color'=>'#198754','eoc_verified_at'=>'','show_weather'=>'0','weather_location'=>'','weather_summary'=>'','weather_updated_at'=>''];}
+ private function publicUrl(string $value):bool{$url=filter_var($value,FILTER_VALIDATE_URL);if(!$url)return false;$scheme=strtolower((string)parse_url($value,PHP_URL_SCHEME));return in_array($scheme,['http','https'],true);}
+ private function validLocalDateTime(string $value):bool{$date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value);return $date&&$date->format('Y-m-d\TH:i')===$value;}
+ private function publicHomeFail(string $message):never{Session::flash('error',$message);Url::redirect('admin/public-home');}
 }

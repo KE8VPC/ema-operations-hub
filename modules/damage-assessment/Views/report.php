@@ -11,12 +11,12 @@ $text = static fn (mixed $value): string => trim((string) $value) !== '' ? (stri
 $footerCopyright = str_replace('{year}', date('Y'), (string) Settings::get('footer.copyright', '© {year}'));
 ?>
 <div class="no-print d-flex justify-content-end gap-2 mb-3"><button class="btn btn-primary" type="button" onclick="window.print()">Print report</button></div>
-<header class="report-header">
-    <div class="text-secondary"><?= View::e($assessment['organization_name']) ?></div>
+<header class="report-header"><div class="d-flex align-items-start gap-3"><?php if($assessment['organization_logo_file']):?><img class="report-agency-logo" src="<?=Url::to('organization-logo?id='.$assessment['organization_id'])?>" alt="<?=View::e($assessment['organization_name'])?> logo"><?php endif;?><div>
+    <div class="text-secondary"><?= View::e($assessment['organization_name']) ?></div><?php if($assessment['organization_report_header']):?><div class="small"><?=View::e($assessment['organization_report_header'])?></div><?php endif;?>
     <h1 class="h2 mb-1">Damage Assessment Report</h1>
     <div><strong><?= View::e($assessment['incident_number']) ?></strong> · <?= View::e($assessment['incident_name']) ?></div>
-    <div class="mt-2 fs-5"><?= View::e($title) ?></div>
-</header>
+    <div class="mt-2 fs-5"><?= View::e($title) ?></div><div class="small text-secondary"><?=View::e(implode(' · ',array_filter([$assessment['organization_phone'],$assessment['organization_email'],$assessment['organization_website']])))?></div>
+</div></div></header>
 
 <?php if ($assessment['deleted_at'] !== null): ?><div class="alert alert-danger"><strong>Deleted record.</strong> Deleted <?= View::e($assessment['deleted_at']) ?>. Reason: <?= View::e($assessment['delete_reason']) ?></div><?php endif; ?>
 
@@ -77,4 +77,4 @@ $footerCopyright = str_replace('{year}', date('Y'), (string) Settings::get('foot
     <?php if ($photos): ?><div class="row g-3"><?php foreach ($photos as $photo): ?><div class="col-6"><figure class="border rounded p-2 h-100"><img class="img-fluid d-block mx-auto" style="max-height:4.5in;object-fit:contain" src="<?= Url::to('damage-assessments/photo?id=' . $photo['id']) ?>" alt="<?= View::e($photo['caption'] ?: 'Assessment photo') ?>"><figcaption class="small mt-2"><strong><?= View::e($label($photo['view_category'])) ?></strong><?php if ($photo['caption']): ?> · <?= View::e($photo['caption']) ?><?php endif; ?><br><span class="text-secondary">Captured <?= View::e($text($photo['captured_at'])) ?><?php if ($photo['latitude'] !== null): ?> · <?= View::e($photo['latitude'] . ', ' . $photo['longitude']) ?> · <?= View::e(ucwords(str_replace('_',' ',$photo['location_source']??'unknown'))) ?><?= $photo['gps_accuracy_meters']!==null?' ±'.View::e($photo['gps_accuracy_meters']).' m':' · accuracy unknown' ?><?php endif; ?></span></figcaption></figure></div><?php endforeach; ?></div><?php else: ?><p class="text-secondary">No photos attached.</p><?php endif; ?>
 </section>
 
-<footer class="mt-5 pt-2 border-top small text-secondary"><div>Generated <?= date('Y-m-d H:i:s T') ?> · Damage Assessment record version <?= (int) $assessment['record_version'] ?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Application revision <?= View::e(Migrations::APP_VERSION) ?><?php endif; ?></div><div><?= View::e($footerCopyright) ?><?php if(Settings::get('footer.organization')): ?> · <?= View::e(Settings::get('footer.organization')) ?><?php endif; ?><?php if(Settings::get('footer.credit')): ?> · <?= View::e(Settings::get('footer.credit')) ?><?php endif; ?></div></footer>
+<footer class="mt-5 pt-2 border-top small text-secondary"><?php if($assessment['organization_report_footer']):?><div><?=View::e($assessment['organization_report_footer'])?></div><?php endif;?><div>Generated <?= date('Y-m-d H:i:s T') ?> · Damage Assessment record version <?= (int) $assessment['record_version'] ?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Application revision <?= View::e(Migrations::APP_VERSION) ?><?php endif; ?></div><div><?= View::e($footerCopyright) ?><?php if(Settings::get('footer.organization')): ?> · <?= View::e(Settings::get('footer.organization')) ?><?php endif; ?><?php if(Settings::get('footer.credit')): ?> · <?= View::e(Settings::get('footer.credit')) ?><?php endif; ?></div></footer>

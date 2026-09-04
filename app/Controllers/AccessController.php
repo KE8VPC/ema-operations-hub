@@ -13,6 +13,7 @@ use App\Core\Request;
 use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
+use App\Core\Settings;
 
 final class AccessController
 {
@@ -129,6 +130,45 @@ final class AccessController
         if($id){$stmt=$pdo->prepare('SELECT * FROM organization_facilities WHERE id=?');$stmt->execute([$id]);$facility=$stmt->fetch();if(!$facility)throw new HttpException(404,'Facility not found.');$organizationId=(int)$facility['organization_id'];$stmt=$pdo->prepare("SELECT * FROM reporting_system_facilities WHERE facility_id=? AND reporting_system='neris'");$stmt->execute([$id]);$nerisFacility=$stmt->fetch()?:null;}
         $stmt=$pdo->prepare('SELECT id,name FROM organizations WHERE id=?');$stmt->execute([$organizationId]);$organization=$stmt->fetch();if(!$organization)throw new HttpException(404,'Organization not found.');
         $facilityTypes=self::FACILITY_TYPES;View::render('admin/organization-facility-form',compact('organization','facility','facilityTypes','nerisFacility'));
+    }
+
+    public function saveBranding(): void
+    {
+        Auth::requirePermission('organizations.manage');Csrf::verify();$id=(int)Request::input('organization_id');
+        $header=trim((string)Request::input('report_header_text'));$footer=trim((string)Request::input('report_footer_text'));
+        if(!$id||mb_strlen($header)>500||mb_strlen($footer)>500)throw new HttpException(422,'Enter valid organization branding text.');
+        $pdo=Database::connection();$stmt=$pdo->prepare('SELECT logo_file FROM organizations WHERE id=?');$stmt->execute([$id]);$organization=$stmt->fetch();if(!$organization)throw new HttpException(404,'Organization not found.');
+        $newFile=null;$newMime=null;
+        if(isset($_FILES['logo'])&&($_FILES['logo']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){
+            $upload=$_FILES['logo'];if(($upload['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_uploaded_file((string)$upload['tmp_name']))throw new HttpException(422,'The logo upload did not complete successfully.');
+            if((int)$upload['size']<1||(int)$upload['size']>2097152)throw new HttpException(422,'Organization logos must be no larger than 2 MB.');
+            $finfo=new \finfo(FILEINFO_MIME_TYPE);$mime=(string)$finfo->file((string)$upload['tmp_name']);$extensions=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
+            if(!isset($extensions[$mime]))throw new HttpException(422,'Upload a JPEG, PNG, or WebP logo.');
+            $image=@getimagesize((string)$upload['tmp_name']);if(!$image||($image['mime']??'')!==$mime||$image[0]<1||$image[1]<1||$image[0]>4000||$image[1]>4000)throw new HttpException(422,'The logo image is invalid or exceeds 4,000 by 4,000 pixels.');
+            $directory=ROOT_PATH.'/storage/uploads/organization-logos';if(!is_dir($directory)&&!mkdir($directory,0750,true)&&!is_dir($directory))throw new \RuntimeException('The organization logo directory could not be created.');
+            $newFile=bin2hex(random_bytes(24)).'.'.$extensions[$mime];$target=$directory.'/'.$newFile;if(!move_uploaded_file((string)$upload['tmp_name'],$target))throw new \RuntimeException('The organization logo could not be stored.');$newMime=$mime;
+        }
+        try{
+            if($newFile)$pdo->prepare('UPDATE organizations SET logo_file=?,logo_mime=?,logo_updated_at=NOW(),report_header_text=?,report_footer_text=?,updated_at=NOW() WHERE id=?')->execute([$newFile,$newMime,$header?:null,$footer?:null,$id]);
+            else $pdo->prepare('UPDATE organizations SET report_header_text=?,report_footer_text=?,updated_at=NOW() WHERE id=?')->execute([$header?:null,$footer?:null,$id]);
+        }catch(\Throwable $error){if($newFile&&is_file(ROOT_PATH.'/storage/uploads/organization-logos/'.$newFile))@unlink(ROOT_PATH.'/storage/uploads/organization-logos/'.$newFile);throw$error;}
+        if($newFile&&!empty($organization['logo_file'])){$old=ROOT_PATH.'/storage/uploads/organization-logos/'.basename((string)$organization['logo_file']);if(is_file($old))@unlink($old);}
+        Audit::log('admin.organization_branding_saved','organization',$id,['logo_replaced'=>(bool)$newFile]);Session::flash('success','Organization branding saved.');Url::redirect('admin/organizations/form?id='.$id);
+    }
+
+    public function removeLogo(): void
+    {
+        Auth::requirePermission('organizations.manage');Csrf::verify();$id=(int)Request::input('organization_id');$pdo=Database::connection();$stmt=$pdo->prepare('SELECT logo_file FROM organizations WHERE id=?');$stmt->execute([$id]);$file=$stmt->fetchColumn();if($file===false)throw new HttpException(404,'Organization not found.');
+        $pdo->prepare('UPDATE organizations SET logo_file=NULL,logo_mime=NULL,logo_updated_at=NOW(),updated_at=NOW() WHERE id=?')->execute([$id]);if($file){$path=ROOT_PATH.'/storage/uploads/organization-logos/'.basename((string)$file);if(is_file($path))@unlink($path);}Audit::log('admin.organization_logo_removed','organization',$id);Session::flash('success','Organization logo removed.');Url::redirect('admin/organizations/form?id='.$id);
+    }
+
+    public function organizationLogo(): void
+    {
+        $id=(int)Request::input('id');$stmt=Database::connection()->prepare('SELECT logo_file,logo_mime FROM organizations WHERE id=? AND is_active=1');$stmt->execute([$id]);$organization=$stmt->fetch();if(!$organization||!$organization['logo_file'])throw new HttpException(404,'Organization logo not found.');
+        $publicId=(int)Settings::get('public_home.organization_id','0');$public=Settings::get('public_home.show_logo','0')==='1'&&$id===$publicId;if(!Auth::check()&&!$public)throw new HttpException(404,'Organization logo not found.');
+        $file=basename((string)$organization['logo_file']);$path=ROOT_PATH.'/storage/uploads/organization-logos/'.$file;$real=realpath($path);$root=realpath(ROOT_PATH.'/storage/uploads/organization-logos');if(!$real||!$root||dirname($real)!==$root||!is_file($real))throw new HttpException(404,'Organization logo file not found.');
+        $allowed=['jpg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp'];$extension=strtolower(pathinfo($file,PATHINFO_EXTENSION));if(!isset($allowed[$extension])||$allowed[$extension]!==$organization['logo_mime'])throw new HttpException(404,'Organization logo file not found.');$size=filesize($real);if(!is_int($size)||$size<1)throw new HttpException(404,'Organization logo file not found.');
+        header('Content-Type: '.$allowed[$extension]);header('Content-Length: '.$size);header('Cache-Control: public, max-age=3600');header('X-Content-Type-Options: nosniff');header('Content-Disposition: inline; filename="organization-logo-'.(int)$id.'.'.$extension.'"');readfile($real);exit;
     }
 
     public function saveFacility(): void
