@@ -22,6 +22,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 - Grouped Role Permissions 1.3.4c accepted on the hosted environment on 2026-08-30.
 - Safety References and NIOSH NMAM 1.0.0-beta framework installed and acceptance-tested on the hosted environment; no unverified method records are preloaded.
 - Pager Audio operational through manual scanning and live observation.
+- Pager Audio retention 1.2.0-beta scheduler repair completed hosted verification on 2026-09-04 after Core 1.3.16 omitted the registered purge dispatcher. The accepted retention service, administration controls, CLI tool, documentation, and unchanged migration checksum are restored to source control.
 - Damage Assessment and Field Operations 1.1.0-beta accepted on the hosted environment on 2026-08-30, including mobile GPS normalization, repeated multi-photo offline capture and reconnect synchronization, address-based display names, recoverable deletion/restoration, and configurable device authorization with renewal.
 - Damage Assessment and Field Operations 1.2.0-beta installed and interface-verified on the hosted environment on 2026-08-30, with zero pending migrations and healthy status.
 - Damage Assessment and Field Operations 1.4.0-beta GPS/EXIF provenance update accepted on the hosted environment on 2026-08-30.

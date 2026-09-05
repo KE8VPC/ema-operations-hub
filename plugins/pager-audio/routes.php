@@ -6,6 +6,7 @@ return [
  ['GET','/admin/pager-audio',Plugins\PagerAudio\Controllers\PagerAudioController::class,'settings','pager_audio.manage'],
  ['POST','/admin/pager-audio',Plugins\PagerAudio\Controllers\PagerAudioController::class,'saveSettings','pager_audio.manage'],
  ['POST','/admin/pager-audio/run',Plugins\PagerAudio\Controllers\PagerAudioController::class,'scanNow','pager_audio.manage'],
+ ['POST','/admin/pager-audio/purge',Plugins\PagerAudio\Controllers\PagerAudioController::class,'purgeNow','pager_audio.manage'],
  ['POST','/pager-audio/link',Plugins\PagerAudio\Controllers\PagerAudioController::class,'link','pager_audio.manage'],
  ['POST','/pager-audio/unlink',Plugins\PagerAudio\Controllers\PagerAudioController::class,'unlink','pager_audio.manage'],
  ['POST','/pager-audio/create',Plugins\PagerAudio\Controllers\PagerAudioController::class,'createIncident','pager_audio.manage'],

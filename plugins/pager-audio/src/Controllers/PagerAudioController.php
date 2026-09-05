@@ -16,6 +16,7 @@ use App\Core\Scheduler;
 use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
+use Plugins\PagerAudio\PagerRetention;
 
 final class PagerAudioController
 {
@@ -60,11 +61,12 @@ final class PagerAudioController
         Auth::requirePermission('pager_audio.manage');
         $settings = Database::connection()->query('SELECT s.*,TIMESTAMPDIFF(SECOND,UTC_TIMESTAMP(),NOW()) database_utc_offset_seconds FROM pager_audio_settings s WHERE id=1')->fetch();
         $databaseOffset = (int) ($settings['database_utc_offset_seconds'] ?? 0);
-        foreach (['last_scan_started_at','last_scan_completed_at'] as $field) {
+        foreach (['last_scan_started_at','last_scan_completed_at','last_purge_completed_at'] as $field) {
             if (!empty($settings[$field])) $settings[$field] = $this->displayDatabaseTime((string) $settings[$field], $databaseOffset);
         }
         $users = Database::connection()->query('SELECT id,name,email FROM users WHERE is_active=1 ORDER BY name')->fetchAll();
-        View::renderModule('pager-audio', 'settings', compact('settings', 'users'));
+        $eligibleForPurge = (new PagerRetention())->eligibleCount();
+        View::renderModule('pager-audio', 'settings', compact('settings', 'users', 'eligibleForPurge'));
     }
 
     public function saveSettings(): void
@@ -84,12 +86,16 @@ final class PagerAudioController
         $sourceIdentifier = strtolower(trim((string) Request::input('source_identifier')));
         $sourceTimezone = trim((string) Request::input('source_timezone'));
         $staleHours = max(0, (int) Request::input('stale_warning_hours', 0));
+        $retentionPolicy = (string) Request::input('retention_policy', 'disabled');
+        $retentionDays = min(3650, max(1, (int) Request::input('retention_days', 90)));
+        $retentionLimit = min(1000, max(1, (int) Request::input('retention_limit', 100)));
         if ($sourceName === '' || mb_strlen($sourceName) > 120) $this->settingsFail('Enter a recorder source name no longer than 120 characters.');
         if ($sourceLocation !== null && mb_strlen($sourceLocation) > 190) $this->settingsFail('The recorder location cannot exceed 190 characters.');
         if ($sourceCoverage !== null && mb_strlen($sourceCoverage) > 500) $this->settingsFail('The coverage description cannot exceed 500 characters.');
         if (!preg_match('/^[a-z0-9][a-z0-9._-]{0,99}$/', $sourceIdentifier)) $this->settingsFail('The source identifier must begin with a letter or number and use only letters, numbers, dots, underscores, or hyphens.');
         try { new \DateTimeZone($sourceTimezone); } catch (\Throwable) { $this->settingsFail('Enter a valid PHP timezone, such as America/New_York.'); }
         if ($staleHours > 720) $this->settingsFail('The stale-source warning cannot exceed 720 hours.');
+        if (!in_array($retentionPolicy, ['disabled','fixed_age','incident_closed'], true)) $this->settingsFail('Select a valid recording-retention policy.');
         if ($enabled) {
             $real = realpath($path);
             if (!$real || !is_dir($real) || !is_readable($real)) $this->settingsFail('The enabled importer requires an existing readable absolute audio directory.');
@@ -99,8 +105,12 @@ final class PagerAudioController
             $stmt->execute([$service]);
             if (!$stmt->fetchColumn()) $this->settingsFail('Select a valid active service user.');
         }
-        Database::connection()->prepare('UPDATE pager_audio_settings SET enabled=?,audio_path=?,minimum_file_age_seconds=?,scan_limit=?,service_user_id=?,source_display_name=?,source_location=?,source_coverage=?,source_identifier=?,source_timezone=?,stale_warning_hours=?,updated_by=?,updated_at=NOW() WHERE id=1')->execute([$enabled, $path, $age, $limit, $service, $sourceName, $sourceLocation, $sourceCoverage, $sourceIdentifier, $sourceTimezone, $staleHours, $user['id']]);
-        Audit::log('pager_audio.settings_updated', 'pager_audio_settings', 1, ['enabled' => (bool) $enabled, 'minimum_age' => $age, 'scan_limit' => $limit, 'source_identifier' => $sourceIdentifier]);
+        if ($retentionPolicy !== 'disabled') {
+            $real = realpath($path);
+            if (!$real || !is_dir($real) || !is_writable($real)) $this->settingsFail('Automated retention requires an existing writable Pager Audio source directory.');
+        }
+        Database::connection()->prepare('UPDATE pager_audio_settings SET enabled=?,audio_path=?,minimum_file_age_seconds=?,scan_limit=?,service_user_id=?,source_display_name=?,source_location=?,source_coverage=?,source_identifier=?,source_timezone=?,stale_warning_hours=?,retention_policy=?,retention_days=?,retention_limit=?,updated_by=?,updated_at=NOW() WHERE id=1')->execute([$enabled, $path, $age, $limit, $service, $sourceName, $sourceLocation, $sourceCoverage, $sourceIdentifier, $sourceTimezone, $staleHours, $retentionPolicy, $retentionDays, $retentionLimit, $user['id']]);
+        Audit::log('pager_audio.settings_updated', 'pager_audio_settings', 1, ['enabled' => (bool) $enabled, 'minimum_age' => $age, 'scan_limit' => $limit, 'source_identifier' => $sourceIdentifier, 'retention_policy' => $retentionPolicy, 'retention_days' => $retentionDays]);
         Session::flash('success', 'Pager Audio settings saved.');
         Url::redirect('admin/pager-audio');
     }
@@ -114,6 +124,17 @@ final class PagerAudioController
         Audit::log('pager_audio.manual_scan', 'pager_audio_settings', 1, ['status' => $result['status']]);
         Session::flash($result['status'] === 'success' ? 'success' : 'error', (string) $result['message']);
         Url::redirect($returnTo);
+    }
+
+    public function purgeNow(): void
+    {
+        Auth::requirePermission('pager_audio.manage');
+        Csrf::verify();
+        if (Request::input('confirm_purge') !== '1') $this->settingsFail('Confirm that you understand eligible source MP3 files will be permanently deleted.');
+        $result = Scheduler::run('pager_audio_purge', 'manual', (int) Auth::user()['id']);
+        Audit::log('pager_audio.manual_purge', 'pager_audio_settings', 1, ['status' => $result['status']]);
+        Session::flash($result['status'] === 'success' ? 'success' : 'error', (string) $result['message']);
+        Url::redirect('admin/pager-audio');
     }
 
     private function displayDatabaseTime(string $value, int $databaseOffsetSeconds): string
