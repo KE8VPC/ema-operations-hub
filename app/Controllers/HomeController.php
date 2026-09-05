@@ -48,7 +48,9 @@ final class HomeController
             if ($values[$key] !== '' && (!filter_var($values[$key], FILTER_VALIDATE_URL) || !in_array($scheme, ['http','https'], true))) $values[$key] = '';
         }
         $branding=null;if($values['show_logo']==='1'&&(int)$values['organization_id']){$stmt=Database::connection()->prepare('SELECT id,name,logo_file FROM organizations WHERE id=? AND is_active=1');$stmt->execute([(int)$values['organization_id']]);$branding=$stmt->fetch()?:null;if(!$branding||!$branding['logo_file']||!is_file(ROOT_PATH.'/storage/uploads/organization-logos/'.basename((string)$branding['logo_file'])))$branding=null;}
-        View::render('public-home', compact('values','branding'), 'public');
+        $weatherFeed=['enabled'=>false,'available'=>false,'stale'=>false,'message'=>'','alerts'=>[]];
+        try{$weatherModule=ModuleRegistry::get('weather-alerts');if($weatherModule&&$weatherModule['enabled']&&class_exists(\Modules\WeatherAlerts\PublicAlertFeed::class))$weatherFeed=\Modules\WeatherAlerts\PublicAlertFeed::current();}catch(\Throwable $error){\App\Core\ErrorHandler::log($error,'public-weather-alerts');}
+        View::render('public-home', compact('values','branding','weatherFeed'), 'public');
     }
 
     public function dashboard(): void

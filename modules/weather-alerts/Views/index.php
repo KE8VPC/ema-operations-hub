@@ -34,6 +34,7 @@ $providerClass = $status['is_stale'] ? 'alert-warning' : ($status['last_status']
    <?php if ($alert['instruction']): ?><div class="alert alert-warning"><strong>Instructions</strong><br><?=nl2br(View::e($alert['instruction']))?></div><?php endif; ?>
    <a href="<?=View::e($alert['source_url'])?>" target="_blank" rel="noopener noreferrer">Open official NWS alert</a>
   </div></details>
+  <div class="mt-3 pt-3 border-top"><?php if ($alert['acknowledged_at']): ?><span class="badge text-bg-success">Acknowledged <?=View::e($alert['acknowledged_at'])?></span><?php else: ?><form method="post" action="<?=Url::to('weather-alerts/acknowledge')?>"><?=\App\Core\Csrf::field()?><input type="hidden" name="id" value="<?=(int)$alert['id']?>"><button class="btn btn-sm btn-outline-success">Acknowledge</button><span class="small text-secondary ms-2">Records that you reviewed this alert; it does not change the alert.</span></form><?php endif; ?></div>
  </div></article></div>
  <?php endforeach; ?>
  <?php if (!$alerts): ?><div class="col-12"><div class="card shadow-sm"><div class="card-body py-5 text-center text-secondary">No <?=$show === 'active' ? 'active' : 'stored'?> alerts match this monitored area.</div></div></div><?php endif; ?>

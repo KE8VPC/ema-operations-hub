@@ -42,7 +42,7 @@ final class NwsAlertImporter
         for($page=0;$page<5&&$url!=='';$page++){
             if(!str_starts_with($url,self::API_ROOT.'/'))throw new \RuntimeException('NWS pagination returned an unapproved URL.');
             $ch=curl_init($url);if($ch===false)throw new \RuntimeException('Unable to initialize the NWS request.');
-            curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>30,CURLOPT_HTTPHEADER=>['Accept: application/geo+json','User-Agent: EMA-Operations-Hub/1.3.16 ('.$email.')']]);
+            curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>30,CURLOPT_HTTPHEADER=>['Accept: application/geo+json','User-Agent: EMA-Operations-Hub/1.3.17 ('.$email.')']]);
             $body=curl_exec($ch);$error=curl_error($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$type=strtolower((string)curl_getinfo($ch,CURLINFO_CONTENT_TYPE));
             if($body===false)throw new \RuntimeException('NWS request failed: '.($error?:'unknown network error'));
             if($status!==200)throw new \RuntimeException('NWS returned HTTP '.$status.'.');

@@ -19,14 +19,14 @@ final class WeatherAlertController
     public function index():void
     {
         $pdo=Database::connection();$show=(string)Request::input('show');if(!in_array($show,['active','history'],true))$show='active';
-        $sql='SELECT * FROM weather_alerts'.($show==='active'?' WHERE is_active=1':'').' ORDER BY is_active DESC, FIELD(severity,\'Extreme\',\'Severe\',\'Moderate\',\'Minor\',\'Unknown\'), COALESCE(onset_at,effective_at) DESC LIMIT 250';
-        $alerts=$pdo->query($sql)->fetchAll();$status=$this->statusData();
+        $sql='SELECT w.*,a.acknowledged_at FROM weather_alerts w LEFT JOIN weather_alert_acknowledgments a ON a.weather_alert_id=w.id AND a.user_id=?'.($show==='active'?' WHERE w.is_active=1':'').' ORDER BY w.is_active DESC, FIELD(w.severity,\'Extreme\',\'Severe\',\'Moderate\',\'Minor\',\'Unknown\'), COALESCE(w.onset_at,w.effective_at) DESC LIMIT 250';
+        $query=$pdo->prepare($sql);$query->execute([(int)Auth::user()['id']]);$alerts=$query->fetchAll();$status=$this->statusData();
         View::renderModule('weather-alerts','index',compact('alerts','show','status'));
     }
 
     public function settings():void
     {
-        $settings=['enabled'=>Settings::get('weather_alerts.enabled','0'),'area_code'=>Settings::get('weather_alerts.area_code','OH'),'ugc_codes'=>Settings::get('weather_alerts.ugc_codes',''),'contact_email'=>Settings::get('weather_alerts.contact_email','')];
+        $settings=['enabled'=>Settings::get('weather_alerts.enabled','0'),'area_code'=>Settings::get('weather_alerts.area_code','OH'),'ugc_codes'=>Settings::get('weather_alerts.ugc_codes',''),'contact_email'=>Settings::get('weather_alerts.contact_email',''),'public_enabled'=>Settings::get('weather_alerts.public_enabled','0'),'public_minimum_severity'=>Settings::get('weather_alerts.public_minimum_severity','Severe'),'public_include_events'=>Settings::get('weather_alerts.public_include_events',''),'public_exclude_events'=>Settings::get('weather_alerts.public_exclude_events',''),'public_max_alerts'=>Settings::get('weather_alerts.public_max_alerts','3'),'public_show_stale_notice'=>Settings::get('weather_alerts.public_show_stale_notice','1')];
         $job=Database::connection()->query("SELECT * FROM scheduled_jobs WHERE job_key='weather_alert_poll'")->fetch();$status=$this->statusData();
         View::renderModule('weather-alerts','settings',compact('settings','job','status'));
     }
@@ -43,14 +43,31 @@ final class WeatherAlertController
         Audit::log('weather_alerts.settings_updated','settings',null,['area_code'=>$area,'ugc_codes'=>$codes,'enabled'=>$enabled,'interval_seconds'=>(int)$interval,'allow_pseudo_cron'=>$pseudo]);Session::flash('success','Weather and Alerts settings saved.');Url::redirect('admin/weather-alerts');
     }
 
+    public function savePublication():void
+    {
+        Csrf::verify();$enabled=Request::input('public_enabled')==='1';$minimum=(string)Request::input('public_minimum_severity');if(!in_array($minimum,['Minor','Moderate','Severe','Extreme'],true))throw new HttpException(422,'Select a valid minimum public severity.');
+        $include=$this->eventLines('public_include_events');$exclude=$this->eventLines('public_exclude_events');if(array_intersect($include,$exclude))throw new HttpException(422,'An event type cannot be in both the public include and exclude lists.');
+        $maximum=filter_var(Request::input('public_max_alerts'),FILTER_VALIDATE_INT);if($maximum===false||$maximum<1||$maximum>10)throw new HttpException(422,'Public alert limit must be between 1 and 10.');$showStale=Request::input('public_show_stale_notice')==='1';$user=(int)Auth::user()['id'];
+        Settings::set('weather_alerts.public_enabled',$enabled?'1':'0',$user);Settings::set('weather_alerts.public_minimum_severity',$minimum,$user);Settings::set('weather_alerts.public_include_events',implode("\n",$include),$user);Settings::set('weather_alerts.public_exclude_events',implode("\n",$exclude),$user);Settings::set('weather_alerts.public_max_alerts',(string)$maximum,$user);Settings::set('weather_alerts.public_show_stale_notice',$showStale?'1':'0',$user);
+        Audit::log('weather_alerts.publication_updated','settings',null,['enabled'=>$enabled,'minimum_severity'=>$minimum,'include_events'=>$include,'exclude_events'=>$exclude,'maximum'=>(int)$maximum,'show_stale_notice'=>$showStale]);Session::flash('success','Public weather-alert publication policy saved.');Url::redirect('admin/weather-alerts');
+    }
+
     public function runNow():void
     {
         Csrf::verify();$result=Scheduler::run('weather_alert_poll','manual',(int)Auth::user()['id']);Audit::log('weather_alerts.poll_requested','scheduled_job',null,['status'=>$result['status']??'unknown']);Session::flash(($result['status']??'failed')==='success'?'success':'error',(string)($result['message']??'Polling did not complete.'));Url::redirect('admin/weather-alerts');
+    }
+
+    public function acknowledge():void
+    {
+        Csrf::verify();$id=(int)Request::input('id');$pdo=Database::connection();$check=$pdo->prepare('SELECT id,event_name FROM weather_alerts WHERE id=?');$check->execute([$id]);$alert=$check->fetch();if(!$alert)throw new HttpException(404,'Weather alert not found.');$user=(int)Auth::user()['id'];
+        $pdo->prepare('INSERT INTO weather_alert_acknowledgments(weather_alert_id,user_id,acknowledged_at) VALUES(?,?,NOW()) ON DUPLICATE KEY UPDATE acknowledged_at=VALUES(acknowledged_at)')->execute([$id,$user]);Audit::log('weather_alert.acknowledged','weather_alert',$id,['event_name'=>$alert['event_name']]);Session::flash('success','Alert acknowledged for your account.');Url::redirect('weather-alerts');
     }
 
     private function statusData():array
     {
         $last=(string)Settings::get('weather_alerts.last_success_at','');$interval=(int)(Database::connection()->query("SELECT interval_seconds FROM scheduled_jobs WHERE job_key='weather_alert_poll'")->fetchColumn()?:300);$stale=$last!==''&&time()-(int)strtotime($last)>max(900,$interval*3);
         return ['enabled'=>Settings::get('weather_alerts.enabled','0'),'last_status'=>Settings::get('weather_alerts.last_status','not_run'),'last_message'=>Settings::get('weather_alerts.last_message','Polling has not run.'),'last_checked_at'=>Settings::get('weather_alerts.last_checked_at',''),'last_success_at'=>$last,'is_stale'=>$stale];
+    }
+    private function eventLines(string $key):array{$raw=trim((string)Request::input($key));if(strlen($raw)>5000)throw new HttpException(422,'Public event filters cannot exceed 5,000 characters.');$parts=preg_split('/[\r\n,]+/',$raw)?:[];$clean=[];foreach($parts as $part){$part=trim($part);if($part==='')continue;if(mb_strlen($part)>190)throw new HttpException(422,'Each public event name must be 190 characters or fewer.');$clean[]=mb_strtolower($part);}return array_values(array_unique($clean));
     }
 }
