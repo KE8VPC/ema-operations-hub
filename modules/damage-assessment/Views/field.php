@@ -27,7 +27,7 @@ use App\Core\View;
         <div class="card-header"><h2 id="assignment-heading" class="h5 mb-0">1. Assignment</h2></div>
         <div class="card-body"><div class="row g-3">
             <div class="col-lg-6"><label class="form-label">Enrolled device</label><select class="form-select" name="device_uuid" required><option value="">Select this device</option><?php foreach ($devices as $device): ?><option value="<?= View::e($device['device_uuid']) ?>"><?= View::e($device['label'] . ' · authorized through ' . $device['offline_authorized_until']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-lg-6"><label class="form-label">Assigned/accessible incident</label><select class="form-select" name="incident_id" required><option value="">Select incident</option><?php foreach ($incidents as $incident): ?><option value="<?= (int) $incident['id'] ?>"><?= View::e($incident['incident_number'] . ' · ' . $incident['name'] . ' · ' . $incident['organization_name']) ?></option><?php endforeach; ?></select></div>
+            <div class="col-lg-6"><label class="form-label">Assigned/accessible incident</label><select class="form-select" name="incident_id" required><option value="">Select incident</option><?php foreach ($incidents as $incident): ?><option value="<?= (int) $incident['id'] ?>"><?=View::e(View::incidentLabel($incident['incident_number'],$incident['name']).' · '.$incident['organization_name'])?></option><?php endforeach; ?></select></div>
         </div></div>
     </section>
 

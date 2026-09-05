@@ -15,7 +15,7 @@ $assessmentName = $editing
 ?>
 <div class="d-flex flex-column flex-sm-row justify-content-between gap-3 mb-4">
     <div>
-        <div class="text-secondary"><?= View::e($incident['incident_number'] . ' · ' . $incident['name']) ?></div>
+        <div class="text-secondary"><?=View::e(View::incidentLabel($incident['incident_number'],$incident['name']))?></div>
         <h1 class="h2 mb-0"><?= View::e($assessmentName) ?></h1>
         <?php if ($editing): ?><small class="text-secondary">Damage assessment · <code><?= View::e(substr($assessmentData['assessment_uuid'], 0, 8)) ?></code></small><?php endif; ?>
     </div>

@@ -107,7 +107,7 @@ final class HomeController
         $phpUploadBytes = min($this->iniBytes((string) ini_get('upload_max_filesize')), $this->iniBytes((string) ini_get('post_max_size')));
         $documentBytes = (int) Config::get('uploads.document_max_bytes', Config::get('uploads.max_bytes', 10485760));
         $videoBytes = (int) Config::get('uploads.video_max_bytes', 104857600);
-        $nerisFoundation = false; $nerisReportingFoundation = false; $delegatedUserAdmin = false; $organizationDirectory = false; $fireServiceIdentifiers = false; $membershipIdentifiers = false;
+        $nerisFoundation = false; $nerisReportingFoundation = false; $delegatedUserAdmin = false; $organizationDirectory = false; $fireServiceIdentifiers = false; $membershipIdentifiers = false; $sitrepFoundation = false;
         if ($pending === 0 && Database::available()) {
             $nerisFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('reporting_system_entities','reporting_system_facilities')")->fetchColumn() === 2;
             $nerisReportingFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('neris_reports','neris_report_snapshots','neris_value_mappings')")->fetchColumn() === 3;
@@ -115,6 +115,7 @@ final class HomeController
             $organizationDirectory = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='organizations' AND COLUMN_NAME IN('jurisdiction_class','contact_name','can_own_incidents','can_participate','allows_user_accounts')) OR (TABLE_NAME='organization_facilities' AND COLUMN_NAME='station_number') OR (TABLE_NAME='incident_organizations' AND COLUMN_NAME IN('participation_type','participation_status','dispatched_at','arrived_at','released_at')))")->fetchColumn() === 11;
             $fireServiceIdentifiers = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='organizations' AND COLUMN_NAME IN('fire_department_state','fire_department_id')")->fetchColumn() === 2;
             $membershipIdentifiers = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user_organizations' AND COLUMN_NAME='unit_identifier'")->fetchColumn() === 1 && (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user_organizations' AND INDEX_NAME='user_organization_unit_identifier_uq'")->fetchColumn() >= 1;
+            $sitrepFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('situation_reports','situation_report_revisions')")->fetchColumn() === 2 && (int) Database::connection()->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('sitreps.view','sitreps.create','sitreps.update','sitreps.approve')")->fetchColumn() === 4;
         }
         $checks = [
             ['Application version', Migrations::APP_VERSION, true],
@@ -124,6 +125,7 @@ final class HomeController
             ['Organization directory and participation', $organizationDirectory ? 'Schema ready' : 'Migration required', $organizationDirectory],
             ['Fire department identification', $fireServiceIdentifiers ? 'State and FDID fields ready' : 'Migration required', $fireServiceIdentifiers],
             ['Agency membership identifiers', $membershipIdentifiers ? 'Per-agency identifiers ready' : 'Migration required', $membershipIdentifiers],
+            ['NIMS/SITREP foundation', $sitrepFoundation ? 'Local workflow ready' : 'Migration required', $sitrepFoundation],
             ['PHP version', PHP_VERSION, version_compare(PHP_VERSION, '8.1.0', '>=')],
             ['PDO MySQL', extension_loaded('pdo_mysql') ? 'Loaded' : 'Missing', extension_loaded('pdo_mysql')],
             ['OpenSSL', extension_loaded('openssl') ? 'Loaded' : 'Missing', extension_loaded('openssl')],

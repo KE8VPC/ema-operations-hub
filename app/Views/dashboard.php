@@ -16,7 +16,7 @@ use App\Core\View;
 <?php if(!$updateRequired):?>
 <div class="row g-3">
     <div class="col-lg-8"><div class="card shadow-sm"><div class="card-header fw-semibold">Latest activity</div><div class="list-group list-group-flush">
-        <?php foreach($recent as $a):?><a class="list-group-item list-group-item-action" href="<?=Url::to('incidents/view?id='.$a['incident_id'])?>"><div class="d-flex justify-content-between"><strong><?=View::e($a['incident_number'])?> · <?=View::e($a['incident_name'])?></strong><small><?=View::e($a['created_at'])?></small></div><div><?=View::e($a['content'])?></div><small class="text-secondary"><?=View::e($a['activity_type'])?> · <?=View::e($a['author_name'])?></small></a><?php endforeach;?>
+        <?php foreach($recent as $a):?><a class="list-group-item list-group-item-action" href="<?=Url::to('incidents/view?id='.$a['incident_id'])?>"><div class="d-flex justify-content-between"><strong><?=View::e(View::incidentLabel($a['incident_number'],$a['incident_name']))?></strong><small><?=View::e(View::dateTime($a['created_at']))?></small></div><div><?=View::e($a['content'])?></div><small class="text-secondary"><?=View::e($a['activity_type'])?> · <?=View::e($a['author_name'])?></small></a><?php endforeach;?>
         <?php if(!$recent):?><div class="list-group-item text-secondary">No incident activity yet.</div><?php endif;?>
     </div></div></div>
     <div class="col-lg-4">

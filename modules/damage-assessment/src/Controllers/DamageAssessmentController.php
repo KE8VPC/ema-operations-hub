@@ -19,13 +19,15 @@ final class DamageAssessmentController
     public function index(): void
     {
         $showDeleted = Request::input('deleted') === '1' && Auth::can('damage_assessment.restore');
+        $selectedIncidentId = max(0,(int)Request::input('incident_id'));
         [$scope, $args] = AgencyScope::incidentSql('i');
         $deletedFilter = $showDeleted ? 'd.deleted_at IS NOT NULL' : 'd.deleted_at IS NULL';
-        $sql = "SELECT d.*, i.incident_number, i.name incident_name, o.name organization_name,
+        $sql = "SELECT d.*, i.incident_number, i.name incident_name, i.opened_at incident_opened_at, s.is_closed incident_is_closed, o.name organization_name,
                     du.name deleted_by_name,
                     (SELECT COUNT(*) FROM damage_assessment_photos p WHERE p.assessment_id=d.id AND p.deleted_at IS NULL) photo_count
                 FROM damage_assessments d
                 JOIN incidents i ON i.id=d.incident_id
+                JOIN incident_statuses s ON s.id=i.status_id
                 JOIN organizations o ON o.id=d.organization_id
                 LEFT JOIN users du ON du.id=d.deleted_by
                 WHERE i.voided_at IS NULL AND $deletedFilter AND $scope
@@ -38,10 +40,13 @@ final class DamageAssessmentController
         ));
         $incidentOptions = [];
         foreach ($assessments as $assessment) {
-            $incidentOptions[(int) $assessment['incident_id']] = $assessment['incident_number'] . ' · ' . $assessment['incident_name'];
+            $label=View::incidentLabel((string)$assessment['incident_number'],(string)$assessment['incident_name'],(string)$assessment['incident_opened_at']);
+            $incidentOptions[(int)$assessment['incident_id']]=$label.((bool)$assessment['incident_is_closed']?' · Closed':' · Active');
         }
         asort($incidentOptions, SORT_NATURAL | SORT_FLAG_CASE);
-        View::renderModule('damage-assessment', 'index', compact('assessments', 'showDeleted', 'incidentOptions'));
+        if($selectedIncidentId&&!isset($incidentOptions[$selectedIncidentId]))$selectedIncidentId=0;
+        if($selectedIncidentId)$assessments=array_values(array_filter($assessments,static fn(array $assessment):bool=>(int)$assessment['incident_id']===$selectedIncidentId));
+        View::renderModule('damage-assessment', 'index', compact('assessments', 'showDeleted', 'incidentOptions', 'selectedIncidentId'));
     }
 
     public function report(): void

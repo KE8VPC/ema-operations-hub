@@ -5,8 +5,9 @@ use App\Core\View;
 
 $showDeleted = (bool) ($showDeleted ?? false);
 $incidentOptions = $incidentOptions ?? [];
+$selectedIncidentId = (int)($selectedIncidentId ?? 0);
 $statusClass = static fn (string $status): string => $status === 'verified' ? 'success' : ($status === 'needs_correction' ? 'danger' : 'secondary');
-$assessmentName = static fn (array $assessment): string => trim((string) ($assessment['address'] ?: $assessment['location_description'])) ?: 'Assessment ' . substr($assessment['assessment_uuid'], 0, 8);
+$assessmentName = static fn (array $assessment): string => trim((string) ($assessment['address'] ?: $assessment['location_description'])) ?: 'Unnamed field assessment';
 ?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
     <div>
@@ -24,6 +25,10 @@ $assessmentName = static fn (array $assessment): string => trim((string) ($asses
         <?php endif; ?>
     </div>
 </div>
+
+<?php if($incidentOptions):?>
+<form class="card card-body shadow-sm mb-4" method="get" action="<?=Url::to('damage-assessments')?>"><div class="row g-2 align-items-end"><div class="col-md"><label class="form-label" for="assessment-incident">Damage-assessment incident</label><select class="form-select" id="assessment-incident" name="incident_id"><option value="">All incident areas</option><?php foreach($incidentOptions as $incidentId=>$incidentLabel):?><option value="<?=(int)$incidentId?>" <?=$selectedIncidentId===(int)$incidentId?'selected':''?>><?=View::e($incidentLabel)?></option><?php endforeach;?></select></div><?php if($showDeleted):?><input type="hidden" name="deleted" value="1"><?php endif;?><div class="col-md-auto"><button class="btn btn-outline-primary w-100">View assessments</button></div></div><div class="form-text">Accessible incidents containing assessments are listed; closed incidents remain available for historical review.</div></form>
+<?php endif;?>
 
 <?php if (Auth::can('damage_assessment.export') && $incidentOptions): ?>
     <form class="card card-body shadow-sm mb-4" method="get" action="<?= Url::to('damage-assessments/export') ?>">
@@ -45,7 +50,7 @@ $assessmentName = static fn (array $assessment): string => trim((string) ($asses
                         <a class="fw-semibold" href="<?= Url::to('damage-assessments/form?id=' . $assessment['id']) ?>">
                             <?= View::e($assessmentName($assessment)) ?>
                         </a>
-                        <small class="d-block text-secondary"><?= View::e($assessment['incident_number'] . ' · ' . $assessment['incident_name']) ?></small>
+                        <small class="d-block text-secondary"><?=View::e(View::incidentLabel($assessment['incident_number'],$assessment['incident_name'],$assessment['incident_opened_at']??null))?></small>
                     </div>
                     <?php if ($showDeleted): ?>
                         <span class="badge text-bg-danger">Deleted</span>
@@ -81,11 +86,10 @@ $assessmentName = static fn (array $assessment): string => trim((string) ($asses
                 <tr>
                     <td>
                         <a class="fw-semibold" href="<?= Url::to('damage-assessments/form?id=' . $assessment['id']) ?>"><?= View::e($assessmentName($assessment)) ?></a>
-                        <small class="d-block text-secondary"><code><?= View::e(substr($assessment['assessment_uuid'], 0, 8)) ?></code></small>
                         <?php if ($assessment['latitude'] !== null): ?><small class="d-block text-secondary"><?= View::e($assessment['latitude'] . ', ' . $assessment['longitude']) ?></small><?php endif; ?>
                         <?php if ($showDeleted): ?><small class="d-block text-danger"><?= View::e($assessment['delete_reason']) ?></small><?php endif; ?>
                     </td>
-                    <td><?= View::e($assessment['incident_number'] . ' · ' . $assessment['incident_name']) ?></td>
+                    <td><?=View::e(View::incidentLabel($assessment['incident_number'],$assessment['incident_name'],$assessment['incident_opened_at']??null))?></td>
                     <td><?= View::e($assessment['organization_name']) ?></td>
                     <td><?= View::e(ucfirst($assessment['assessment_type'])) ?></td>
                     <td><?= View::e(ucfirst($assessment['verified_severity'] ?: $assessment['severity'])) ?></td>

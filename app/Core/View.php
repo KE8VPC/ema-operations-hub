@@ -27,4 +27,21 @@ final class View
         extract($data,EXTR_SKIP);require $file;
     }
     public static function e(mixed $value): string { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+    public static function incidentLabel(string $number,string $name,?string $openedAt=null):string
+    {
+        $name=trim($name);
+        if(preg_match('/^PAGER-(\d{8})-(\d{6})-[A-F0-9]{6}$/i',$number,$parts)){
+            $date=\DateTimeImmutable::createFromFormat('!Ymd-His',$parts[1].'-'.$parts[2]);
+            $agency=preg_replace('/\s+(?:Pager Dispatch|Pager Alert)$/i','',$name)??$name;
+            if(str_starts_with($agency,'Pager alert - '))$agency=trim(substr($agency,14));
+            return 'Audio Page - '.($date?$date->format('n/j/Y'):'Unknown date').' · '.($agency!==''?$agency:'Agency not identified');
+        }
+        $date=$openedAt?strtotime($openedAt):false;
+        return $name.($date?' · '.date('n/j/Y',$date):'');
+    }
+    public static function dateTime(?string $value,bool $includeTime=true):string
+    {
+        if(!$value)return '—';$timestamp=strtotime($value);if($timestamp===false)return (string)$value;
+        return date($includeTime?'n/j/Y g:i A':'n/j/Y',$timestamp);
+    }
 }

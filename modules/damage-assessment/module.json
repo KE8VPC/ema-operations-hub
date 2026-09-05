@@ -1,7 +1,7 @@
 {
   "id": "damage-assessment",
   "name": "Damage Assessment and Field Operations",
-  "version": "2.1.0",
+  "version": "2.2.0-beta",
   "type": "module",
   "description": "Organization-owned damage assessments with protected photos, review history, printable reports, CSV export, offline field queues, and GPS/EXIF location provenance.",
   "minimum_core_version": "1.3.15",

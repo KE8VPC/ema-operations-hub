@@ -16,6 +16,7 @@ $currentPath=Request::path();
 $footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.copyright','© {year}'));
 $moduleNavigation=ModuleRegistry::navigation();
 $nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
+$weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='weather-alerts'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $situationAdminNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='situational-awareness'&&str_starts_with('/'.trim((string)($item['url']??''),'/'),'/admin/')&&(empty($item['permission'])||Auth::can($item['permission']))));
 $pathActive=static function(array $paths)use($currentPath):bool{
     foreach($paths as $path){
@@ -29,6 +30,7 @@ $administrationActive=$pathActive(['/admin/incident-config','/admin/security','/
 $systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates']);
 $accountActive=$pathActive(['/account']);
 $nioshActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$nioshNavigation));
+$weatherActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$weatherNavigation));
 $showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('roles.manage');
 $showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer')||Auth::can('settings.public_home')||$situationAdminNavigation;
 $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSystemAdmin();
@@ -58,7 +60,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Dashboard</a></li>
                 <?php if(Auth::can('incidents.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">Incidents</a></li><?php endif; ?>
                 <?php if(Auth::can('eoc.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/eoc'])?'active':''?>" <?=$pathActive(['/eoc'])?'aria-current="page"':''?> href="<?=Url::to('eoc')?>">EOC</a></li><?php endif; ?>
-                <?php $nioshRendered=false;foreach($moduleNavigation as $item): ?>
+                <?php if(Auth::can('sitreps.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/sitreps'])?'active':''?>" <?=$pathActive(['/sitreps'])?'aria-current="page"':''?> href="<?=Url::to('sitreps')?>">SITREPs</a></li><?php endif; ?>
+                <?php $nioshRendered=false;$weatherRendered=false;foreach($moduleNavigation as $item): ?>
                     <?php if(($item['module_id']??'')==='safety-references'): ?>
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
                         <li class="nav-item dropdown">
@@ -66,6 +69,17 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                             <ul class="dropdown-menu">
                                 <?php foreach($nioshNavigation as $nioshItem):$nioshPath='/'.trim((string)$nioshItem['url'],'/'); ?>
                                 <li><a class="dropdown-item <?=$pathActive([$nioshPath])?'active':''?>" <?=$pathActive([$nioshPath])?'aria-current="page"':''?> href="<?=Url::to($nioshItem['url'])?>"><?=View::e($nioshItem['label'])?></a></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </li>
+                        <?php endif; ?>
+                    <?php elseif(($item['module_id']??'')==='weather-alerts'): ?>
+                        <?php if(!$weatherRendered&&$weatherNavigation):$weatherRendered=true; ?>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle <?=$weatherActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Weather &amp; Alerts</a>
+                            <ul class="dropdown-menu">
+                                <?php foreach($weatherNavigation as $weatherItem):$weatherPath='/'.trim((string)$weatherItem['url'],'/'); ?>
+                                <li><a class="dropdown-item <?=$pathActive([$weatherPath])?'active':''?>" <?=$pathActive([$weatherPath])?'aria-current="page"':''?> href="<?=Url::to($weatherItem['url'])?>"><?=View::e($weatherItem['label']==='Weather & Alerts'?'Current weather and alerts':'Settings')?></a></li>
                                 <?php endforeach; ?>
                             </ul>
                         </li>

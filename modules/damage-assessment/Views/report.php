@@ -14,7 +14,7 @@ $footerCopyright = str_replace('{year}', date('Y'), (string) Settings::get('foot
 <header class="report-header"><div class="d-flex align-items-start gap-3"><?php if($assessment['organization_logo_file']):?><img class="report-agency-logo" src="<?=Url::to('organization-logo?id='.$assessment['organization_id'])?>" alt="<?=View::e($assessment['organization_name'])?> logo"><?php endif;?><div>
     <div class="text-secondary"><?= View::e($assessment['organization_name']) ?></div><?php if($assessment['organization_report_header']):?><div class="small"><?=View::e($assessment['organization_report_header'])?></div><?php endif;?>
     <h1 class="h2 mb-1">Damage Assessment Report</h1>
-    <div><strong><?= View::e($assessment['incident_number']) ?></strong> · <?= View::e($assessment['incident_name']) ?></div>
+    <div><strong><?=View::e(View::incidentLabel($assessment['incident_number'],$assessment['incident_name']))?></strong></div>
     <div class="mt-2 fs-5"><?= View::e($title) ?></div><div class="small text-secondary"><?=View::e(implode(' · ',array_filter([$assessment['organization_phone'],$assessment['organization_email'],$assessment['organization_website']])))?></div>
 </div></div></header>
 

@@ -1,5 +1,11 @@
 # Upgrading an installed EMA Operations Hub site
 
+## Version 1.3.20 upgrade
+
+Version 1.3.20 adds the local NIMS-aligned Situation Report workflow and the accepted pre-snapshot interface consolidation. Back up the database, configuration, private storage, and external Pager Audio directory; upload the complete update with paths preserved; and apply Core migration `034_nims_sitrep_foundation.sql`. No additional Core migration is required for the readable incident labels, consolidated Weather navigation, corrected Situational Awareness freshness calculation, Operational Mapping facility-type filter, Damage Assessment incident-area filter, or incident print-photo layout correction. Apply any pending module migrations shown under **System > Modules**, then confirm Core 1.3.20 and zero pending Core/module migrations. Review `docs/NIMS-SITREP-1.3.20.md` and `docs/INTERFACE-CONSOLIDATION-1.3.20.md` for acceptance boundaries.
+
+Fresh installations should use the 1.3.20 clean-install snapshot and a new, empty database. Do not install a clean snapshot over an existing site.
+
 ## Version 1.3.13 upgrade
 
 Version 1.3.13 releases Damage Assessment 2.0.0 and Operational Mapping 1.2.0 after hosted acceptance. Back up files and database, preserve configuration and private storage, upload the complete package, apply Core migrations `023_release_1_3_13.sql` and `024_finalize_1_3_13.sql`, then deactivate Damage Assessment, apply module migration `006_photo_lifecycle_and_duplicates.sql`, and reactivate it. Review the new photo lifecycle permissions, which are granted only to System Administrator by default. Follow `docs/RELEASE-1.3.13.md` and confirm zero pending Core and module migrations.

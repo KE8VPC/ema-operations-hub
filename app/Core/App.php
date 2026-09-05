@@ -21,6 +21,7 @@ use App\Controllers\SecurityController;
 use App\Controllers\ModuleController;
 use App\Controllers\ChangelogController;
 use App\Controllers\NerisReportController;
+use App\Controllers\SitrepController;
 
 final class App
 {
@@ -65,6 +66,9 @@ final class App
             'POST /incidents/upload' => [IncidentController::class,'upload'], 'GET /incidents/download' => [IncidentController::class,'download'],
             'GET /eoc' => [EocController::class,'index'], 'GET /eoc/create' => [EocController::class,'create'], 'POST /eoc/create' => [EocController::class,'store'], 'GET /eoc/edit' => [EocController::class,'edit'], 'POST /eoc/edit' => [EocController::class,'update'], 'GET /eoc/view' => [EocController::class,'show'],
             'POST /eoc/link-incident' => [EocController::class,'linkIncident'], 'POST /eoc/period' => [EocController::class,'addPeriod'],
+            'GET /sitreps' => [SitrepController::class,'index'], 'GET /sitreps/create' => [SitrepController::class,'create'], 'POST /sitreps/create' => [SitrepController::class,'store'],
+            'GET /sitreps/edit' => [SitrepController::class,'edit'], 'POST /sitreps/edit' => [SitrepController::class,'update'], 'GET /sitreps/view' => [SitrepController::class,'show'],
+            'POST /sitreps/workflow' => [SitrepController::class,'workflow'], 'GET /sitreps/report' => [SitrepController::class,'print'],
             'GET /admin/incident-config' => [IncidentConfigController::class,'index'], 'POST /admin/incident-config' => [IncidentConfigController::class,'save'],
             'GET /admin/pager-rules' => [PagerConfigController::class,'index'], 'POST /admin/pager-rules/save' => [PagerConfigController::class,'saveRule'], 'POST /admin/pager-schedules/save' => [PagerConfigController::class,'saveSchedule'],
             'GET /admin/footer-settings' => [SettingsController::class,'footer'], 'POST /admin/footer-settings' => [SettingsController::class,'saveFooter'],
