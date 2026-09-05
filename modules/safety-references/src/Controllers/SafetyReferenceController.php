@@ -8,10 +8,12 @@ use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\HttpException;
+use App\Core\ErrorHandler;
 use App\Core\Request;
 use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
+use Modules\SafetyReferences\NioshOfficialImporter;
 
 final class SafetyReferenceController
 {
@@ -83,6 +85,18 @@ final class SafetyReferenceController
         Csrf::verify();$id=(int)Request::input('id');$status=(string)Request::input('source_status');$notes=$this->text('verification_notes',5000,true);$url=$this->url('official_url');if(!in_array($status,self::STATUSES,true))throw new HttpException(422,'Select a valid source status.');
         $pdo=Database::connection();$userId=(int)Auth::user()['id'];$pdo->beginTransaction();try{$stmt=$pdo->prepare('UPDATE safety_references SET source_status=?,official_url=?,last_verified_at=NOW(),last_verified_by=?,verification_notes=?,updated_by=?,updated_at=NOW() WHERE id=?');$stmt->execute([$status,$url,$userId,$notes,$userId,$id]);if(!$stmt->rowCount())throw new HttpException(404,'Safety reference not found.');$pdo->prepare('INSERT INTO safety_reference_verifications(safety_reference_id,verified_by,source_status,official_url,notes,verified_at) VALUES(?,?,?,?,?,NOW())')->execute([$id,$userId,$status,$url,$notes]);$pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
         Audit::log('safety_reference.verified','safety_reference',$id,['source_status'=>$status]);Session::flash('success','Authoritative-source verification recorded.');Url::redirect('safety-references/view?id='.$id);
+    }
+
+    public function importNiosh():void
+    {
+        Csrf::verify();$dataset=(string)Request::input('dataset');$userId=(int)Auth::user()['id'];$importer=new NioshOfficialImporter();$html=$this->uploadedNioshHtml();
+        try{if($dataset==='npg')$result=$importer->importPocketGuideLetter((string)Request::input('letter'),$userId,$html);elseif($dataset==='nmam')$result=$importer->importNmam($userId,$html);else throw new HttpException(422,'Select a supported official NIOSH dataset.');}catch(\RuntimeException $error){ErrorHandler::log($error,'niosh-import');Session::flash('error',$error->getMessage().' If direct CDC access is unavailable, save the official index page as HTML in your browser and upload it here.');Url::redirect('admin/safety-references');}
+        Audit::log('safety_reference.official_import','safety_reference',null,$result);Session::flash('success',sprintf('%s import completed: %d scanned, %d created, %d updated, %d unchanged.',$result['dataset'],$result['scanned'],$result['created'],$result['updated'],$result['unchanged']));Url::redirect('admin/safety-references');
+    }
+
+    private function uploadedNioshHtml():?string
+    {
+        $file=$_FILES['source_html']??null;if(!is_array($file))return null;$uploadError=(int)($file['error']??UPLOAD_ERR_NO_FILE);if($uploadError===UPLOAD_ERR_NO_FILE)return null;if($uploadError!==UPLOAD_ERR_OK||!is_uploaded_file((string)($file['tmp_name']??'')))throw new HttpException(422,'The CDC HTML upload did not complete successfully.');$size=(int)($file['size']??0);if($size<100||$size>5000000)throw new HttpException(422,'The CDC HTML file must be between 100 bytes and 5 MB.');$extension=strtolower(pathinfo((string)($file['name']??''),PATHINFO_EXTENSION));if(!in_array($extension,['html','htm'],true))throw new HttpException(422,'Upload an HTML page saved directly from the official CDC website.');$html=file_get_contents((string)$file['tmp_name']);if($html===false||!preg_match('/<(?:!doctype|html|table)\b/i',substr($html,0,10000)))throw new HttpException(422,'The uploaded file does not appear to be an HTML page.');return $html;
     }
 
     public function link():void

@@ -23,6 +23,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 - Core 1.3.5 incident media and printable-photo update accepted on the hosted environment on 2026-08-30.
 - Grouped Role Permissions 1.3.4c accepted on the hosted environment on 2026-08-30.
 - Safety References and NIOSH NMAM 1.0.0-beta framework installed and acceptance-tested on the hosted environment; no unverified method records are preloaded.
+- Core 1.3.19 and Safety References 1.2.0-beta passed hosted acceptance with 677 Publication 2005-149 Pocket Guide records, controlled current CDC/NIOSH Pocket Guide and NMAM metadata imports, retrieval provenance, non-destructive refreshes, and retained human-verification boundaries.
 - Pager Audio operational through manual scanning and live observation.
 - Pager Audio retention 1.2.0-beta scheduler repair completed hosted verification on 2026-09-04 after Core 1.3.16 omitted the registered purge dispatcher. The accepted retention service, administration controls, CLI tool, documentation, and unchanged migration checksum are restored to source control.
 - Damage Assessment and Field Operations 1.1.0-beta accepted on the hosted environment on 2026-08-30, including mobile GPS normalization, repeated multi-photo offline capture and reconnect synchronization, address-based display names, recoverable deletion/restoration, and configurable device authorization with renewal.
@@ -34,7 +35,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 
 1. Continue monitoring delegated organization administration with real operational roles.
 2. Consolidate the current **Safety References** and **Safety Reference Catalog** navigation entries beneath one top-level **NIOSH** tab, with clear child links for operational reference lookup and catalog administration while retaining their existing permission boundaries.
-3. Add reviewed Safety References records or offline documents only through an approved curation workflow.
+3. Accept and populate the controlled NIOSH Pocket Guide and NMAM official metadata imports, then add offline documents only through an approved curation workflow.
 4. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
 5. Continue the accepted Weather and Alerts 0.3.0-alpha Situational Awareness integration with later visual refinements, incident/EOC/SITREP linking, map overlays, and separately controlled notification rules. Keep Active911/CAD later in the roadmap.
 6. Continue the accepted **Situational Awareness Dashboard 0.3.0-alpha** toward organization/incident/EOC dashboard assignments, additional reviewed source types, and prolonged unattended-display testing. Keep `/dashboard/v3/` available in parallel until a later explicit retirement decision.
