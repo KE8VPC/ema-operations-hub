@@ -113,7 +113,7 @@ final class HomeController
         $phpUploadBytes = min($this->iniBytes((string) ini_get('upload_max_filesize')), $this->iniBytes((string) ini_get('post_max_size')));
         $documentBytes = (int) Config::get('uploads.document_max_bytes', Config::get('uploads.max_bytes', 10485760));
         $videoBytes = (int) Config::get('uploads.video_max_bytes', 104857600);
-        $nerisFoundation = false; $nerisReportingFoundation = false; $delegatedUserAdmin = false; $organizationDirectory = false; $fireServiceIdentifiers = false; $membershipIdentifiers = false; $sitrepFoundation = false; $eocStatusFoundation = false; $eocEeiFoundation = false; $eocObjectiveFoundation = false; $eocResourceFoundation = false; $eocLogFoundation = false;
+        $nerisFoundation = false; $nerisReportingFoundation = false; $delegatedUserAdmin = false; $organizationDirectory = false; $fireServiceIdentifiers = false; $membershipIdentifiers = false; $sitrepFoundation = false; $eocStatusFoundation = false; $eocEeiFoundation = false; $eocObjectiveFoundation = false; $eocResourceFoundation = false; $eocLogFoundation = false; $eocStaffingFoundation = false;
         if ($pending === 0 && Database::available()) {
             $nerisFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('reporting_system_entities','reporting_system_facilities')")->fetchColumn() === 2;
             $nerisReportingFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('neris_reports','neris_report_snapshots','neris_value_mappings')")->fetchColumn() === 3;
@@ -127,6 +127,7 @@ final class HomeController
             $eocObjectiveFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='eoc_operational_objectives'")->fetchColumn() === 1;
             $eocResourceFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='eoc_resource_requests'")->fetchColumn() === 1;
             $eocLogFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='eoc_log_entries'")->fetchColumn() === 1;
+            $eocStaffingFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='eoc_staffing_assignments'")->fetchColumn() === 1;
         }
         $checks = [
             ['Application version', Migrations::APP_VERSION, true],
@@ -142,6 +143,7 @@ final class HomeController
             ['EOC operational objectives', $eocObjectiveFoundation ? 'Structured objective tracking ready' : 'Migration required', $eocObjectiveFoundation],
             ['EOC resource status and requests', $eocResourceFoundation ? 'Coordination lifecycle ready' : 'Migration required', $eocResourceFoundation],
             ['EOC activity and decision log', $eocLogFoundation ? 'Append-only operational log ready' : 'Migration required', $eocLogFoundation],
+            ['EOC staffing and assignments', $eocStaffingFoundation ? 'Operational-period roster ready' : 'Migration required', $eocStaffingFoundation],
             ['PHP version', PHP_VERSION, version_compare(PHP_VERSION, '8.1.0', '>=')],
             ['PDO MySQL', extension_loaded('pdo_mysql') ? 'Loaded' : 'Missing', extension_loaded('pdo_mysql')],
             ['OpenSSL', extension_loaded('openssl') ? 'Loaded' : 'Missing', extension_loaded('openssl')],

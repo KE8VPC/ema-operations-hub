@@ -1,5 +1,13 @@
 # EMA Operations Hub roadmap
 
+## 1.3.32 - EOC Staffing, Positions, and Assignments (accepted 2026-09-06)
+
+- Add activation-wide and operational-period staffing assignments for registered users and external personnel.
+- Track organization affiliation, locally defined position and section, assigned/checked-in/released/cancelled status, physical/virtual/field/hybrid work mode, work location, contact method, check-in and release times, sensitivity, and handoff notes.
+- Validate linked user membership and active organizations while allowing explicitly identified external personnel without creating application accounts.
+- Include permission-filtered current staffing as live SITREP briefing context without publishing contact information or copying the roster into a saved report.
+- Provide a printable permission-filtered roster, health status, server-side validation, and creation/update audit events.
+
 ## 1.3.31 - EOC Activity and Decision Log (accepted 2026-09-06)
 
 - Add a chronological, sequentially numbered EOC operational log for activities, decisions, coordination, notifications, command direction, safety, and resource updates.

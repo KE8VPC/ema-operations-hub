@@ -23,3 +23,4 @@ use App\Core\View;
 <?php require __DIR__.'/essential-information.php';?>
 <?php require __DIR__.'/resource-status.php';?>
 <?php require __DIR__.'/activity-log.php';?>
+<?php require __DIR__.'/staffing.php';?>
