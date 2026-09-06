@@ -1,5 +1,13 @@
 # EMA Operations Hub roadmap
 
+## 1.3.30 - EOC Resource Status and Requests (accepted 2026-09-06)
+
+- Track numbered activation-wide or operational-period resource requests with requesting and supplying organizations, quantity, unit, priority, status, requester, assignment, needed and fulfilled times, sensitivity, and coordination notes.
+- Support a provider-neutral Requested, Approved, Assigned, En route, On scene, Fulfilled, Released, Denied, and Cancelled lifecycle with organization scope and audit events.
+- Include permission-filtered, applicable requests as live SITREP briefing context without silently copying them into a saved or printable report.
+- Establish a foundation for later inventory, apparatus, mutual-aid, cost-recovery, and authorized external resource workflows without representing a local record as an external order or authorization.
+- Hosted acceptance confirmed migration and health status, request creation, the complete Requested-through-Released lifecycle, organization and assignment retention, fulfillment timestamps, SITREP live context, printable-output separation, and creation/update audit events. Operational-period scope, restricted visibility, non-manager authorization, invalid organization/period rejection, cancelled/denied filtering, additional sequence numbers, and needed-by handling remain deferred until final project acceptance.
+
 ## 1.3.29 - Structured EOC Operational Objectives (accepted 2026-09-06)
 
 - Track numbered activation-wide or operational-period objectives with priority, status, owner, target time, completion evidence, sensitivity, and supporting detail.
@@ -127,6 +135,7 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 
 ## Planned modules and integrations
 
+- In-application **Help & How-To Center** for new users, agency operators, agency administrators, and system administrators. Include role-aware onboarding, searchable task guides, module and capability overviews, common operational workflows, field and offline instructions, setup and troubleshooting guidance, terminology explanations, contextual help links, version-aware release guidance, and printable quick-reference material. Administrators should be able to add locally approved agency procedures while system documentation remains distinguishable from local policy. Help content must respect permissions and must not expose restricted records, credentials, internal configuration secrets, or operational data merely to illustrate a workflow.
 - FEMA/NIMS-aligned incident and EOC workflows, including configurable ICS terminology, organizational assignments, operational periods, objectives, resource-status concepts, and role-aware access. Treat alignment as an implementation target; do not claim FEMA certification or formal compliance without an authoritative review.
 - Situation Report (SITREP) functionality with configurable reporting periods, incident/EOC linkage, executive summary, current situation, impacts, actions completed, planned actions, resource status, unmet needs, weather and map references, approvals, revision history, printable/PDF output, and controlled distribution/export.
 - Higher-priority Weather and Alerts module with normalized observations, forecasts, watches, warnings and advisories; monitored counties/zones/points; acknowledgment and disposition; incident, EOC and SITREP linkage; alert history; printable summaries; permission-controlled configuration; scheduled polling; pseudo-cron fallback; and server-side map overlays. Weather alerts must not silently create incidents or activate the EOC.

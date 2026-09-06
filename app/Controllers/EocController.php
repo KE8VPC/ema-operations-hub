@@ -125,7 +125,12 @@ final class EocController
         $stmt->execute([$activation['id']]);
         $objectives=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$activation['organization_id'])));
         $editingObjective=null;$editingObjectiveId=(int)Request::input('objective_id');if($editingObjectiveId&&Auth::can('eoc.manage'))foreach($objectives as $item)if((int)$item['id']===$editingObjectiveId){$editingObjective=$item;break;}
-        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available','formalStatus','eei','editingEei','objectives','editingObjective'));
+        $stmt=$pdo->prepare("SELECT rr.*,op.period_number,requester.name requesting_organization_name,supplier.name supplying_organization_name,u.name updated_by_name FROM eoc_resource_requests rr LEFT JOIN operational_periods op ON op.id=rr.operational_period_id JOIN organizations requester ON requester.id=rr.requesting_organization_id LEFT JOIN organizations supplier ON supplier.id=rr.supplying_organization_id JOIN users u ON u.id=rr.updated_by WHERE rr.activation_id=? ORDER BY FIELD(rr.status,'requested','approved','assigned','en_route','on_scene','fulfilled','released','denied','cancelled'),FIELD(rr.priority,'immediate','high','routine','low'),rr.request_number");
+        $stmt->execute([$activation['id']]);
+        $resourceRequests=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$activation['organization_id'])));
+        $editingResourceRequest=null;$editingResourceRequestId=(int)Request::input('resource_id');if($editingResourceRequestId&&Auth::can('eoc.manage'))foreach($resourceRequests as $item)if((int)$item['id']===$editingResourceRequestId){$editingResourceRequest=$item;break;}
+        $resourceOrganizations=[];if(Auth::can('eoc.manage'))$resourceOrganizations=$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available','formalStatus','eei','editingEei','objectives','editingObjective','resourceRequests','editingResourceRequest','resourceOrganizations'));
     }
 
     public function linkIncident(): void
@@ -236,5 +241,53 @@ final class EocController
         Url::redirect('eoc/view?id='.$activation['id'].'#operational-objectives');
     }
 
-    private function optionalDateTime(string $key):?string{$value=trim((string)Request::input($key));if($value==='')return null;$date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value);$errors=\DateTimeImmutable::getLastErrors();if(!$date||($errors!==false&&($errors['warning_count']||$errors['error_count']))||$date->format('Y-m-d\TH:i')!==$value)throw new HttpException(422,'Enter a valid source date and time.');return $date->format('Y-m-d H:i:s');}
+    public function saveResourceRequest():void
+    {
+        Auth::requirePermission('eoc.manage');
+        Csrf::verify();
+        $activation=$this->activation((int)Request::input('activation_id'),true);
+        if($activation['voided_at'])throw new HttpException(409,'Restore this activation before changing it.');
+        $pdo=Database::connection();
+        $id=(int)Request::input('id');
+        $current=null;
+        if($id){$stmt=$pdo->prepare('SELECT * FROM eoc_resource_requests WHERE id=? AND activation_id=?');$stmt->execute([$id,$activation['id']]);$current=$stmt->fetch();if(!$current)throw new HttpException(404,'Resource request not found.');}
+        $resourceName=trim((string)Request::input('resource_name'));
+        $description=trim((string)Request::input('description'));
+        $unit=trim((string)Request::input('quantity_unit'));
+        $requestedBy=trim((string)Request::input('requested_by'));
+        $assignedResource=trim((string)Request::input('assigned_resource'));
+        $notes=trim((string)Request::input('notes'));
+        $quantity=filter_var(Request::input('quantity'),FILTER_VALIDATE_FLOAT);
+        $priority=(string)Request::input('priority','routine');
+        $status=(string)Request::input('status','requested');
+        $sensitivity=(string)Request::input('sensitivity','internal');
+        if($resourceName===''||mb_strlen($resourceName)>190||mb_strlen($description)>10000||mb_strlen($unit)>50||mb_strlen($requestedBy)>190||mb_strlen($assignedResource)>255||mb_strlen($notes)>5000||$quantity===false||$quantity<=0||$quantity>9999999999||!in_array($priority,['immediate','high','routine','low'],true)||!in_array($status,['requested','approved','assigned','en_route','on_scene','fulfilled','released','denied','cancelled'],true)||!in_array($sensitivity,['internal','restricted'],true))throw new HttpException(422,'Enter a valid resource, positive quantity, unit, priority, status, sensitivity, and supporting details.');
+        if($sensitivity==='restricted'&&!AgencyScope::canViewRestricted((int)$activation['organization_id']))throw new HttpException(403,'Restricted resource requests require restricted-record access for this organization.');
+        $periodId=(int)Request::input('operational_period_id')?:null;if($periodId){$stmt=$pdo->prepare('SELECT id FROM operational_periods WHERE id=? AND activation_id=?');$stmt->execute([$periodId,$activation['id']]);if(!$stmt->fetchColumn())throw new HttpException(422,'Select an operational period from this activation.');}
+        $requestingOrganizationId=(int)Request::input('requesting_organization_id');
+        $supplyingOrganizationId=(int)Request::input('supplying_organization_id')?:null;
+        $organizationIds=[$requestingOrganizationId];if($supplyingOrganizationId)$organizationIds[]=$supplyingOrganizationId;
+        $marks=implode(',',array_fill(0,count($organizationIds),'?'));$stmt=$pdo->prepare("SELECT COUNT(*) FROM organizations WHERE is_active=1 AND id IN ($marks)");$stmt->execute($organizationIds);if((int)$stmt->fetchColumn()!==count(array_unique($organizationIds)))throw new HttpException(422,'Select active requesting and supplying organizations.');
+        $neededAt=$this->optionalDateTime('needed_at');
+        $fulfilledAt=in_array($status,['fulfilled','released'],true)?($current['fulfilled_at']??date('Y-m-d H:i:s')):null;
+        $userId=(int)Auth::user()['id'];
+        if($id){
+            $pdo->prepare('UPDATE eoc_resource_requests SET operational_period_id=?,requesting_organization_id=?,supplying_organization_id=?,resource_name=?,description=?,quantity=?,quantity_unit=?,priority=?,status=?,requested_by=?,assigned_resource=?,needed_at=?,fulfilled_at=?,notes=?,sensitivity=?,updated_by=?,updated_at=NOW() WHERE id=?')->execute([$periodId,$requestingOrganizationId,$supplyingOrganizationId,$resourceName,$description?:null,$quantity,$unit?:null,$priority,$status,$requestedBy?:null,$assignedResource?:null,$neededAt,$fulfilledAt,$notes?:null,$sensitivity,$userId,$id]);
+            $event='eoc.resource_request_updated';
+        }else{
+            $pdo->beginTransaction();
+            try{
+                $lock=$pdo->prepare('SELECT id FROM eoc_activations WHERE id=? FOR UPDATE');$lock->execute([$activation['id']]);$lock->fetch();$lock->closeCursor();
+                $stmt=$pdo->prepare('SELECT COALESCE(MAX(request_number),0)+1 FROM eoc_resource_requests WHERE activation_id=?');$stmt->execute([$activation['id']]);$number=(int)$stmt->fetchColumn();$stmt->closeCursor();
+                $pdo->prepare('INSERT INTO eoc_resource_requests(activation_id,operational_period_id,request_number,requesting_organization_id,supplying_organization_id,resource_name,description,quantity,quantity_unit,priority,status,requested_by,assigned_resource,needed_at,fulfilled_at,notes,sensitivity,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$activation['id'],$periodId,$number,$requestingOrganizationId,$supplyingOrganizationId,$resourceName,$description?:null,$quantity,$unit?:null,$priority,$status,$requestedBy?:null,$assignedResource?:null,$neededAt,$fulfilledAt,$notes?:null,$sensitivity,$userId,$userId]);
+                $id=(int)$pdo->lastInsertId();$pdo->commit();
+            }catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+            $event='eoc.resource_request_created';
+        }
+        Audit::log($event,'eoc_resource_request',$id,['activation_id'=>$activation['id'],'status'=>$status,'priority'=>$priority,'sensitivity'=>$sensitivity]);
+        Session::flash('success','Resource request saved.');
+        Url::redirect('eoc/view?id='.$activation['id'].'#resource-status');
+    }
+
+    private function optionalDateTime(string $key):?string{$value=trim((string)Request::input($key));if($value==='')return null;$date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value);$errors=\DateTimeImmutable::getLastErrors();if(!$date||($errors!==false&&($errors['warning_count']||$errors['error_count']))||$date->format('Y-m-d\TH:i')!==$value)throw new HttpException(422,'Enter a valid date and time.');return $date->format('Y-m-d H:i:s');}
 }
