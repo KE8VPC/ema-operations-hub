@@ -178,8 +178,6 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 - Contacts and operational Rolodex.
 - Document Library.
 - Inventory Management.
-- Apparatus and monthly Rig Checks.
-- Building Inspections and Pre-Plans.
 - Expanded Incident and EOC operations.
 - Incident analytics, activity heat maps, and graphical reports.
 - Unit deployment, hours, and payroll-support exports.
@@ -187,7 +185,7 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 - NIOSH chemical-hazard references integrated with controlled documents and authorized map layers.
 - Late-project Active911/CAD intake and incident linking, after the core incident, organization, notification, mapping, Weather, FEMA/NIMS, and SITREP workflows are stable. Earlier releases may establish only provider-neutral prerequisites—external source identifiers, deduplication, event outbox records, source attribution, adapter interfaces, and test fixtures—when those foundations are also required by other integrations. Do not enable production Active911 traffic or credentials during general development or acceptance testing.
 - Optional late-project **Pager Audio transcription** module for converting TwoToneDetect/compatible-recorder MP3 files into reviewable draft text. Keep transcription provider-neutral so an authorized administrator may choose a separately operated local worker or explicitly configured cloud service. Preserve the original recording and file hash, processing status, timestamps, provider/model provenance, corrections, reviewer identity, and audit history. Transcripts must be labeled unverified until reviewed, must never silently populate or alter an incident narrative, and may be copied into an incident report only through an explicit authorized review action. The module remains optional and disabled by default; installing the core application must not require speech-recognition software, external credentials, or transmission of operational audio to a third party.
-- Future optional **Ohio Fire Code reference and import** module for authorized fire-code research and inspection workflows. Track the code edition, effective dates, official source URL, import date, revision/checksum, section hierarchy, locally adopted amendments, superseded material, and citation provenance. Provide searchable sections and controlled cross-references from building inspections without silently changing an inspection record when source material is updated. Imports must use legally distributable authoritative material, remain distinguishable from locally adopted requirements and agency guidance, and display that the reference library does not replace the official code, the authority having jurisdiction, or legal advice.
+- Future optional **Ohio Fire Code reference and import** module for authorized fire-code research and future inspection workflows. Track the code edition, effective dates, official source URL, import date, revision/checksum, section hierarchy, locally adopted amendments, superseded material, and citation provenance. Provide searchable sections and controlled cross-references without silently changing an operational record when source material is updated. Imports must use legally distributable authoritative material, remain distinguishable from locally adopted requirements and agency guidance, and display that the reference library does not replace the official code, the authority having jurisdiction, or legal advice.
 
 ## Situational Awareness Dashboard progression
 
