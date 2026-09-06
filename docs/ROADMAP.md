@@ -1,5 +1,12 @@
 # EMA Operations Hub roadmap
 
+## 1.3.23 - Pager Audio missing-file reconciliation (accepted 2026-09-05)
+
+- Add bounded, cursor-based reconciliation between Pager Audio database records and the configured source MP3 directory.
+- Mark missing recordings unavailable, automatically unlink them from incidents, and preserve Pager Audio records, incident records, source metadata, and audit history.
+- Support manual, scheduled cron, and pseudo-cron execution with visible result counts and protected job locking.
+- Keep source retention and missing-file reconciliation separate so reconciliation never deletes a source file.
+
 ## 1.3.22 - NIOSH navigation and reference cleanup (accepted 2026-09-05)
 
 - Consolidate reference lookup and catalog administration beneath one top-level NIOSH menu while preserving separate view and management permissions.

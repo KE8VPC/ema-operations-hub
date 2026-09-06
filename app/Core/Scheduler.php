@@ -64,16 +64,18 @@ final class Scheduler
             try { return (new \Modules\WeatherAlerts\NwsAlertImporter())->poll(); }
             finally { flock($lock, LOCK_UN); fclose($lock); }
         }
-        if (!in_array($jobKey, ['pager_audio_scan', 'pager_audio_purge'], true)) throw new \RuntimeException('The scheduled job is not registered in this application version.');
+        if (!in_array($jobKey, ['pager_audio_scan', 'pager_audio_purge', 'pager_audio_reconcile'], true)) throw new \RuntimeException('The scheduled job is not registered in this application version.');
         $module = ModuleRegistry::get('pager-audio');
         if (!$module || !$module['enabled']) throw new \RuntimeException('Pager Audio is not enabled.');
         $lock = @fopen(ROOT_PATH . '/storage/cache/pager-audio-maintenance.lock', 'c');
         if (!$lock) throw new \RuntimeException('The Pager Audio lock file could not be opened.');
         if (!flock($lock, LOCK_EX | LOCK_NB)) { fclose($lock); throw new \RuntimeException('Another Pager Audio maintenance task is already running.'); }
         try {
-            return $jobKey === 'pager_audio_scan'
-                ? (new \Plugins\PagerAudio\PagerScanner())->scan()
-                : (new \Plugins\PagerAudio\PagerRetention())->purge();
+            return match($jobKey){
+                'pager_audio_scan'=>(new \Plugins\PagerAudio\PagerScanner())->scan(),
+                'pager_audio_purge'=>(new \Plugins\PagerAudio\PagerRetention())->purge(),
+                default=>(new \Plugins\PagerAudio\PagerReconciler())->reconcile(),
+            };
         }
         finally { flock($lock, LOCK_UN); fclose($lock); }
     }
@@ -82,6 +84,7 @@ final class Scheduler
     {
         if (array_key_exists('updated', $result)) return sprintf('%s Scanned: %d; imported: %d; updated: %d; unchanged: %d; expired: %d; errors: %d.', (string) ($result['message'] ?? 'Completed.'), (int) ($result['scanned'] ?? 0), (int) ($result['imported'] ?? 0), (int) ($result['updated'] ?? 0), (int) ($result['unchanged'] ?? 0), (int) ($result['expired'] ?? 0), (int) ($result['errors'] ?? 0));
         if (array_key_exists('deleted', $result)) return sprintf('%s Eligible: %d; deleted: %d; already missing: %d; errors: %d.', (string) ($result['message'] ?? 'Completed.'), (int) ($result['eligible'] ?? 0), (int) ($result['deleted'] ?? 0), (int) ($result['missing'] ?? 0), (int) ($result['errors'] ?? 0));
+        if (array_key_exists('checked', $result)) return sprintf('%s Checked: %d; missing: %d; unlinked: %d; errors: %d.', (string)($result['message']??'Completed.'),(int)($result['checked']??0),(int)($result['missing']??0),(int)($result['unlinked']??0),(int)($result['errors']??0));
         return sprintf('%s Scanned: %d; imported: %d; waiting: %d; errors: %d.', (string) ($result['message'] ?? 'Completed.'), (int) ($result['scanned'] ?? 0), (int) ($result['imported'] ?? 0), (int) ($result['waiting'] ?? 0), (int) ($result['errors'] ?? 0));
     }
 }

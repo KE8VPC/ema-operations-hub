@@ -3,7 +3,7 @@ use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Url;
 use App\Core\View;
-$colors = ['linked'=>'success','created'=>'success','ignored'=>'secondary','duplicate'=>'secondary','review'=>'warning','candidate'=>'warning','pending_match'=>'info','pending_create'=>'info','unmapped'=>'danger','malformed'=>'danger','error'=>'danger'];
+$colors = ['linked'=>'success','created'=>'success','ignored'=>'secondary','duplicate'=>'secondary','missing'=>'dark','review'=>'warning','candidate'=>'warning','pending_match'=>'info','pending_create'=>'info','unmapped'=>'danger','malformed'=>'danger','error'=>'danger'];
 ?>
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4"><div><h1 class="h2">Pager Audio</h1><p class="text-secondary mb-0">TwoToneDetect and compatible recorder files, agency mappings, and incident-linking status.</p></div></div>
 <?php if ($source): ?>
@@ -23,11 +23,11 @@ $colors = ['linked'=>'success','created'=>'success','ignored'=>'secondary','dupl
     </div>
     <div class="card-body">
         <div class="row g-3 align-items-center">
-            <div class="col-12 col-lg-7"><label class="form-label small text-secondary">Recording</label><audio controls preload="none" class="pager-card-player"><source src="<?=Url::to('pager-audio/play?id='.$record['id'])?>" type="audio/mpeg"></audio><details class="small text-secondary mt-2"><summary>File and source details</summary><code class="d-block text-break mt-1"><?=View::e($record['file_name'])?></code><span><?=View::e(number_format($record['file_size']/1024, 1))?> KB · Source: <?=View::e($record['source_identifier'] ?: ($source['source_identifier'] ?? 'Not recorded'))?></span></details></div>
+            <div class="col-12 col-lg-7"><label class="form-label small text-secondary">Recording</label><?php if($record['source_deleted_at']):?><div class="alert alert-secondary py-2 mb-2"><strong>Audio unavailable.</strong> <?=View::e($record['source_delete_reason']?:'The source MP3 is missing.')?></div><?php else:?><audio controls preload="none" class="pager-card-player"><source src="<?=Url::to('pager-audio/play?id='.$record['id'])?>" type="audio/mpeg"></audio><?php endif;?><details class="small text-secondary mt-2"><summary>File and source details</summary><code class="d-block text-break mt-1"><?=View::e($record['file_name'])?></code><span><?=View::e(number_format($record['file_size']/1024, 1))?> KB · Source: <?=View::e($record['source_identifier'] ?: ($source['source_identifier'] ?? 'Not recorded'))?></span></details></div>
             <div class="col-12 col-lg-5"><div class="pager-incident-box"><span class="small text-secondary d-block">Linked incident</span><?php if ($record['incident_id']): ?><a class="fw-semibold text-break" href="<?=Url::to('incidents/view?id='.$record['incident_id'])?>"><?=View::e($record['incident_number'])?></a><?php else: ?><span class="text-secondary">Not linked</span><?php endif; ?></div></div>
         </div>
     </div>
-    <?php if (Auth::can('pager_audio.manage') && !in_array($record['status'], ['duplicate'], true)): ?>
+    <?php if (Auth::can('pager_audio.manage') && !in_array($record['status'], ['duplicate','missing'], true)): ?>
     <div class="card-footer bg-body-tertiary">
         <details class="pager-card-review"><summary class="btn btn-sm btn-outline-primary">Review actions</summary><div class="pager-card-actions mt-3">
         <?php if ($record['incident_id']): ?>
