@@ -1,5 +1,12 @@
 # EMA Operations Hub roadmap
 
+## 1.3.24 - Emergency Response Guidebook 2024 foundation (accepted 2026-09-06)
+
+- Add a dedicated, permission-controlled ERG 2024 module with 2,767 searchable material index rows and Orange Guides 111 through 174 extracted from the pinned official PDF.
+- Record edition provenance, PDF hash, printed-page references, import history, independent Yellow/Blue index validation, and known lookup anchors.
+- Support organization-safe incident reference linking, immutable link snapshots, module-safe incident display, and guarded CSV export.
+- Keep Green Table protective-action distance calculations and map overlays disabled until the rotated tables complete a separate validated import milestone.
+
 ## 1.3.23 - Pager Audio missing-file reconciliation (accepted 2026-09-05)
 
 - Add bounded, cursor-based reconciliation between Pager Audio database records and the configured source MP3 directory.

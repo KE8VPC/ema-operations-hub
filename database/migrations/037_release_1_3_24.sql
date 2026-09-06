@@ -1,0 +1,6 @@
+INSERT IGNORE INTO changelog_releases(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES('1.3.24','Emergency Response Guidebook 2024 Foundation','Adds a controlled, searchable ERG 2024 reference module derived from the pinned official English PDF.','ready_for_testing',NULL,
+'Searchable UN/NA number and proper-shipping-name index\nResponse Guides 111 through 174\nPermission-controlled incident reference linking\nCSV export and administrator validation report',
+'Independent Yellow and Blue index cross-check by UN/NA and guide pair counts\nPinned edition provenance, source hash, printed-page references, and import history\nOptional-module incident cards that preserve ERG snapshots',
+'Keeps Green Table distance calculations and map overlays disabled until separately validated\nPrevents superseded or withdrawn editions from being newly linked',
+'All ERG routes require explicit permissions. Incident links also enforce server-side incident and restricted-record access. Imported reference text is escaped on output, CSV formula prefixes are neutralized, and source provenance is pinned by SHA-256.',0,0,NOW(),NOW());
