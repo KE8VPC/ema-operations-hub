@@ -21,7 +21,7 @@ final class AccessController
     private const RESPONSE_SCOPES = ['local','multi_jurisdictional','countywide','regional','statewide','federal'];
     private const JURISDICTION_CLASSES = ['local_government','county_government','regional','state','federal','private','nonprofit','mutual_aid'];
     private const INCIDENT_VISIBILITIES = ['organization','participants','authorized'];
-    private const FACILITY_TYPES = ['headquarters','fire_station','ems_station','combined_station','office','dispatch_center','hospital','shelter','warehouse','equipment_site','public_works','utility','partner_facility','temporary','other'];
+    private const FACILITY_TYPES = ['headquarters','fire_station','ems_station','combined_station','office','dispatch_center','hospital','urgent_care','shelter','warehouse','equipment_site','public_works','utility','partner_facility','temporary','other'];
     public function organizations(): void
     {
         Auth::requirePermission('organizations.manage');

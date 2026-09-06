@@ -31,7 +31,8 @@ final class MapController
     public function settings(): void
     {
         $settings=$this->mapSettings();
-        View::renderModule('operational-map','settings',compact('settings'));
+        $facilities=MapData::editableFacilities();
+        View::renderModule('operational-map','settings',compact('settings','facilities'));
     }
 
     public function saveSettings(): void

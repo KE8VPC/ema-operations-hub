@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Controllers;
 
-use App\Core\Csrf; use App\Core\Database; use App\Core\Request; use App\Core\Session; use App\Core\Url; use App\Core\View;
+use App\Core\Csrf; use App\Core\Database; use App\Core\ModuleMigrator; use App\Core\ModuleRegistry; use App\Core\Request; use App\Core\Session; use App\Core\Url; use App\Core\View;
 
 final class InstallerController
 {
@@ -41,6 +41,7 @@ final class InstallerController
         $existing=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchColumn();
         if($existing>0)throw new \RuntimeException('Clean installation requires a new, empty database. This installer will not overwrite existing tables or data.');
         $sql=file_get_contents(ROOT_PATH.'/database/schema.sql');
+        $moduleWarnings=[];
         try {
             foreach (array_filter(array_map('trim',preg_split('/;\s*(?:\r?\n|$)/',$sql))) as $statement) $pdo->exec($statement);
             $this->applyCoreMigrations($pdo);
@@ -57,6 +58,7 @@ final class InstallerController
             $pdo->prepare("INSERT INTO audit_logs(user_id,organization_id,action,entity_type,entity_id,ip_address,details,created_at) VALUES(?,?,'system.installed','user',?,?,?,NOW())")->execute([$uid,$org,$uid,$_SERVER['REMOTE_ADDR']??null,json_encode(['base_url'=>$baseUrl,'recovery'=>$uid>0])]);
             $pdo->commit();
             $this->installPagerAudio($pdo,$uid);
+            $moduleWarnings=$this->installBundledModules($pdo,$uid);
         } catch (\Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
         $config="<?php\ndeclare(strict_types=1);\n\nreturn ".var_export(['app'=>['installed'=>true,'name'=>(string)Request::input('app_name','EMA Operations Hub'),'environment'=>'production','debug'=>false,'base_url'=>$baseUrl,'base_path'=>$basePath,'timezone'=>(string)Request::input('timezone','America/New_York'),'session_name'=>'county_ema_'.substr(hash('sha256',$baseUrl),0,12),'key'=>bin2hex(random_bytes(32))],'db'=>$d],true).";\n";
         $tmp=ROOT_PATH.'/config/app.php.tmp';
@@ -65,7 +67,9 @@ final class InstallerController
         if (!is_array($written)||empty($written['app']['installed'])||$written['app']['base_url']!==$baseUrl||empty($written['db']['name'])) { @unlink($tmp); throw new \RuntimeException('Configuration validation failed.'); }
         if (!rename($tmp,ROOT_PATH.'/config/app.php')) { @unlink($tmp); throw new \RuntimeException('Could not activate config/app.php.'); }
         \App\Core\Config::load();
-        Session::flash('success','Installation complete. Sign in with your administrator account.'); Url::redirect('login');
+        Session::flash('success','Installation complete. Sign in with your administrator account.'.($moduleWarnings?' Some bundled modules need administrator review.':''));
+        if($moduleWarnings)Session::flash('error','Module setup review: '.implode(' | ',$moduleWarnings));
+        Url::redirect('login');
     }
     private function applyCoreMigrations(\PDO $pdo): void
     {
@@ -79,6 +83,17 @@ final class InstallerController
         $files=glob($path.'/migrations/*.sql')?:[]; sort($files);
         foreach($files as $file){$name=basename($file);$stmt=$pdo->prepare('SELECT checksum FROM module_migrations WHERE module_id=? AND migration=?');$stmt->execute(['pager-audio',$name]);$checksum=$stmt->fetchColumn();$stmt->closeCursor();if($checksum!==false){if(!hash_equals((string)$checksum,hash_file('sha256',$file)))throw new \RuntimeException('Pager Audio migration checksum validation failed: '.$name);continue;}$this->executeSqlFile($pdo,$file);$pdo->prepare('INSERT INTO module_migrations(module_id,migration,checksum,applied_by,applied_at) VALUES(?,?,?,?,NOW())')->execute(['pager-audio',$name,hash_file('sha256',$file),$userId]);}
         $pdo->prepare("INSERT INTO modules(module_id,module_type,installed_version,is_enabled,enabled_by,enabled_at,failure_count,last_error,last_error_at,updated_at) VALUES('pager-audio','plugin',?,1,?,NOW(),0,NULL,NULL,NOW()) ON DUPLICATE KEY UPDATE installed_version=VALUES(installed_version),is_enabled=1,enabled_by=VALUES(enabled_by),enabled_at=NOW(),failure_count=0,last_error=NULL,last_error_at=NULL,updated_at=NOW()")->execute([(string)($manifest['version']??'1.1.0-beta'),$userId]);
+    }
+    private function installBundledModules(\PDO $pdo,int $userId): array
+    {
+        $warnings=[];$remaining=[];
+        foreach(ModuleRegistry::all() as $module)if($module['type']==='module'&&$module['id']!=='developer-example')$remaining[$module['id']]=$module;
+        while($remaining){$progress=false;foreach($remaining as $id=>$module){
+            if(array_diff($module['dependencies'],array_keys(array_filter(ModuleRegistry::all(),static fn(array $candidate):bool=>$candidate['enabled']))))continue;
+            try{ModuleMigrator::apply($module,$userId);ModuleRegistry::activate($id,$userId);unset($remaining[$id]);$progress=true;}
+            catch(\Throwable $e){$message=substr($e->getMessage(),0,900);$pdo->prepare("INSERT INTO modules(module_id,module_type,installed_version,is_enabled,failure_count,last_error,last_error_at,updated_at) VALUES(?,?,?,0,1,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE is_enabled=0,failure_count=failure_count+1,last_error=VALUES(last_error),last_error_at=NOW(),updated_at=NOW()")->execute([$id,'module',$module['version'],$message]);$warnings[]=$module['name'].': '.$message;unset($remaining[$id]);$progress=true;}
+        }if(!$progress){foreach($remaining as $module)$warnings[]=$module['name'].': required module dependency was not activated.';break;}}
+        return $warnings;
     }
     private function executeSqlFile(\PDO $pdo,string $file): void
     {

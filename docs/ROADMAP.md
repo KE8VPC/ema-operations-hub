@@ -1,5 +1,14 @@
 # EMA Operations Hub roadmap
 
+## 1.3.21 - Enrollment, installer, navigation, and map controls (accepted 2026-09-05)
+
+- Add local QR-assisted authenticator enrollment with manual setup fallback.
+- Automatically migrate and activate bundled production modules during clean installation, excluding Developer Example and leaving failed modules disabled for review.
+- Nest Situation Reports under EOC and Devices under Damage Assessments.
+- Replace Operational Map checkboxes with station-category, hydrant-organization, incident-organization, and damage-incident selectors; retain non-hydrant imported features without showing the general feature layer.
+- Add Hospital and Urgent Care facility types, compact default-coordinate settings, agency-grouped facility point editing, and clearly labeled approximate incident markers at an agency's mapped primary facility when incident coordinates are absent.
+- Add agency-scoped editing for imported hydrant names, identifiers, coordinates, notes, and active state. Allow sanitized external links and basic formatting in global footer copyright and credit fields.
+
 ## Governing intent
 
 EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style dashboard supporting operations, monitoring, planning, coordination, documentation, situational awareness, exercises, planned events, response, recovery, and related emergency-management work. It is designed to support local agencies, counties, participating organizations, and broader coordination without assuming that one organization owns every record or workflow. This Ohio-first scope does not imply State of Ohio ownership, approval, endorsement, or designation as an official state system. See [Project Intent](PROJECT-INTENT.md).

@@ -52,13 +52,28 @@ final class MapData
             }
             $facilities[] = [
                 'id' => (int) $row['id'], 'organization_id' => (int) $row['organization_id'], 'organization' => $row['organization_name'],
-                'organization_type' => $row['organization_type'], 'name' => $row['name'], 'station_number' => $row['station_number'],
+                'organization_type' => implode(' ',array_filter([$row['organization_type'],$row['facility_type'],$row['name']])), 'name' => $row['name'], 'station_number' => $row['station_number'],
                 'facility_type' => $row['facility_type'], 'address' => trim(implode(', ', array_filter([$row['address_line1'], $row['address_line2'], $row['city'], $row['county'], $row['state'], $row['postal_code']]))),
                 'phone' => $row['phone'], 'latitude' => $latitude, 'longitude' => $longitude, 'visibility' => $row['map_visibility'],
                 'is_primary' => (bool) $row['is_primary'], 'is_external' => (bool) $row['is_external'],
             ];
         }
         return $facilities;
+    }
+
+    public static function editableFacilities(): array
+    {
+        if (!Auth::can('organizations.manage')) {
+            return [];
+        }
+        return Database::connection()->query(
+            "SELECT f.id,f.name,f.station_number,f.facility_type,f.latitude,f.longitude,f.is_primary,f.is_active,
+                    o.id organization_id,o.name organization_name
+             FROM organization_facilities f
+             JOIN organizations o ON o.id=f.organization_id
+             WHERE o.is_active=1
+             ORDER BY o.name,f.is_primary DESC,f.is_active DESC,f.name"
+        )->fetchAll();
     }
 
     public static function features(): array
@@ -95,9 +110,11 @@ final class MapData
                     'category_label' => $categories[$category]['label'],
                     'color' => $categories[$category]['color'],
                     'organization' => $row['organization_name'],
+                    'organization_id' => (int) $row['organization_id'],
                     'collection' => $row['collection_name'],
                     'incident_number' => $row['incident_number'],
                     'incident_name' => $row['incident_name'],
+                    'edit_url' => $category === 'hydrant' && Auth::can('mapping.import') && AgencyScope::ownsOrganization((int)$row['organization_id'],'update') ? Url::to('operational-map/hydrants/edit?id='.(int)$row['id']) : null,
                 ]),
             ];
         }
@@ -109,24 +126,39 @@ final class MapData
         $rows = Database::connection()->query(
             "SELECT i.id,i.incident_number,i.name,i.address,i.location_description,i.latitude,i.longitude,
                     i.is_restricted,i.organization_id,i.opened_at,t.name type_name,s.name status_name,
-                    s.color status_color,p.name priority_name,p.color priority_color,o.name organization_name
+                    s.color status_color,p.name priority_name,p.color priority_color,o.name organization_name,
+                    pf.name fallback_facility_name,pf.map_visibility fallback_visibility,
+                    pf.latitude fallback_latitude,pf.longitude fallback_longitude
              FROM incidents i
              JOIN incident_types t ON t.id=i.type_id
              JOIN incident_statuses s ON s.id=i.status_id
              JOIN incident_priorities p ON p.id=i.priority_id
              JOIN organizations o ON o.id=i.organization_id
-             WHERE i.voided_at IS NULL AND i.latitude IS NOT NULL AND i.longitude IS NOT NULL
+             LEFT JOIN organization_facilities pf ON pf.organization_id=i.organization_id AND pf.is_primary=1
+                  AND pf.is_active=1 AND pf.map_visibility<>'hidden'
+                  AND pf.latitude IS NOT NULL AND pf.longitude IS NOT NULL
+                  AND pf.id=(SELECT MIN(pf2.id) FROM organization_facilities pf2 WHERE pf2.organization_id=i.organization_id
+                             AND pf2.is_primary=1 AND pf2.is_active=1 AND pf2.map_visibility<>'hidden'
+                             AND pf2.latitude IS NOT NULL AND pf2.longitude IS NOT NULL)
+             WHERE i.voided_at IS NULL
+               AND ((i.latitude IS NOT NULL AND i.longitude IS NOT NULL) OR pf.id IS NOT NULL)
              ORDER BY i.opened_at DESC,i.id DESC LIMIT 2000"
         )->fetchAll();
         $incidents = [];
+        $membershipIds = array_fill_keys(AgencyScope::organizationIds(), true);
         foreach ($rows as $row) {
             $incidentId = (int) $row['id'];
             if (!AgencyScope::incidentCan($incidentId, 'view')
                 || ($row['is_restricted'] && !AgencyScope::canViewRestricted((int) $row['organization_id']))) {
                 continue;
             }
-            $latitude = (float) $row['latitude'];
-            $longitude = (float) $row['longitude'];
+            $usesFallback = $row['latitude'] === null || $row['longitude'] === null;
+            if ($usesFallback && $row['fallback_visibility'] === 'organization'
+                && !Auth::isSystemAdmin() && !isset($membershipIds[(int) $row['organization_id']])) {
+                continue;
+            }
+            $latitude = (float) ($usesFallback ? $row['fallback_latitude'] : $row['latitude']);
+            $longitude = (float) ($usesFallback ? $row['fallback_longitude'] : $row['longitude']);
             if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
                 continue;
             }
@@ -136,12 +168,15 @@ final class MapData
                 'name' => $row['name'],
                 'display_label' => \App\Core\View::incidentLabel((string)$row['incident_number'],(string)$row['name'],(string)$row['opened_at']),
                 'organization' => $row['organization_name'],
+                'organization_id' => (int) $row['organization_id'],
                 'type' => $row['type_name'],
                 'status' => $row['status_name'],
                 'status_color' => $row['status_color'],
                 'priority' => $row['priority_name'],
                 'priority_color' => $row['priority_color'],
                 'address' => trim(implode(' · ', array_filter([$row['address'], $row['location_description']]))),
+                'location_is_approximate' => $usesFallback,
+                'fallback_facility_name' => $usesFallback ? (string) $row['fallback_facility_name'] : null,
                 'latitude' => $latitude,
                 'longitude' => $longitude,
                 'opened_at' => $row['opened_at'],

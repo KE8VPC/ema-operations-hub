@@ -8,5 +8,5 @@ $tableCount=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHE
 $healthy=$settingCount===6&&$permissionCount===4&&$tableCount===4;
 return [
  'status'=>$healthy?'healthy':'error',
- 'message'=>$healthy?'OpenFreeMap facilities, staged KML, feature layers, and permission-filtered export ready':'Apply all module migrations and reactivate the module',
+ 'message'=>$healthy?'OpenFreeMap selectors, agency facility editing, and clearly labeled primary-facility incident fallback ready':'Apply all module migrations and reactivate the module',
 ];

@@ -3,7 +3,7 @@ use App\Core\Csrf;use App\Core\Url;use App\Core\View;
 $defaultName=(string)($import['document_name'] ?: pathinfo($import['source_name'],PATHINFO_FILENAME));
 $validRows=array_values(array_filter($rows,static fn(array $row):bool=>$row['status']==='pending'&&$row['geometry_json']!==null));
 $facilityImport=$import['destination_type']==='facilities';
-$facilityTypes=['station'=>'Station','fire_station'=>'Fire station','ems_station'=>'EMS station','combined_station'=>'Combined fire / EMS station','eoc'=>'Emergency operations center','office'=>'Office','point_of_interest'=>'Point of interest'];
+$facilityTypes=['station'=>'Station','fire_station'=>'Fire station','ems_station'=>'EMS station','combined_station'=>'Combined fire / EMS station','eoc'=>'Emergency operations center','office'=>'Office','hospital'=>'Hospital','urgent_care'=>'Urgent care','point_of_interest'=>'Point of interest'];
 ?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3"><div><h1 class="h2">Review staged map data</h1><p class="text-secondary mb-0"><?=View::e($import['source_name'])?> · <?=View::e($import['organization_name'])?><?php if($import['incident_number']):?> · <?=View::e($import['incident_number'].' '.$import['incident_name'])?><?php endif;?></p></div><a class="btn btn-outline-secondary align-self-start" href="<?=Url::to('operational-map/imports')?>">Back to imports</a></div>
 <?php if($import['status']!=='staged'):?><div class="alert alert-success">This import was completed on <?=View::e($import['imported_at'])?>.</div><?php else:?>

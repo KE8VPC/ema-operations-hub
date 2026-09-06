@@ -6,6 +6,7 @@ use App\Core\Migrations;
 use App\Core\ModuleMigrator;
 use App\Core\ModuleRegistry;
 use App\Core\Request;
+use App\Core\SafeHtml;
 use App\Core\Session;
 use App\Core\Settings;
 use App\Core\Url;
@@ -17,6 +18,7 @@ $footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.co
 $moduleNavigation=ModuleRegistry::navigation();
 $nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='weather-alerts'&&(empty($item['permission'])||Auth::can($item['permission']))));
+$damageNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='damage-assessment'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $situationAdminNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='situational-awareness'&&str_starts_with('/'.trim((string)($item['url']??''),'/'),'/admin/')&&(empty($item['permission'])||Auth::can($item['permission']))));
 $pathActive=static function(array $paths)use($currentPath):bool{
     foreach($paths as $path){
@@ -31,6 +33,8 @@ $systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates']);
 $accountActive=$pathActive(['/account']);
 $nioshActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$nioshNavigation));
 $weatherActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$weatherNavigation));
+$damageActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$damageNavigation));
+$eocActive=$pathActive(['/eoc','/sitreps']);
 $showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('roles.manage');
 $showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer')||Auth::can('settings.public_home')||$situationAdminNavigation;
 $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSystemAdmin();
@@ -59,9 +63,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Dashboard</a></li>
                 <?php if(Auth::can('incidents.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">Incidents</a></li><?php endif; ?>
-                <?php if(Auth::can('eoc.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/eoc'])?'active':''?>" <?=$pathActive(['/eoc'])?'aria-current="page"':''?> href="<?=Url::to('eoc')?>">EOC</a></li><?php endif; ?>
-                <?php if(Auth::can('sitreps.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/sitreps'])?'active':''?>" <?=$pathActive(['/sitreps'])?'aria-current="page"':''?> href="<?=Url::to('sitreps')?>">SITREPs</a></li><?php endif; ?>
-                <?php $nioshRendered=false;$weatherRendered=false;foreach($moduleNavigation as $item): ?>
+                <?php if(Auth::can('eoc.view')||Auth::can('sitreps.view')): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$eocActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">EOC</a><ul class="dropdown-menu"><?php if(Auth::can('eoc.view')):?><li><a class="dropdown-item <?=$pathActive(['/eoc'])?'active':''?>" href="<?=Url::to('eoc')?>">Activations</a></li><?php endif;?><?php if(Auth::can('sitreps.view')):?><li><a class="dropdown-item <?=$pathActive(['/sitreps'])?'active':''?>" href="<?=Url::to('sitreps')?>">Situation reports</a></li><?php endif;?></ul></li><?php endif; ?>
+                <?php $nioshRendered=false;$weatherRendered=false;$damageRendered=false;foreach($moduleNavigation as $item): ?>
                     <?php if(($item['module_id']??'')==='safety-references'): ?>
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
                         <li class="nav-item dropdown">
@@ -83,6 +86,10 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                                 <?php endforeach; ?>
                             </ul>
                         </li>
+                        <?php endif; ?>
+                    <?php elseif(($item['module_id']??'')==='damage-assessment'): ?>
+                        <?php if(!$damageRendered&&$damageNavigation):$damageRendered=true; ?>
+                        <li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$damageActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Damage Assessments</a><ul class="dropdown-menu"><?php foreach($damageNavigation as $damageItem):$damagePath='/'.trim((string)$damageItem['url'],'/');?><li><a class="dropdown-item <?=$pathActive([$damagePath])?'active':''?>" href="<?=Url::to($damageItem['url'])?>"><?=View::e($damageItem['label']==='Damage Assessments'?'Assessments':'Devices')?></a></li><?php endforeach;?></ul></li>
                         <?php endif; ?>
                     <?php elseif(($item['module_id']??'')==='situational-awareness'&&str_starts_with('/'.trim((string)$item['url'],'/'),'/admin/')): ?>
                     <?php elseif(empty($item['permission'])||Auth::can($item['permission'])): ?>
@@ -156,8 +163,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 
 <footer class="border-top bg-white py-3 mt-auto">
     <div class="container d-flex flex-column flex-md-row justify-content-between gap-2 small text-secondary">
-        <span><?=View::e($footerCopyright)?><?php if(Settings::get('footer.organization')): ?> · <?=View::e(Settings::get('footer.organization'))?><?php endif; ?> · <a href="<?=Url::to('changelog')?>">What’s new</a></span>
-        <span><?=View::e(Settings::get('footer.credit',''))?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Revision <?=View::e(Migrations::APP_VERSION)?><?php endif; ?><?php if(Auth::can('settings.footer')): ?> · <a href="<?=Url::to('admin/footer-settings')?>">Edit footer</a><?php endif; ?></span>
+        <span><?=SafeHtml::footer($footerCopyright)?><?php if(Settings::get('footer.organization')): ?> · <?=View::e(Settings::get('footer.organization'))?><?php endif; ?> · <a href="<?=Url::to('changelog')?>">What’s new</a></span>
+        <span><?=SafeHtml::footer((string)Settings::get('footer.credit',''))?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Revision <?=View::e(Migrations::APP_VERSION)?><?php endif; ?><?php if(Auth::can('settings.footer')): ?> · <a href="<?=Url::to('admin/footer-settings')?>">Edit footer</a><?php endif; ?></span>
     </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
