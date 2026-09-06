@@ -34,7 +34,7 @@ $accountActive=$pathActive(['/account']);
 $nioshActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$nioshNavigation));
 $weatherActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$weatherNavigation));
 $damageActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$damageNavigation));
-$eocActive=$pathActive(['/eoc','/sitreps']);
+$eocActive=$pathActive(['/eoc','/sitreps','/admin/eoc-status']);
 $showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('roles.manage');
 $showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer')||Auth::can('settings.public_home')||$situationAdminNavigation;
 $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSystemAdmin();
@@ -63,7 +63,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Dashboard</a></li>
                 <?php if(Auth::can('incidents.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">Incidents</a></li><?php endif; ?>
-                <?php if(Auth::can('eoc.view')||Auth::can('sitreps.view')): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$eocActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">EOC</a><ul class="dropdown-menu"><?php if(Auth::can('eoc.view')):?><li><a class="dropdown-item <?=$pathActive(['/eoc'])?'active':''?>" href="<?=Url::to('eoc')?>">Activations</a></li><?php endif;?><?php if(Auth::can('sitreps.view')):?><li><a class="dropdown-item <?=$pathActive(['/sitreps'])?'active':''?>" href="<?=Url::to('sitreps')?>">Situation reports</a></li><?php endif;?></ul></li><?php endif; ?>
+                <?php if(Auth::can('eoc.view')||Auth::can('sitreps.view')||Auth::can('eoc_status.manage')): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$eocActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">EOC</a><ul class="dropdown-menu"><?php if(Auth::can('eoc.view')):?><li><a class="dropdown-item <?=$pathActive(['/eoc'])?'active':''?>" href="<?=Url::to('eoc')?>">Activations</a></li><?php endif;?><?php if(Auth::can('sitreps.view')):?><li><a class="dropdown-item <?=$pathActive(['/sitreps'])?'active':''?>" href="<?=Url::to('sitreps')?>">Situation reports</a></li><?php endif;?><?php if(Auth::can('eoc_status.manage')):?><li><a class="dropdown-item <?=$pathActive(['/admin/eoc-status'])?'active':''?>" href="<?=Url::to('admin/eoc-status')?>">Operational status</a></li><?php endif;?></ul></li><?php endif; ?>
                 <?php $nioshRendered=false;$weatherRendered=false;$damageRendered=false;foreach($moduleNavigation as $item): ?>
                     <?php if(($item['module_id']??'')==='safety-references'): ?>
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>

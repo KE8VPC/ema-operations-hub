@@ -8,7 +8,7 @@
 <div class="saw-shell">
     <header class="saw-status">
         <div id="saw-local-time" aria-label="Local time">Local time</div>
-        <strong class="saw-status-center">Situational Awareness</strong>
+        <strong class="saw-status-center"><?php if($formalStatus):?><span style="color:<?=\App\Core\View::e($formalStatus['level_color'])?>">●</span> <?=\App\Core\View::e($formalStatus['display_code'].' · '.$formalStatus['level_title'])?><?php else:?>Situational Awareness<?php endif;?></strong>
         <div class="saw-status-end"><span id="saw-utc-time">UTC</span> · <a class="link-light" href="<?=Url::to('situational-awareness')?>">Exit wallboard</a></div>
     </header>
     <main class="saw-main">

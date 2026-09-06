@@ -13,6 +13,7 @@ use App\Core\Request;
 use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
+use App\Core\EocStatus;
 
 final class SitrepController
 {
@@ -89,7 +90,7 @@ final class SitrepController
 
     private function linkedContext(array $report):array
     {
-        $pdo=Database::connection();$context=['generated_at'=>date('Y-m-d H:i:s'),'activation'=>null,'period'=>null,'incident'=>null,'activities'=>[]];
+        $pdo=Database::connection();$context=['generated_at'=>date('Y-m-d H:i:s'),'formal_status'=>Auth::can('eoc_status.view')?EocStatus::internalForOrganization((int)$report['organization_id']):null,'activation'=>null,'period'=>null,'incident'=>null,'activities'=>[]];
         if(Auth::can('eoc.view')&&$report['activation_id']){$stmt=$pdo->prepare('SELECT activation_number,name,activation_level,status,location,eoc_manager,objectives,priorities,situation_summary,unmet_needs,planned_actions,activated_at,deactivated_at,updated_at FROM eoc_activations WHERE id=? AND voided_at IS NULL');$stmt->execute([$report['activation_id']]);$context['activation']=$stmt->fetch()?:null;}
         if(Auth::can('eoc.view')&&$report['operational_period_id']){$stmt=$pdo->prepare('SELECT period_number,start_at,end_at,objectives,situation_summary,weather_summary,safety_message,shift_notes,updated_at FROM operational_periods WHERE id=?');$stmt->execute([$report['operational_period_id']]);$context['period']=$stmt->fetch()?:null;}
         if(Auth::can('incidents.view')&&$report['primary_incident_id']&&AgencyScope::incidentCan((int)$report['primary_incident_id'],'view')){

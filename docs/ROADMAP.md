@@ -1,5 +1,13 @@
 # EMA Operations Hub roadmap
 
+## 1.3.27 - Formal EOC status model (accepted 2026-09-06)
+
+- Add protected standard and editable local terminology profiles with separately stored canonical severity.
+- Separate internal status from Hidden, Manual, or Synchronized public publication.
+- Add effective and review times, authorizing context, history, and audit events.
+- Integrate authorized status with EOC activation pages, SITREP linked briefings, and the public home page.
+- Preserve the rule that weather, incidents, Pager Audio, assessments, and external feeds cannot independently declare or publish an EOC status.
+
 ## 1.3.26 - SITREP linked operational briefing (accepted 2026-09-06)
 
 - Add a permission-controlled, read-only briefing of linked EOC activation, operational-period, primary-incident, and significant activity data.

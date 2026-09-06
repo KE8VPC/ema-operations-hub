@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace Modules\SituationalAwareness\Controllers;
 
+use App\Core\Auth;
+use App\Core\EocStatus;
 use App\Core\Request;
+use App\Core\Settings;
 use App\Core\View;
 use Modules\SituationalAwareness\DashboardRepository;
 
@@ -12,15 +15,24 @@ final class DashboardController
     public function index(): void
     {
         $dashboard=DashboardRepository::visible(trim((string)Request::input('dashboard')));
+        $formalStatus=$this->formalStatus();
         $this->securityHeaders($dashboard);
-        View::renderModule('situational-awareness','index',compact('dashboard'));
+        View::renderModule('situational-awareness','index',compact('dashboard','formalStatus'));
     }
 
     public function wallboard(): void
     {
         $dashboard=DashboardRepository::visible(trim((string)Request::input('dashboard')));
+        $formalStatus=$this->formalStatus();
         $this->securityHeaders($dashboard);
-        View::renderModule('situational-awareness','wallboard',compact('dashboard'),'wallboard');
+        View::renderModule('situational-awareness','wallboard',compact('dashboard','formalStatus'),'wallboard');
+    }
+
+    private function formalStatus():?array
+    {
+        if(!Auth::can('eoc_status.view'))return null;
+        $organizationId=(int)Settings::get('public_home.organization_id','');
+        return $organizationId>0?EocStatus::internalForOrganization($organizationId):null;
     }
 
     private function securityHeaders(?array $dashboard):void

@@ -13,6 +13,7 @@ use App\Core\Request;
 use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
+use App\Core\EocStatus;
 
 final class EocController
 {
@@ -115,7 +116,8 @@ final class EocController
         $stmt = $pdo->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,i.is_restricted FROM incidents i WHERE i.voided_at IS NULL AND $incidentScope ORDER BY i.opened_at DESC LIMIT 100");
         $stmt->execute($incidentArgs);
         $available = array_values(array_filter($stmt->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
-        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available'));
+        $formalStatus=Auth::can('eoc_status.view')?EocStatus::internalForOrganization((int)$activation['organization_id']):null;
+        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available','formalStatus'));
     }
 
     public function linkIncident(): void
