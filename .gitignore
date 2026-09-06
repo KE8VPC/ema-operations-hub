@@ -33,6 +33,9 @@
 /work/
 
 # Local development state
+/tmp/
+__pycache__/
+*.pyc
 /docker/data/
 /docker/volumes/
 /.idea/
