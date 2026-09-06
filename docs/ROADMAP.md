@@ -1,5 +1,13 @@
 # EMA Operations Hub roadmap
 
+## 1.3.29 - Structured EOC Operational Objectives (accepted 2026-09-06)
+
+- Track numbered activation-wide or operational-period objectives with priority, status, owner, target time, completion evidence, sensitivity, and supporting detail.
+- Allow authorized EOC managers to add and update objectives while retaining audit events and organization scope.
+- Include permission-filtered, applicable objectives as live SITREP briefing context without silently copying them into a saved or printable report.
+- Preserve legacy narrative objective fields for compatibility while the structured workflow is tested and adopted.
+- Hosted acceptance confirmed migration and health status, sequential numbering, activation-wide and operational-period scope, owner and target-time retention, status and completion behavior, restricted visibility, non-manager write denial, SITREP live-context filtering, printable-output separation, and creation/update audit events.
+
 ## 1.3.28 - EOC Essential Elements of Information (accepted 2026-09-06)
 
 - Track activation-wide or operational-period EEIs by category, owner, status, source, source time, sensitivity, and current value.

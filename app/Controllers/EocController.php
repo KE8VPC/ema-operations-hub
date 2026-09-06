@@ -121,7 +121,11 @@ final class EocController
         $stmt->execute([$activation['id']]);
         $eei=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$activation['organization_id'])));
         $editingEei=null;$editingEeiId=(int)Request::input('eei_id');if($editingEeiId&&Auth::can('eoc.manage'))foreach($eei as $item)if((int)$item['id']===$editingEeiId){$editingEei=$item;break;}
-        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available','formalStatus','eei','editingEei'));
+        $stmt=$pdo->prepare("SELECT eo.*,op.period_number,u.name updated_by_name FROM eoc_operational_objectives eo LEFT JOIN operational_periods op ON op.id=eo.operational_period_id JOIN users u ON u.id=eo.updated_by WHERE eo.activation_id=? ORDER BY FIELD(eo.status,'in_progress','planned','deferred','completed','cancelled'),FIELD(eo.priority,'high','medium','low'),eo.objective_number");
+        $stmt->execute([$activation['id']]);
+        $objectives=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$activation['organization_id'])));
+        $editingObjective=null;$editingObjectiveId=(int)Request::input('objective_id');if($editingObjectiveId&&Auth::can('eoc.manage'))foreach($objectives as $item)if((int)$item['id']===$editingObjectiveId){$editingObjective=$item;break;}
+        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available','formalStatus','eei','editingEei','objectives','editingObjective'));
     }
 
     public function linkIncident(): void
@@ -182,6 +186,54 @@ final class EocController
         if($id){$pdo->prepare('UPDATE eoc_essential_information SET operational_period_id=?,category=?,title=?,current_value=?,status=?,source_name=?,source_at=?,verified_at=?,assigned_to=?,sensitivity=?,notes=?,updated_by=?,updated_at=NOW() WHERE id=?')->execute([$periodId,$category,$title,$value?:null,$status,$source?:null,$sourceTime,$verifiedAt,$owner?:null,$sensitivity,$notes?:null,$userId,$id]);$event='eoc.eei_updated';}
         else{$pdo->prepare('INSERT INTO eoc_essential_information(activation_id,operational_period_id,category,title,current_value,status,source_name,source_at,verified_at,assigned_to,sensitivity,notes,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$activation['id'],$periodId,$category,$title,$value?:null,$status,$source?:null,$sourceTime,$verifiedAt,$owner?:null,$sensitivity,$notes?:null,$userId,$userId]);$id=(int)$pdo->lastInsertId();$event='eoc.eei_created';}
         Audit::log($event,'eoc_essential_information',$id,['activation_id'=>$activation['id'],'status'=>$status,'sensitivity'=>$sensitivity]);Session::flash('success','Essential information requirement saved.');Url::redirect('eoc/view?id='.$activation['id'].'#essential-information');
+    }
+
+    public function saveObjective():void
+    {
+        Auth::requirePermission('eoc.manage');
+        Csrf::verify();
+        $activation=$this->activation((int)Request::input('activation_id'),true);
+        if($activation['voided_at'])throw new HttpException(409,'Restore this activation before changing it.');
+        $pdo=Database::connection();
+        $id=(int)Request::input('id');
+        $current=null;
+        if($id){
+            $stmt=$pdo->prepare('SELECT * FROM eoc_operational_objectives WHERE id=? AND activation_id=?');
+            $stmt->execute([$id,$activation['id']]);
+            $current=$stmt->fetch();
+            if(!$current)throw new HttpException(404,'Operational objective not found.');
+        }
+        $title=trim((string)Request::input('title'));
+        $description=trim((string)Request::input('description'));
+        $owner=trim((string)Request::input('assigned_to'));
+        $completionNotes=trim((string)Request::input('completion_notes'));
+        $priority=(string)Request::input('priority','medium');
+        $status=(string)Request::input('status','planned');
+        $sensitivity=(string)Request::input('sensitivity','internal');
+        if($title===''||mb_strlen($title)>190||mb_strlen($description)>10000||mb_strlen($owner)>190||mb_strlen($completionNotes)>5000||!in_array($priority,['high','medium','low'],true)||!in_array($status,['planned','in_progress','completed','deferred','cancelled'],true)||!in_array($sensitivity,['internal','restricted'],true))throw new HttpException(422,'Enter a valid objective, priority, status, sensitivity, and supporting details.');
+        if($sensitivity==='restricted'&&!AgencyScope::canViewRestricted((int)$activation['organization_id']))throw new HttpException(403,'Restricted objectives require restricted-record access for this organization.');
+        $periodId=(int)Request::input('operational_period_id')?:null;
+        if($periodId){$stmt=$pdo->prepare('SELECT id FROM operational_periods WHERE id=? AND activation_id=?');$stmt->execute([$periodId,$activation['id']]);if(!$stmt->fetchColumn())throw new HttpException(422,'Select an operational period from this activation.');}
+        $targetAt=$this->optionalDateTime('target_at');
+        $completedAt=$status==='completed'?($current['completed_at']??date('Y-m-d H:i:s')):null;
+        $userId=(int)Auth::user()['id'];
+        if($id){
+            $pdo->prepare('UPDATE eoc_operational_objectives SET operational_period_id=?,title=?,description=?,priority=?,status=?,assigned_to=?,target_at=?,completed_at=?,completion_notes=?,sensitivity=?,updated_by=?,updated_at=NOW() WHERE id=?')->execute([$periodId,$title,$description?:null,$priority,$status,$owner?:null,$targetAt,$completedAt,$completionNotes?:null,$sensitivity,$userId,$id]);
+            $event='eoc.objective_updated';
+        }else{
+            $pdo->beginTransaction();
+            try{
+                $lock=$pdo->prepare('SELECT id FROM eoc_activations WHERE id=? FOR UPDATE');$lock->execute([$activation['id']]);$lock->fetch();$lock->closeCursor();
+                $stmt=$pdo->prepare('SELECT COALESCE(MAX(objective_number),0)+1 FROM eoc_operational_objectives WHERE activation_id=?');$stmt->execute([$activation['id']]);$number=(int)$stmt->fetchColumn();$stmt->closeCursor();
+                $pdo->prepare('INSERT INTO eoc_operational_objectives(activation_id,operational_period_id,objective_number,title,description,priority,status,assigned_to,target_at,completed_at,completion_notes,sensitivity,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$activation['id'],$periodId,$number,$title,$description?:null,$priority,$status,$owner?:null,$targetAt,$completedAt,$completionNotes?:null,$sensitivity,$userId,$userId]);
+                $id=(int)$pdo->lastInsertId();
+                $pdo->commit();
+            }catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+            $event='eoc.objective_created';
+        }
+        Audit::log($event,'eoc_operational_objective',$id,['activation_id'=>$activation['id'],'status'=>$status,'priority'=>$priority,'sensitivity'=>$sensitivity]);
+        Session::flash('success','Operational objective saved.');
+        Url::redirect('eoc/view?id='.$activation['id'].'#operational-objectives');
     }
 
     private function optionalDateTime(string $key):?string{$value=trim((string)Request::input($key));if($value==='')return null;$date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value);$errors=\DateTimeImmutable::getLastErrors();if(!$date||($errors!==false&&($errors['warning_count']||$errors['error_count']))||$date->format('Y-m-d\TH:i')!==$value)throw new HttpException(422,'Enter a valid source date and time.');return $date->format('Y-m-d H:i:s');}
