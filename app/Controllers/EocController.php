@@ -117,7 +117,11 @@ final class EocController
         $stmt->execute($incidentArgs);
         $available = array_values(array_filter($stmt->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
         $formalStatus=Auth::can('eoc_status.view')?EocStatus::internalForOrganization((int)$activation['organization_id']):null;
-        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available','formalStatus'));
+        $stmt=$pdo->prepare('SELECT eei.*,op.period_number,u.name updated_by_name FROM eoc_essential_information eei LEFT JOIN operational_periods op ON op.id=eei.operational_period_id JOIN users u ON u.id=eei.updated_by WHERE eei.activation_id=? ORDER BY FIELD(eei.status,\'needed\',\'monitoring\',\'verified\',\'not_applicable\'),eei.category,eei.title');
+        $stmt->execute([$activation['id']]);
+        $eei=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$activation['organization_id'])));
+        $editingEei=null;$editingEeiId=(int)Request::input('eei_id');if($editingEeiId&&Auth::can('eoc.manage'))foreach($eei as $item)if((int)$item['id']===$editingEeiId){$editingEei=$item;break;}
+        View::render('eoc/show', compact('activation', 'periods', 'incidents', 'available','formalStatus','eei','editingEei'));
     }
 
     public function linkIncident(): void
@@ -166,4 +170,19 @@ final class EocController
         EventBus::publish('eoc.operational_period_created', 'eoc_activation', (int) $activation['id'], (int) $activation['organization_id'], ['period' => $number]);
         Url::redirect('eoc/view?id=' . $activation['id']);
     }
+
+    public function saveEei():void
+    {
+        Auth::requirePermission('eoc.manage');Csrf::verify();$activation=$this->activation((int)Request::input('activation_id'),true);if($activation['voided_at'])throw new HttpException(409,'Restore this activation before changing it.');$pdo=Database::connection();$id=(int)Request::input('id');
+        if($id){$stmt=$pdo->prepare('SELECT id FROM eoc_essential_information WHERE id=? AND activation_id=?');$stmt->execute([$id,$activation['id']]);if(!$stmt->fetchColumn())throw new HttpException(404,'Information requirement not found.');}
+        $categories=['Command','Operations','Planning','Logistics','Public Information','Safety','Infrastructure','Weather','Other'];$category=trim((string)Request::input('category'));$title=trim((string)Request::input('title'));$value=trim((string)Request::input('current_value'));$source=trim((string)Request::input('source_name'));$owner=trim((string)Request::input('assigned_to'));$notes=trim((string)Request::input('notes'));$status=(string)Request::input('status','needed');$sensitivity=(string)Request::input('sensitivity','internal');
+        if(!in_array($category,$categories,true)||!in_array($status,['needed','monitoring','verified','not_applicable'],true)||!in_array($sensitivity,['internal','restricted'],true)||$title===''||mb_strlen($title)>190||mb_strlen($value)>10000||mb_strlen($source)>255||mb_strlen($owner)>190||mb_strlen($notes)>5000)throw new HttpException(422,'Enter a valid EEI category, status, sensitivity, title, and supporting details.');if($sensitivity==='restricted'&&!AgencyScope::canViewRestricted((int)$activation['organization_id']))throw new HttpException(403,'Restricted EEIs require restricted-record access for this organization.');
+        $periodId=(int)Request::input('operational_period_id')?:null;if($periodId){$stmt=$pdo->prepare('SELECT id FROM operational_periods WHERE id=? AND activation_id=?');$stmt->execute([$periodId,$activation['id']]);if(!$stmt->fetchColumn())throw new HttpException(422,'Select an operational period from this activation.');}
+        $sourceTime=$this->optionalDateTime('source_at');$verifiedAt=$status==='verified'?date('Y-m-d H:i:s'):null;$userId=(int)Auth::user()['id'];
+        if($id){$pdo->prepare('UPDATE eoc_essential_information SET operational_period_id=?,category=?,title=?,current_value=?,status=?,source_name=?,source_at=?,verified_at=?,assigned_to=?,sensitivity=?,notes=?,updated_by=?,updated_at=NOW() WHERE id=?')->execute([$periodId,$category,$title,$value?:null,$status,$source?:null,$sourceTime,$verifiedAt,$owner?:null,$sensitivity,$notes?:null,$userId,$id]);$event='eoc.eei_updated';}
+        else{$pdo->prepare('INSERT INTO eoc_essential_information(activation_id,operational_period_id,category,title,current_value,status,source_name,source_at,verified_at,assigned_to,sensitivity,notes,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$activation['id'],$periodId,$category,$title,$value?:null,$status,$source?:null,$sourceTime,$verifiedAt,$owner?:null,$sensitivity,$notes?:null,$userId,$userId]);$id=(int)$pdo->lastInsertId();$event='eoc.eei_created';}
+        Audit::log($event,'eoc_essential_information',$id,['activation_id'=>$activation['id'],'status'=>$status,'sensitivity'=>$sensitivity]);Session::flash('success','Essential information requirement saved.');Url::redirect('eoc/view?id='.$activation['id'].'#essential-information');
+    }
+
+    private function optionalDateTime(string $key):?string{$value=trim((string)Request::input($key));if($value==='')return null;$date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value);$errors=\DateTimeImmutable::getLastErrors();if(!$date||($errors!==false&&($errors['warning_count']||$errors['error_count']))||$date->format('Y-m-d\TH:i')!==$value)throw new HttpException(422,'Enter a valid source date and time.');return $date->format('Y-m-d H:i:s');}
 }

@@ -66,7 +66,7 @@ final class App
             'GET /incidents/neris' => [NerisReportController::class,'form'], 'POST /incidents/neris' => [NerisReportController::class,'save'], 'POST /incidents/neris/validate' => [NerisReportController::class,'validateAndSnapshot'],
             'POST /incidents/upload' => [IncidentController::class,'upload'], 'GET /incidents/download' => [IncidentController::class,'download'],
             'GET /eoc' => [EocController::class,'index'], 'GET /eoc/create' => [EocController::class,'create'], 'POST /eoc/create' => [EocController::class,'store'], 'GET /eoc/edit' => [EocController::class,'edit'], 'POST /eoc/edit' => [EocController::class,'update'], 'GET /eoc/view' => [EocController::class,'show'],
-            'POST /eoc/link-incident' => [EocController::class,'linkIncident'], 'POST /eoc/period' => [EocController::class,'addPeriod'],
+            'POST /eoc/link-incident' => [EocController::class,'linkIncident'], 'POST /eoc/period' => [EocController::class,'addPeriod'], 'POST /eoc/eei' => [EocController::class,'saveEei'],
             'GET /admin/eoc-status' => [EocStatusController::class,'index'], 'POST /admin/eoc-status' => [EocStatusController::class,'save'], 'POST /admin/eoc-status/level' => [EocStatusController::class,'saveLevel'],
             'GET /sitreps' => [SitrepController::class,'index'], 'GET /sitreps/create' => [SitrepController::class,'create'], 'POST /sitreps/create' => [SitrepController::class,'store'],
             'GET /sitreps/edit' => [SitrepController::class,'edit'], 'POST /sitreps/edit' => [SitrepController::class,'update'], 'GET /sitreps/view' => [SitrepController::class,'show'],

@@ -1,5 +1,13 @@
 # EMA Operations Hub roadmap
 
+## 1.3.28 - EOC Essential Elements of Information (accepted 2026-09-06)
+
+- Track activation-wide or operational-period EEIs by category, owner, status, source, source time, sensitivity, and current value.
+- Allow authorized EOC managers to add and update requirements while retaining audit events.
+- Include permission-filtered EEIs as live, read-only SITREP briefing context; authors must deliberately incorporate reviewed facts into a report.
+- Preserve the distinction between this local NIMS-aligned workflow and the separate FEMA ICS 209 significant-incident reporting product.
+- Hosted acceptance confirmed migration and health status, activation display, add/edit behavior, SITREP live-context separation, printable-output separation, and creation/update audit events. Cross-organization restricted-record, non-manager authorization, and operational-period isolation checks remain deferred until suitable test accounts and periods are available.
+
 ## 1.3.27 - Formal EOC status model (accepted 2026-09-06)
 
 - Add protected standard and editable local terminology profiles with separately stored canonical severity.
