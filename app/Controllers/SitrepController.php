@@ -37,7 +37,8 @@ final class SitrepController
         [$eocScope,$eocArgs]=AgencyScope::eocSql('e');$stmt=$pdo->prepare("SELECT e.id,e.organization_id,e.activation_number,e.name FROM eoc_activations e WHERE e.voided_at IS NULL AND $eocScope ORDER BY e.activated_at DESC LIMIT 100");$stmt->execute($eocArgs);$activations=$stmt->fetchAll();
         [$incidentScope,$incidentArgs]=AgencyScope::incidentSql('i');$stmt=$pdo->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,i.is_restricted FROM incidents i WHERE i.voided_at IS NULL AND $incidentScope ORDER BY i.opened_at DESC LIMIT 150");$stmt->execute($incidentArgs);$incidents=array_values(array_filter($stmt->fetchAll(),fn(array $i):bool=>!$i['is_restricted']||AgencyScope::canViewRestricted((int)$i['organization_id'])));
         $stmt=$pdo->prepare("SELECT op.id,op.activation_id,op.period_number,op.start_at,op.end_at,e.activation_number FROM operational_periods op JOIN eoc_activations e ON e.id=op.activation_id WHERE e.voided_at IS NULL AND $eocScope ORDER BY op.start_at DESC LIMIT 200");$stmt->execute($eocArgs);$periods=$stmt->fetchAll();
-        View::render('sitreps/form',compact('report','organizations','activations','incidents','periods'));
+        $linkedContext=$report?$this->linkedContext($report):[];
+        View::render('sitreps/form',compact('report','organizations','activations','incidents','periods','linkedContext'));
     }
 
     public function store():void{$this->save(null);}
@@ -58,7 +59,7 @@ final class SitrepController
 
     public function show():void
     {
-        Auth::requirePermission('sitreps.view');$report=$this->report((int)Request::input('id'));$stmt=Database::connection()->prepare('SELECT rr.*,u.name changed_by_name FROM situation_report_revisions rr JOIN users u ON u.id=rr.changed_by WHERE rr.situation_report_id=? ORDER BY rr.revision_number DESC');$stmt->execute([$report['id']]);$revisions=$stmt->fetchAll();View::render('sitreps/show',compact('report','revisions'));
+        Auth::requirePermission('sitreps.view');$report=$this->report((int)Request::input('id'));$stmt=Database::connection()->prepare('SELECT rr.*,u.name changed_by_name FROM situation_report_revisions rr JOIN users u ON u.id=rr.changed_by WHERE rr.situation_report_id=? ORDER BY rr.revision_number DESC');$stmt->execute([$report['id']]);$revisions=$stmt->fetchAll();$linkedContext=$this->linkedContext($report);View::render('sitreps/show',compact('report','revisions','linkedContext'));
     }
 
     public function workflow():void
@@ -84,6 +85,18 @@ final class SitrepController
         $pdo=Database::connection();if($activationId){$stmt=$pdo->prepare('SELECT organization_id FROM eoc_activations WHERE id=? AND voided_at IS NULL');$stmt->execute([$activationId]);if((int)$stmt->fetchColumn()!==$organizationId)throw new HttpException(422,'Select an EOC activation owned by the reporting organization.');}
         if($periodId){$stmt=$pdo->prepare('SELECT e.organization_id,op.activation_id FROM operational_periods op JOIN eoc_activations e ON e.id=op.activation_id WHERE op.id=?');$stmt->execute([$periodId]);$period=$stmt->fetch();if(!$period||(int)$period['organization_id']!==$organizationId||($activationId&&(int)$period['activation_id']!==$activationId))throw new HttpException(422,'Select an operational period belonging to the selected EOC activation.');}
         if($incidentId){if(!AgencyScope::incidentCan($incidentId,'view'))throw new HttpException(404,'Primary incident not found.');$stmt=$pdo->prepare('SELECT organization_id,is_restricted FROM incidents WHERE id=? AND voided_at IS NULL');$stmt->execute([$incidentId]);$incident=$stmt->fetch();if(!$incident||$incident['is_restricted']&&!AgencyScope::canViewRestricted((int)$incident['organization_id']))throw new HttpException(404,'Primary incident not found.');}
+    }
+
+    private function linkedContext(array $report):array
+    {
+        $pdo=Database::connection();$context=['generated_at'=>date('Y-m-d H:i:s'),'activation'=>null,'period'=>null,'incident'=>null,'activities'=>[]];
+        if(Auth::can('eoc.view')&&$report['activation_id']){$stmt=$pdo->prepare('SELECT activation_number,name,activation_level,status,location,eoc_manager,objectives,priorities,situation_summary,unmet_needs,planned_actions,activated_at,deactivated_at,updated_at FROM eoc_activations WHERE id=? AND voided_at IS NULL');$stmt->execute([$report['activation_id']]);$context['activation']=$stmt->fetch()?:null;}
+        if(Auth::can('eoc.view')&&$report['operational_period_id']){$stmt=$pdo->prepare('SELECT period_number,start_at,end_at,objectives,situation_summary,weather_summary,safety_message,shift_notes,updated_at FROM operational_periods WHERE id=?');$stmt->execute([$report['operational_period_id']]);$context['period']=$stmt->fetch()?:null;}
+        if(Auth::can('incidents.view')&&$report['primary_incident_id']&&AgencyScope::incidentCan((int)$report['primary_incident_id'],'view')){
+            $stmt=$pdo->prepare('SELECT i.incident_number,i.name,t.name type_name,s.name status_name,p.name priority_name,i.description,i.address,i.location_description,i.incident_commander,i.reported_at,i.opened_at,i.contained_at,i.closed_at,i.updated_at FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id WHERE i.id=? AND i.voided_at IS NULL');$stmt->execute([$report['primary_incident_id']]);$context['incident']=$stmt->fetch()?:null;
+            if($context['incident']){$stmt=$pdo->prepare('SELECT ia.activity_type,ia.content,ia.created_at,u.name created_by_name FROM incident_activity ia JOIN users u ON u.id=ia.created_by WHERE ia.incident_id=? AND ia.corrected_at IS NULL AND ia.is_significant=1 AND ia.created_at BETWEEN ? AND ? ORDER BY ia.created_at DESC LIMIT 10');$stmt->execute([$report['primary_incident_id'],$report['period_start'],$report['period_end']]);$context['activities']=$stmt->fetchAll();}
+        }
+        return $context;
     }
 
     private function snapshot(array $report,string $reason,int $userId):void{$data=$report;unset($data['organization_logo_file']);$json=json_encode($data,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);Database::connection()->prepare('INSERT INTO situation_report_revisions(situation_report_id,revision_number,snapshot_json,snapshot_sha256,change_reason,changed_by,created_at) VALUES(?,?,?,?,?,?,NOW())')->execute([$report['id'],$report['revision_number'],$json,hash('sha256',$json),$reason,$userId]);}

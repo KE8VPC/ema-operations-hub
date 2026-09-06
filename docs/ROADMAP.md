@@ -1,5 +1,13 @@
 # EMA Operations Hub roadmap
 
+## 1.3.26 - SITREP linked operational briefing (accepted 2026-09-06)
+
+- Add a permission-controlled, read-only briefing of linked EOC activation, operational-period, primary-incident, and significant activity data.
+- Limit incident activity to significant entries within the SITREP reporting period.
+- Keep source context out of the printable reporting product unless an authorized author deliberately incorporates and saves it.
+- Preserve organization scope, restricted-record controls, review/approval workflow, revision snapshots, and audit behavior.
+- Hosted acceptance confirmed the current database state, linked EOC and incident context, reporting-period activity boundary, printable-output separation, and the remaining edit, operational-period, unlinked-record, and access checks completed by the operator.
+
 ## 1.3.25 - ERG 2024 Green Table review dataset (ready for hosted testing)
 
 - Add review-only Table 1 data with 369 distance groups covering all 522 independently indexed Green-marked material names.

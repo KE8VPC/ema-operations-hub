@@ -1,0 +1,6 @@
+INSERT INTO changelog_releases(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES('1.3.26','SITREP Linked Operational Briefing','Adds a controlled, read-only briefing of linked EOC, operational-period, incident, and significant-activity data for situation-report authors and reviewers.','released','2026-09-06',
+'Live linked operational briefing on SITREP view and edit pages\nEOC activation, operational-period, and primary-incident context\nSignificant incident activity limited to the SITREP reporting period',
+'Authors can compare current source records while drafting without automatic copying or publication',
+'','Existing organization, restricted-record, SITREP, EOC-view, and incident-view permissions protect the briefing. Source records remain authoritative; no data is silently copied into a report, and approved printable output is unchanged until an author explicitly saves reviewed content.',0,0,NOW(),NOW())
+ON DUPLICATE KEY UPDATE title=VALUES(title),summary=VALUES(summary),status=VALUES(status),additions=VALUES(additions),improvements=VALUES(improvements),security_notes=VALUES(security_notes),updated_at=NOW();
