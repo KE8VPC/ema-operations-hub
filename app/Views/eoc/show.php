@@ -22,3 +22,4 @@ use App\Core\View;
 <?php require __DIR__.'/operational-objectives.php';?>
 <?php require __DIR__.'/essential-information.php';?>
 <?php require __DIR__.'/resource-status.php';?>
+<?php require __DIR__.'/activity-log.php';?>

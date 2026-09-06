@@ -1,5 +1,14 @@
 # EMA Operations Hub roadmap
 
+## 1.3.31 - EOC Activity and Decision Log (accepted 2026-09-06)
+
+- Add a chronological, sequentially numbered EOC operational log for activities, decisions, coordination, notifications, command direction, safety, and resource updates.
+- Scope entries to an activation or operational period and optionally link them to an incident, objective, or resource request from the same authorized activation context.
+- Preserve log integrity through append-only corrections that supersede, but never silently overwrite, an earlier entry.
+- Include permission-filtered significant entries from the SITREP reporting period as live briefing context without copying them into saved or printable SITREP content.
+- Provide a printable activity log, guarded CSV export, restricted-entry controls, server-side validation, health status, and audit events.
+- Hosted acceptance confirmed migration and health status, sequential activation-wide and operational-period entries, related-record context, append-only corrections, significant-entry SITREP context, printable-SITREP separation, printable log and CSV output, permission boundaries, and audit events.
+
 ## 1.3.30 - EOC Resource Status and Requests (accepted 2026-09-06)
 
 - Track numbered activation-wide or operational-period resource requests with requesting and supplying organizations, quantity, unit, priority, status, requester, assignment, needed and fulfilled times, sensitivity, and coordination notes.
@@ -40,12 +49,13 @@
 - Preserve organization scope, restricted-record controls, review/approval workflow, revision snapshots, and audit behavior.
 - Hosted acceptance confirmed the current database state, linked EOC and incident context, reporting-period activity boundary, printable-output separation, and the remaining edit, operational-period, unlinked-record, and access checks completed by the operator.
 
-## 1.3.25 - ERG 2024 Green Table review dataset (ready for hosted testing)
+## 1.3.25 - ERG 2024 Green Table review dataset (accepted 2026-09-06)
 
 - Add review-only Table 1 data with 369 distance groups covering all 522 independently indexed Green-marked material names.
 - Add all 22 Table 3 container/wind rows for administrative source comparison.
 - Preserve source pages, metric and imperial values, Table 3 referrals, plus-distance indicators, review notes, permissions, and audit history.
 - Keep all calculations, incident decisions, public output, alerts, recommendations, and map geometry disabled pending a later separately accepted operational milestone.
+- Hosted acceptance confirmed the independently indexed Table 1 lookup dataset, Table 3 administrative source comparison, reviewed distance display, module health, and migration recovery behavior. Operational calculations and map geometry remain intentionally disabled for a later separately validated milestone.
 
 ## 1.3.24 - Emergency Response Guidebook 2024 foundation (accepted 2026-09-06)
 
