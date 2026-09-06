@@ -8,4 +8,5 @@ return [
  ['POST','/erg/link',Modules\EmergencyResponseGuidebook\Controllers\ErgController::class,'link','erg.link'],
  ['POST','/erg/unlink',Modules\EmergencyResponseGuidebook\Controllers\ErgController::class,'unlink','erg.link'],
  ['GET','/admin/erg',Modules\EmergencyResponseGuidebook\Controllers\ErgController::class,'manage','erg.manage'],
+ ['POST','/admin/erg/green-review',Modules\EmergencyResponseGuidebook\Controllers\ErgController::class,'reviewGreen','erg.manage'],
 ];

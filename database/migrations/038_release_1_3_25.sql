@@ -1,0 +1,6 @@
+INSERT IGNORE INTO changelog_releases(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES('1.3.25','ERG 2024 Green Table Review Dataset','Adds separately controlled, review-only extraction and validation of ERG 2024 Green Tables 1 and 3 without enabling operational distance calculations.','ready_for_testing',NULL,
+'369 Table 1 distance groups covering all 522 Green-index material names\n22 Table 3 container and wind-condition rows for the six common TIH gas groups\nAdministrator review status and notes for each table',
+'Exact Table 1 material-name cross-check against the independently extracted Yellow index\nPinned PDF and printed-page provenance\nVisible metric and imperial source values, Table 3 referrals, and plus-distance indicators',
+'Keeps extracted safety-critical values unavailable to ordinary operational lookup, incident calculation, public output, and mapping until a later separately accepted milestone',
+'Green Table review requires ERG management permission and CSRF protection. Review actions are audited. Approval records human comparison only and cannot enable calculations, recommendations, alerts, evacuations, or map geometry.',0,0,NOW(),NOW());

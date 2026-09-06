@@ -1,5 +1,12 @@
 # EMA Operations Hub roadmap
 
+## 1.3.25 - ERG 2024 Green Table review dataset (ready for hosted testing)
+
+- Add review-only Table 1 data with 369 distance groups covering all 522 independently indexed Green-marked material names.
+- Add all 22 Table 3 container/wind rows for administrative source comparison.
+- Preserve source pages, metric and imperial values, Table 3 referrals, plus-distance indicators, review notes, permissions, and audit history.
+- Keep all calculations, incident decisions, public output, alerts, recommendations, and map geometry disabled pending a later separately accepted operational milestone.
+
 ## 1.3.24 - Emergency Response Guidebook 2024 foundation (accepted 2026-09-06)
 
 - Add a dedicated, permission-controlled ERG 2024 module with 2,767 searchable material index rows and Orange Guides 111 through 174 extracted from the pinned official PDF.

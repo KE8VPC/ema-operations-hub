@@ -54,7 +54,21 @@ final class ErgController
     public function manage():void
     {
         $pdo=Database::connection();$editions=$pdo->query('SELECT e.*,(SELECT COUNT(*) FROM erg_materials m WHERE m.edition_id=e.id) material_count,(SELECT COUNT(*) FROM erg_guides g WHERE g.edition_id=e.id) guide_count FROM erg_editions e ORDER BY e.edition_year DESC,e.language_code')->fetchAll();$validations=$pdo->query('SELECT v.*,e.title edition_title FROM erg_validation_results v JOIN erg_editions e ON e.id=v.edition_id ORDER BY v.checked_at DESC,v.check_key')->fetchAll();$imports=$pdo->query('SELECT r.*,e.title edition_title,u.name importer_name FROM erg_import_runs r JOIN erg_editions e ON e.id=r.edition_id LEFT JOIN users u ON u.id=r.imported_by ORDER BY r.imported_at DESC LIMIT 20')->fetchAll();
-        View::renderModule('emergency-response-guidebook','manage',compact('editions','validations','imports'));
+        $greenReviews=$pdo->query("SELECT r.*,e.title edition_title,u.name reviewer_name FROM erg_green_reviews r JOIN erg_editions e ON e.id=r.edition_id LEFT JOIN users u ON u.id=r.reviewed_by ORDER BY r.table_key")->fetchAll();
+        $greenCounts=['table1'=>(int)$pdo->query('SELECT COUNT(*) FROM erg_green_table1_groups')->fetchColumn(),'table3'=>(int)$pdo->query('SELECT COUNT(*) FROM erg_green_table3_rows')->fetchColumn()];
+        $table1Samples=$pdo->query("SELECT * FROM erg_green_table1_groups ORDER BY CAST(SUBSTRING_INDEX(un_na_numbers,'\\n',1) AS UNSIGNED),id LIMIT 12")->fetchAll();
+        $table3Rows=$pdo->query('SELECT * FROM erg_green_table3_rows ORDER BY pdf_page,id')->fetchAll();
+        View::renderModule('emergency-response-guidebook','manage',compact('editions','validations','imports','greenReviews','greenCounts','table1Samples','table3Rows'));
+    }
+
+    public function reviewGreen():void
+    {
+        Csrf::verify();$table=(string)Request::input('table_key');$status=(string)Request::input('review_status');$notes=$this->text('review_notes',2000);
+        if(!in_array($table,['table1','table3'],true)||!in_array($status,['pending','approved','rejected'],true))throw new HttpException(422,'Select a valid Green Table and review status.');
+        $editionId=(int)Database::connection()->query("SELECT id FROM erg_editions WHERE edition_key='erg-2024-en' LIMIT 1")->fetchColumn();if($editionId<1)throw new HttpException(422,'The ERG 2024 edition is unavailable.');
+        if($status==='approved'){$stmt=Database::connection()->prepare("SELECT COUNT(*) FROM erg_validation_results WHERE edition_id=? AND check_key IN ('green-table1-name-cross-index','green-table1-group-count','green-table3-row-count','green-fixed-anchor-checks') AND status='pass'");$stmt->execute([$editionId]);if((int)$stmt->fetchColumn()!==4)throw new HttpException(422,'Green Table extraction validation must pass before approval.');}
+        Database::connection()->prepare('INSERT INTO erg_green_reviews(edition_id,table_key,review_status,review_notes,reviewed_by,reviewed_at,updated_at) VALUES(?,?,?,?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE review_status=VALUES(review_status),review_notes=VALUES(review_notes),reviewed_by=VALUES(reviewed_by),reviewed_at=NOW(),updated_at=NOW()')->execute([$editionId,$table,$status,$notes,(int)Auth::user()['id']]);
+        Audit::log('erg.green_table_reviewed','erg_edition',$editionId,['table_key'=>$table,'review_status'=>$status]);Session::flash('success','Green Table review status saved. Operational calculations remain disabled.');Url::redirect('admin/erg');
     }
 
     public function link():void
