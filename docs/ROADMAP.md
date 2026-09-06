@@ -1,5 +1,11 @@
 # EMA Operations Hub roadmap
 
+## 1.3.22 - NIOSH navigation and reference cleanup (accepted 2026-09-05)
+
+- Consolidate reference lookup and catalog administration beneath one top-level NIOSH menu while preserving separate view and management permissions.
+- Use task-oriented child labels for reference lookup and controlled catalog/import administration.
+- Remove completed or obsolete near-term roadmap entries after the 1.3.20 and 1.3.21 hosted acceptance checkpoints.
+
 ## 1.3.21 - Enrollment, installer, navigation, and map controls (accepted 2026-09-05)
 
 - Add local QR-assisted authenticator enrollment with manual setup fallback.
@@ -33,8 +39,8 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 - Grouped Role Permissions 1.3.4c accepted on the hosted environment on 2026-08-30.
 - Safety References and NIOSH NMAM 1.0.0-beta framework installed and acceptance-tested on the hosted environment; no unverified method records are preloaded.
 - Core 1.3.19 and Safety References 1.2.0-beta passed hosted acceptance with 677 Publication 2005-149 Pocket Guide records, controlled current CDC/NIOSH Pocket Guide and NMAM metadata imports, retrieval provenance, non-destructive refreshes, and retained human-verification boundaries.
-- Core 1.3.20 NIMS/SITREP foundation is ready for hosted testing, with organization-scoped drafts, EOC/operational-period/incident links, structured operational sections, review and approval, immutable revision snapshots, printable output, and restricted-distribution enforcement. This is a local NIMS-aligned workflow, not FEMA certification or an external submission interface.
-- The pre-snapshot interface consolidation is ready for hosted testing: readable incident/date presentation, nested Weather administration, database-relative dashboard freshness, map facility-type filtering, and active-incident Damage Assessment filtering.
+- Core 1.3.20 NIMS/SITREP foundation completed hosted acceptance, with organization-scoped drafts, EOC/operational-period/incident links, structured operational sections, review and approval, immutable revision snapshots, printable output, and restricted-distribution enforcement. This is a local NIMS-aligned workflow, not FEMA certification or an external submission interface.
+- The pre-snapshot interface consolidation completed hosted acceptance: readable incident/date presentation, nested Weather administration, database-relative dashboard freshness, map facility-type filtering, and active-incident Damage Assessment filtering.
 - Pager Audio operational through manual scanning and live observation.
 - Pager Audio retention 1.2.0-beta scheduler repair completed hosted verification on 2026-09-04 after Core 1.3.16 omitted the registered purge dispatcher. The accepted retention service, administration controls, CLI tool, documentation, and unchanged migration checksum are restored to source control.
 - Damage Assessment and Field Operations 1.1.0-beta accepted on the hosted environment on 2026-08-30, including mobile GPS normalization, repeated multi-photo offline capture and reconnect synchronization, address-based display names, recoverable deletion/restoration, and configurable device authorization with renewal.
@@ -45,15 +51,13 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 ## Near term
 
 1. Continue monitoring delegated organization administration with real operational roles.
-2. Consolidate the current **Safety References** and **Safety Reference Catalog** navigation entries beneath one top-level **NIOSH** tab, with clear child links for operational reference lookup and catalog administration while retaining their existing permission boundaries.
-3. Accept and populate the controlled NIOSH Pocket Guide and NMAM official metadata imports, then add offline documents only through an approved curation workflow.
-4. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
-5. Continue the accepted Weather and Alerts 0.3.0-alpha Situational Awareness integration with later visual refinements, incident/EOC/SITREP linking, map overlays, and separately controlled notification rules. Keep Active911/CAD later in the roadmap.
-6. Continue the accepted **Situational Awareness Dashboard 0.3.0-alpha** toward organization/incident/EOC dashboard assignments, additional reviewed source types, and prolonged unattended-display testing. Keep `/dashboard/v3/` available in parallel until a later explicit retirement decision.
-7. Run hosted acceptance for the Core 1.3.20 FEMA/NIMS-aligned SITREP foundation, then add reviewed data aggregation and locally approved terminology in later releases.
-8. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
-9. Extend the accepted server-side Weather and Alerts publication policy to coordinated EOC public status only after its separate status model and authorization rules are approved.
-10. Simplify primary navigation by moving **Field Devices** beneath the **Damage Assessments** menu. Preserve the existing field-device route and permission checks so the change affects navigation organization only.
+2. Add offline NIOSH documents only through an approved curation workflow, retaining source provenance and review state.
+3. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
+4. Continue the accepted Weather and Alerts 0.3.0-alpha Situational Awareness integration with later visual refinements, incident/EOC/SITREP linking, map overlays, and separately controlled notification rules. Keep Active911/CAD later in the roadmap.
+5. Continue the accepted **Situational Awareness Dashboard 0.3.0-alpha** toward organization/incident/EOC dashboard assignments, additional reviewed source types, and prolonged unattended-display testing. Keep `/dashboard/v3/` available in parallel until a later explicit retirement decision.
+6. Add reviewed SITREP data aggregation and locally approved terminology to the accepted Core 1.3.20 foundation.
+7. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
+8. Extend the accepted server-side Weather and Alerts publication policy to coordinated EOC public status only after its separate status model and authorization rules are approved.
 
 ## Mapping plan
 

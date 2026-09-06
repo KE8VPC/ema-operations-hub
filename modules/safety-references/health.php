@@ -6,4 +6,4 @@ $permissions=(int)$pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('
 $catalogs=(int)$pdo->query("SELECT COUNT(*) FROM safety_reference_catalogs WHERE catalog_key IN ('niosh-nmam','niosh-npg')")->fetchColumn();
 $importColumns=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='safety_references' AND COLUMN_NAME IN ('source_retrieved_at','source_index_url','import_hash','imported_by')")->fetchColumn();
 $healthy=$tables===4&&$permissions===5&&$catalogs===2&&$importColumns===4&&function_exists('curl_init')&&class_exists(\DOMDocument::class);
-return ['status'=>$healthy?'healthy':'error','message'=>$healthy?'NIOSH NMAM and Pocket Guide catalogs ready for controlled official metadata imports':'Apply all Safety References migrations and confirm PHP cURL and DOM extensions'];
+return ['status'=>$healthy?'healthy':'error','message'=>$healthy?'Unified NIOSH reference lookup, catalog administration, and controlled official imports ready':'Apply all Safety References migrations and confirm PHP cURL and DOM extensions'];
