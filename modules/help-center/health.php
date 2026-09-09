@@ -1,3 +1,2 @@
 <?php
-return ['status'=>'healthy','message'=>'Bundled system workflow guides available; no database migration required'];
-
+return ['status'=>'healthy','message'=>'Bundled system guides ready'];

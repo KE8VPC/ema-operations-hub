@@ -1,5 +1,13 @@
 # EMA Operations Hub roadmap
 
+## Guides navigation and separate Procedures module (accepted 2026-09-09)
+
+- Agency-managed plain-text procedures with draft, published, and archived states; search and print published content within active agency memberships.
+- Dedicated management permission, immutable owning agency, revision-based concurrent edit rejection, CSRF protection, and save audit events.
+- Procedures 0.1.1-alpha owns agency procedure workflows independently of Help Center 0.3.1-alpha. Guides groups Help and Procedures according to enabled modules and permissions.
+- Printable procedures include owning-agency logos and report headers, with text fallback when no logo is configured.
+- Procedures module migration 001 creates or reuses the existing procedure table. The Help 0.3.0 migration is retained unchanged for compatibility with previously applied checksums. Operator reported acceptance passed for the cumulative package; Core remains 1.3.33.
+
 ## Help Center 0.2.2-alpha (accepted 2026-09-09)
 
 - Added contextual Help links from Pager Audio, Operational Map, Weather Alerts, and Damage Assessments to their matching system guides.

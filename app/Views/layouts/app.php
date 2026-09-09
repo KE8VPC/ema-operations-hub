@@ -16,6 +16,7 @@ $user=Auth::user();
 $currentPath=Request::path();
 $footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.copyright','© {year}'));
 $moduleNavigation=ModuleRegistry::navigation();
+$guidesNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array($item['module_id']??'',['help-center','agency-procedures'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
 $nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='weather-alerts'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $damageNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='damage-assessment'&&(empty($item['permission'])||Auth::can($item['permission']))));
@@ -64,7 +65,18 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Dashboard</a></li>
                 <?php if(Auth::can('incidents.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">Incidents</a></li><?php endif; ?>
                 <?php if(Auth::can('eoc.view')||Auth::can('sitreps.view')||Auth::can('eoc_status.manage')): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$eocActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">EOC</a><ul class="dropdown-menu"><?php if(Auth::can('eoc.view')):?><li><a class="dropdown-item <?=$pathActive(['/eoc'])?'active':''?>" href="<?=Url::to('eoc')?>">Activations</a></li><?php endif;?><?php if(Auth::can('sitreps.view')):?><li><a class="dropdown-item <?=$pathActive(['/sitreps'])?'active':''?>" href="<?=Url::to('sitreps')?>">Situation reports</a></li><?php endif;?><?php if(Auth::can('eoc_status.manage')):?><li><a class="dropdown-item <?=$pathActive(['/admin/eoc-status'])?'active':''?>" href="<?=Url::to('admin/eoc-status')?>">Operational status</a></li><?php endif;?></ul></li><?php endif; ?>
+                <?php if($guidesNavigation): ?>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle <?=$pathActive(['/help','/procedures'])?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Guides</a>
+                    <ul class="dropdown-menu">
+                    <?php foreach($guidesNavigation as $guideItem): ?>
+                        <li><a class="dropdown-item <?=$pathActive(['/'.trim($guideItem['url'],'/')])?'active':''?>" href="<?=Url::to($guideItem['url'])?>"><?=View::e($guideItem['label'])?></a></li>
+                    <?php endforeach; ?>
+                    </ul>
+                </li>
+                <?php endif; ?>
                 <?php $nioshRendered=false;$weatherRendered=false;$damageRendered=false;foreach($moduleNavigation as $item): ?>
+                    <?php if(in_array($item['module_id']??'',['help-center','agency-procedures'],true)) continue; ?>
                     <?php if(($item['module_id']??'')==='safety-references'): ?>
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
                         <li class="nav-item dropdown">
