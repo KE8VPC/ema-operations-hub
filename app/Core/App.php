@@ -32,6 +32,18 @@ final class App
         if (!Config::installed()) { (new InstallerController())->handle($path); return; }
         ModuleRegistry::boot();
         if (str_starts_with($path, '/install')) { Url::redirect(''); }
+        // A successful password check with 2FA enabled creates a pending
+        // challenge before user_id is registered. Keep that session in the
+        // challenge flow; otherwise navigation could bypass verification.
+        if (TwoFactor::pending() && !in_array($path, ['/two-factor/challenge', '/logout'], true)) {
+            Url::redirect('two-factor/challenge');
+        }
+        // A required policy must gate every application route until enrollment
+        // is complete. Do not let the grace-deadline calculation or navigation
+        // away from Account Security create an unenrolled access path.
+        if (Auth::check() && TwoFactor::policyRequired(Auth::user()) && empty(Auth::user()['two_factor_enabled']) && !in_array($path, ['/account/two-factor/setup', '/account/two-factor/enable', '/account/security', '/logout'], true)) {
+            Url::redirect('account/two-factor/setup');
+        }
         if(Auth::check()&&!empty(Auth::user()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
         if(Auth::check()&&TwoFactor::required(Auth::user())&&empty(Auth::user()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
         $routes = [
