@@ -2,6 +2,9 @@
 use App\Core\Auth;
 use App\Core\Url;
 use App\Core\View;
+if (isset(\App\Core\ModuleRegistry::enabled()['help-center']) && Auth::can('help-center.view')) {
+    echo '<div class="mb-2"><a class="btn btn-sm btn-outline-secondary" href="'.View::e(Url::to('help?q='.rawurlencode('Field assessments and offline work'))).'">Help</a></div>';
+}
 
 $showDeleted = (bool) ($showDeleted ?? false);
 $incidentOptions = $incidentOptions ?? [];

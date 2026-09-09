@@ -2,6 +2,9 @@
 use App\Core\Auth;
 use App\Core\Url;
 use App\Core\View;
+if (isset(\App\Core\ModuleRegistry::enabled()['help-center']) && Auth::can('help-center.view')) {
+    echo '<div class="mb-2"><a class="btn btn-sm btn-outline-secondary" href="'.View::e(Url::to('help?q='.rawurlencode('Using the operational map'))).'">Help</a></div>';
+}
 $hydrants=array_values(array_filter($renderFeatures,static fn(array $feature):bool=>($feature['properties']['category']??'')==='hydrant'&&($feature['geometry']['type']??'')==='Point'));
 $mapPayload=json_encode(['facilities'=>$facilities,'incidents'=>$incidents,'damage_assessments'=>$damageAssessments,'feature_collection'=>['type'=>'FeatureCollection','features'=>$hydrants],'settings'=>$settings],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
 $facilityEditBase=Auth::can('organizations.manage')?Url::to('admin/organizations/facility?id='):null;

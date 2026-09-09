@@ -3,6 +3,9 @@ use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Url;
 use App\Core\View;
+if (isset(\App\Core\ModuleRegistry::enabled()['help-center']) && Auth::can('help-center.view')) {
+    echo '<div class="mb-2"><a class="btn btn-sm btn-outline-secondary" href="'.View::e(Url::to('help?q='.rawurlencode('Pager Audio and incident links'))).'">Help</a></div>';
+}
 $colors = ['linked'=>'success','created'=>'success','ignored'=>'secondary','duplicate'=>'secondary','missing'=>'dark','review'=>'warning','candidate'=>'warning','pending_match'=>'info','pending_create'=>'info','unmapped'=>'danger','malformed'=>'danger','error'=>'danger'];
 ?>
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4"><div><h1 class="h2">Pager Audio</h1><p class="text-secondary mb-0">TwoToneDetect and compatible recorder files, agency mappings, and incident-linking status.</p></div></div>

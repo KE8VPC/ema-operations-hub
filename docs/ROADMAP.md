@@ -1,5 +1,12 @@
 # EMA Operations Hub roadmap
 
+## Help Center 0.2.2-alpha (accepted 2026-09-09)
+
+- Added contextual Help links from Pager Audio, Operational Map, Weather Alerts, and Damage Assessments to their matching system guides.
+- Links require an enabled compatible Help Center and Help access; destination guides preserve feature permission filtering.
+- Operator confirmed hosted acceptance for matching guides, existing controls, disabled-module behavior, and readers without Help permission.
+- Core remains 1.3.33. Agency-managed local procedures remain planned.
+
 ## Help Center 0.2.1-alpha (accepted 2026-09-09)
 
 - Expanded the library to nine system guides with Pager Audio, mapping, weather, and field/offline assessment guidance.
