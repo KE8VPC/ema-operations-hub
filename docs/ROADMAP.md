@@ -1,6 +1,6 @@
 # EMA Operations Hub roadmap
 
-## 1.3.33 - EOC Operational-Period Handoff (in development)
+## 1.3.33 - EOC Operational-Period Handoff (accepted 2026-09-09)
 
 - Establish activation-wide and operational-period-scoped handoff records for outgoing and incoming supervisors.
 - Capture current situation, priorities, safety concerns, unmet needs, outstanding resources, staffing changes, facility/equipment issues, and owned follow-up actions.
