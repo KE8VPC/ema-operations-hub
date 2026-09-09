@@ -3,6 +3,9 @@ use App\Core\Url;
 use App\Core\View;
 ?>
 <h1>Help &amp; How-To</h1>
+<?php if (\App\Core\Auth::can('help-center.print')): ?>
+<a class="btn btn-outline-primary mb-3" target="_blank" rel="noopener" href="<?=View::e(Url::to('help/report?q='.rawurlencode($query)))?>">Printable matching guides</a>
+<?php endif; ?>
 <p class="text-secondary">System guides for EMA Operations Hub 1.3.33. Follow your agency's approved procedures when using operational records.</p>
 <form method="get" action="<?=Url::to('help')?>" class="mb-4">
     <label for="help-search" class="form-label">Search available guides</label>
@@ -31,4 +34,3 @@ use App\Core\View;
     </div>
 <?php endforeach; ?>
 </div>
-

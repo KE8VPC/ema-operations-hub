@@ -1,13 +1,14 @@
 {
   "id": "help-center",
   "name": "Help & How-To Center",
-  "version": "0.1.0-alpha",
+  "version": "0.2.1-alpha",
   "type": "module",
   "description": "Searchable, permission-filtered system workflow guides.",
   "minimum_core_version": "1.3.33",
   "namespace": "Modules\\HelpCenter\\",
   "dependencies": [],
   "permissions": [
+    {"name":"Print help guides","slug":"help-center.print","description":"Open printable permitted system guides; also requires View help center"},
     {
       "name": "View help center",
       "slug": "help-center.view",

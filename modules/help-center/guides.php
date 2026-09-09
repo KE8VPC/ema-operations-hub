@@ -1,6 +1,47 @@
 <?php
 return [
   [
+    'title' => 'Pager Audio and incident links',
+    'permission' => 'pager_audio.view',
+    'steps' => [
+      'Open Pager Audio and review the agency, page time, recording, and incident link.',
+      'Play the recording and confirm its context before relying on the filename or assigning it to an incident.',
+      'Authorized users can link or unlink recordings. Review the incident page to confirm its attached recording.',
+      'If a recording is missing or an agency mapping is pending, ask the administrator to check the source folder, importer settings, and mapping rules.'
+    ]
+  ],
+  [
+    'title' => 'Using the operational map',
+    'permission' => 'mapping.view',
+    'steps' => [
+      'Open Map and use the available selectors to narrow stations, facilities, hydrants, incidents, or damage assessments.',
+      'Select a point and review its description and source context.',
+      'A point using the agency primary facility as a fallback is not a verified incident location.',
+      'Missing points may reflect filters, permissions, or missing location data. Confirm the underlying record before changing a location.'
+    ]
+  ],
+  [
+    'title' => 'Weather alerts and freshness',
+    'permission' => 'weather_alerts.view',
+    'steps' => [
+      'Open Weather & Alerts and check the monitored area and provider status.',
+      'Review the source timestamps, expiration, and update or cancellation status of an alert.',
+      'An acknowledgment records that you reviewed an alert; it does not cancel the alert or activate the EOC.',
+      'If information is stale or unavailable, check the official source and ask the administrator to review polling status.'
+    ]
+  ],
+  [
+    'title' => 'Field assessments and offline work',
+    'permission' => 'damage_assessment.view',
+    'steps' => [
+      'Before deployment, open Damage Assessments while connected and confirm your device and account are ready for the planned workflow.',
+      'Capture location, observations, and supported evidence using the permissions assigned to your account.',
+      'Review GPS or image-derived coordinates and their provenance. A missing location must not be treated as a verified coordinate.',
+      'After reconnecting, verify that the assessment and evidence appear on the server. Keep local work until successful synchronization has been confirmed.',
+      'Ask an authorized reviewer to check submitted records and review printed output before distribution.'
+    ]
+  ],
+  [
     'title'=> "Getting started and account security",
     'permission'=> "",
     'steps'=> [
@@ -52,4 +93,3 @@ return [
     ]
   ]
 ];
-

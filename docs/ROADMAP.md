@@ -1,5 +1,12 @@
 # EMA Operations Hub roadmap
 
+## Help Center 0.2.1-alpha (accepted 2026-09-09)
+
+- Expanded the library to nine system guides with Pager Audio, mapping, weather, and field/offline assessment guidance.
+- Added printable search results in a new tab with separate help-center.print permission and shared guide filtering.
+- Operator reported hosted acceptance passed, including limited-role content filtering and direct print-access denial.
+- Core remains 1.3.33. Local agency procedure editing and contextual help links remain planned.
+
 ## Help Center 0.1.0-alpha (accepted 2026-09-09)
 
 - Added Help navigation and searchable bundled guides for account security, organizations, incidents, EOC handoffs, and system updates.
