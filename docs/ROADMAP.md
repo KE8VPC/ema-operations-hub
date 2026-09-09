@@ -1,5 +1,11 @@
 # EMA Operations Hub roadmap
 
+## Procedures 0.1.2-alpha (accepted 2026-09-09)
+
+- Added title/body search, status filters, and agency-scoped 25-row pagination to procedure administration.
+- Included the previously accepted Guides/Procedures release entry through module migration 002, avoiding manual changelog entry.
+- Operator accepted the hosted update; Core remains 1.3.33.
+
 ## Guides navigation and separate Procedures module (accepted 2026-09-09)
 
 - Agency-managed plain-text procedures with draft, published, and archived states; search and print published content within active agency memberships.

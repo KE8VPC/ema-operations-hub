@@ -1,6 +1,6 @@
 <?php use App\Core\View; use App\Core\Url; ?>
 <h1>Agency procedures</h1>
-<p>Procedures 0.1.1-alpha · Printed copies reflect current published content available to this reader.</p>
+<p>Procedures 0.1.2-alpha · Printed copies reflect current published content available to this reader.</p>
 <?php if($query!==''): ?><p>Search: <?=View::e($query)?></p><?php endif; ?>
 <?php if (!$procedures): ?><p>No published procedures match your search and memberships.</p><?php endif; ?>
 <?php if (count($procedures)>100): ?><p>Showing the first 100 matches. Refine your search for additional procedures.</p><?php endif; ?>

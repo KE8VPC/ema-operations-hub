@@ -20,7 +20,11 @@ final class ProcedureController
     {
         $this->authorize();
         $organizations=Procedures::organizations();
-        $procedures=Procedures::listing('',true);
+        $query=mb_substr($this->text('q'),0,200);
+        $filter=$this->text('filter');
+        if (!in_array($filter,['','draft','published','archived'],true)) throw new HttpException(422,'Select a valid procedure status.');
+        $listing=Procedures::managementPage($query,$filter,max(1,(int)$this->text('page')));
+        $procedures=$listing['rows'];
         $editing=null;
         $id=(int)$this->text('id');
         if ($id) {
@@ -29,7 +33,7 @@ final class ProcedureController
             if (!$editing) throw new HttpException(404,'Procedure not found.');
             Procedures::requireOrganization((int)$editing['organization_id']);
         }
-        View::renderModule('agency-procedures','manage',compact('organizations','procedures','editing'));
+        View::renderModule('agency-procedures','manage',compact('organizations','procedures','editing','query','filter','listing'));
     }
     public function save(): void
     {
@@ -68,5 +72,4 @@ final class ProcedureController
         Url::redirect('procedures/manage');
     }
 }
-
 

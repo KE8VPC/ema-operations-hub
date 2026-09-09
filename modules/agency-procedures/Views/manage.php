@@ -1,13 +1,25 @@
 <?php use App\Core\{Csrf,Url,View}; ?>
 <h1>Manage local procedures</h1>
-<p>Drafts and archived procedures are visible here only to authorized editors. Published procedures are visible to Help readers with active membership in the owning agency, and to system administrators.</p>
-<a href="<?=Url::to('procedures')?>">Return to Help</a>
-<?php if(count($procedures)>100): ?><p>First 100 records shown.</p><?php endif; ?>
+<p>Drafts and archived procedures are visible here only to authorized editors. Published procedures are visible to Procedures readers with active membership in the owning agency, and to system administrators.</p>
+<a href="<?=Url::to('procedures')?>">Return to Procedures</a>
+<form method="get" action="<?=Url::to('procedures/manage')?>" class="row g-2 my-3">
+<div class="col-md-7"><label for="manage-search" class="form-label">Search title or text</label><input id="manage-search" class="form-control" name="q" maxlength="200" value="<?=View::e($query)?>"></div>
+<div class="col-md-3"><label for="manage-filter" class="form-label">Status</label><select id="manage-filter" class="form-select" name="filter">
+<?php foreach([''=>'All statuses','draft'=>'Draft','published'=>'Published','archived'=>'Archived'] as $value=>$label): ?><option value="<?=$value?>" <?=$filter===$value?'selected':''?>><?=$label?></option><?php endforeach; ?>
+</select></div><div class="col-12"><button class="btn btn-primary">Search</button> <a href="<?=Url::to('procedures/manage')?>">Clear</a></div>
+</form>
+<p><?=(int)$listing['total']?> matching procedures · Page <?=(int)$listing['page']?> of <?=(int)$listing['pages']?> · 25 per page</p>
+<?php if(!$procedures): ?><p>No matching procedures.</p><?php endif; ?>
 <ul>
-<?php foreach(array_slice($procedures,0,100) as $p): ?>
-<li><a href="<?=Url::to('procedures/manage?id='.(int)$p['id'])?>"><?=View::e($p['title'])?></a> · <?=View::e($p['organization_name'])?> · <?=View::e($p['status'])?></li>
+<?php foreach($procedures as $p): ?>
+<li><a href="<?=View::e(Url::to('procedures/manage?'.http_build_query(['id'=>(int)$p['id'],'q'=>$query,'filter'=>$filter,'page'=>$listing['page']])))?>"><?=View::e($p['title'])?></a> · <?=View::e($p['organization_name'])?> · <?=View::e($p['status'])?></li>
 <?php endforeach; ?>
 </ul>
+<nav aria-label="Procedure result pages" class="mb-3">
+<?php foreach(['Previous'=>$listing['page']-1,'Next'=>$listing['page']+1] as $label=>$target): ?>
+<?php if($target>=1 && $target<=$listing['pages']): ?><a class="btn btn-outline-secondary" href="<?=View::e(Url::to('procedures/manage?'.http_build_query(['q'=>$query,'filter'=>$filter,'page'=>$target])))?>"><?=$label?></a><?php endif; ?>
+<?php endforeach; ?>
+</nav>
 <h2 class="h4"><?=$editing?'Edit procedure':'New procedure'?></h2>
 <?php if($editing): ?><a href="<?=Url::to('procedures/manage')?>">Create another procedure</a><?php endif; ?>
 <form method="post" action="<?=Url::to('procedures/manage/save')?>">
@@ -35,5 +47,4 @@
 </select>
 <button class="btn btn-primary">Save procedure</button>
 </form>
-
 
