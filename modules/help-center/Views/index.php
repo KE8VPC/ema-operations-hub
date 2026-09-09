@@ -1,0 +1,34 @@
+<?php
+use App\Core\Url;
+use App\Core\View;
+?>
+<h1>Help &amp; How-To</h1>
+<p class="text-secondary">System guides for EMA Operations Hub 1.3.33. Follow your agency's approved procedures when using operational records.</p>
+<form method="get" action="<?=Url::to('help')?>" class="mb-4">
+    <label for="help-search" class="form-label">Search available guides</label>
+    <div class="input-group">
+        <input id="help-search" name="q" class="form-control" maxlength="200" value="<?=View::e($query)?>">
+        <button class="btn btn-primary">Search</button>
+        <a class="btn btn-outline-secondary" href="<?=Url::to('help')?>">Clear</a>
+    </div>
+</form>
+<p><?=count($guides)?> guides available</p>
+<?php if (!$guides): ?><p class="alert alert-info">No matching guides are available with your current permissions.</p><?php endif; ?>
+<div class="row g-3">
+<?php foreach ($guides as $guide): ?>
+    <div class="col-12 col-lg-6">
+        <article class="card h-100">
+            <div class="card-body">
+                <h2 class="h5"><?=View::e($guide['title'])?></h2>
+                <span class="badge text-bg-secondary mb-2">System guide</span>
+                <ol>
+                <?php foreach ($guide['steps'] as $step): ?>
+                    <li class="mb-2"><?=View::e($step)?></li>
+                <?php endforeach; ?>
+                </ol>
+            </div>
+        </article>
+    </div>
+<?php endforeach; ?>
+</div>
+

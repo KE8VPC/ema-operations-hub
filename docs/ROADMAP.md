@@ -1,5 +1,12 @@
 # EMA Operations Hub roadmap
 
+## Help Center 0.1.0-alpha (accepted 2026-09-09)
+
+- Added Help navigation and searchable bundled guides for account security, organizations, incidents, EOC handoffs, and system updates.
+- Require help-center.view and filter operational guides by the reader's existing feature permissions.
+- Operator confirmed module activation, navigation, search, Clear, empty results, and limited-role filtering on the hosted site.
+- Core remains 1.3.33; no database migration required. Local agency procedure editing, contextual links, and dedicated printable guides remain planned.
+
 ## 1.3.33 - EOC Operational-Period Handoff (accepted 2026-09-09)
 
 - Establish activation-wide and operational-period-scoped handoff records for outgoing and incoming supervisors.
