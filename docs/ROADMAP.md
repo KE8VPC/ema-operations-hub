@@ -1,5 +1,11 @@
 # EMA Operations Hub roadmap
 
+## 1.3.33 - EOC Operational-Period Handoff (in development)
+
+- Establish activation-wide and operational-period-scoped handoff records for outgoing and incoming supervisors.
+- Capture current situation, priorities, safety concerns, unmet needs, outstanding resources, staffing changes, facility/equipment issues, and owned follow-up actions.
+- Add acknowledgement, sensitivity controls, immutable status/history behavior, printable output, SITREP live context, and audit events through the hosted acceptance milestone.
+
 ## 1.3.32 - EOC Staffing, Positions, and Assignments (accepted 2026-09-06)
 
 - Add activation-wide and operational-period staffing assignments for registered users and external personnel.
