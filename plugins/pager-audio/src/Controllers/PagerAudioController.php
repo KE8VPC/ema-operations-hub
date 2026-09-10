@@ -17,6 +17,7 @@ use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
 use Plugins\PagerAudio\PagerRetention;
+use Plugins\PagerAudio\AudioAccess;
 
 final class PagerAudioController
 {
@@ -25,11 +26,7 @@ final class PagerAudioController
         Auth::requirePermission('pager_audio.view');
         $pdo = Database::connection();
         $perPage = 25;
-        $organizationIds = AgencyScope::organizationIds();
-        $whereArgs = [];
-        if (Auth::isSystemAdmin()) $where = '1=1';
-        elseif ($organizationIds) { $marks = []; foreach ($organizationIds as $position => $organizationId) { $key = ':org' . $position; $marks[] = $key; $whereArgs[$key] = $organizationId; } $where = 'p.organization_id IN (' . implode(',', $marks) . ')'; }
-        else $where = '1=0';
+        [$where,$whereArgs] = AudioAccess::sql();
         $count = $pdo->prepare("SELECT COUNT(*) FROM pager_audio_files p WHERE $where");
         foreach ($whereArgs as $key => $organizationId) $count->bindValue($key, $organizationId, \PDO::PARAM_INT);
         $count->execute();
@@ -43,7 +40,20 @@ final class PagerAudioController
         $stmt->bindValue(':offset', $offset, \PDO::PARAM_INT);
         $stmt->execute();
         $records = $stmt->fetchAll();
-        foreach ($records as &$record) $record['can_unlink'] = !$record['incident_id'] || AgencyScope::incidentCan((int) $record['incident_id'], 'collaborate');
+        foreach ($records as &$record) {
+            $record['link_hidden'] = false;
+            $record['can_unlink'] = !$record['incident_id'] || AgencyScope::incidentCan((int)$record['incident_id'], 'collaborate');
+            if (!Auth::isSystemAdmin()) {
+                $record['decision_reason'] = null;
+                if ($record['incident_id']) {
+                    $s=$pdo->prepare('SELECT organization_id,is_restricted FROM incidents WHERE id=?');
+                    $s->execute([$record['incident_id']]); $linked=$s->fetch();
+                    if (!$linked || !AgencyScope::incidentCan((int)$record['incident_id'],'view') || ($linked['is_restricted'] && !AgencyScope::canViewRestricted((int)$linked['organization_id']))) {
+                        $record['incident_id']=null; $record['incident_number']=null; $record['can_unlink']=false; $record['link_hidden']=true;
+                    }
+                }
+            }
+        }
         unset($record);
         $source = $pdo->query('SELECT source_display_name,source_location,source_coverage,source_identifier,source_timezone,stale_warning_hours,last_scan_completed_at FROM pager_audio_settings WHERE id=1')->fetch() ?: [];
         $incidents = [];
@@ -59,6 +69,7 @@ final class PagerAudioController
     public function settings(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global Pager Audio administration requires a System Administrator.');
         $settings = Database::connection()->query('SELECT s.*,TIMESTAMPDIFF(SECOND,UTC_TIMESTAMP(),NOW()) database_utc_offset_seconds FROM pager_audio_settings s WHERE id=1')->fetch();
         $databaseOffset = (int) ($settings['database_utc_offset_seconds'] ?? 0);
         foreach (['last_scan_started_at','last_scan_completed_at','last_purge_completed_at','last_reconcile_completed_at'] as $field) {
@@ -73,6 +84,7 @@ final class PagerAudioController
     public function saveSettings(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global Pager Audio administration requires a System Administrator.');
         Csrf::verify();
         $user = Auth::user();
         if (!password_verify((string) Request::input('current_password'), $user['password_hash'])) $this->settingsFail('Your current password was not accepted.');
@@ -132,6 +144,7 @@ final class PagerAudioController
     public function scanNow(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global Pager Audio administration requires a System Administrator.');
         Csrf::verify();
         $returnTo = Request::input('return_to') === 'settings' ? 'admin/pager-audio' : 'pager-audio';
         $result = Scheduler::run('pager_audio_scan', 'manual', (int) Auth::user()['id']);
@@ -143,6 +156,7 @@ final class PagerAudioController
     public function purgeNow(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global Pager Audio administration requires a System Administrator.');
         Csrf::verify();
         if (Request::input('confirm_purge') !== '1') $this->settingsFail('Confirm that you understand eligible source MP3 files will be permanently deleted.');
         $result = Scheduler::run('pager_audio_purge', 'manual', (int) Auth::user()['id']);
@@ -154,6 +168,7 @@ final class PagerAudioController
     public function reconcileNow(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global Pager Audio administration requires a System Administrator.');
         Csrf::verify();
         $result = Scheduler::run('pager_audio_reconcile', 'manual', (int) Auth::user()['id']);
         Audit::log('pager_audio.manual_reconcile', 'pager_audio_settings', 1, ['status' => $result['status']]);
@@ -226,9 +241,11 @@ final class PagerAudioController
         $reason = trim((string) Request::input('reason'));
         if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) $this->queueFail('Enter an unlink reason between 5 and 500 characters.');
         $pdo = Database::connection();
-        $stmt = $pdo->prepare('SELECT incident_number FROM incidents WHERE id=?');
+        $stmt = $pdo->prepare('SELECT incident_number,organization_id,is_restricted FROM incidents WHERE id=?');
         $stmt->execute([$incidentId]);
-        $incidentNumber = (string) ($stmt->fetchColumn() ?: ('#' . $incidentId));
+        $incident = $stmt->fetch();
+        if (!$incident || ($incident['is_restricted'] && !AgencyScope::canViewRestricted((int)$incident['organization_id']))) throw new HttpException(403, 'You cannot change Pager Audio links for that incident.');
+        $incidentNumber = (string)$incident['incident_number'];
         $update = $pdo->prepare("UPDATE pager_audio_files SET incident_id=NULL,status='review',decision_reason=?,resolved_by=?,resolved_at=NOW(),updated_at=NOW() WHERE id=? AND incident_id=?");
         $update->execute(['Unlinked from ' . $incidentNumber . ': ' . $reason, Auth::user()['id'], $record['id'], $incidentId]);
         if ($update->rowCount() !== 1) throw new HttpException(409, 'The recording link changed before this request completed. Reload the page and try again.');
@@ -323,24 +340,23 @@ final class PagerAudioController
         $stmt->execute([$incidentId]);
         $incident = $stmt->fetch();
         if (!$incident || $incident['is_restricted'] && !AgencyScope::canViewRestricted((int) $incident['organization_id'])) throw new HttpException(404, 'Incident not found.');
-        $stmt = Database::connection()->prepare('SELECT p.id,p.file_name,p.agency_key,p.paged_at,p.detected_at,p.status,p.decision_reason,p.resolved_at,p.created_at,o.name organization_name,r.display_name rule_name FROM pager_audio_files p LEFT JOIN organizations o ON o.id=p.organization_id LEFT JOIN pager_mp3_rules r ON r.id=p.pager_rule_id WHERE p.incident_id=? ORDER BY COALESCE(p.paged_at,p.detected_at) ASC,p.id ASC');
-        $stmt->execute([$incidentId]);
+        [$scope,$args] = AudioAccess::sql();
+        $stmt = Database::connection()->prepare('SELECT p.id,p.file_name,p.agency_key,p.paged_at,p.detected_at,p.status,p.decision_reason,p.resolved_at,p.created_at,o.name organization_name,r.display_name rule_name FROM pager_audio_files p LEFT JOIN organizations o ON o.id=p.organization_id LEFT JOIN pager_mp3_rules r ON r.id=p.pager_rule_id WHERE p.incident_id=:incident_id AND '.$scope.' ORDER BY COALESCE(p.paged_at,p.detected_at) ASC,p.id ASC');
+        $stmt->execute([':incident_id'=>$incidentId]+$args);
         $recordings = $stmt->fetchAll();
+        if (!Auth::isSystemAdmin()) foreach ($recordings as &$recording) $recording['decision_reason']=null;
+        unset($recording);
         $canUnlink = Auth::can('pager_audio.manage') && AgencyScope::incidentCan($incidentId, 'collaborate');
         View::renderModulePartial('pager-audio', 'incident-links', compact('incidentId', 'recordings', 'canUnlink'));
     }
 
     private function visibleRecord(int $id): array
     {
-        $stmt = Database::connection()->prepare('SELECT p.*,s.audio_path,i.organization_id incident_organization_id,i.is_restricted incident_restricted FROM pager_audio_files p CROSS JOIN pager_audio_settings s LEFT JOIN incidents i ON i.id=p.incident_id WHERE p.id=?');
-        $stmt->execute([$id]);
+        [$scope,$args] = AudioAccess::sql();
+        $stmt = Database::connection()->prepare('SELECT p.*,s.audio_path FROM pager_audio_files p JOIN pager_audio_settings s ON s.id=1 WHERE p.id=:record_id AND '.$scope);
+        $stmt->execute([':record_id'=>$id]+$args);
         $record = $stmt->fetch();
         if (!$record) throw new HttpException(404, 'Pager audio record not found.');
-        if (!Auth::isSystemAdmin()) {
-            $agencyAccess = $record['organization_id'] !== null && in_array((int) $record['organization_id'], AgencyScope::organizationIds(), true);
-            $incidentAccess = $record['incident_id'] !== null && AgencyScope::incidentCan((int) $record['incident_id'], 'view') && (!$record['incident_restricted'] || AgencyScope::canViewRestricted((int) $record['incident_organization_id']));
-            if (!$agencyAccess && !$incidentAccess) throw new HttpException(404, 'Pager audio record not found.');
-        }
         return $record;
     }
 

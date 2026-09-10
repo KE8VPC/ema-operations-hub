@@ -19,6 +19,7 @@ final class PagerConfigController
     public function index(): void
     {
         Auth::requirePermission('pager_config.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global pager rules require a System Administrator.');
         $pdo = Database::connection();
         $rules = $pdo->query('SELECT r.*,o.name organization_name,t.name type_name,s.name status_name,p.name priority_name FROM pager_mp3_rules r JOIN organizations o ON o.id=r.organization_id LEFT JOIN incident_types t ON t.id=r.default_type_id LEFT JOIN incident_statuses s ON s.id=r.default_status_id LEFT JOIN incident_priorities p ON p.id=r.default_priority_id ORDER BY r.display_name')->fetchAll();
         $schedules = $pdo->query("SELECT s.*,GROUP_CONCAT(r.display_name ORDER BY r.display_name SEPARATOR ', ') rule_names FROM pager_ignore_schedules s LEFT JOIN pager_ignore_schedule_rules sr ON sr.schedule_id=s.id LEFT JOIN pager_mp3_rules r ON r.id=sr.pager_rule_id GROUP BY s.id ORDER BY s.day_of_week,s.start_time")->fetchAll();
@@ -53,6 +54,7 @@ final class PagerConfigController
     public function saveRule(): void
     {
         Auth::requirePermission('pager_config.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global pager rules require a System Administrator.');
         Csrf::verify();
         $pdo = Database::connection();
         $id = (int) Request::input('id');
@@ -86,6 +88,7 @@ final class PagerConfigController
     public function saveSchedule(): void
     {
         Auth::requirePermission('pager_config.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global pager rules require a System Administrator.');
         Csrf::verify();
         $pdo = Database::connection();
         $id = (int) Request::input('id');

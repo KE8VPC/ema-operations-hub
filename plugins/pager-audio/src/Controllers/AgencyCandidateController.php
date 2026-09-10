@@ -19,6 +19,7 @@ final class AgencyCandidateController
     public function index(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global agency mapping requires a System Administrator.');
         $pdo = Database::connection();
         $filter=(string)Request::input('filter','pending');
         $filters=['pending'=>['pending'],'approved'=>['approved','mapped'],'closed'=>['alert_group','test_identifier','ignored','rejected'],'all'=>['pending','approved','mapped','alert_group','test_identifier','ignored','rejected']];
@@ -34,6 +35,7 @@ final class AgencyCandidateController
     public function approve(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global agency mapping requires a System Administrator.');
         Csrf::verify();
         $candidate = $this->candidate((int) Request::input('id'));
         if ($candidate['status'] !== 'pending') $this->fail('Only pending candidates can be approved.');
@@ -94,6 +96,7 @@ final class AgencyCandidateController
     public function ignore(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global agency mapping requires a System Administrator.');
         Csrf::verify();
         $candidate = $this->candidate((int) Request::input('id'));
         if ($candidate['status'] !== 'pending') $this->fail('Only pending candidates can receive a new disposition.');
@@ -121,6 +124,7 @@ final class AgencyCandidateController
     public function reprocess(): void
     {
         Auth::requirePermission('pager_audio.manage');
+        if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global agency mapping requires a System Administrator.');
         Csrf::verify();
         $candidate = $this->candidate((int) Request::input('id'));
         $ruleId = (int) ($candidate['approved_rule_id'] ?? 0);

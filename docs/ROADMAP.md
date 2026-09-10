@@ -1,5 +1,10 @@
 # EMA Operations Hub roadmap
 
+## Pager Audio 1.3.1-beta agency isolation (accepted 2026-09-09)
+
+- Central active-membership filtering for recording lists, playback, incident attachments, and record-management lookup; global intake administration limited to System Administrator.
+- Chrome verified administrator access, viewer filtering, direct foreign playback denial and global administration denial. Operator confirmed own playback, foreign denial, revocation and multi-agency membership passed. Extended regression cases are distinguished in docs/PAGER-AUDIO-1.3.1-ACCESS.md. Assessment read-only controls remain next in the access review.
+
 ## Procedures 0.1.2-alpha (accepted 2026-09-09)
 
 - Added title/body search, status filters, and agency-scoped 25-row pagination to procedure administration.
