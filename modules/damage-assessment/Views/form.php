@@ -7,6 +7,7 @@ use App\Core\View;
 $assessmentData = $assessment ?? [];
 $editing = (bool) $assessment;
 $deleted = (bool) ($deleted ?? false);
+$canEditAssessment = !$deleted && Auth::can('damage_assessment.create') && \App\Core\AgencyScope::incidentCan((int) $incident['id'], 'manager');
 $reviews = $reviews ?? [];
 $photoCategories = ['' => 'Uncategorized', 'overview' => 'Overview', 'front' => 'Front', 'rear' => 'Rear', 'side' => 'Side', 'interior' => 'Interior', 'utility' => 'Utility', 'roadway' => 'Roadway', 'debris' => 'Debris', 'hazard' => 'Hazard', 'other' => 'Other'];
 $assessmentName = $editing
@@ -45,6 +46,25 @@ $assessmentName = $editing
     </div>
 <?php endif; ?>
 
+<?php if (!$canEditAssessment): ?>
+    <section class="card shadow-sm mb-4" aria-label="Assessment details">
+        <div class="card-body">
+            <h2 class="h5">Assessment details</h2>
+            <p class="text-secondary">Read-only assessment details.</p>
+            <dl class="row g-3 mb-0">
+                <?php foreach (['status'=>'Status','assessment_type'=>'Assessment type','severity'=>'Initial severity','verified_severity'=>'Verified severity','address'=>'Address','location_description'=>'Location description','latitude'=>'Latitude','longitude'=>'Longitude','gps_accuracy_meters'=>'GPS accuracy, meters','property_use'=>'Property/use','occupancy_status'=>'Occupancy status','access_status'=>'Access status','immediate_hazards'=>'Immediate hazards','utility_conditions'=>'Utility conditions','affected_units'=>'Affected units','affected_people'=>'Affected people','needs_referrals'=>'Needs and referrals','field_notes'=>'Field notes','review_notes'=>'Review notes'] as $key=>$label):
+                    $displayValue = (string) ($assessmentData[$key] ?? '');
+                    if (in_array($key, ['status','assessment_type','severity','verified_severity'], true)) $displayValue = ucwords(str_replace('_', ' ', $displayValue));
+                ?>
+                    <div class="<?= in_array($key, ['field_notes','review_notes','immediate_hazards','utility_conditions','needs_referrals'], true) ? 'col-12' : 'col-md-4' ?>">
+                        <dt class="small text-secondary"><?= View::e($label) ?></dt>
+                        <dd class="mb-0 text-break" style="white-space:pre-wrap"><?= View::e($displayValue === '' ? '—' : $displayValue) ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+        </div>
+    </section>
+<?php else: ?>
 <form class="card shadow-sm mb-4" method="post" enctype="multipart/form-data" action="<?= Url::to('damage-assessments/save') ?>">
     <div class="card-body">
         <?= Csrf::field() ?>
@@ -78,6 +98,7 @@ $assessmentName = $editing
     </div>
     <?php if (!$deleted && Auth::can('damage_assessment.create')): ?><div class="card-footer text-end"><button class="btn btn-primary w-100 w-sm-auto">Save assessment</button></div><?php endif; ?>
 </form>
+<?php endif; ?>
 
 <?php if ($editing && Auth::can('damage_assessment.photos.restore')): ?>
     <div class="d-flex justify-content-end mb-2"><a class="btn btn-sm btn-outline-secondary" href="<?= Url::to('damage-assessments/form?id=' . (int) $assessmentData['id'] . ($showDeletedPhotos ? '' : '&deleted_photos=1')) ?>"><?= $showDeletedPhotos ? 'View active photos' : 'View deleted photos' ?></a></div>

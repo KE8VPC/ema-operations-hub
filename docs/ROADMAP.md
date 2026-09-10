@@ -1,5 +1,10 @@
 # EMA Operations Hub roadmap
 
+## Damage Assessment 2.2.1-beta (accepted 2026-09-09)
+
+- Read-only assessment details replace editable-looking controls when the account lacks create permission or incident manager access, and for deleted assessments.
+- Authorized review, photo and restoration controls remain separately permissioned. Operator reported hosted acceptance passed; Core remains 1.3.33.
+
 ## Pager Audio 1.3.1-beta agency isolation (accepted 2026-09-09)
 
 - Central active-membership filtering for recording lists, playback, incident attachments, and record-management lookup; global intake administration limited to System Administrator.
