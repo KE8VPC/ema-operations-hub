@@ -1,5 +1,11 @@
 # EMA Operations Hub roadmap
 
+## Damage Assessment 2.2.2-beta (accepted 2026-09-10)
+
+- Separate formatted-report print permission enforced before report queries, with matching button visibility. Existing view and incident scope checks remain required.
+- Operator confirmed upload and hosted acceptance passed. Core remains 1.3.33.
+- Migration 007 grants print to System Administrator only and adds the accepted 2.2.1 changelog entry. Other roles require explicit grant. Incident, EOC and SITREP print permissions remain planned.
+
 ## Damage Assessment 2.2.1-beta (accepted 2026-09-09)
 
 - Read-only assessment details replace editable-looking controls when the account lacks create permission or incident manager access, and for deleted assessments.
@@ -214,6 +220,25 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 All map-data endpoints must enforce organization membership, record sharing, incident classification, and facility visibility on the server. OpenFreeMap is the sole basemap source for the current beta and MapLibre is the client renderer; geocoding remains disabled and future provider changes require a new licensing and privacy review.
 
 ## Planned modules and integrations
+
+### Tone Sentry recorder compatibility (planned; not implemented)
+
+- Add Tone Sentry MP3 filename parsing alongside the existing TwoToneDetect format; preserve backward compatibility and allow both formats in the intake folder.
+- Example: `Minster EMS_2026-09-10_20-36-08_664c71c3-9b20-4159-803c-85eff57ee8d3.mp3` maps to agency Minster EMS and September 10, 2026 at 20:36:08 in the configured recorder timezone.
+- The operator is considering removing the UUID or shortening the recording identifier. Support the timestamp-only form `Minster EMS_2026-09-10_20-36-08.mp3`; define and validate any shortened optional suffix once Tone Sentry's final convention is settled. Do not require a full UUID or show the suffix in the display label.
+- For agency matching, replace underscores with spaces, trim and collapse repeated whitespace: `Minster_EMS` and `Minster EMS` identify the same agency. Apply normalization only to the extracted agency portion, preserve the original filename, and flag ambiguous existing mappings rather than silently merging organizations.
+- Feed either parsed format through existing agency rules, test exclusions, incident linking, playback, retention and agency access checks. Preserve duplicate-import protection without treating agency plus timestamp alone as proof of duplicate content. Confirm how Tone Sentry handles same-second recordings if identifiers are removed so uploads cannot silently overwrite distinct recordings.
+- Future work only; no importer behavior changes in the current release. Acceptance should cover both legacy and new formats, spaces/underscores, absent/full/short identifiers, invalid dates, ambiguous mappings and duplicate handling.
+
+### Software registration and activation keys (planned; not implemented)
+
+- Add installation-level software registration and an activation-key system to unlock the full software. Keep this separate from individual user registration, invitations, login and two-factor authentication.
+- Provide a System Administrator activation/status page. Define the unactivated feature set, full-software entitlements, key issuance, installation binding, transfer/recovery and upgrade behavior before implementation.
+- Decide whether activation is offline, online or hybrid, and whether licenses are perpetual or time-limited. Pricing, enforcement rules and any licensing service remain undecided.
+- Plan for disconnected field operations and licensing-service outages; define continuity and recovery behavior explicitly so activation failures do not unexpectedly interrupt emergency work or prevent access to existing agency data and backups.
+- Protect activation keys, validate entitlements server-side, audit activation changes without logging full keys, and minimize any installation data sent to a licensing service.
+- Roadmap only: do not introduce activation requirements, lock existing installations, or change current access until the design is approved.
+
 
 - In-application **Help & How-To Center** for new users, agency operators, agency administrators, and system administrators. Include role-aware onboarding, searchable task guides, module and capability overviews, common operational workflows, field and offline instructions, setup and troubleshooting guidance, terminology explanations, contextual help links, version-aware release guidance, and printable quick-reference material. Administrators should be able to add locally approved agency procedures while system documentation remains distinguishable from local policy. Help content must respect permissions and must not expose restricted records, credentials, internal configuration secrets, or operational data merely to illustrate a workflow.
 - FEMA/NIMS-aligned incident and EOC workflows, including configurable ICS terminology, organizational assignments, operational periods, objectives, resource-status concepts, and role-aware access. Treat alignment as an implementation target; do not claim FEMA certification or formal compliance without an authoritative review.

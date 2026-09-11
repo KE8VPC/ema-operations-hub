@@ -21,7 +21,7 @@ $assessmentName = $editing
         <?php if ($editing): ?><small class="text-secondary">Damage assessment · <code><?= View::e(substr($assessmentData['assessment_uuid'], 0, 8)) ?></code></small><?php endif; ?>
     </div>
     <div class="d-flex flex-wrap gap-2 align-self-start">
-        <?php if ($editing): ?><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="<?= Url::to('damage-assessments/report?id=' . $assessmentData['id']) ?>">Printable report</a><?php endif; ?>
+        <?php if ($editing && Auth::can('damage_assessment.print')): ?><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="<?= Url::to('damage-assessments/report?id=' . $assessmentData['id']) ?>">Printable report</a><?php endif; ?>
         <a class="btn btn-outline-secondary" href="<?= Url::to($deleted ? 'damage-assessments?deleted=1' : 'damage-assessments') ?>">Back</a>
     </div>
 </div>

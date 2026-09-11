@@ -51,6 +51,8 @@ final class DamageAssessmentController
 
     public function report(): void
     {
+        Auth::requirePermission('damage_assessment.view');
+        Auth::requirePermission('damage_assessment.print');
         $id = (int) Request::input('id');
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
