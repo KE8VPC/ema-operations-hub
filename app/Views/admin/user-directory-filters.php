@@ -1,0 +1,7 @@
+<?php use App\Core\{Url,View}; ?>
+<form method="get" action="<?=Url::to('admin/users')?>" class="card card-body mb-3"><div class="row g-2 align-items-end">
+<div class="col-12 col-lg-5"><label class="form-label" for="user-search">Search users</label><input class="form-control" id="user-search" name="q" type="search" maxlength="190" value="<?=View::e($query)?>" placeholder="Name, email, organization or membership"></div>
+<div class="col-6 col-lg-2"><label class="form-label" for="user-status">Status</label><select class="form-select" id="user-status" name="status"><option value="">All statuses</option><option value="active" <?=$status==='active'?'selected':''?>>Active</option><option value="inactive" <?=$status==='inactive'?'selected':''?>>Inactive</option></select></div>
+<div class="col-6 col-lg-3"><label class="form-label" for="user-role">Role profile</label><select class="form-select" id="user-role" name="role"><option value="">All role profiles</option><?php foreach($roleOptions as $option): ?><option value="<?=View::e($option)?>" <?=$roleFilter===$option?'selected':''?>><?=View::e($option)?></option><?php endforeach; ?></select></div>
+<div class="col-12 col-lg-2 d-flex gap-2"><button class="btn btn-primary">Filter</button><a class="btn btn-outline-secondary" href="<?=Url::to('admin/users')?>">Clear</a></div>
+</div></form><p class="text-secondary" role="status">Showing <?=$from?>–<?=$to?> of <?=$total?> matching users · 25 per page</p>

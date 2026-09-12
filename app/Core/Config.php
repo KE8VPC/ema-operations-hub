@@ -30,5 +30,11 @@ final class Config
         return is_file(ROOT_PATH . '/config/app.php') && (bool) self::get('app.installed', false);
     }
 
+    /** Request-local settings for first-run setup; does not write credentials to disk. */
+    public static function merge(array $values): void
+    {
+        self::$values = array_replace_recursive(self::$values, $values);
+    }
+
     public static function all(): array { return self::$values; }
 }

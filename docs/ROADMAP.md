@@ -1,5 +1,38 @@
 # EMA Operations Hub roadmap
 
+## Core 1.3.37 clean-install candidate (2026-09-11)
+
+- Explicitly requested fresh snapshot; no change or deletion on the existing hosted site. Includes the pending administration checkpoint.
+- Named timezone validation, application-local MySQL session alignment, clock-skew/seasonal diagnostics, shared first-run module connection and disabled background-job defaults implemented. Historical data conversion and full UTC normalization are not included; local DATETIME/DST limitations are documented.
+- PHP 8.5.10 lint and timezone/parser tests passed. Two real local MySQL 8.4.11 clean installs passed with New York/subfolder and Kathmandu/root configurations, all nine extensions healthy, matching migration checksums, safe defaults and session/clock checks.
+- Hosted clean-install acceptance is next. Existing 1.3.36 access/device acceptance gaps remain open. Do not mark released or replace the working host until accepted.
+
+## Core 1.3.36 cumulative administration checkpoint (local; testing deferred)
+
+- Consolidates 1.3.34, 1.3.35 and administration usability follow-ups; migration 049 adds a pending changelog entry without marking earlier work accepted.
+- Combined acceptance instructions in docs/RELEASE-1.3.36.md and explicit runtime file inventory prepared. Operator requested cumulative FTP ZIP on 2026-09-11; package prepared for upload and subsequent Chrome acceptance.
+
+## Administration usability follow-up (local changes; testing deferred)
+
+- Read-only per-user deletion/restoration history shows actor, timestamp and reason with 25-event server-side pagination. Uses the existing pending migration 048; protected by System Administrator and users.manage checks.
+
+- User directory gains name/email/organization/membership search, exact role-profile and status filters, and stable 25-user pagination. Filters run only after delegated scope and deleted-account exclusions; role choices derive only from those authorized rows. Current implementation paginates the scoped result in PHP, not a database-level scalability overhaul.
+
+- Main authenticated Dashboard navigation label becomes Home; URL and public splash routing unchanged.
+- Existing module-grouped role editor gains a SITREP group, print-only and selected-only filters, clear filters, an empty-results message and explanatory access guidance. Filters retain hidden selections; no permission assignments or stored role descriptions are changed.
+- Combine with 1.3.34 and 1.3.35 in a later cumulative package at the operator's request. No new FTP ZIP this round. Test role search/filter/save behavior, protected System Administrator controls, and deferred print/user-lifecycle checks together before acceptance.
+
+## Core 1.3.35 recoverable user deletion (testing deferred into next cumulative package)
+
+- System Administrator-only recoverable deletion and inactive restoration. Current account and last active administrator protected; historical authorship retained; sessions, memberships and field device registrations revoked.
+- Existing edit/save rejects deleted accounts, including stale edit submissions. Restoration requires a separate intentional reactivation and membership review.
+- Cumulative FTP package includes deferred 1.3.34 report permissions. No accepted status until hosted lifecycle and carried-forward print checks pass.
+
+## Core 1.3.34 operational report printing (testing deferred into 1.3.35)
+
+- Separate incidents.print, eoc.print and sitreps.print permissions gate six report routes and their links. Existing record-view and agency restrictions remain.
+- Migration 047 grants System Administrator by default and includes the accepted assessment-printing changelog entry. FTP package prepared; hosted role and direct-URL acceptance required.
+
 ## Damage Assessment 2.2.2-beta (accepted 2026-09-10)
 
 - Separate formatted-report print permission enforced before report queries, with matching button visibility. Existing view and incident scope checks remain required.
@@ -197,6 +230,8 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 
 ## Administration, authorization, and navigation backlog
 
+- Add an optional Cloudflare protection deployment/integration path alongside application-level IP and country controls. Planned only; preserve provider-neutral hosting and full functionality without Cloudflare. Evaluate edge firewall/WAF, DDoS and bot protections, rate limiting, country rules, and optional login/registration Turnstile challenges; verify current plan availability and terms at implementation time rather than promising bundled features. Document operator-approved DNS/proxy setup, HTTPS, origin protection where supported, rollback, and administrator recovery. Trust forwarded client-IP headers only from validated trusted proxies; prevent direct-origin/header-spoofing bypasses. Explicitly bypass caching for authenticated pages, private media, APIs, session and CSRF responses; test uploads, MP3 playback/range requests, offline sync, scheduled jobs, and integrations against challenge/rate-limit rules. Keep Cloudflare account credentials out of client code and packages; require explicit authorization before any DNS, account, or live security-policy change.
+- Add optional System Administrator-managed IP range blocking (IPv4/IPv6 and CIDR) and country allow/block lists, including a USA-only access mode. Country filtering is the intended interpretation of the operator's "county blocklist" note. Roadmap only: disabled by default; no current access restrictions changed. Include validated rules, explicit public/login/API scope, trusted-proxy-aware client IP detection, allowlist exceptions, preview/monitor-only evaluation, expiration and audit history, and a tested administrator lockout-recovery path before enforcement. Define handling for unknown geolocation and lookup failures; account for VPNs, mobile networks, travel, geolocation inaccuracies, and database freshness/licensing. Treat geographic filtering as supplemental defense, not a substitute for authentication, 2FA, authorization, or rate limiting; preserve approved integrations and operational continuity.
 - Revise the Pager Audio navigation and record queries so System Administrators may view all authorized recordings while other users see only recordings belonging to organizations in which they hold an active membership. Enforce this scope on the server for lists, playback, downloads, incident linking, exports, and direct record URLs; hiding a navigation link alone is not sufficient.
 - Add a controlled user-deletion workflow. Prefer deactivation and recoverable deletion while operational, audit, authorship, or evidence records still reference the account; prevent deletion of the last active System Administrator; preserve required attribution and audit history; and allow irreversible anonymization or purge only through an explicitly authorized retention process.
 - Add separate printable-output permissions by role and report type so viewing an operational record does not automatically grant printing, PDF generation, bulk export, or access to restricted material through a print route. Apply the same organization, sharing, classification, and sensitivity checks to on-screen and printable output.

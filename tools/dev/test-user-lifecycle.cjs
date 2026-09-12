@@ -1,0 +1,13 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const c=fs.readFileSync('app/Controllers/UserLifecycleController.php','utf8');
+for(const text of ["Auth::requirePermission('users.manage')",'Auth::isSystemAdmin()','Csrf::verify()','$id === $actor','FOR UPDATE','count($admins)<=1','UPDATE users SET is_active=0','UPDATE app_sessions SET revoked_at','UPDATE user_organizations SET is_active=0',"status='revoked'",'INSERT INTO user_lifecycle_events','rollBack()'])assert(c.includes(text),text);
+assert(!/DELETE FROM users\b/i.test(c));
+assert(!/SET is_active=1/.test(c));
+const a=fs.readFileSync('app/Controllers/AdminController.php','utf8');
+assert(a.includes('DeletedUsers::assertEditable($userId)'));
+assert(a.includes('DeletedUsers::assertEditable($id)'));
+assert(a.includes('SELECT id FROM users WHERE id=? FOR UPDATE'));
+assert(a.includes('DeletedUsers::ids()'));
+const app=fs.readFileSync('app/Core/App.php','utf8');
+for(const method of ['GET','POST'])assert(app.includes(`'${method} /admin/users/lifecycle'`));
+console.log('PASS: static lifecycle guards, inactive restoration, revocation, history and stale-edit wiring. PHP/MySQL and hosted acceptance pending.');

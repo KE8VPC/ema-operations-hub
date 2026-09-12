@@ -57,6 +57,9 @@ final class App
             'GET /admin/users' => [AdminController::class,'users'], 'GET /admin/users/create' => [AdminController::class,'create'], 'POST /admin/users/create' => [AdminController::class,'store'],
             'GET /admin/users/edit' => [AdminController::class,'edit'], 'POST /admin/users/edit' => [AdminController::class,'update'],
             'POST /admin/users/revoke-sessions' => [AdminController::class,'revokeSessions'],
+            'GET /admin/users/lifecycle' => [\App\Controllers\UserLifecycleController::class,'index'],
+            'GET /admin/users/lifecycle/history' => [\App\Controllers\UserLifecycleController::class,'history'],
+            'POST /admin/users/lifecycle' => [\App\Controllers\UserLifecycleController::class,'change'],
             'GET /admin/audit' => [AdminController::class,'audit'],
             'GET /admin/changelog' => [ChangelogController::class,'adminIndex'], 'GET /admin/changelog/create' => [ChangelogController::class,'create'], 'POST /admin/changelog/create' => [ChangelogController::class,'store'],
             'GET /admin/changelog/edit' => [ChangelogController::class,'edit'], 'POST /admin/changelog/edit' => [ChangelogController::class,'update'],
@@ -104,6 +107,15 @@ final class App
         $routes += ModuleRegistry::routes($routes);
         $key = Request::method() . ' ' . $path;
         if (!isset($routes[$key])) throw new HttpException(404, 'The requested page was not found.');
+        $printPermissions = [
+            'GET /incidents/report' => 'incidents.print',
+            'GET /eoc/report' => 'eoc.print',
+            'GET /eoc/log-report' => 'eoc.print',
+            'GET /eoc/staffing-report' => 'eoc.print',
+            'GET /eoc/handoff-report' => 'eoc.print',
+            'GET /sitreps/report' => 'sitreps.print',
+        ];
+        if (isset($printPermissions[$key])) Auth::requirePermission($printPermissions[$key]);
         [$class,$method,$permission] = array_pad($routes[$key],3,null);if($permission)Auth::requirePermission((string)$permission);(new $class())->$method();
     }
 }

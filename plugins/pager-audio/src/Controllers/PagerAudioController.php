@@ -131,6 +131,11 @@ final class PagerAudioController
         try {
             $pdo->prepare('UPDATE pager_audio_settings SET enabled=?,audio_path=?,minimum_file_age_seconds=?,scan_limit=?,service_user_id=?,source_display_name=?,source_location=?,source_coverage=?,source_identifier=?,source_timezone=?,stale_warning_hours=?,retention_policy=?,retention_days=?,retention_limit=?,reconcile_limit=?,updated_by=?,updated_at=NOW() WHERE id=1')->execute([$enabled, $path, $age, $limit, $service, $sourceName, $sourceLocation, $sourceCoverage, $sourceIdentifier, $sourceTimezone, $staleHours, $retentionPolicy, $retentionDays, $retentionLimit, $reconcileLimit, $user['id']]);
             $pdo->prepare("UPDATE scheduled_jobs SET interval_seconds=?,next_run_at=CASE WHEN ?=1 AND allow_pseudo_cron=0 THEN DATE_ADD(NOW(),INTERVAL ? SECOND) ELSE next_run_at END,allow_pseudo_cron=?,updated_at=NOW() WHERE job_key='pager_audio_reconcile'")->execute([$reconcileIntervalHours * 3600, $reconcileAllowPseudoCron, $reconcileIntervalHours * 3600, $reconcileAllowPseudoCron]);
+            if (Config::get('app.clock_policy') === \App\Core\Clock::POLICY) {
+                // Fresh installs start disabled; an explicit settings save enables only configured jobs.
+                $pdo->prepare("UPDATE scheduled_jobs SET is_enabled=?,updated_at=NOW() WHERE job_key IN ('pager_audio_scan','pager_audio_reconcile')")->execute([$enabled]);
+                $pdo->prepare("UPDATE scheduled_jobs SET is_enabled=?,updated_at=NOW() WHERE job_key='pager_audio_purge'")->execute([$retentionPolicy !== 'disabled' ? 1 : 0]);
+            }
             $pdo->commit();
         } catch (\Throwable $error) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -178,6 +183,11 @@ final class PagerAudioController
 
     private function displayDatabaseTime(string $value, int $databaseOffsetSeconds): string
     {
+        if (Config::get('app.clock_policy') === \App\Core\Clock::POLICY) {
+            $zone=\App\Core\Clock::timezone((string)Config::get('app.timezone','America/New_York'));
+            $date=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$value,$zone);
+            return $date && $date->format('Y-m-d H:i:s')===$value ? $date->format('Y-m-d H:i:s T') : $value;
+        }
         $databaseOffsetSeconds = max(-50400, min(50400, $databaseOffsetSeconds));
         $sign = $databaseOffsetSeconds < 0 ? '-' : '+';
         $absolute = abs($databaseOffsetSeconds);

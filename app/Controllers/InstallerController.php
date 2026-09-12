@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Controllers;
 
-use App\Core\Csrf; use App\Core\Database; use App\Core\ModuleMigrator; use App\Core\ModuleRegistry; use App\Core\Request; use App\Core\Session; use App\Core\Url; use App\Core\View;
+use App\Core\Clock; use App\Core\Config; use App\Core\Csrf; use App\Core\Database; use App\Core\HttpException; use App\Core\ModuleMigrator; use App\Core\ModuleRegistry; use App\Core\Request; use App\Core\Session; use App\Core\Url; use App\Core\View;
 
 final class InstallerController
 {
@@ -19,6 +19,8 @@ final class InstallerController
         return [
             ['PHP 8.1 or newer', version_compare(PHP_VERSION,'8.1.0','>=')],
             ['PDO extension', extension_loaded('pdo')], ['PDO MySQL extension', extension_loaded('pdo_mysql')],
+            ['cURL for bundled weather/reference modules', extension_loaded('curl')], ['DOM for reference imports', class_exists(\DOMDocument::class)],
+            ['Multibyte text support', extension_loaded('mbstring')],
             ['OpenSSL extension', extension_loaded('openssl')], ['Sodium extension for authenticator 2FA', extension_loaded('sodium')], ['JSON extension', extension_loaded('json')], ['Fileinfo extension', extension_loaded('fileinfo')],
             ...array_map(fn($f) => ["Writable: $f", is_writable(ROOT_PATH . '/' . $f)], $folders),
         ];
@@ -37,13 +39,25 @@ final class InstallerController
         $organization=trim((string)Request::input('organization_name')); $baseUrl=rtrim(trim((string)Request::input('base_url')),'/'); $basePath=trim((string)Request::input('base_path'));
         if (!$name||!$email||strlen($password)<12||!$organization||!$baseUrl) throw new \RuntimeException('Complete all required fields. Passwords must be at least 12 characters.');
         $basePath=$basePath===''?'':'/'.trim($basePath,'/');
+        $timezone=trim((string)Request::input('timezone','America/New_York'));
+        try { Clock::timezone($timezone); } catch (\InvalidArgumentException $e) { throw new HttpException(422,$e->getMessage()); }
+        $url=parse_url($baseUrl);
+        if(!filter_var($baseUrl,FILTER_VALIDATE_URL)||!in_array($url['scheme']??'', ['http','https'],true)||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])||rtrim($url['path']??'','/')!==$basePath||preg_match('~[\\\\\s?#]|(?:^|/)\.{1,2}(?:/|$)~',$basePath)) {
+            throw new HttpException(422,'Enter an HTTP(S) base URL whose path matches Base path. For a subfolder, include that folder in both fields.');
+        }
+        $installConfig=['app'=>['installed'=>false,'name'=>(string)Request::input('app_name','EMA Operations Hub'),'environment'=>'production','debug'=>false,'base_url'=>$baseUrl,'base_path'=>$basePath,'timezone'=>$timezone,'clock_policy'=>Clock::POLICY,'session_name'=>'county_ema_'.substr(hash('sha256',$baseUrl),0,12),'key'=>bin2hex(random_bytes(32))],'db'=>$d];
+        Config::merge($installConfig);
+        date_default_timezone_set($timezone);
         $pdo=Database::connection($d);
+        Database::useConnection($pdo);
+        $clockChecks=Clock::checks($pdo);
+        if(in_array(false,array_column($clockChecks,2),true))throw new HttpException(422,'The database and PHP clocks could not be aligned. Ask your host to check clock synchronization before installing.');
         $existing=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchColumn();
         if($existing>0)throw new \RuntimeException('Clean installation requires a new, empty database. This installer will not overwrite existing tables or data.');
         $sql=file_get_contents(ROOT_PATH.'/database/schema.sql');
         $moduleWarnings=[];
         try {
-            foreach (array_filter(array_map('trim',preg_split('/;\s*(?:\r?\n|$)/',$sql))) as $statement) $pdo->exec($statement);
+            Database::executeScript($pdo,$sql);
             $this->applyCoreMigrations($pdo);
             $pdo->beginTransaction();
             $slug=$this->slug($organization);
@@ -59,8 +73,12 @@ final class InstallerController
             $pdo->commit();
             $this->installPagerAudio($pdo,$uid);
             $moduleWarnings=$this->installBundledModules($pdo,$uid);
+            // A new install must never start external polling, delivery or destructive jobs.
+            $pdo->exec("UPDATE scheduled_jobs SET is_enabled=0");
+            \App\Core\Settings::set('scheduler.pseudo_cron_enabled','0',$uid);
         } catch (\Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
-        $config="<?php\ndeclare(strict_types=1);\n\nreturn ".var_export(['app'=>['installed'=>true,'name'=>(string)Request::input('app_name','EMA Operations Hub'),'environment'=>'production','debug'=>false,'base_url'=>$baseUrl,'base_path'=>$basePath,'timezone'=>(string)Request::input('timezone','America/New_York'),'session_name'=>'county_ema_'.substr(hash('sha256',$baseUrl),0,12),'key'=>bin2hex(random_bytes(32))],'db'=>$d],true).";\n";
+        $installConfig['app']['installed']=true;
+        $config="<?php\ndeclare(strict_types=1);\n\nreturn ".var_export($installConfig,true).";\n";
         $tmp=ROOT_PATH.'/config/app.php.tmp';
         if (file_put_contents($tmp,$config,LOCK_EX)===false) throw new \RuntimeException('Could not write temporary configuration.');
         $written=require $tmp;

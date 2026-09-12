@@ -130,6 +130,7 @@ final class HomeController
             $eocStaffingFoundation = (int) Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='eoc_staffing_assignments'")->fetchColumn() === 1;
         }
         $checks = [
+            ...\App\Core\Clock::checks(Database::connection()),
             ['Application version', Migrations::APP_VERSION, true],
             ['Pending database updates', (string) $pending, $pending === 0],
             ['NERIS readiness level', $nerisReportingFoundation ? 'Level 2 local workflow' : ($nerisFoundation ? 'Level 1 foundation' : 'Migration required'), $nerisFoundation],

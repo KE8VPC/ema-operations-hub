@@ -331,6 +331,7 @@ final class AccessController
             'users-organizations'=>['Users and organizations',['users.','organizations.','roles.','agency_']],
             'incidents'=>['Incidents and operational records',['incidents.','incident_']],
             'eoc'=>['EOC operations',['eoc.']],
+            'sitreps'=>['Situation reports (SITREPs)',['sitreps.']],
             'neris'=>['NERIS reporting',['neris_']],
             'security'=>['Security, sessions, and accounts',['security.','sessions.','account.']],
             'system'=>['System, modules, and health',['modules.','health.','scheduler.','updates.']],
