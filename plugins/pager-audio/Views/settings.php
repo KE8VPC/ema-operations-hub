@@ -24,7 +24,14 @@
         <hr class="my-4">
         <h2 class="h5">Folder importer</h2>
         <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled" value="1" <?=$settings['enabled']?'checked':''?>><label class="form-check-label" for="enabled">Enable Pager Audio folder importer</label></div>
-        <div class="form-text mb-3">Required for both manual and scheduled scans. Enabling the importer does not create or enable a scheduled job.</div>
+        <div class="form-text mb-3">Required for both manual and scheduled scans.
+            <?php if(\App\Core\Config::get('app.clock_policy')===\App\Core\Clock::POLICY): ?>
+            Saving with the importer enabled also enables this application's scan and reconciliation job records. The reconciliation pseudo-cron option below still controls visitor-triggered reconciliation. Retention is enabled separately by its saved policy.
+            <?php else: ?>
+            On this legacy installation, saving the importer does not change job-enabled states. Check the registered jobs separately.
+            <?php endif; ?>
+            This does not create a hosting-provider cron task or enable global visitor-triggered pseudo-cron. A job's enabled state permits manual runs; automatic runs still require a configured trigger.
+        </div>
         <div class="mb-3"><label class="form-label" for="audio_path">Absolute server folder</label><input class="form-control" id="audio_path" name="audio_path" maxlength="1000" value="<?=View::e($settings['audio_path'])?>" placeholder="/home/username/example.org/audio"><div class="form-text">Enter a filesystem path, not a web address. The scanner does not recurse into subfolders.</div></div>
         <div class="row g-3">
             <div class="col-md-4"><label class="form-label" for="minimum_file_age_seconds">Upload completion delay</label><div class="input-group"><input class="form-control" type="number" min="10" max="3600" id="minimum_file_age_seconds" name="minimum_file_age_seconds" value="<?=View::e($settings['minimum_file_age_seconds'])?>"><span class="input-group-text">seconds</span></div></div>

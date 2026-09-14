@@ -1,0 +1,3 @@
+INSERT INTO changelog_releases(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES('1.3.38','Development interface cleanup','Small interface follow-up to the verified 1.3.37 fresh-install baseline.','in_development',NULL,'Explicit scheduled-job enabled and disabled labels','Disabled jobs no longer appear due now; Help and printed guides identify the running Core version; dashboard workspace guidance replaces obsolete coming-next copy','Pager Audio settings explain fresh-install job enablement separately from cron triggers','No job is enabled or run by this migration. Browser-based software updating is not included.',0,0,NOW(),NOW())
+ON DUPLICATE KEY UPDATE version=version;

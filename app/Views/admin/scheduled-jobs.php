@@ -2,5 +2,40 @@
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4"><div><h1 class="h2">Scheduled jobs</h1><p class="text-secondary mb-0">Optional visitor-triggered scheduling for installations without access to real cron.</p></div><a class="btn btn-outline-secondary align-self-start" href="<?=Url::to('health')?>">System health</a></div>
 <div class="alert alert-info"><strong>Pseudo-cron is a fallback.</strong> It runs only when the site receives a page request, so jobs may be late on low-traffic installations. Real cron remains preferred when available.</div>
 <form method="post" action="<?=Url::to('admin/scheduled-jobs')?>" class="card shadow-sm mb-4"><div class="card-header fw-semibold">Pseudo-cron settings</div><div class="card-body"><?=Csrf::field()?><div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="pseudo_cron_enabled" name="pseudo_cron_enabled" value="1" <?=$enabled?'checked':''?>><label class="form-check-label" for="pseudo_cron_enabled">Enable visitor-triggered background jobs</label></div><div class="row g-3"><div class="col-md-4"><label class="form-label">Minimum scheduler check interval</label><div class="input-group"><input class="form-control" type="number" min="30" max="600" name="check_interval_seconds" value="<?=View::e($checkInterval)?>"><span class="input-group-text">seconds</span></div></div><div class="col-md-5"><label class="form-label">Current administrator password</label><input class="form-control" type="password" name="current_password" autocomplete="current-password" required></div></div></div><div class="card-footer text-end"><button class="btn btn-primary">Save scheduler settings</button></div></form>
-<div class="card shadow-sm mb-4"><div class="card-header fw-semibold">Registered jobs</div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Job</th><th>Interval</th><th>Last completed</th><th>Next due</th><th>Result</th><th></th></tr></thead><tbody><?php foreach($jobs as $job):?><tr><td><strong><?=View::e($job['display_name'])?></strong><br><code><?=View::e($job['job_key'])?></code></td><td><?=View::e(round($job['interval_seconds']/60,1))?> min</td><td><?=View::e($job['last_completed_at']?:'Never')?></td><td><?=View::e($job['next_run_at']?:'Due now')?></td><td><?=View::e($job['last_result']?:'No runs recorded')?></td><td><form method="post" action="<?=Url::to('admin/scheduled-jobs/run')?>"><?=Csrf::field()?><input type="hidden" name="job_key" value="<?=View::e($job['job_key'])?>"><button class="btn btn-sm btn-outline-primary">Run now</button></form></td></tr><?php endforeach;?></tbody></table></div></div>
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold">Registered jobs</div>
+    <div class="card-body border-bottom small text-secondary">
+        Enabled permits a manual run. Automatic execution additionally requires hosting-provider cron, or enabled global pseudo-cron with visitor triggering allowed for that job. Enable Pager Audio and weather jobs in their respective settings pages.
+    </div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Job</th><th>Interval</th><th>Last completed</th><th>Next due</th><th>Result</th><th>Actions</th></tr></thead>
+        <tbody><?php foreach($jobs as $job):
+            $jobEnabled=(bool)$job['is_enabled'];
+            $settingsPath=match($job['job_key']){
+                'pager_audio_scan','pager_audio_reconcile','pager_audio_purge'=>'admin/pager-audio',
+                'weather_alert_poll'=>'admin/weather-alerts',
+                default=>null,
+            };
+        ?><tr>
+            <td><strong><?=View::e($job['display_name'])?></strong>
+                <span class="badge text-bg-<?=$jobEnabled?'success':'secondary'?>"><?=$jobEnabled?'Enabled':'Disabled'?></span>
+                <br><code><?=View::e($job['job_key'])?></code>
+                <div class="small text-secondary">Visitor triggering: <?=$job['allow_pseudo_cron']?'Allowed':'Off'?></div>
+            </td>
+            <td><?=View::e(round($job['interval_seconds']/60,1))?> min</td>
+            <td><?=View::e($job['last_completed_at']?:'Never')?></td>
+            <td><?=View::e($jobEnabled?($job['next_run_at']?:'Due now'):'Not scheduled (disabled)')?></td>
+            <td><?=View::e($job['last_result']?:'No runs recorded')?></td>
+            <td>
+                <form method="post" action="<?=Url::to('admin/scheduled-jobs/run')?>">
+                    <?=Csrf::field()?><input type="hidden" name="job_key" value="<?=View::e($job['job_key'])?>">
+                    <button class="btn btn-sm btn-outline-primary" <?=$jobEnabled?'':'disabled aria-disabled="true"'?>>Run now</button>
+                </form>
+                <?php if($settingsPath): ?><a class="d-inline-block small mt-1" href="<?=View::e(Url::to($settingsPath))?>">Job settings</a><?php endif; ?>
+            </td>
+        </tr><?php endforeach; ?>
+        <?php if(!$jobs): ?><tr><td colspan="6" class="text-secondary">No jobs registered.</td></tr><?php endif; ?>
+        </tbody>
+    </table></div>
+</div>
 <div class="card shadow-sm"><div class="card-header fw-semibold">Recent executions</div><div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Started</th><th>Job</th><th>Trigger</th><th>Status</th><th>Runtime</th><th>Result</th></tr></thead><tbody><?php foreach($runs as $run):?><tr><td><?=View::e($run['started_at'])?></td><td><code><?=View::e($run['job_key'])?></code></td><td><?=View::e(str_replace('_',' ',$run['trigger_source']))?><?php if($run['started_by_name']):?> · <?=View::e($run['started_by_name'])?><?php endif;?></td><td><?=View::e($run['status'])?></td><td><?=$run['runtime_ms']!==null?View::e(number_format($run['runtime_ms']/1000,2)).' s':'—'?></td><td><?=View::e($run['result_summary']?:'Running')?></td></tr><?php endforeach;?><?php if(!$runs):?><tr><td colspan="6" class="text-center text-secondary py-3">No scheduled jobs have run yet.</td></tr><?php endif;?></tbody></table></div></div>

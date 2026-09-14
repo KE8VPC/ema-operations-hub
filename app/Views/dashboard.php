@@ -24,7 +24,7 @@ use App\Core\View;
             <?php if($formalStatus):?><div class="d-flex align-items-start gap-2 mb-2"><span class="badge" style="background:<?=View::e($formalStatus['level_color'])?>"><?=View::e($formalStatus['display_code'])?></span><div><h2 class="h5 mb-1"><?=View::e($formalStatus['level_title'])?></h2><p class="text-secondary small mb-0"><?=View::e($formalStatus['profile_name'])?> · Effective <?=View::e(View::dateTime($formalStatus['effective_at']))?></p></div></div><?php endif;?>
             <?php if($activeEoc):?><h3 class="<?= $formalStatus?'h6 mt-3':'h5' ?>"><?=View::e($activeEoc['name'])?></h3><?php if(!$formalStatus):?><span class="badge text-bg-danger"><?=View::e($activeEoc['activation_level'])?></span><?php endif;?><p class="mt-2 mb-0"><?=View::e($activeEoc['location'])?></p><a href="<?=Url::to('eoc/view?id='.$activeEoc['id'])?>">Open activation</a><?php elseif(!$formalStatus):?><p class="text-secondary mb-0">No active EOC activation or authorized status.</p><?php endif;?>
         </div></div>
-        <div class="card shadow-sm"><div class="card-body"><h2 class="h5">Coming next</h2><p class="text-secondary mb-0">Mapping, live weather, resource status, shelters, and situation reports will connect to this operational picture.</p></div></div>
+        <div class="card shadow-sm"><div class="card-body"><h2 class="h5">Operational workspace</h2><p class="text-secondary mb-0">Use the navigation to open the tools available to your account. Map, weather, reporting, and field modules depend on your permissions and the modules enabled for this installation. Check each source's status and update time before relying on its information.</p></div></div>
     </div>
 </div>
 <?php endif;?>

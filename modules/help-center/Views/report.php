@@ -1,6 +1,6 @@
 <?php use App\Core\View; ?>
 <h1>Help quick reference</h1>
-<p>Help Center 0.3.1-alpha · System guides for Core 1.3.33</p>
+<p>System guides · Printed from EMA Operations Hub <?=View::e(\App\Core\Migrations::APP_VERSION)?></p>
 <p>Follow your agency's approved procedures. Printed copies reflect the guides available to the reader at the time of printing.</p>
 <?php if ($query !== ''): ?><p>Search: <?=View::e($query)?></p><?php endif; ?>
 <?php if (!$guides): ?><p>No matching system guides are available.</p><?php endif; ?>

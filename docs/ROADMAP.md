@@ -1,5 +1,18 @@
 # EMA Operations Hub roadmap
 
+## Core 1.3.40 changelog simplification (user-confirmed acceptance 2026-09-14)
+
+- Remove the changelog pin option from administration forms and remove pinned indicators from admin/public lists.
+- Stop prioritizing existing pinned entries; sort changelog entries by version descending, with a stable tie-breaker. Preserve publication status and release notes.
+- Retire pinning safely without editing historical migrations. Existing stored pin flags must no longer affect display order.
+- Implemented after the 1.3.39 publication package. Cumulative 1.3.40 FTP package includes the pending 1.3.38/1.3.39 changes and migration 053; no clean-install archive generated. User confirmed acceptance on 2026-09-14; no independent browser retest was performed for that confirmation. Live changelog publication status has not been independently checked.
+
+## Core 1.3.38 interface cleanup (local; hosted testing pending)
+
+- FTP-only follow-up to the 1.3.37 fresh-install baseline: scheduled-job state labels/disabled buttons, correct fresh-versus-legacy importer hints, dynamic Help/print version text and current dashboard guidance.
+- Migration 051 creates a private pending changelog entry; no operational settings, job flags or permissions are changed by the migration. PHP lint, 12 template/static checks and nine-file ZIP integrity verification passed locally.
+- Browser update upload requested as a possible development workflow. Proposal only in docs/DEVELOPMENT-UPDATER-PROPOSAL.md; separate approval/implementation milestone required. No upload/deployment endpoint or signing key exists yet.
+
 ## Core 1.3.37 clean-install candidate (2026-09-11)
 
 - Explicitly requested fresh snapshot; no change or deletion on the existing hosted site. Includes the pending administration checkpoint.
