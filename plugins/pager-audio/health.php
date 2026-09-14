@@ -6,6 +6,8 @@ try {
     $pdo = Database::connection();
     $settings = $pdo->query('SELECT * FROM pager_audio_settings WHERE id=1')->fetch();
     if (!$settings) return ['status' => 'error', 'message' => 'Plugin migration has not initialized settings.'];
+    \Plugins\PagerAudio\FilenameProfiles::load();
+    if(!\Plugins\PagerAudio\MissingEntryRemoval::available($pdo))return ['status'=>'error','message'=>'Apply the Pager Audio removed-missing-entries migration and reactivate the plugin.'];
     $reconcileColumns=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pager_audio_settings' AND COLUMN_NAME IN('reconcile_limit','reconcile_cursor_id','last_reconcile_completed_at','last_reconcile_result')")->fetchColumn();
     $reconcileJob=(int)$pdo->query("SELECT COUNT(*) FROM scheduled_jobs WHERE job_key='pager_audio_reconcile'")->fetchColumn();
     if($reconcileColumns!==4||$reconcileJob!==1)return ['status'=>'error','message'=>'Apply the Pager Audio missing-file reconciliation migration and reactivate the plugin.'];

@@ -1,4 +1,5 @@
 <?php use App\Core\Auth;use App\Core\Csrf;use App\Core\Url;use App\Core\View;?>
+<?php if(Auth::isSystemAdmin()):?><p><a class="btn btn-outline-primary" href="<?=View::e(Url::to('admin/pager-audio/filename-profiles'))?>">Filename Decoder</a></p><?php endif;?>
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4">
     <div><h1 class="h2">Pager Audio importer settings</h1><p class="text-secondary mb-0">Connect TwoToneDetect or another compatible recorder to the Pager Audio intake folder.</p></div>
     <div class="d-flex flex-wrap gap-2 align-self-start"><a class="btn btn-outline-primary" href="<?=Url::to('admin/pager-audio/agencies')?>">Pending agencies</a><?php if(Auth::can('scheduler.manage')):?><a class="btn btn-outline-primary" href="<?=Url::to('admin/scheduled-jobs')?>">Scheduled jobs</a><?php endif;?><a class="btn btn-outline-secondary" href="<?=Url::to('pager-audio')?>">Back to Pager Audio</a></div>

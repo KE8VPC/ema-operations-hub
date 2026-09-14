@@ -11,12 +11,17 @@ use App\Core\IncidentSharing;
 final class PagerScanner
 {
     private ?bool $candidateSchema = null;
+    private array $filenameProfiles = [];
+    private string $filenameStatus = 'unmatched';
+    private array $filenameRules = [];
 
     public function scan(): array
     {
         $pdo = Database::connection();
         $settings = $pdo->query('SELECT * FROM pager_audio_settings WHERE id=1')->fetch();
         if (!$settings || !$settings['enabled']) return ['scanned' => 0, 'imported' => 0, 'waiting' => 0, 'errors' => 0, 'message' => 'Importer is disabled.'];
+        $this->filenameProfiles = FilenameProfiles::load();
+        $this->filenameRules = $pdo->query('SELECT * FROM pager_mp3_rules WHERE is_active=1')->fetchAll();
         $pdo->exec('UPDATE pager_audio_settings SET last_scan_started_at=NOW() WHERE id=1');
         $path = $this->path((string) $settings['audio_path']);
         $limit = min(1000, max(1, (int) $settings['scan_limit']));
@@ -98,13 +103,19 @@ final class PagerScanner
         $candidate = null;
         $status = 'review';
         $reason = null;
+        $matchedRules = $parsed ? FilenameProfiles::matchingRules($parsed['agency_key'], $this->filenameRules) : [];
         if (!$parsed) {
-            $status = 'malformed';
-            $reason = 'Filename does not end with six valid date/time fields.';
+            $status = $this->filenameStatus === 'unmatched' ? 'malformed' : 'review';
+            $reason = match ($this->filenameStatus) {
+                'ambiguous' => 'Filename matches multiple enabled decoder profiles; administrator review required.',
+                'ambiguous_time' => 'Recording time falls in a repeated daylight-saving hour; administrator review required.',
+                default => 'No enabled filename profile matches a valid recording timestamp.',
+            };
+        } elseif (count($matchedRules)>1) {
+            $status = 'review';
+            $reason = 'Multiple active agency rules match the normalized filename agency; administrator review required.';
         } else {
-            $stmt = $pdo->prepare('SELECT * FROM pager_mp3_rules WHERE LOWER(filename_key)=LOWER(?) AND is_active=1');
-            $stmt->execute([$parsed['agency_key']]);
-            $rule = $stmt->fetch() ?: null;
+            $rule = $matchedRules[0] ?? null;
             if (!$rule) {
                 if ($this->candidateSchemaAvailable()) {
                     $candidate = $this->candidate($parsed['agency_key'], $parsed['paged_at']);
@@ -232,15 +243,9 @@ final class PagerScanner
 
     private function parse(string $name, string $timezoneName): ?array
     {
-        if (!preg_match('/^(.+)_([0-9]{4})_([0-9]{2})_([0-9]{2})_([0-9]{2})_([0-9]{2})_([0-9]{2})\.mp3$/i', $name, $match)) return null;
-        try { $timezone = new \DateTimeZone($timezoneName); }
-        catch (\Throwable) { $timezone = new \DateTimeZone((string) Config::get('app.timezone', 'America/New_York')); }
-        $value = sprintf('%s-%s-%s %s:%s:%s', $match[2], $match[3], $match[4], $match[5], $match[6], $match[7]);
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, $timezone);
-        if (!$date || $date->format('Y-m-d H:i:s') !== $value) return null;
-        try { $applicationTimezone = new \DateTimeZone((string) Config::get('app.timezone', 'America/New_York')); }
-        catch (\Throwable) { $applicationTimezone = $timezone; }
-        return ['agency_key' => $match[1], 'paged_at' => $date->setTimezone($applicationTimezone)];
+        $result=FilenameProfiles::evaluate($name,$this->filenameProfiles,$timezoneName,(string)Config::get('app.timezone','America/New_York'));
+        $this->filenameStatus=$result['status'];
+        return $result['parsed'];
     }
 
     private function schedule(int $ruleId, \DateTimeImmutable $pagedAt): ?array

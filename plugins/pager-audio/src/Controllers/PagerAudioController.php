@@ -27,6 +27,11 @@ final class PagerAudioController
         $pdo = Database::connection();
         $perPage = 25;
         [$where,$whereArgs] = AudioAccess::sql();
+        $removalReady=\Plugins\PagerAudio\MissingEntryRemoval::available($pdo);
+        $showRemoved=Request::input('removed')==='1';
+        if($showRemoved&&!Auth::isSystemAdmin())throw new HttpException(403,'Removed entries are available only to System Administrators.');
+        if($showRemoved&&!$removalReady)throw new HttpException(503,'Apply the Pager Audio missing-entry migration first.');
+        if($removalReady)$where.=$showRemoved?' AND EXISTS (SELECT 1 FROM pager_audio_removed_entries removed WHERE removed.audio_id=p.id)':' AND NOT EXISTS (SELECT 1 FROM pager_audio_removed_entries removed WHERE removed.audio_id=p.id)';
         $count = $pdo->prepare("SELECT COUNT(*) FROM pager_audio_files p WHERE $where");
         foreach ($whereArgs as $key => $organizationId) $count->bindValue($key, $organizationId, \PDO::PARAM_INT);
         $count->execute();
@@ -63,7 +68,7 @@ final class PagerAudioController
             $available->execute($incidentArgs);
             $incidents = array_values(array_filter($available->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
         }
-        View::renderModule('pager-audio', 'index', compact('records', 'page', 'lastPage', 'total', 'incidents', 'source'));
+        View::renderModule('pager-audio', 'index', compact('records', 'page', 'lastPage', 'total', 'incidents', 'source','removalReady','showRemoved'));
     }
 
     public function settings(): void

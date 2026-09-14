@@ -1,5 +1,12 @@
 # EMA Operations Hub roadmap
 
+## Core 1.3.42 / Pager Audio 1.4.1-beta missing entry cleanup (user-confirmed working 2026-09-14)
+
+- System Administrator-confirmed recoverable removal of missing, unlinked recordings from the normal Pager Audio list and counts. Separate Removed entries view and confirmed restore; no source MP3, incident or original import record is deleted.
+- Plugin migration 005 stores removal markers. Retains original fingerprints and audit history. Current/removed pagination preserves the selected view. Core migration 055 seeds the testing changelog entry.
+- Seventeen local database/static checks passed, including eligibility rechecks, idempotency and recovery. Cumulative FTP package includes filename-decoder work; hosted cleanup and filename-decoder acceptance remain separate. No hosted records changed while implementing this update.
+- User reported the cleanup worked on 2026-09-14. Record feature acceptance on that basis, not an independent full browser retest or confirmation of every permission/restore edge case. Filename-decoder real-audio, incident-linking and agency-access acceptance remains outstanding unless separately confirmed. Next checkpoint: preserve 1.3.41/1.3.42 in Git before further feature work.
+
 ## Core 1.3.40 changelog simplification (user-confirmed acceptance 2026-09-14)
 
 - Remove the changelog pin option from administration forms and remove pinned indicators from admin/public lists.
@@ -269,14 +276,21 @@ All map-data endpoints must enforce organization membership, record sharing, inc
 
 ## Planned modules and integrations
 
-### Tone Sentry recorder compatibility (planned; not implemented)
+### Core 1.3.41 / Pager Audio 1.4.0-beta filename profiles (local candidate; hosted acceptance pending)
+
+- Decoder, declarative profile editor/preview and scanner integration implemented locally. Tone Sentry is opt-in; TwoToneDetect remains enabled by default. Profiles use existing app_settings, so no plugin migration is required. Core migration 054 seeds the release note. See docs/RELEASE-1.3.41.md for cumulative upload and hosted acceptance steps. Existing hosted behavior is unchanged until upload.
 
 - Add Tone Sentry MP3 filename parsing alongside the existing TwoToneDetect format; preserve backward compatibility and allow both formats in the intake folder.
 - Example: `Minster EMS_2026-09-10_20-36-08_664c71c3-9b20-4159-803c-85eff57ee8d3.mp3` maps to agency Minster EMS and September 10, 2026 at 20:36:08 in the configured recorder timezone.
+- Additional confirmed target format: `Wapak_FD_EMS_2026-09-11_22-37-53_Laptop2_980c0f.mp3` extracts agency Wapak FD EMS, recording time 2026-09-11 22:37:53, recorder identifier Laptop2 and unique suffix 980c0f. Recorder and suffix must not become part of the agency key.
+- Add a System Administrator filename-decoder settings page under Pager Audio with named, enable/disable parsing profiles for different uploading receivers. Include built-in TwoToneDetect and Tone Sentry presets and a guided field/template editor for agency, date, time, optional receiver and optional unique identifier. Use declarative validated templates, not executable code supplied through settings.
+- Each profile should define its recording timezone and optional receiver/source association. Filename receiver labels are descriptive metadata, not trusted authentication or authority to bypass organization access rules.
+- Provide a side-effect-free sample-filename preview showing the matching profile, extracted fields, normalized agency, recording time and mapped organization (or pending mapping). Show invalid dates, unmatched filenames and multiple matching profiles explicitly; ambiguous matches require review rather than guessing. Validate overlapping enabled profiles before activation.
+- Decode into normalized database fields and readable labels while retaining the original source filename. Do not physically rename source MP3s by default; any future rename/conversion feature needs separate collision, playback-link, retention and recovery design.
 - The operator is considering removing the UUID or shortening the recording identifier. Support the timestamp-only form `Minster EMS_2026-09-10_20-36-08.mp3`; define and validate any shortened optional suffix once Tone Sentry's final convention is settled. Do not require a full UUID or show the suffix in the display label.
 - For agency matching, replace underscores with spaces, trim and collapse repeated whitespace: `Minster_EMS` and `Minster EMS` identify the same agency. Apply normalization only to the extracted agency portion, preserve the original filename, and flag ambiguous existing mappings rather than silently merging organizations.
 - Feed either parsed format through existing agency rules, test exclusions, incident linking, playback, retention and agency access checks. Preserve duplicate-import protection without treating agency plus timestamp alone as proof of duplicate content. Confirm how Tone Sentry handles same-second recordings if identifiers are removed so uploads cannot silently overwrite distinct recordings.
-- Future work only; no importer behavior changes in the current release. Acceptance should cover both legacy and new formats, spaces/underscores, absent/full/short identifiers, invalid dates, ambiguous mappings and duplicate handling.
+- Hosted acceptance must cover both legacy and new formats, spaces/underscores, absent/full/short identifiers, invalid dates, ambiguous mappings and duplicate handling. Old malformed recordings are not automatically reprocessed; safe explicit reprocessing remains deferred.
 
 ### Software registration and activation keys (planned; not implemented)
 

@@ -7,7 +7,10 @@ if (isset(\App\Core\ModuleRegistry::enabled()['help-center']) && Auth::can('help
     echo '<div class="mb-2"><a class="btn btn-sm btn-outline-secondary" href="'.View::e(Url::to('help?q='.rawurlencode('Pager Audio and incident links'))).'">Help</a></div>';
 }
 $colors = ['linked'=>'success','created'=>'success','ignored'=>'secondary','duplicate'=>'secondary','missing'=>'dark','review'=>'warning','candidate'=>'warning','pending_match'=>'info','pending_create'=>'info','unmapped'=>'danger','malformed'=>'danger','error'=>'danger'];
+$showRemoved=$showRemoved??false;$removalReady=$removalReady??false;
 ?>
+<?php if($removalReady&&Auth::isSystemAdmin()):?><div class="d-flex gap-2 mb-3"><a class="btn btn-outline-primary" href="<?=Url::to('pager-audio')?>">Current entries</a><a class="btn btn-outline-secondary" href="<?=Url::to('pager-audio?removed=1')?>">Removed entries</a></div><?php endif;?>
+<?php if($showRemoved):?><div class="alert alert-info">Removed entries are retained for audit history and duplicate detection. Restoring an entry does not restore its source MP3.</div><?php endif;?>
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4"><div><h1 class="h2">Pager Audio</h1><p class="text-secondary mb-0">TwoToneDetect and compatible recorder files, agency mappings, and incident-linking status.</p></div></div>
 <?php if ($source): ?>
 <div class="card shadow-sm mb-4"><div class="card-body"><div class="d-flex flex-column flex-lg-row justify-content-between gap-3"><div><span class="text-secondary small text-uppercase">Recorder source</span><h2 class="h5 mb-1"><?=View::e($source['source_display_name'] ?: 'Pager audio recorder')?></h2><?php if($source['source_location']):?><div class="text-secondary"><?=View::e($source['source_location'])?></div><?php endif;?><?php if($source['source_coverage']):?><p class="mb-0 mt-2"><?=View::e($source['source_coverage'])?></p><?php endif;?></div><dl class="row small mb-0" style="min-width:min(100%,320px)"><dt class="col-5 text-secondary">Source ID</dt><dd class="col-7 font-monospace text-break"><?=View::e($source['source_identifier'])?></dd><dt class="col-5 text-secondary">Timezone</dt><dd class="col-7 mb-0"><?=View::e($source['source_timezone'])?></dd></dl></div></div></div>
@@ -30,7 +33,13 @@ $colors = ['linked'=>'success','created'=>'success','ignored'=>'secondary','dupl
             <div class="col-12 col-lg-5"><div class="pager-incident-box"><span class="small text-secondary d-block">Linked incident</span><?php if ($record['incident_id']): ?><a class="fw-semibold text-break" href="<?=Url::to('incidents/view?id='.$record['incident_id'])?>"><?=View::e($record['incident_number'])?></a><?php else: ?><span class="text-secondary"><?=!empty($record['link_hidden'])?'Incident details unavailable':'Not linked'?></span><?php endif; ?></div></div>
         </div>
     </div>
-    <?php if (Auth::can('pager_audio.manage') && empty($record['link_hidden']) && !in_array($record['status'], ['duplicate','missing'], true)): ?>
+    <?php if($removalReady&&Auth::isSystemAdmin()&&Auth::can('pager_audio.manage')&&($showRemoved||($record['status']==='missing'&&!$record['incident_id']&&$record['source_deleted_at']))):?>
+    <div class="card-footer"><details><summary class="btn btn-sm btn-outline-danger"><?=$showRemoved?'Restore entry':'Delete missing entry'?></summary>
+    <form class="mt-3" method="post" action="<?=Url::to($showRemoved?'pager-audio/restore-entry':'pager-audio/remove-missing')?>"><?=Csrf::field()?><input type="hidden" name="id" value="<?=(int)$record['id']?>">
+    <p class="small text-break"><?=View::e($record['file_name'])?><br><?=$showRemoved?'Restore this entry to the normal list? The missing audio file will not be restored.':'Remove this missing recording from the normal list? No source file or incident will be deleted. You can restore the entry from Removed entries.'?></p>
+    <label class="d-block mb-2"><input type="checkbox" name="confirm" value="1" required> I confirm this entry action.</label><button class="btn btn-sm btn-outline-danger"><?=$showRemoved?'Confirm restore':'Confirm delete entry'?></button></form></details></div>
+    <?php endif;?>
+    <?php if (!$showRemoved && Auth::can('pager_audio.manage') && empty($record['link_hidden']) && !in_array($record['status'], ['duplicate','missing'], true)): ?>
     <div class="card-footer bg-body-tertiary">
         <details class="pager-card-review"><summary class="btn btn-sm btn-outline-primary">Review actions</summary><div class="pager-card-actions mt-3">
         <?php if ($record['incident_id']): ?>
@@ -43,8 +52,8 @@ $colors = ['linked'=>'success','created'=>'success','ignored'=>'secondary','dupl
     <?php endif; ?>
 </article>
 <?php endforeach; ?>
-<?php if (!$records): ?><div class="card shadow-sm"><div class="card-body text-center text-secondary py-4">No pager audio has been imported.</div></div><?php endif; ?>
+<?php if (!$records): ?><div class="card shadow-sm"><div class="card-body text-center text-secondary py-4"><?=$showRemoved?'No removed entries.':'No pager audio has been imported.'?></div></div><?php endif; ?>
 </div>
 
-<?php if ($lastPage > 1): ?><nav class="mt-3" aria-label="Pager audio pages"><ul class="pagination pagination-sm"><li class="page-item <?=$page<=1?'disabled':''?>"><a class="page-link" href="<?=Url::to('pager-audio?page='.max(1,$page-1))?>">Previous</a></li><li class="page-item disabled"><span class="page-link">Page <?=View::e($page)?> of <?=View::e($lastPage)?></span></li><li class="page-item <?=$page>=$lastPage?'disabled':''?>"><a class="page-link" href="<?=Url::to('pager-audio?page='.min($lastPage,$page+1))?>">Next</a></li></ul></nav><?php endif; ?>
+<?php if ($lastPage > 1): ?><nav class="mt-3" aria-label="Pager audio pages"><ul class="pagination pagination-sm"><li class="page-item <?=$page<=1?'disabled':''?>"><a class="page-link" href="<?=Url::to('pager-audio?'.($showRemoved?'removed=1&':'').'page='.max(1,$page-1))?>">Previous</a></li><li class="page-item disabled"><span class="page-link">Page <?=View::e($page)?> of <?=View::e($lastPage)?></span></li><li class="page-item <?=$page>=$lastPage?'disabled':''?>"><a class="page-link" href="<?=Url::to('pager-audio?'.($showRemoved?'removed=1&':'').'page='.min($lastPage,$page+1))?>">Next</a></li></ul></nav><?php endif; ?>
 
