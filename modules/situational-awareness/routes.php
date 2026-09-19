@@ -1,5 +1,6 @@
 <?php
 return [
+ ['GET','/situational-awareness/incident-summary',Modules\SituationalAwareness\Controllers\DashboardController::class,'incidentSummary','incidents.view'],
  ['GET','/situational-awareness',Modules\SituationalAwareness\Controllers\DashboardController::class,'index','situational_awareness.view'],
  ['GET','/situational-awareness/wallboard',Modules\SituationalAwareness\Controllers\DashboardController::class,'wallboard','situational_awareness.wallboard'],
  ['GET','/admin/situational-awareness',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'index','situational_awareness.manage'],

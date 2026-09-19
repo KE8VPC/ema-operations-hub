@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+namespace Modules\OperationalMap;
+/** Pure validation shared by the progressive worker and offline fixture tests. */
+final class GisProtocol
+{
+    public static function ids(array $data):array
+    {
+        $ids=$data['objectIds']??null;
+        if(!is_array($ids)||!array_is_list($ids)||count($ids)>50000||!empty($data['exceededTransferLimit']))throw new \RuntimeException('Incomplete or oversized source ID inventory.');
+        foreach($ids as $id)if(!is_int($id)||$id<0)throw new \RuntimeException('Unsupported source ID.');
+        if(count(array_unique($ids))!==count($ids))throw new \RuntimeException('Duplicate source IDs.');
+        sort($ids,SORT_NUMERIC);return $ids;
+    }
+    public static function metadata(array $data):array
+    {
+        $oid=$data['objectIdField']??'';
+        if($oid==='')foreach($data['fields']??[] as $field)if(($field['type']??'')==='esriFieldTypeOID')$oid=$field['name'];
+        if(!is_string($oid)||!preg_match('/\A[A-Za-z_][A-Za-z0-9_]{0,99}\z/',$oid)||!str_contains(strtolower((string)($data['supportedQueryFormats']??'')),'geojson'))throw new \RuntimeException('Layer does not support required object IDs and GeoJSON.');
+        return ['oid'=>$oid,'limit'=>max(1,min(50,(int)($data['maxRecordCount']??1))),'edit'=>$data['editingInfo']['lastEditDate']??null,'geometry'=>$data['geometryType']??null];
+    }
+    public static function batch(array $data,array $expected,string $oid):array
+    {
+        if(($data['type']??'')!=='FeatureCollection'||!is_array($data['features']??null)||!empty($data['exceededTransferLimit']))throw new \RuntimeException('Incomplete GeoJSON batch.');
+        $found=[];$result=[];
+        foreach($data['features'] as $feature){
+            $id=$feature['properties'][$oid]??$feature['id']??null;
+            if(!is_int($id)||!in_array($id,$expected,true)||isset($found[$id])||($feature['type']??'')!=='Feature')throw new \RuntimeException('Unexpected or duplicate feature ID.');
+            $g=$feature['geometry']??null;
+            if(!is_array($g)||!in_array($g['type']??'',['Point','MultiPoint','LineString','MultiLineString','Polygon','MultiPolygon'],true))throw new \RuntimeException('Unsupported geometry.');
+            $depth=match($g['type']){'Point'=>0,'MultiPoint','LineString'=>1,'MultiLineString','Polygon'=>2,'MultiPolygon'=>3};$vertices=0;
+            self::coordinates($g['coordinates']??null,$depth,$vertices);
+            $safe=['type'=>'Feature','id'=>$id,'properties'=>['source_id'=>$id],'geometry'=>['type'=>$g['type'],'coordinates'=>$g['coordinates']]];
+            $json=json_encode($safe,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+            if(strlen($json)>2*1024*1024)throw new \RuntimeException('Feature exceeds storage limit.');
+            $found[$id]=true;$result[$id]=$json;
+        }
+        if(count($found)!==count($expected))throw new \RuntimeException('Features missing; restart if the source changed.');
+        return $result;
+    }
+    private static function coordinates(mixed $coordinates,int $depth,int &$vertices):void
+    {
+        if(!is_array($coordinates)||!array_is_list($coordinates)||!$coordinates)throw new \RuntimeException('Invalid coordinates.');
+        if($depth>0){foreach($coordinates as $child)self::coordinates($child,$depth-1,$vertices);return;}
+        if(count($coordinates)!==2||(!is_int($coordinates[0])&&!is_float($coordinates[0]))||(!is_int($coordinates[1])&&!is_float($coordinates[1]))||!is_finite((float)$coordinates[0])||!is_finite((float)$coordinates[1])||abs((float)$coordinates[0])>180||abs((float)$coordinates[1])>90||++$vertices>100000)throw new \RuntimeException('Invalid WGS84 coordinate or vertex limit.');
+    }
+    public static function nextDue(\DateTimeImmutable $anchor,string $schedule):?\DateTimeImmutable
+    {
+        $months=match($schedule){'manual'=>0,'quarterly'=>3,'semiannual'=>6,default=>throw new \InvalidArgumentException('Invalid schedule.')};
+        if(!$months)return null;
+        $month=$anchor->modify('first day of this month')->modify('+'.$months.' months');
+        return $month->setDate((int)$month->format('Y'),(int)$month->format('m'),min((int)$anchor->format('d'),(int)$month->format('t')));
+    }
+}

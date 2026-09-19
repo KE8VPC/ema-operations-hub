@@ -22,7 +22,7 @@ final class PublicAlertFeed
         $minimum=(string)Settings::get('weather_alerts.public_minimum_severity','Severe');$minRank=self::RANK[$minimum]??3;
         $include=self::lines((string)Settings::get('weather_alerts.public_include_events',''));$exclude=self::lines((string)Settings::get('weather_alerts.public_exclude_events',''));
         $max=min(10,max(1,(int)Settings::get('weather_alerts.public_max_alerts','3')));
-        $rows=Database::connection()->query("SELECT id,event_name,headline,area_description,severity,effective_at,onset_at,expires_at,ends_at,source_url FROM weather_alerts WHERE is_active=1 AND provider_status='Actual' AND (COALESCE(ends_at,expires_at) IS NULL OR COALESCE(ends_at,expires_at)>NOW()) ORDER BY FIELD(severity,'Extreme','Severe','Moderate','Minor','Unknown'),COALESCE(onset_at,effective_at) DESC LIMIT 100")->fetchAll();
+        $rows=Database::connection()->query("SELECT id,event_name,headline,area_description,severity,effective_at,onset_at,expires_at,ends_at,description,instruction,source_url FROM weather_alerts WHERE is_active=1 AND provider_status='Actual' AND (COALESCE(ends_at,expires_at) IS NULL OR COALESCE(ends_at,expires_at)>NOW()) ORDER BY FIELD(severity,'Extreme','Severe','Moderate','Minor','Unknown'),COALESCE(onset_at,effective_at) DESC LIMIT 100")->fetchAll();
         foreach($rows as $row){$event=strtolower(trim((string)$row['event_name']));$rank=self::RANK[(string)$row['severity']]??0;if($rank<$minRank||($include&&!in_array($event,$include,true))||in_array($event,$exclude,true))continue;$result['alerts'][]=$row;if(count($result['alerts'])>=$max)break;}
         $result['available']=true;return $result;
     }

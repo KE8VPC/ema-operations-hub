@@ -63,6 +63,8 @@ final class HomeController
         $recent = [];
         $activeEoc = null;
         $formalStatus = null;
+        $weatherFeed = ['present'=>false,'state'=>'unavailable','message'=>'Weather and Alerts is not active.','count'=>0,'highest_severity'=>'Unknown','alerts'=>[],'can_open'=>false];
+        $metricLinks=[];$attention=[];
         if ($updateRequired) {
             $metrics = [
                 'Users' => (int) $pdo->query('SELECT COUNT(*) FROM users WHERE is_active=1')->fetchColumn(),
@@ -70,6 +72,10 @@ final class HomeController
                 'Pending update' => 'Required',
                 'Core status' => 'Ready',
             ];
+            if(Auth::can('users.manage')||Auth::can('users.manage_organization'))$metricLinks['Users']='admin/users';
+            if(Auth::can('organizations.manage'))$metricLinks['Organizations']='admin/organizations';
+            if(Auth::isSystemAdmin())$metricLinks['Pending update']='admin/updates';
+            if(Auth::can('health.view'))$metricLinks['Core status']='health';
         } else {
             [$incidentScope, $incidentArgs] = AgencyScope::incidentSql('i');
             $operational = "i.voided_at IS NULL AND i.record_classification='Operational'";
@@ -99,8 +105,31 @@ final class HomeController
             if ($activeEoc && Auth::can('eoc_status.view')) {
                 $formalStatus = EocStatus::internalForOrganization((int) $activeEoc['organization_id']);
             }
+            try {
+                $weatherModule=ModuleRegistry::get('weather-alerts');
+                if($weatherModule&&$weatherModule['enabled']&&class_exists(\Modules\WeatherAlerts\DashboardAlertFeed::class)){
+                    $weatherFeed=\Modules\WeatherAlerts\DashboardAlertFeed::current(1);
+                    $weatherFeed['present']=true;
+                }
+            } catch (\Throwable $error) {
+                \App\Core\ErrorHandler::log($error,'dashboard-weather-alerts');
+                $weatherFeed=['present'=>true,'state'=>'unavailable','message'=>'Weather alert information could not be loaded.','count'=>0,'highest_severity'=>'Unknown','alerts'=>[],'can_open'=>Auth::can('weather_alerts.view')];
+            }
+            $enabledModules=ModuleRegistry::enabled();
+            if(Auth::can('incidents.view')){$metricLinks['Active incidents']='incidents';$metricLinks['Critical incidents']='incidents';$metricLinks['Significant events (24h)']='incidents';}
+            if(Auth::can('eoc.view'))$metricLinks['Active EOC']='eoc';
+            if(($weatherFeed['state']??'')==='stale'&&!empty($weatherFeed['can_open']))$attention[]=['label'=>'Weather alert data is stale','detail'=>'Review provider status and the last successful poll.','url'=>'weather-alerts','level'=>'warning'];
+            if(Auth::isSystemAdmin()){
+                try{
+                    $moduleUpdates=0;foreach(ModuleRegistry::all() as $module)$moduleUpdates+=count(ModuleMigrator::pending($module));
+                    if($moduleUpdates)$attention[]=['label'=>$moduleUpdates.' module update'.($moduleUpdates===1?'':'s').' pending','detail'=>'Apply pending module migrations before relying on updated features.','url'=>'admin/modules','level'=>'warning'];
+                    if(Auth::can('scheduler.manage')){$failed=(int)$pdo->query('SELECT COUNT(*) FROM scheduled_jobs WHERE is_enabled=1 AND consecutive_failures>0')->fetchColumn();if($failed)$attention[]=['label'=>$failed.' scheduled job'.($failed===1?' has':'s have').' failures','detail'=>'Review the latest protected job results.','url'=>'admin/scheduled-jobs','level'=>'danger'];}
+                    if(isset($enabledModules['operational-map'])&&Auth::can('mapping.import')){$gisReview=(int)$pdo->query("SELECT COUNT(*) FROM gis_snapshot_runs WHERE state='review'")->fetchColumn();if($gisReview)$attention[]=['label'=>$gisReview.' GIS snapshot'.($gisReview===1?'':'s').' awaiting review','detail'=>'Approval is required before a snapshot becomes the active map reference.','url'=>'admin/operational-map/gis','level'=>'info'];}
+                    if(isset($enabledModules['pager-audio'])&&Auth::can('pager_audio.manage')){$pagerReview=(int)$pdo->query("SELECT COUNT(*) FROM pager_agency_candidates WHERE status='pending'")->fetchColumn();if($pagerReview)$attention[]=['label'=>$pagerReview.' Pager Audio agenc'.($pagerReview===1?'y':'ies').' awaiting review','detail'=>'Resolve each detected identity before automated incident handling.','url'=>'admin/pager-audio/agencies','level'=>'info'];}
+                }catch(\Throwable $error){\App\Core\ErrorHandler::log($error,'dashboard-attention');$attention[]=['label'=>'Some administrative notices could not be checked','detail'=>'Review System Health and protected logs.','url'=>'health','level'=>'warning'];}
+            }
         }
-        View::render('dashboard', compact('metrics', 'recent', 'activeEoc', 'formalStatus', 'updateRequired'));
+        View::render('dashboard', compact('metrics', 'metricLinks', 'attention', 'recent', 'activeEoc', 'formalStatus', 'weatherFeed', 'updateRequired'));
     }
 
     public function health(): void

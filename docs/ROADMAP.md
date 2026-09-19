@@ -1,5 +1,42 @@
 # EMA Operations Hub roadmap
 
+- Situational Awareness 0.5.1-alpha per-dashboard stale-notice preference implemented locally. The viewer overlay can be hidden while stale state, timestamps, administration status, health checks and logs remain active. Other source failures remain visible. Hosted acceptance pending; see `docs/SITUATIONAL-DISPLAY-PREFERENCES.md`.
+
+- Situational Awareness 0.5.1-alpha per-dashboard automatic tile-refresh preference implemented locally. Disabling it stops periodic image/iframe reloads and incident-summary fetches while preserving source rotation, background health checks, a manual Refresh action and loaded time. Existing profiles default on for compatibility; administrators can disable it for live streams. Hosted acceptance pending.
+
+- Core 1.3.43 Home operational workspace passed hosted acceptance. Core 1.3.44 condensed layout is implemented locally: Quick Actions removed as duplicate navigation, full-width weather removed, and compact Weather Alerts moved into the right column above Needs Attention. Count, highest severity, freshness state, full-page link, metric links, EOC status, permissions and mobile stacking are retained. Hosted acceptance pending; see `docs/CONDENSED-HOME-DASHBOARD.md`.
+
+- Weather and Alerts 0.3.1-alpha Home panel implemented locally: up to three highest-priority active alerts, total count, severity, affected area, expiration and full-list link, using existing stored data and `weather_alerts.view`. Distinguishes no-alert, stale, disabled, unavailable and restricted states. It does not poll on page load or change public publication. Hosted acceptance pending; see `docs/HOME-WEATHER-ALERTS.md`.
+
+- Deferred public road-closure publishing: allow authorized staff to publish flooding, crash, incident, construction, hazard, and other closures to the public splash page. Keep the operational incident and map feature private by default; publication must be an explicit, separately permissioned action with a public-safe title/description, affected road and limits, direction or full/partial closure, reason category, effective time, expected reopening or unknown-duration state, last-verified time, expiration, public detour text, source/authorizer, and optional simplified public map geometry. Support update, reopen, withdraw, scheduled expiration, audit history, and a prominent stale/unverified warning. Never expose internal narratives, private incident links, responder locations, sensitive coordinates, contact data, or agency-restricted geometry. Future weather/incident integration may propose a closure for review but must not auto-publish it. Planning only; not implemented.
+
+- Deferred stacked-page / automatic mutual-aid intake requirement: one broadcast recording can identify multiple separate agencies joined by `+`, for example `Buckland_First_Responders+Cridersville_EMS_2026-09-15_02-24-42_Laptop2_d9157d.mp3`. Parse the timestamp/receiver/recording ID suffix first, then split the agency portion on `+` and normalize each agency key independently. Buckland First Responders and Cridersville EMS remain distinct agencies; never propose a combined plus-delimited organization. Resolve each through its own approved mapping (unknown agencies reviewed individually). Intended outcome is one recording linked to one incident with both agencies participating, not duplicate incidents. User identifies these two agencies as automatic mutual-aid partners. Define an explicit administrator-approved primary/owning agency and participation/sharing policy; do not infer ownership from filename order or grant access solely from uploader text. Reconcile conflicting rules, pager-test exclusions, unmatched agencies and existing-incident linking through review before automatic creation. Preserve original filename, fingerprint/deduplication and recording timestamp. Test repeated scans, reversed agency order, partial mappings and per-agency visibility. Planning only; decoder implementation/testing remains paused pending live recordings. Existing combined-agency candidates need a separate reviewed correction, not automatic merging/deletion.
+
+- Deferred Situational Awareness request: make multiple dashboard profiles clearly usable, not just the default. Review existing profile support and add an obvious New dashboard action, clear profile selection/editing, dashboard and wallboard switching, and explicit Set as default guidance. Preserve separate tile/source layouts and permission checks; do not replace the current default merely when creating another profile. Planning only; verify existing behavior before implementing missing controls.
+
+- Deferred Situational Awareness request: add Delete tile in dashboard administration, removing the selected tile from both dashboard and wallboard views. Require layout-management permission, CSRF protection, explicit confirmation identifying the tile, and an audit event. Explain how attached source configurations are handled before confirmation; deleting an internal summary tile must not delete incidents, weather records or other underlying operational data. Planning only; not implemented.
+
+- Deferred navigation request: move the Guides menu (Help and Procedures) from the operational sidebar to the top bar. Planning only; keep the current layout unchanged until a later UI update. Preserve existing permission filtering and mobile access. NIOSH and ERG placement is unchanged by this request.
+
+- Split-navigation follow-up: operational sidebar plus top administration/system/account bar implemented locally; module administration links moved out of operational groups. Responsive/mobile and hosted visual acceptance pending. Sidebar-only change was user-confirmed visually preferable. No permission changes, schema changes or clean-install build.
+
+## Situational Awareness 0.5.0-alpha Incident Summary (hosted acceptance pending)
+
+- Selectable Today/month/year/all-time incident total with a separate all-date active count, authorized organization/sharing/restricted scope, voided exclusions and automatic refresh. No external URL or schema migration required.
+- Added isolated service checks; hosted SQL, role, calendar-boundary and wallboard acceptance remain required. See docs/INCIDENT-SUMMARY-TILE.md. Desktop sidebar user reports it looks better; refinements deferred.
+
+## Desktop sidebar interface follow-up (local; hosted acceptance pending)
+
+- Authenticated desktop navigation moved to a scrollable left sidebar at 992 CSS pixels and above, with inline grouped menus. Mobile retains the top menu button. Preserve permission filtering, routes, account/logout, update badges, and independent public/print/wallboard layouts.
+- Follow-up UI requests recorded: clickable Home dashboard tiles that link to permitted destination pages; saved default map center/zoom when no visible data is available. These two items are not implemented in this sidebar update.
+- See docs/DESKTOP-SIDEBAR-UPDATE.md for overlay upload and acceptance checks. No database migration or clean-install ZIP; browser-updater development remains separate.
+
+## Development updater foundation (local work, 2026-09-14)
+
+- Pager filename-decoder hosted acceptance is paused at the user's request until more live Tone Sentry recordings arrive. Existing organization mapping and review-only handling remain unchanged.
+- Begin the optional browser-update milestone with a local-only manifest contract validator and negative tests under tools/dev. No upload route, signing key, extraction, installation, host configuration change, or release-version bump is included.
+- Local-only signed-package and bounded ZIP inventory verification implemented with 15 real-archive tests, in addition to 27 manifest checks. No release signing key generated or host trust configured. Next: private staging and destination-conflict preflight, then administrator preview with explicit trust enrollment and reauthentication. Existing FTP archives are not browser-update packages. Keep installation disabled until authorization, backup, interruption recovery and deployment controls have separate tests.
+
 ## Core 1.3.42 / Pager Audio 1.4.1-beta missing entry cleanup (user-confirmed working 2026-09-14)
 
 - System Administrator-confirmed recoverable removal of missing, unlinked recordings from the normal Pager Audio list and counts. Separate Removed entries view and confirmed restore; no source MP3, incident or original import record is deleted.
@@ -366,5 +403,9 @@ Obtain official Entity IDs, current schemas, controlled values, reporting-owner 
 6. Validate terminology, required fields, local/state reporting expectations, accessibility, record retention, and restricted-information handling with operational stakeholders before marking the workflow production-ready.
 
 ## Release hardening
+
+### Progressive county GIS snapshots — implementation pending hosted acceptance
+
+Mapping 1.5.1-alpha adds a fixed county layer catalog, throttled resumable host-side imports, manual/quarterly/semiannual refresh, review comparisons, explicit approval, rollback, protected GeoJSON download, and an optional approved map overlay (5,000 features / 10 MiB preview cap). Sources, scheduled downloads, and map overlay selection default off; reuse permission must be recorded. See `docs/GIS-SNAPSHOT-IMPORTER.md`. Next phases: scalable viewport/tiled overlays for large datasets, archive management, reviewed additional attributes/layers, and separate device-offline/basemap planning. No hosted bulk import or live acceptance claimed.
 
 Complete security, permission, session, upload, scheduled-job, backup/restore, retention, clean-install, upgrade, and extended offline acceptance testing. Produce verified clean-install and upgrade archives with checksums and provider-neutral deployment documentation.

@@ -1,0 +1,51 @@
+/* Shared authenticated shell only; guest, public, print and wallboard layouts stay independent. */
+.app-navigation .navbar-brand { white-space: normal; overflow-wrap: anywhere; }
+.app-navigation .nav-link, .app-navigation .dropdown-item { white-space: normal; overflow-wrap: anywhere; }
+.app-navigation .nav-link { color: rgba(255,255,255,.9); }
+.app-navigation .nav-link.active { background: rgba(0,0,0,.18); border-radius: .375rem; font-weight: 600; }
+.app-navigation .nav-link:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.app-navigation .dropdown-menu { max-width: 100%; }
+.app-skip-link:focus { position: fixed; top: .5rem; left: .5rem; z-index: 1100; background: #fff; padding: .75rem; }
+.app-main { min-width: 0; }
+.app-admin-navigation { z-index: 1020; }
+.app-admin-navigation .navbar-nav { flex-wrap: wrap; }
+.app-admin-navigation .nav-link.active { font-weight: 600; color: #084298; }
+.app-admin-navigation .dropdown-item { white-space: normal; overflow-wrap: anywhere; }
+.app-admin-navigation .dropdown-menu { max-width: min(24rem,90vw); max-height: 65vh; overflow-y: auto; }
+.app-admin-navigation .nav-link:focus-visible { outline: 3px solid #0d6efd; outline-offset: -3px; }
+@media (min-width: 992px) {
+    .app-admin-navigation { position: sticky; top: 0; }
+    .app-admin-navigation .navbar-collapse { min-width: 0; }
+    .app-shell { --app-sidebar-width: 16rem; padding-left: var(--app-sidebar-width); }
+    .app-navigation {
+        position: fixed; inset: 0 auto 0 0; width: var(--app-sidebar-width);
+        height: 100vh; height: 100dvh; overflow-y: auto; overflow-x: hidden;
+        align-items: flex-start; z-index: 1030; padding: 1rem .5rem;
+    }
+    .app-navigation > .container-fluid { flex-direction: column; align-items: stretch; padding: 0 .25rem; }
+    .app-navigation .navbar-brand { margin: 0 0 1rem; padding: .5rem; font-size: 1.1rem; }
+    .app-navigation .navbar-collapse { flex-direction: column; align-items: stretch; width: 100%; }
+    .app-navigation .navbar-nav { flex-direction: column; width: 100%; margin: 0 !important; }
+    .app-navigation .navbar-nav + .navbar-nav { border-top: 1px solid rgba(255,255,255,.3); padding-top: .75rem; margin-top: 1rem !important; }
+    .app-navigation .nav-link { padding: .65rem .75rem; }
+    /* Expand inside the sidebar instead of floating over content or clipping offscreen. */
+    .app-navigation .dropdown-menu {
+        position: static !important; transform: none !important; width: 100%; min-width: 0;
+        margin: .25rem 0 .5rem; font-size: .925rem;
+    }
+    .app-navigation .dropdown-item { padding: .6rem .85rem; }
+    .app-navigation .dropdown-header { white-space: normal; overflow-wrap: anywhere; }
+    .app-main { width: 100%; max-width: 1600px; padding-inline: 1.5rem; }
+    .app-footer .container { max-width: none; padding-inline: 1.5rem; }
+}
+@media (max-width: 991.98px) {
+    .app-admin-navigation .navbar-brand { font-size: 1rem; }
+    .app-admin-navigation .navbar-collapse.show { max-height: 65vh; overflow-y: auto; }
+    .app-navigation .navbar-brand { max-width: calc(100% - 4rem); }
+    .app-navigation .navbar-collapse.show { max-height: 75vh; max-height: 75dvh; overflow-y: auto; }
+}
+@media print {
+    .app-shell { padding-left: 0; }
+    .app-navigation, .app-skip-link { display: none !important; }
+    .app-main { max-width: none; padding: 0 !important; }
+}

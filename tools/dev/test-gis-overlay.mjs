@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const controls=Object.fromEntries(['select','status','refresh','fit'].map(key=>['gis-overlay-'+key,{value:'',disabled:true,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}}]));
+const sources=new Map(),layers=new Map(),events={};let requests=0,mode='ok',release,fitCount=0;
+const map={getLayer:id=>layers.get(id),removeLayer:id=>layers.delete(id),getSource:id=>sources.get(id),removeSource:id=>sources.delete(id),addSource:(id,source)=>sources.set(id,source),addLayer:layer=>layers.set(layer.id,layer),fitBounds(){++fitCount;},on(type,fn){events[type]=fn;}};
+class Bounds {points=[];extend(point){this.points.push(point);}isEmpty(){return this.points.length===0;}}
+const payload={snapshot:{id:1,name:'Townships',completed_at:'2026-09-16 12:00:00',approved_at:'2026-09-16 13:00:00'},geojson:{type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[-84,40]},properties:{source_id:1}}]}};
+const response=()=>({ok:mode!=='error',headers:{get:()=> 'application/json'},json:async()=>mode==='error'?{error:'No approved snapshot'}:payload});
+const sandbox={window:{location:{href:'https://example.test/sub/operational-map'},emaGisOverlayEndpoint:'/sub/operational-map/gis/data'},document:{getElementById:id=>controls[id]},maplibregl:{LngLatBounds:Bounds},AbortController,URL,setTimeout,clearTimeout,fetch:async(url,options)=>{++requests;assert.equal(url.origin,'https://example.test');assert.equal(url.pathname,'/sub/operational-map/gis/data');assert.equal(options.cache,'no-store');if(mode==='pending')return new Promise(resolve=>release=()=>resolve(response()));return response();}};
+vm.runInNewContext(fs.readFileSync(new URL('../../public/assets/gis-overlay.js',import.meta.url),'utf8'),sandbox);
+sandbox.window.emaMountGisOverlay(map);const select=controls['gis-overlay-select'],refresh=controls['gis-overlay-refresh'],fit=controls['gis-overlay-fit'],status=controls['gis-overlay-status'];
+assert.equal(requests,0);assert.equal(select.disabled,false);
+select.value='townships';await select.listeners.change();assert.equal(sources.size,1);assert.equal(layers.size,3);assert.match(status.textContent,/2026-09-16/);assert.equal(fit.disabled,false);
+fit.listeners.click();assert.equal(fitCount,1);
+select.value='';await select.listeners.change();assert.equal(sources.size,0);assert.equal(fit.disabled,true);assert.equal(requests,1);
+select.value='roads';mode='error';await select.listeners.change();assert.equal(sources.size,0);assert.match(status.textContent,/No approved snapshot/);
+mode='pending';const pending=select.listeners.change();await Promise.resolve();select.value='';await select.listeners.change();mode='ok';release();await pending;assert.equal(sources.size,0);assert.match(status.textContent,/Overlay off/);
+select.value='townships';await refresh.listeners.click();assert.equal(sources.size,1);
+events.remove();
+console.log('PASS: default off, host-local subfolder fetch, approved rendering, timestamps, fit, clearing, failure, stale response suppression, and reload. Mock map; not browser rendering acceptance.');

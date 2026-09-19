@@ -1,4 +1,10 @@
-<?php use App\Core\Auth;use App\Core\Url;use App\Core\View;$pageTitle=$values['title'];?>
+<?php use App\Core\Auth;use App\Core\Url;use App\Core\View;$pageTitle=$values['title'];
+$publicAlertParagraphs=static function(mixed $value):array{
+ $text=trim((string)$value);if($text==='')return [];
+ $text=preg_replace('/\s+/u',' ',$text)??$text;
+ $parts=preg_split('/(?=\*\s+[A-Z][A-Z0-9 \/-]{1,40}\.{2,})/u',$text,-1,PREG_SPLIT_NO_EMPTY)?:[];
+ return array_values(array_filter(array_map('trim',$parts),static fn(string $part):bool=>$part!==''));
+};?>
 <?php if($values['enabled']!=='1'):?>
 <section class="public-hero rounded-4 p-4 p-lg-5 shadow-sm"><p class="text-uppercase fw-semibold small mb-2 opacity-75">Public information portal</p><h1 class="display-5 fw-bold"><?=View::e($values['title'])?></h1><p class="lead mb-4">Public status information is not currently published.</p><a class="btn btn-light btn-lg" href="<?=Url::to(Auth::check()?'dashboard':'login')?>"><?=Auth::check()?'Open staff dashboard':'Staff sign in'?></a></section>
 <?php else:?>
@@ -19,7 +25,7 @@
    $publicHeadline = $alert['headline'] ?: $alert['area_description'];
    $publicExpires = $alert['ends_at'] ?: ($alert['expires_at'] ?: 'Not specified');
   ?>
-  <div class="col-12"><article class="card border-<?=$publicColor?> shadow-sm"><div class="card-body"><div class="d-flex flex-column flex-lg-row justify-content-between gap-2"><div><span class="badge text-bg-<?=$publicColor?> mb-2"><?=View::e($alert['severity'])?></span><h3 class="h5"><?=View::e($alert['event_name'])?></h3><p class="mb-2"><?=View::e($publicHeadline)?></p><div class="small text-secondary"><?=View::e($alert['area_description'])?></div></div><div class="small text-secondary text-lg-end">Expires <?=View::e($publicExpires)?></div></div><a class="btn btn-sm btn-outline-<?=$publicColor?> mt-3" href="<?=View::e($alert['source_url'])?>" target="_blank" rel="noopener noreferrer">Open official NWS alert</a></div></article></div>
+  <div class="col-12"><article class="card border-<?=$publicColor?> shadow-sm"><div class="card-body"><div class="d-flex flex-column flex-lg-row justify-content-between gap-2"><div><span class="badge text-bg-<?=$publicColor?> mb-2"><?=View::e($alert['severity'])?></span><h3 class="h5"><?=View::e($alert['event_name'])?></h3><p class="mb-2"><?=View::e($publicHeadline)?></p><div class="small text-secondary"><?=View::e($alert['area_description'])?></div></div><div class="small text-secondary text-lg-end">Expires <?=View::e($publicExpires)?></div></div><details class="mt-3"><summary class="btn btn-sm btn-outline-<?=$publicColor?>">Show details</summary><div class="border rounded p-3 mt-2 bg-body-tertiary text-break"><?php $descriptionParts=$publicAlertParagraphs($alert['description']??'');if($descriptionParts):?><h4 class="h6">Description</h4><div class="mb-3"><?php foreach($descriptionParts as $part):?><p class="mb-2"><?=View::e($part)?></p><?php endforeach;?></div><?php else:?><p class="text-secondary mb-3">No additional description was supplied for this alert.</p><?php endif;?><?php $instructionParts=$publicAlertParagraphs($alert['instruction']??'');if($instructionParts):?><h4 class="h6">Safety instructions</h4><div class="mb-3"><?php foreach($instructionParts as $part):?><p class="mb-2"><?=View::e($part)?></p><?php endforeach;?></div><?php endif;?><a href="https://www.weather.gov/alerts" target="_blank" rel="noopener noreferrer">View active alerts on Weather.gov</a></div></details></div></article></div>
   <?php endforeach; ?>
  </div><?php endif; ?>
 </section>

@@ -55,6 +55,11 @@ final class Scheduler
     private static function execute(string $jobKey): array
     {
         ModuleRegistry::boot();
+        if ($jobKey === 'gis_snapshot_step') {
+            $module = ModuleRegistry::get('operational-map');
+            if (!$module || !$module['enabled']) throw new \RuntimeException('Operational Mapping is not enabled.');
+            return (new \Modules\OperationalMap\GisImporter())->tick();
+        }
         if ($jobKey === 'weather_alert_poll') {
             $module = ModuleRegistry::get('weather-alerts');
             if (!$module || !$module['enabled']) throw new \RuntimeException('Weather and Alerts is not enabled.');

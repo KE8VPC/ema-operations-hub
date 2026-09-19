@@ -5,8 +5,9 @@ $pdo=Database::connection();
 $settingCount=(int)$pdo->query("SELECT COUNT(*) FROM app_settings WHERE setting_key IN ('mapping.basemap_enabled','mapping.openfreemap_style','mapping.max_zoom','mapping.default_latitude','mapping.default_longitude','mapping.default_zoom')")->fetchColumn();
 $permissionCount=(int)$pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('mapping.view','mapping.manage','mapping.import','mapping.export')")->fetchColumn();
 $tableCount=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('operational_map_imports','operational_map_import_rows','operational_map_collections','operational_map_features')")->fetchColumn();
-$healthy=$settingCount===6&&$permissionCount===4&&$tableCount===4;
+$gisTables=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('gis_snapshot_sources','gis_snapshot_runs','gis_snapshot_features')")->fetchColumn();
+$healthy=$settingCount===6&&$permissionCount===4&&$tableCount===4&&$gisTables===3&&extension_loaded('curl');
 return [
  'status'=>$healthy?'healthy':'error',
- 'message'=>$healthy?'OpenFreeMap selectors, agency facility editing, and clearly labeled primary-facility incident fallback ready':'Apply all module migrations and reactivate the module',
+ 'message'=>$healthy?'Operational mapping and progressive GIS snapshot tables ready; county connectivity and reuse permission require separate acceptance':'Apply all module migrations, enable the PHP cURL extension, and reactivate the module',
 ];
