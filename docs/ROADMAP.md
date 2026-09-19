@@ -1,5 +1,15 @@
 # EMA Operations Hub roadmap
 
+## Current development priority
+
+1. **Operational Mapping and county GIS** — highest-priority feature work. Complete hosted acceptance of Mapping 1.5.1-alpha, then continue map usability, current NWS alert polygons, agency/facility/hydrant editing, incident and damage-assessment visualization, scalable county GIS layers, approved synchronization, incident-page maps, and regional mutual-aid resources.
+2. Stabilize the condensed Home, split navigation, Situational Awareness display controls, and Weather alert presentation already implemented locally.
+3. Continue operational workflow integration across Incidents, EOC, Damage Assessment, Weather, SITREP, and mapping.
+4. Continue access-control, updater, retention, deployment, and release-hardening work required for dependable field use.
+5. Keep Active911/CAD intake and optional pager-audio transcription in the later-project integration phase unless a provider-neutral prerequisite is needed sooner.
+
+Mapping priority does not relax security, privacy, licensing, attribution, or hosted-acceptance requirements. Map layers and endpoints must continue to enforce server-side organization, incident-sharing, classification, and restricted-location rules.
+
 - Situational Awareness 0.5.1-alpha per-dashboard stale-notice preference implemented locally. The viewer overlay can be hidden while stale state, timestamps, administration status, health checks and logs remain active. Other source failures remain visible. Hosted acceptance pending; see `docs/SITUATIONAL-DISPLAY-PREFERENCES.md`.
 
 - Situational Awareness 0.5.1-alpha per-dashboard automatic tile-refresh preference implemented locally. Disabling it stops periodic image/iframe reloads and incident-summary fetches while preserving source rotation, background health checks, a manual Refresh action and loaded time. Existing profiles default on for compatibility; administrators can disable it for live streams. Hosted acceptance pending.
@@ -276,14 +286,18 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 
 ## Near term
 
-1. Continue monitoring delegated organization administration with real operational roles.
-2. Add offline NIOSH documents only through an approved curation workflow, retaining source provenance and review state.
-3. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
-4. Continue the accepted Weather and Alerts 0.3.0-alpha Situational Awareness integration with later visual refinements, incident/EOC/SITREP linking, map overlays, and separately controlled notification rules. Keep Active911/CAD later in the roadmap.
-5. Continue the accepted **Situational Awareness Dashboard 0.3.0-alpha** toward organization/incident/EOC dashboard assignments, additional reviewed source types, and prolonged unattended-display testing. Keep `/dashboard/v3/` available in parallel until a later explicit retirement decision.
-6. Add reviewed SITREP data aggregation and locally approved terminology to the accepted Core 1.3.20 foundation.
-7. Continue field hardening of the accepted Damage Assessment 2.0.0 baseline as additional real-world exercises identify usability improvements.
-8. Extend the accepted server-side Weather and Alerts publication policy to coordinated EOC public status only after its separate status model and authorization rules are approved.
+1. Complete Mapping 1.5.1-alpha hosted acceptance: source configuration, throttled import, pause/resume, review, approval, rollback, protected download, overlay selection, permissions, attribution, and scheduled-refresh controls.
+2. Improve the primary Operational Map workflow: simplify layer selectors; finish editable agency facilities, stations and hydrants; add hospital/urgent-care types; retain a saved default center/zoom; and provide clear empty/error/stale states.
+3. Complete hosted acceptance of the locally implemented authorized incident and Damage Assessment layers, including organization/incident filters, missing-location fallback to the owning agency's approved station, and the Mapping 1.7.0-alpha embedded incident-detail map.
+4. Complete hosted acceptance of Mapping 1.8.0-alpha viewport county GIS overlays. The local implementation now indexes feature bounds, returns only visible features in bounded batches, reloads after map movement, and backfills existing snapshots 500 features at a time. Quarterly/semiannual synchronization and rollback behavior remain preserved.
+5. Continue monitoring delegated organization administration with real operational roles.
+6. Add offline NIOSH documents only through an approved curation workflow, retaining source provenance and review state.
+7. Continue Pager Audio live testing and enable scheduled execution when operational behavior is accepted.
+8. Continue the accepted Weather and Alerts integration with later visual refinements, incident/EOC/SITREP linkage, map overlays, and separately controlled notification rules. Keep Active911/CAD later in the roadmap.
+9. Continue the accepted **Situational Awareness Dashboard** toward organization/incident/EOC dashboard assignments, additional reviewed source types, and prolonged unattended-display testing. Keep `/dashboard/v3/` available in parallel until a later explicit retirement decision.
+10. Add reviewed SITREP data aggregation and locally approved terminology to the accepted Core foundation.
+11. Continue field hardening of Damage Assessment as additional real-world exercises identify usability improvements.
+12. Extend the accepted server-side Weather and Alerts publication policy to coordinated EOC public status only after its separate status model and authorization rules are approved.
 
 ## Administration, authorization, and navigation backlog
 
@@ -297,7 +311,7 @@ EMA Operations Hub is initially intended for use in Ohio as a broad EOC-style da
 - Correct Damage Assessment read-only presentation so users with view permission but without the applicable edit/review permission see static text instead of interactive dropdown menus, selectors, or other mutation controls. Apply this consistently to assessment status, severity, incident association, organization assignment, review state, and similar editable fields while retaining server-side authorization checks that reject forged write requests.
 - Add an optional public-weather fallback widget mode for an administrator-approved provider such as WeatherWidget.io. Do not execute arbitrary stored HTML or JavaScript from the weather summary field. Store structured widget settings or a validated provider embed identifier/URL; render through a dedicated allowlisted adapter or sandboxed iframe with restrictive Content Security Policy, referrer, permissions, dimension, and loading controls. Keep the existing escaped-text fallback available, show provider attribution and freshness/failure state, require an explicit administrator enable action, and ensure a third-party widget cannot read authenticated pages, cookies, internal weather records, or operational data.
 
-## Mapping plan
+## Priority 1 — Operational Mapping and county GIS
 
 1. Operational Mapping 1.0.1-beta accepted: authenticated facility markers, server-enforced visibility, OpenFreeMap vector maps, selectable styles, and provider-neutral continuity fallback.
 2. Operational Mapping 1.1.0-beta hosted installation, MySQL-compatible migration 003, activation, and health checks accepted on 2026-08-31. Staged KML point/line/polygon/MultiGeometry imports, agency-specific facility creation, generic hydrant/siren/search layers, organization or incident scope, and permission-filtered KML export still require the documented KML workflow and multi-account acceptance tests.
@@ -406,6 +420,6 @@ Obtain official Entity IDs, current schemas, controlled values, reporting-owner 
 
 ### Progressive county GIS snapshots — implementation pending hosted acceptance
 
-Mapping 1.5.1-alpha adds a fixed county layer catalog, throttled resumable host-side imports, manual/quarterly/semiannual refresh, review comparisons, explicit approval, rollback, protected GeoJSON download, and an optional approved map overlay (5,000 features / 10 MiB preview cap). Sources, scheduled downloads, and map overlay selection default off; reuse permission must be recorded. See `docs/GIS-SNAPSHOT-IMPORTER.md`. Next phases: scalable viewport/tiled overlays for large datasets, archive management, reviewed additional attributes/layers, and separate device-offline/basemap planning. No hosted bulk import or live acceptance claimed.
+Mapping 1.5.1-alpha adds a fixed county layer catalog, throttled resumable host-side imports, manual/quarterly/semiannual refresh, review comparisons, explicit approval, rollback, protected GeoJSON download, and an optional approved map overlay. Mapping 1.8.0-alpha locally replaces the original whole-snapshot preview cap with indexed viewport queries limited to 1,500 visible features and 5 MiB per request, automatic reload after map movement, and a 500-feature administrative index backfill for existing snapshots. Mapping 1.9.0-alpha adds guarded permanent cleanup of obsolete snapshots while protecting active and rollback data. Sources, scheduled downloads, and map overlay selection default off; reuse permission must be recorded. See `docs/GIS-SNAPSHOT-IMPORTER.md` and `docs/VIEWPORT-GIS-OVERLAYS.md`. Next phases: hosted performance acceptance, reviewed additional attributes/layers, and separate device-offline/basemap planning. No hosted bulk import or live viewport acceptance claimed.
 
 Complete security, permission, session, upload, scheduled-job, backup/restore, retention, clean-install, upgrade, and extended offline acceptance testing. Produce verified clean-install and upgrade archives with checksums and provider-neutral deployment documentation.

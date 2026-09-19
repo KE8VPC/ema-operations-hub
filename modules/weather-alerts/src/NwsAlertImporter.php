@@ -60,15 +60,15 @@ final class NwsAlertImporter
         $find=$pdo->prepare("SELECT id,payload_hash FROM weather_alerts WHERE provider='nws' AND provider_alert_id=?");$find->execute([$providerId]);$existing=$find->fetch();
         $values=[
             $this->text($p['event']??'Weather Alert',190)??'Weather Alert',$this->text($p['headline']??null,1000),$this->text($p['areaDesc']??null,65535),$this->choice($p['severity']??null),$this->choice($p['certainty']??null),$this->choice($p['urgency']??null),$this->choice($p['status']??null),$this->choice($p['messageType']??null),
-            $this->date($p['effective']??null),$this->date($p['onset']??null),$this->date($p['expires']??null),$this->date($p['ends']??null),$this->text($p['description']??null,16777215),$this->text($p['instruction']??null,16777215),$this->choice($p['response']??null),implode(',',$codes),str_starts_with($providerId,self::API_ROOT.'/alerts/')?$providerId:self::API_ROOT.'/alerts',$hash
+            $this->date($p['effective']??null),$this->date($p['onset']??null),$this->date($p['expires']??null),$this->date($p['ends']??null),$this->text($p['description']??null,16777215),$this->text($p['instruction']??null,16777215),$this->choice($p['response']??null),implode(',',$codes),$this->geometry($feature['geometry']??null),str_starts_with($providerId,self::API_ROOT.'/alerts/')?$providerId:self::API_ROOT.'/alerts',$hash
         ];
         if(!$existing){
-            $sql='INSERT INTO weather_alerts(provider,provider_alert_id,event_name,headline,area_description,severity,certainty,urgency,provider_status,message_type,effective_at,onset_at,expires_at,ends_at,description,instruction,response_code,ugc_codes,source_url,payload_hash,first_seen_at,last_seen_at,is_active,updated_at) VALUES(\'nws\',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW(),1,NOW())';
+            $sql='INSERT INTO weather_alerts(provider,provider_alert_id,event_name,headline,area_description,severity,certainty,urgency,provider_status,message_type,effective_at,onset_at,expires_at,ends_at,description,instruction,response_code,ugc_codes,geometry_json,source_url,payload_hash,first_seen_at,last_seen_at,is_active,updated_at) VALUES(\'nws\',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW(),1,NOW())';
             $pdo->prepare($sql)->execute(array_merge([$providerId],$values));$alertId=(int)$pdo->lastInsertId();$state='imported';
         }elseif(hash_equals((string)$existing['payload_hash'],$hash)){
-            $pdo->prepare('UPDATE weather_alerts SET last_seen_at=NOW(),is_active=1,updated_at=NOW() WHERE id=?')->execute([(int)$existing['id']]);return 'unchanged';
+            $pdo->prepare('UPDATE weather_alerts SET geometry_json=?,last_seen_at=NOW(),is_active=1,updated_at=NOW() WHERE id=?')->execute([$values[16],(int)$existing['id']]);return 'unchanged';
         }else{
-            $sql='UPDATE weather_alerts SET event_name=?,headline=?,area_description=?,severity=?,certainty=?,urgency=?,provider_status=?,message_type=?,effective_at=?,onset_at=?,expires_at=?,ends_at=?,description=?,instruction=?,response_code=?,ugc_codes=?,source_url=?,payload_hash=?,last_seen_at=NOW(),is_active=1,updated_at=NOW() WHERE id=?';
+            $sql='UPDATE weather_alerts SET event_name=?,headline=?,area_description=?,severity=?,certainty=?,urgency=?,provider_status=?,message_type=?,effective_at=?,onset_at=?,expires_at=?,ends_at=?,description=?,instruction=?,response_code=?,ugc_codes=?,geometry_json=?,source_url=?,payload_hash=?,last_seen_at=NOW(),is_active=1,updated_at=NOW() WHERE id=?';
             $pdo->prepare($sql)->execute(array_merge($values,[(int)$existing['id']]));$alertId=(int)$existing['id'];$state='updated';
         }
         $pdo->prepare('INSERT IGNORE INTO weather_alert_revisions(weather_alert_id,payload_hash,payload_json,observed_at) VALUES(?,?,?,NOW())')->execute([$alertId,$hash,$payload]);return $state;
@@ -85,4 +85,19 @@ final class NwsAlertImporter
     private function text(mixed $value,int $max):?string{$v=trim((string)$value);if($v==='')return null;return mb_substr($v,0,$max);}
     private function choice(mixed $value):?string{return $this->text($value,50);}
     private function date(mixed $value):?string{if(!$value)return null;try{return (new \DateTimeImmutable((string)$value))->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');}catch(\Throwable){return null;}}
+    private function geometry(mixed $geometry):?string
+    {
+        if(!is_array($geometry)||!in_array($geometry['type']??null,['Polygon','MultiPolygon'],true)||!is_array($geometry['coordinates']??null))return null;
+        $points=0;$walk=function(mixed $coordinates,int $depth)use(&$walk,&$points):void{
+            if($depth>8||!is_array($coordinates)||$coordinates===[])throw new \InvalidArgumentException('Invalid NWS alert geometry.');
+            if(is_numeric($coordinates[0]??null)){
+                if(count($coordinates)<2||!is_numeric($coordinates[1]))throw new \InvalidArgumentException('Invalid NWS alert position.');
+                $longitude=(float)$coordinates[0];$latitude=(float)$coordinates[1];
+                if(!is_finite($longitude)||!is_finite($latitude)||$longitude< -180||$longitude>180||$latitude< -90||$latitude>90)throw new \InvalidArgumentException('NWS alert position is outside the permitted range.');
+                if(++$points>100000)throw new \InvalidArgumentException('NWS alert geometry is too large.');return;
+            }
+            foreach($coordinates as $child)$walk($child,$depth+1);
+        };
+        try{$walk($geometry['coordinates'],0);return json_encode(['type'=>$geometry['type'],'coordinates'=>$geometry['coordinates']],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);}catch(\Throwable){return null;}
+    }
 }

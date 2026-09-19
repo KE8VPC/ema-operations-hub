@@ -9,5 +9,5 @@ use Modules\OperationalMap\GisCatalog;
  </div>
  <p id="gis-overlay-status" class="small mb-0 mt-2" role="status" aria-live="polite">Overlay off. Approved county reference data only; not live incident information. Attribution: Auglaize County GIS.</p>
 </section>
-<script src="<?=View::e(Url::to('public/assets/gis-overlay.js?v=1.5.1'))?>"></script>
+<script src="<?=View::e(Url::to('public/assets/gis-overlay.js?v=1.8.0'))?>"></script>
 <script>window.emaGisOverlayEndpoint=<?=json_encode(Url::to('operational-map/gis/data'),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;</script>

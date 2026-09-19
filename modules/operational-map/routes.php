@@ -5,6 +5,7 @@ return [
  ['POST','/admin/operational-map/gis',Modules\OperationalMap\Controllers\GisController::class,'action','mapping.import'],
  ['GET','/admin/operational-map/gis/download',Modules\OperationalMap\Controllers\GisController::class,'download','mapping.import'],
  ['GET','/operational-map',Modules\OperationalMap\Controllers\MapController::class,'index','mapping.view'],
+ ['GET','/operational-map/incident-panel',Modules\OperationalMap\Controllers\IncidentMapController::class,'panel','mapping.view'],
  ['GET','/operational-map/imports',Modules\OperationalMap\Controllers\ImportController::class,'index','mapping.import'],
  ['POST','/operational-map/imports/stage',Modules\OperationalMap\Controllers\ImportController::class,'stage','mapping.import'],
  ['GET','/operational-map/imports/review',Modules\OperationalMap\Controllers\ImportController::class,'review','mapping.import'],

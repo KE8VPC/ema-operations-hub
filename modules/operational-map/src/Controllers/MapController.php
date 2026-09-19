@@ -23,9 +23,10 @@ final class MapController
         $renderFeatures=MapData::renderFeatures($features);
         $incidents=MapData::incidents();
         $damageAssessments=MapData::damageAssessments();
+        $weatherAlerts=MapData::weatherAlerts();
         $categories=MapData::categories();
         $settings=$this->mapSettings();
-        View::renderModule('operational-map','index',compact('facilities','features','renderFeatures','incidents','damageAssessments','categories','settings'));
+        View::renderModule('operational-map','index',compact('facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','categories','settings'));
     }
 
     public function settings(): void
@@ -61,18 +62,7 @@ final class MapController
 
     private function mapSettings(): array
     {
-        $styles=$this->openFreeMapStyles();
-        $style=(string)Settings::get('mapping.openfreemap_style','liberty');
-        if(!isset($styles[$style]))$style='liberty';
-        return [
-            'provider'=>'openfreemap','basemap_enabled'=>(string)Settings::get('mapping.basemap_enabled','1')==='1',
-            'openfreemap_style'=>$style,'style_url'=>'https://tiles.openfreemap.org/styles/'.$style,
-            'styles'=>$styles,
-            'max_zoom'=>min(22,max(1,(int)Settings::get('mapping.max_zoom','19'))),
-            'default_latitude'=>(string)Settings::get('mapping.default_latitude',''),
-            'default_longitude'=>(string)Settings::get('mapping.default_longitude',''),
-            'default_zoom'=>min(22,max(1,(int)Settings::get('mapping.default_zoom','9'))),
-        ];
+        return MapData::displaySettings();
     }
 
     private function openFreeMapStyles(): array

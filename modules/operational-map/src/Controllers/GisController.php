@@ -9,7 +9,7 @@ final class GisController
     public function index():void
     {
         $this->guard();$pdo=Database::connection();$sources=$pdo->query('SELECT * FROM gis_snapshot_sources ORDER BY id')->fetchAll();
-        $runs=$pdo->query('SELECT r.*,s.catalog_key,s.active_run_id FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id ORDER BY r.id DESC LIMIT 30')->fetchAll();
+        $runs=$pdo->query('SELECT r.*,s.catalog_key,s.active_run_id,s.previous_run_id,(SELECT COUNT(*) FROM gis_snapshot_features f WHERE f.run_id=r.id AND f.min_longitude IS NULL) bounds_remaining FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id ORDER BY r.id DESC LIMIT 30')->fetchAll();
         foreach($runs as &$run){$run['changes']=$run['state']==='review'?GisImporter::changes($pdo,(int)$run['id'],$run['active_run_id']===null?null:(int)$run['active_run_id']):null;}unset($run);
         View::renderModule('operational-map','gis',compact('sources','runs'));
     }
@@ -19,6 +19,8 @@ final class GisController
         $action=(string)Request::input('action');$user=(int)Auth::user()['id'];$id=(int)Request::input('id');
         try{
             if($action==='step'){$result=(new GisImporter())->tick();Session::flash('success',$result['message']);Url::redirect('admin/operational-map/gis');}
+            if($action==='index'){$result=GisImporter::locked(static fn(\PDO $pdo):array=>GisImporter::indexBounds($pdo,$id));Audit::log('gis.index','gis_snapshot',$id,['indexed'=>$result['indexed'],'remaining'=>$result['remaining'],'operational_records_modified'=>false]);Session::flash('success',$result['message']);Url::redirect('admin/operational-map/gis');}
+            if($action==='delete'){$result=GisImporter::locked(static function(\PDO $pdo)use($id):array{$pdo->beginTransaction();try{$result=GisImporter::deleteObsoleteRun($pdo,$id);Audit::log('gis.snapshot_deleted','gis_snapshot',$id,['source_id'=>$result['source_id'],'features_deleted'=>$result['features'],'stored_bytes_deleted'=>$result['bytes'],'operational_records_modified'=>false]);$pdo->commit();return $result;}catch(\Throwable $e){$pdo->rollBack();throw $e;}});Session::flash('success',$result['message']);Url::redirect('admin/operational-map/gis');}
             GisImporter::locked(function(\PDO $pdo)use($action,$user,$id):void{
                 if($action==='save'){
                     $key=(string)Request::input('catalog_key');GisCatalog::url($key);

@@ -23,10 +23,14 @@ namespace {
  \App\Core\Auth::$admin=false;$nav=require $root.'/modules/operational-map/navigation.php';
  check(count($nav)===1&&$nav[0]['label']==='Map','GIS navigation hidden from agency users');
  \App\Core\Auth::$admin=true;$nav=require $root.'/modules/operational-map/navigation.php';check(count($nav)===2,'System Administrator navigation present');
- $sources=[['id'=>1,'catalog_key'=>'roads','rights_note'=>'<script>alert(1)</script>','schedule'=>'manual','enabled'=>0,'next_due_at'=>null,'active_run_id'=>null,'previous_run_id'=>null]];$runs=[];
+ $sources=[['id'=>1,'catalog_key'=>'roads','rights_note'=>'<script>alert(1)</script>','schedule'=>'manual','enabled'=>0,'next_due_at'=>null,'active_run_id'=>10,'previous_run_id'=>null]];
+ $base=['source_id'=>1,'catalog_key'=>'roads','ids_json'=>'[]','cursor_position'=>0,'stored_bytes'=>0,'attempts'=>0,'created_at'=>'2026-09-19 12:00:00','completed_at'=>'2026-09-19 12:01:00','next_attempt_at'=>null,'last_error'=>null,'changes'=>null,'bounds_remaining'=>0,'active_run_id'=>10,'previous_run_id'=>null];
+ $runs=[array_merge($base,['id'=>10,'state'=>'approved']),array_merge($base,['id'=>9,'state'=>'cancelled'])];
  ob_start();require $root.'/modules/operational-map/Views/gis.php';$html=ob_get_clean();
  check(!str_contains($html,'<script>alert(1)</script>')&&str_contains($html,'&lt;script&gt;'),'Permission reference escaped');
  check(str_contains($html,'/fixture/admin/operational-map/gis'),'Configurable base path retained');
  check(substr_count($html,'name="csrf"')===substr_count($html,'<form '),'Every rendered action has CSRF field');
+ check(substr_count($html,'Delete obsolete snapshot')===2,'Only one unprotected snapshot exposes one cleanup label and button');
+ check(str_contains($html,'Protected active/rollback snapshot'),'Active snapshot cleanup is not offered');
  echo "$count access and rendering checks passed. No live authentication or browser test performed.\n";
 }

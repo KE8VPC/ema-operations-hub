@@ -7,6 +7,8 @@ use App\Core\AgencyScope;
 use App\Core\Auth;
 use App\Core\Database;
 use App\Core\HttpException;
+use App\Core\ModuleRegistry;
+use App\Core\Settings;
 use App\Core\Url;
 
 final class MapData
@@ -112,6 +114,7 @@ final class MapData
                     'organization' => $row['organization_name'],
                     'organization_id' => (int) $row['organization_id'],
                     'collection' => $row['collection_name'],
+                    'incident_id' => $row['incident_id'] === null ? null : (int)$row['incident_id'],
                     'incident_number' => $row['incident_number'],
                     'incident_name' => $row['incident_name'],
                     'edit_url' => $category === 'hydrant' && Auth::can('mapping.import') && AgencyScope::ownsOrganization((int)$row['organization_id'],'update') ? Url::to('operational-map/hydrants/edit?id='.(int)$row['id']) : null,
@@ -121,7 +124,7 @@ final class MapData
         return $features;
     }
 
-    public static function incidents(): array
+    public static function incidents(?int $onlyId=null): array
     {
         $rows = Database::connection()->query(
             "SELECT i.id,i.incident_number,i.name,i.address,i.location_description,i.latitude,i.longitude,
@@ -140,7 +143,7 @@ final class MapData
                   AND pf.id=(SELECT MIN(pf2.id) FROM organization_facilities pf2 WHERE pf2.organization_id=i.organization_id
                              AND pf2.is_primary=1 AND pf2.is_active=1 AND pf2.map_visibility<>'hidden'
                              AND pf2.latitude IS NOT NULL AND pf2.longitude IS NOT NULL)
-             WHERE i.voided_at IS NULL
+             WHERE i.voided_at IS NULL".($onlyId!==null?' AND i.id='.(int)$onlyId:'')."
                AND ((i.latitude IS NOT NULL AND i.longitude IS NOT NULL) OR pf.id IS NOT NULL)
              ORDER BY i.opened_at DESC,i.id DESC LIMIT 2000"
         )->fetchAll();
@@ -184,6 +187,22 @@ final class MapData
             ];
         }
         return $incidents;
+    }
+
+    public static function incidentMap(int $incidentId): array
+    {
+        if($incidentId<1||!AgencyScope::incidentCan($incidentId,'view'))throw new HttpException(404,'Incident map is unavailable.');
+        $incidents=self::incidents($incidentId);if(!$incidents)throw new HttpException(404,'Incident map is unavailable.');
+        $features=array_values(array_filter(self::features(),static fn(array $feature):bool=>(int)($feature['properties']['incident_id']??0)===$incidentId));
+        $assessments=array_values(array_filter(self::damageAssessments(),static fn(array $assessment):bool=>(int)$assessment['incident_id']===$incidentId));
+        return ['incident'=>$incidents[0],'features'=>self::renderFeatures($features),'damage_assessments'=>$assessments,'settings'=>self::displaySettings()];
+    }
+
+    public static function displaySettings():array
+    {
+        $styles=['liberty'=>'Liberty','positron'=>'Positron','bright'=>'Bright','dark'=>'Dark','fiord'=>'Fiord'];
+        $style=(string)Settings::get('mapping.openfreemap_style','liberty');if(!isset($styles[$style]))$style='liberty';
+        return ['provider'=>'openfreemap','basemap_enabled'=>(string)Settings::get('mapping.basemap_enabled','1')==='1','openfreemap_style'=>$style,'style_url'=>'https://tiles.openfreemap.org/styles/'.$style,'styles'=>$styles,'max_zoom'=>min(22,max(1,(int)Settings::get('mapping.max_zoom','19'))),'default_latitude'=>(string)Settings::get('mapping.default_latitude',''),'default_longitude'=>(string)Settings::get('mapping.default_longitude',''),'default_zoom'=>min(22,max(1,(int)Settings::get('mapping.default_zoom','9')))];
     }
 
     public static function damageAssessments(): array
@@ -255,6 +274,31 @@ final class MapData
             ];
         }
         return $assessments;
+    }
+
+    public static function weatherAlerts(): array
+    {
+        $result=['available'=>false,'stale'=>false,'features'=>[]];
+        if(!Auth::can('weather_alerts.view')||!isset(ModuleRegistry::enabled()['weather-alerts']))return $result;
+        $pdo=Database::connection();
+        $column=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='weather_alerts' AND COLUMN_NAME='geometry_json'")->fetchColumn();
+        if($column!==1)return $result;
+        $result['available']=true;
+        $last=(string)Settings::get('weather_alerts.last_success_at','');
+        $interval=(int)($pdo->query("SELECT interval_seconds FROM scheduled_jobs WHERE job_key='weather_alert_poll'")->fetchColumn()?:300);
+        $result['stale']=$last===''||time()-(int)strtotime($last)>max(900,$interval*3);
+        $rows=$pdo->query("SELECT id,event_name,headline,area_description,severity,certainty,urgency,effective_at,onset_at,expires_at,ends_at,geometry_json FROM weather_alerts WHERE is_active=1 AND provider_status='Actual' AND geometry_json IS NOT NULL AND (COALESCE(ends_at,expires_at) IS NULL OR COALESCE(ends_at,expires_at)>NOW()) ORDER BY FIELD(severity,'Extreme','Severe','Moderate','Minor','Unknown'),COALESCE(onset_at,effective_at) DESC LIMIT 250")->fetchAll();
+        foreach($rows as $row){
+            try{$geometry=json_decode((string)$row['geometry_json'],true,64,JSON_THROW_ON_ERROR);self::validateWeatherGeometry($geometry);}catch(\Throwable){continue;}
+            $severity=in_array($row['severity'],['Extreme','Severe','Moderate','Minor'],true)?$row['severity']:'Unknown';
+            $result['features'][]=['type'=>'Feature','id'=>'weather-'.(int)$row['id'],'geometry'=>$geometry,'properties'=>[
+                'alert_id'=>(int)$row['id'],'event_name'=>(string)$row['event_name'],'headline'=>(string)($row['headline']?:$row['area_description']),
+                'area_description'=>(string)$row['area_description'],'severity'=>$severity,'certainty'=>(string)$row['certainty'],'urgency'=>(string)$row['urgency'],
+                'effective_at'=>$row['effective_at'],'onset_at'=>$row['onset_at'],'expires_at'=>$row['ends_at']?:$row['expires_at'],
+                'color'=>self::weatherSeverityColor($severity),'detail_url'=>Url::to('weather-alerts'),'is_stale'=>$result['stale'],
+            ]];
+        }
+        return $result;
     }
 
     public static function renderFeatures(array $features): array
@@ -395,6 +439,17 @@ final class MapData
             'none' => '#198754',
             default => '#6c757d',
         };
+    }
+
+    private static function weatherSeverityColor(string $severity): string
+    {
+        return match($severity){'Extreme'=>'#7f1d1d','Severe'=>'#dc3545','Moderate'=>'#fd7e14','Minor'=>'#ffc107',default=>'#6c757d'};
+    }
+
+    private static function validateWeatherGeometry(mixed $geometry): void
+    {
+        if(!is_array($geometry)||!in_array($geometry['type']??null,['Polygon','MultiPolygon'],true)||!is_array($geometry['coordinates']??null))throw new \InvalidArgumentException('Invalid weather geometry.');
+        self::validateCoordinates($geometry['coordinates'],0);
     }
 
     private static function validateCoordinates(array $coordinates, int $depth): void

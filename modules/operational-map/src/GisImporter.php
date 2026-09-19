@@ -55,8 +55,8 @@ final class GisImporter
                 }
                 $pdo->beginTransaction();
                 try{
-                    $insert=$pdo->prepare('INSERT INTO gis_snapshot_features(run_id,object_id,feature_json,sha256) VALUES(?,?,?,?)');
-                    foreach($batch as $id=>$json)$insert->execute([$run['id'],$id,$json,hash('sha256',$json)]);
+                    $insert=$pdo->prepare('INSERT INTO gis_snapshot_features(run_id,object_id,feature_json,sha256,min_longitude,min_latitude,max_longitude,max_latitude) VALUES(?,?,?,?,?,?,?,?)');
+                    foreach($batch as $id=>$json){$bounds=self::featureBounds($json);$insert->execute([$run['id'],$id,$json,hash('sha256',$json),...$bounds]);}
                     $pdo->prepare("UPDATE gis_snapshot_runs SET state=?,metadata_json=?,ids_json=?,cursor_position=?,stored_bytes=stored_bytes+?,attempts=0,last_error=NULL,next_attempt_at=DATE_ADD(NOW(),INTERVAL 60 SECOND),completed_at=IF(?='review',NOW(),completed_at) WHERE id=?")->execute([$state,json_encode($meta,JSON_THROW_ON_ERROR),json_encode($ids,JSON_THROW_ON_ERROR),$cursor,$bytes,$state,$run['id']]);
                     $pdo->commit();
                 }catch(\Throwable $e){$pdo->rollBack();throw $e;}
@@ -85,5 +85,40 @@ final class GisImporter
             $pdo->prepare('UPDATE gis_snapshot_sources SET previous_run_id=active_run_id,active_run_id=?,next_due_at=? WHERE id=?')->execute([$runId,$next?->format('Y-m-d H:i:s'),$r['source_id']]);
             Audit::log('gis.snapshot_approved','gis_snapshot',$runId,$changes);$pdo->commit();
         }catch(\Throwable $e){$pdo->rollBack();throw $e;}
+    }
+
+    public static function indexBounds(\PDO $pdo,int $runId,int $limit=500):array
+    {
+        $limit=min(500,max(1,$limit));$s=$pdo->prepare("SELECT r.id FROM gis_snapshot_runs r WHERE r.id=? AND r.state IN ('review','approved')");$s->execute([$runId]);if(!$s->fetch())throw new \RuntimeException('A completed snapshot is required.');
+        $s=$pdo->prepare('SELECT object_id,feature_json FROM gis_snapshot_features WHERE run_id=? AND min_longitude IS NULL ORDER BY object_id LIMIT '.$limit);$s->execute([$runId]);$rows=$s->fetchAll();
+        $update=$pdo->prepare('UPDATE gis_snapshot_features SET min_longitude=?,min_latitude=?,max_longitude=?,max_latitude=? WHERE run_id=? AND object_id=? AND min_longitude IS NULL');$indexed=0;
+        $pdo->beginTransaction();try{foreach($rows as $row){$bounds=self::featureBounds((string)$row['feature_json']);$update->execute([...$bounds,$runId,(int)$row['object_id']]);$indexed+=$update->rowCount();}$pdo->commit();}catch(\Throwable $e){$pdo->rollBack();throw $e;}
+        $s=$pdo->prepare('SELECT COUNT(*) FROM gis_snapshot_features WHERE run_id=? AND min_longitude IS NULL');$s->execute([$runId]);$remaining=(int)$s->fetchColumn();
+        return ['indexed'=>$indexed,'remaining'=>$remaining,'message'=>$remaining?'Indexed '.$indexed.' features; '.$remaining.' remain.':'Map index complete for snapshot '.$runId.'.'];
+    }
+
+    public static function deleteObsoleteRun(\PDO $pdo,int $runId):array
+    {
+        $s=$pdo->prepare("SELECT r.id,r.source_id,r.state,r.stored_bytes,s.active_run_id,s.previous_run_id FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id WHERE r.id=? FOR UPDATE");$s->execute([$runId]);$run=$s->fetch();
+        if(!$run)throw new \RuntimeException('GIS snapshot run not found.');
+        if((int)$run['active_run_id']===$runId||(int)$run['previous_run_id']===$runId)throw new \RuntimeException('The active or rollback snapshot cannot be deleted. Approve or restore another snapshot first.');
+        if(!in_array($run['state'],['cancelled','review','approved'],true))throw new \RuntimeException('Cancel an unfinished import before deleting it.');
+        $s=$pdo->prepare('SELECT COUNT(*) FROM gis_snapshot_features WHERE run_id=?');$s->execute([$runId]);$features=(int)$s->fetchColumn();
+        $pdo->prepare('DELETE FROM gis_snapshot_features WHERE run_id=?')->execute([$runId]);
+        $pdo->prepare('DELETE FROM gis_snapshot_runs WHERE id=?')->execute([$runId]);
+        return ['features'=>$features,'bytes'=>(int)$run['stored_bytes'],'source_id'=>(int)$run['source_id'],'message'=>'Deleted obsolete GIS snapshot '.$runId.' and '.$features.' stored feature(s).'];
+    }
+
+    private static function featureBounds(string $json):array
+    {
+        $feature=json_decode($json,true,64,JSON_THROW_ON_ERROR);$geometry=$feature['geometry']??null;if(!is_array($geometry))throw new \RuntimeException('GIS feature geometry is missing.');
+        $minX=INF;$minY=INF;$maxX=-INF;$maxY=-INF;$points=0;
+        $walk=function(mixed $value,int $depth)use(&$walk,&$minX,&$minY,&$maxX,&$maxY,&$points):void{
+            if($depth>12||!is_array($value))throw new \RuntimeException('GIS geometry is invalid.');
+            if(is_numeric($value[0]??null)){if(!is_numeric($value[1]??null))throw new \RuntimeException('GIS position is invalid.');$x=(float)$value[0];$y=(float)$value[1];if(!is_finite($x)||!is_finite($y)||$x< -180||$x>180||$y< -90||$y>90)throw new \RuntimeException('GIS position is outside the permitted range.');$minX=min($minX,$x);$maxX=max($maxX,$x);$minY=min($minY,$y);$maxY=max($maxY,$y);if(++$points>250000)throw new \RuntimeException('GIS feature geometry is too large.');return;}
+            foreach($value as $child)$walk($child,$depth+1);
+        };
+        $coordinates=$geometry['coordinates']??null;if($coordinates===null&&($geometry['type']??null)==='GeometryCollection')$coordinates=array_map(static fn(array $item):mixed=>$item['coordinates']??[],$geometry['geometries']??[]);$walk($coordinates,0);if(!$points)throw new \RuntimeException('GIS geometry contains no positions.');
+        return [round($minX,7),round($minY,7),round($maxX,7),round($maxY,7)];
     }
 }

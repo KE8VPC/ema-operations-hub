@@ -1,37 +1,25 @@
 /* Approved, host-local county geometry. No county requests are made by this viewer. */
-window.emaMountGisOverlay = function(map) {
+window.emaMountGisOverlay=function(map){
  'use strict';
- const select=document.getElementById('gis-overlay-select'),status=document.getElementById('gis-overlay-status'),refresh=document.getElementById('gis-overlay-refresh'),fit=document.getElementById('gis-overlay-fit');
- if(!select||!status)return;
- const layerIds=['county-gis-fill','county-gis-line','county-gis-point'],sourceId='county-gis-snapshot';
- let request=null,generation=0,currentBounds=null;
- const clear=()=>{for(const id of layerIds)if(map.getLayer(id))map.removeLayer(id);if(map.getSource(sourceId))map.removeSource(sourceId);currentBounds=null;fit.disabled=true;};
- const coordinates=(value,bounds)=>{if(!Array.isArray(value))return;if(value.length===2&&typeof value[0]==='number'&&typeof value[1]==='number'){bounds.extend(value);return;}for(const child of value)coordinates(child,bounds);};
+ const select=document.getElementById('gis-overlay-select'),status=document.getElementById('gis-overlay-status'),refresh=document.getElementById('gis-overlay-refresh'),fit=document.getElementById('gis-overlay-fit');if(!select||!status)return;
+ const layerIds=['county-gis-fill','county-gis-line','county-gis-point'],sourceId='county-gis-snapshot';let request=null,generation=0,currentBounds=null,currentLayer='',currentName='',currentSnapshot=null,moveTimer=null,eventsBound=false;
+ const clear=()=>{for(const id of layerIds)if(map.getLayer(id))map.removeLayer(id);if(map.getSource(sourceId))map.removeSource(sourceId);currentBounds=null;fit.disabled=true;currentLayer=''};
+ const escape=value=>String(value??'').replace(/[&<>'"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[char]));
+ const inspect=event=>{const feature=event.features?.[0];if(!feature)return;const sourceId=feature.properties?.source_id??feature.id??'Not provided';new maplibregl.Popup().setLngLat(event.lngLat).setHTML('<strong>'+escape(currentName||'County GIS feature')+'</strong><br>Source record '+escape(sourceId)+'<br><span class="text-secondary">Approved snapshot '+escape(currentSnapshot)+' · Auglaize County GIS</span>').addTo(map)};
+ const addLayers=geojson=>{const before=map.getLayer('operational-feature-points')?'operational-feature-points':undefined;map.addSource(sourceId,{type:'geojson',data:geojson,attribution:'Auglaize County GIS'});map.addLayer({id:layerIds[0],type:'fill',source:sourceId,filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#427b9f','fill-opacity':0.12}},before);map.addLayer({id:layerIds[1],type:'line',source:sourceId,filter:['in',['geometry-type'],['literal',['LineString','Polygon']]],paint:{'line-color':'#25638a','line-width':1.5}},before);map.addLayer({id:layerIds[2],type:'circle',source:sourceId,filter:['==',['geometry-type'],'Point'],paint:{'circle-color':'#25638a','circle-radius':4}},before);if(!eventsBound){for(const id of layerIds){map.on('click',id,inspect);map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')}eventsBound=true}};
  const load=async()=>{
-  const ticket=++generation;request?.abort();request=null;clear();refresh.disabled=!select.value;
-  if(!select.value){status.textContent='Overlay off. Attribution: Auglaize County GIS.';return;}
-  const controller=new AbortController();request=controller;
-  const timer=setTimeout(()=>controller.abort(),20000);
-  status.textContent='Loading the approved snapshot from this application host…';
+  const selected=select.value,ticket=++generation;request?.abort();request=null;refresh.disabled=!selected;
+  if(!selected){clear();status.textContent='Overlay off. Attribution: Auglaize County GIS.';return}
+  if(currentLayer&&currentLayer!==selected)clear();
+  const bounds=map.getBounds(),west=Math.max(-180,bounds.getWest()),south=Math.max(-90,bounds.getSouth()),east=Math.min(180,bounds.getEast()),north=Math.min(90,bounds.getNorth()),controller=new AbortController();request=controller;const timer=setTimeout(()=>controller.abort(),20000);status.textContent='Loading approved features in the visible map area from this application host…';
   try{
-   const endpoint=new URL(window.emaGisOverlayEndpoint,window.location.href);endpoint.searchParams.set('layer',select.value);
-   const response=await fetch(endpoint,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
-   if(!(response.headers.get('content-type')||'').includes('application/json'))throw new Error('Sign in again or check the application log.');
-   const body=await response.json();if(ticket!==generation)return;
-   if(!response.ok)throw new Error(body.error||'The approved snapshot could not be loaded.');
-   if(body.geojson?.type!=='FeatureCollection'||!Array.isArray(body.geojson.features))throw new Error('Unexpected snapshot response.');
-   const before=map.getLayer('operational-feature-points')?'operational-feature-points':undefined;
-   map.addSource(sourceId,{type:'geojson',data:body.geojson,attribution:'Auglaize County GIS'});
-   map.addLayer({id:layerIds[0],type:'fill',source:sourceId,filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#427b9f','fill-opacity':0.12}},before);
-   map.addLayer({id:layerIds[1],type:'line',source:sourceId,filter:['in',['geometry-type'],['literal',['LineString','Polygon']]],paint:{'line-color':'#25638a','line-width':1.5}},before);
-   map.addLayer({id:layerIds[2],type:'circle',source:sourceId,filter:['==',['geometry-type'],'Point'],paint:{'circle-color':'#25638a','circle-radius':4}},before);
-   const bounds=new maplibregl.LngLatBounds();for(const feature of body.geojson.features)coordinates(feature.geometry?.coordinates,bounds);
-   currentBounds=bounds.isEmpty()?null:bounds;fit.disabled=!currentBounds;
-   status.textContent=body.snapshot.name+' · '+body.geojson.features.length+' features · Snapshot completed '+body.snapshot.completed_at+' · Approved '+body.snapshot.approved_at+' · Source: Auglaize County GIS. Host-local reference, not live county data.';
-  }catch(error){if(ticket!==generation)return;clear();status.textContent=error.name==='AbortError'?'Snapshot request timed out. Use Reload to retry.':error.message;}
-  finally{clearTimeout(timer);if(ticket===generation)request=null;}
+   const endpoint=new URL(window.emaGisOverlayEndpoint,window.location.href);endpoint.searchParams.set('layer',selected);endpoint.searchParams.set('west',String(west));endpoint.searchParams.set('south',String(south));endpoint.searchParams.set('east',String(east));endpoint.searchParams.set('north',String(north));
+   const response=await fetch(endpoint,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});if(!(response.headers.get('content-type')||'').includes('application/json'))throw new Error('Sign in again or check the application log.');const body=await response.json();if(ticket!==generation)return;if(!response.ok)throw new Error(body.error||'The approved snapshot could not be loaded.');if(body.geojson?.type!=='FeatureCollection'||!Array.isArray(body.geojson.features))throw new Error('Unexpected snapshot response.');
+   currentName=body.snapshot.name;currentSnapshot=body.snapshot.id;if(map.getSource(sourceId))map.getSource(sourceId).setData(body.geojson);else addLayers(body.geojson);currentLayer=selected;const overall=body.snapshot.bounds;currentBounds=Array.isArray(overall)&&overall.length===4?new maplibregl.LngLatBounds([overall[0],overall[1]],[overall[2],overall[3]]):null;fit.disabled=!currentBounds;
+   status.textContent=body.snapshot.name+' · '+body.viewport.returned+' visible feature(s)'+(body.viewport.truncated?' (display limit reached; zoom in for more detail)':'')+' · '+body.snapshot.feature_count+' in approved snapshot · Completed '+body.snapshot.completed_at+' · Approved '+body.snapshot.approved_at+' · Source: Auglaize County GIS. Host-local reference, not live county data.';
+  }catch(error){if(ticket!==generation)return;if(!map.getSource(sourceId))currentLayer='';status.textContent=error.name==='AbortError'?'Snapshot request timed out. Use Reload to retry.':error.message;}
+  finally{clearTimeout(timer);if(ticket===generation)request=null}
  };
- select.disabled=false;select.addEventListener('change',load);refresh.addEventListener('click',load);
- fit.addEventListener('click',()=>{if(currentBounds)map.fitBounds(currentBounds,{padding:40,maxZoom:14,duration:0});});
- map.on('remove',()=>{++generation;request?.abort();});
+ select.disabled=false;select.addEventListener('change',()=>{clear();return load()});refresh.addEventListener('click',load);fit.addEventListener('click',()=>{if(currentBounds)map.fitBounds(currentBounds,{padding:40,maxZoom:14,duration:0})});
+ map.on('moveend',()=>{if(!select.value)return;clearTimeout(moveTimer);moveTimer=setTimeout(load,350)});map.on('remove',()=>{++generation;request?.abort();clearTimeout(moveTimer)});
 };
