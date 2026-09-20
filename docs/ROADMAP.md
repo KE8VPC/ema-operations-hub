@@ -2,15 +2,17 @@
 
 ## Current development priority
 
-1. **Public Home and dashboard/navigation refinement** — complete the accepted public-map presentation, move the approved public EOC status into the hero, remove duplicated public status presentation, and finish the responsive operational/sidebar and administrative/top-navigation split.
-2. Stabilize the condensed Home, Situational Awareness display controls, and Weather alert presentation already implemented locally.
-3. Continue operational workflow integration across Incidents, EOC, Damage Assessment, Weather, SITREP, and the accepted mapping foundation.
-4. Continue access-control, updater, retention, deployment, performance, and release-hardening work required for dependable field use.
+1. **Operational workflow integration** — continue connecting Incidents, EOC, Damage Assessment, Weather, SITREP, road closures, and the accepted mapping foundation without weakening organization or restricted-record boundaries.
+2. Complete the remaining hosted acceptance and polish for Situational Awareness display controls, multiple dashboard profiles, and the condensed authenticated Home presentation.
+3. Continue access-control, updater, retention, deployment, performance, and release-hardening work required for dependable field use.
+4. Develop explicit public-safe road-closure review and publication on top of the accepted internal and OHGO mapping workflows.
 5. Keep Active911/CAD intake and optional pager-audio transcription in the later-project integration phase unless a provider-neutral prerequisite is needed sooner.
 
 Core 1.3.49 completed hosted acceptance on 2026-09-20. It normalizes the accepted project snapshot so every existing Core, module, and plugin changelog entry is Released, Public, unpinned, and dated. Migration 062 repairs existing installations. The clean installer repeats the normalization after bundled module migrations so a fresh installation cannot reintroduce older accepted entries as Ready for Testing. Future migrations added after this checkpoint retain their declared development status until separately accepted.
 
 Core 1.3.50 completed hosted acceptance on 2026-09-20. The explicitly published EOC operational status moves into the blue hero with its approved label, summary, color, verification context, authorization indicator, and stale warning. The redundant hero sign-in action and duplicate body status card are removed; Staff sign in remains in public navigation. Existing hidden/no-status and public/private boundaries are unchanged. Migration 064 publishes the accepted changelog entry without modifying migration 063.
+
+Core 1.3.51 records the completed authenticated-navigation milestone as one significant public release rather than publishing each incremental menu adjustment. Migration 066 adds the released milestone after the accepted desktop sidebar, administration/account top bar, mobile menus, Help and Procedures placement, clickable Home metrics, and default-map behavior were exercised on the hosted installation.
 
 - **Public changelog milestone cleanup — hosted acceptance completed 2026-09-20.** The complete release history remains available to System Administrators, while the public changelog selects only entries explicitly designated as significant milestones. Migration 065 adds the designation and seeds a conservative initial set of major platform milestones; administrators can revise the selection. Routine fixes, migration-only checkpoints, and internal acceptance entries remain stored but no longer fill the public page. No records are deleted, and this incremental implementation intentionally creates no changelog entry of its own.
 
@@ -26,7 +28,7 @@ Mapping priority does not relax security, privacy, licensing, attribution, or ho
 - Mapping 1.18.2-alpha completed hosted acceptance on 2026-09-19. Live inspection showed the remaining SARTopo line was categorized as a Search area rather than a Search track; the corrected selector now reliably offers show all SAR data, hide tracks only, or hide all SAR data on the Combined Operations and Search and Rescue maps.
 - Mapping milestone through 1.18.2-alpha finalized on 2026-09-19. Migration 026 publishes the accepted 1.15.0 through 1.18.2 changelog line without modifying any previously applied migration checksum. Generated FTP archives are disposable and excluded from Git; source, migration history, tests, and package builders remain the durable release record.
 - Mapping 1.18.3 through 1.18.5 completed hosted acceptance on 2026-09-20. The Public Home embed now contains only the map, avoids nested scrolling, uses a reliable fixed canvas height, and opens at the operator-approved north-to-south extent that includes Minster and the southern county/mutual-aid area instead of stopping near New Knoxville. Migration 030 publishes these accepted corrections without altering migrations 027 through 029.
-- **Mid-priority Public Home cleanup:** remove the redundant Staff sign-in button from the main blue hero frame and replace that space with the explicitly published EOC operational-status indicator. Remove the duplicate EOC operational-status card from the body after the hero indicator carries the same public label, summary/freshness context, color and accessibility meaning. Retain one clearly accessible Staff sign-in route in the public page navigation, preserve the hidden/no-status state, and never expose internal EOC status unless it has passed the existing public-publication policy.
+- Public Home hero cleanup completed hosted acceptance in Core 1.3.50. The explicitly published EOC operational status occupies the hero, the duplicate status card and redundant hero sign-in were removed, and Staff sign in remains available in public navigation.
 
 - Situational Awareness 0.5.1-alpha per-dashboard stale-notice preference implemented locally. The viewer overlay can be hidden while stale state, timestamps, administration status, health checks and logs remain active. Other source failures remain visible. Hosted acceptance pending; see `docs/SITUATIONAL-DISPLAY-PREFERENCES.md`.
 
@@ -46,18 +48,18 @@ Mapping priority does not relax security, privacy, licensing, attribution, or ho
 
 - Navigation clarification completed hosted acceptance on 2026-09-20: Help moves to the top administration/account bar as role-aware site and agency guidance, while Procedures remains in the operational sidebar as an authorized field-reference and document-library workflow for agency administrators and members. The two modules retain independent permissions and active-page indication; NIOSH and ERG placement remains unchanged. This incremental navigation adjustment intentionally has no standalone changelog entry; it will be summarized with the completed navigation milestone.
 
-- Split-navigation follow-up: operational sidebar plus top administration/system/account bar implemented locally; module administration links moved out of operational groups. Responsive/mobile and hosted visual acceptance pending. Sidebar-only change was user-confirmed visually preferable. No permission changes, schema changes or clean-install build.
+- **Authenticated navigation milestone completed hosted acceptance on 2026-09-20.** Desktop uses the operational sidebar and separate administration/system/account top bar; mobile retains separate collapsible menus. Module administration links stay out of operational groups, Home metrics link to permitted destinations, Help is in the top bar, and Procedures remains an operational field reference. Permission filtering, update badges, account/logout actions, public/print/wallboard layouts, and existing routes remain unchanged. Incremental navigation changes were intentionally held for this consolidated milestone rather than receiving separate changelog entries.
 
 ## Situational Awareness 0.5.0-alpha Incident Summary (hosted acceptance pending)
 
 - Selectable Today/month/year/all-time incident total with a separate all-date active count, authorized organization/sharing/restricted scope, voided exclusions and automatic refresh. No external URL or schema migration required.
 - Added isolated service checks; hosted SQL, role, calendar-boundary and wallboard acceptance remain required. See docs/INCIDENT-SUMMARY-TILE.md. Desktop sidebar user reports it looks better; refinements deferred.
 
-## Desktop sidebar interface follow-up (local; hosted acceptance pending)
+## Desktop sidebar interface follow-up (accepted 2026-09-20)
 
 - Authenticated desktop navigation moved to a scrollable left sidebar at 992 CSS pixels and above, with inline grouped menus. Mobile retains the top menu button. Preserve permission filtering, routes, account/logout, update badges, and independent public/print/wallboard layouts.
-- Follow-up UI requests recorded: clickable Home dashboard tiles that link to permitted destination pages; saved default map center/zoom when no visible data is available. These two items are not implemented in this sidebar update.
-- See docs/DESKTOP-SIDEBAR-UPDATE.md for overlay upload and acceptance checks. No database migration or clean-install ZIP; browser-updater development remains separate.
+- Clickable Home dashboard metrics now link to permitted destination pages. Operational-map settings provide the accepted default center and zoom behavior used when no visible data determines the viewport.
+- See docs/DESKTOP-SIDEBAR-UPDATE.md for the implementation and acceptance scope. No database migration was required; browser-updater development remains separate.
 
 ## Development updater foundation (local work, 2026-09-14)
 
