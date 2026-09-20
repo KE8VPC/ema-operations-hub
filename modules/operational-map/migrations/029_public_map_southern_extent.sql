@@ -1,0 +1,3 @@
+INSERT INTO changelog_releases(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES('Mapping-1.18.5-alpha','Public map southern extent correction','The default public conditions view now includes the complete southern county area.','ready_for_testing',NULL,'','','Shifted the fixed public viewport south to include Minster, the full area below New Knoxville, and useful southern mutual-aid context while retaining Lima and northern county context.','No public-data scope or authorization behavior changed.',0,0,NOW(),NOW())
+ON DUPLICATE KEY UPDATE title=VALUES(title),summary=VALUES(summary),status=VALUES(status),fixes=VALUES(fixes),security_notes=VALUES(security_notes),updated_at=NOW();

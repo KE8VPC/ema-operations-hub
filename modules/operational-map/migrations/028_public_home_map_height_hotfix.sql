@@ -1,0 +1,3 @@
+INSERT INTO changelog_releases(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES('Mapping-1.18.4-alpha','Public home map height hotfix','Restores reliable rendering of the embedded Public Home conditions map.','ready_for_testing',NULL,'','','Replaced the percentage-based iframe height chain with an explicit map height matching the Public Home frame, preventing a zero-height or blank MapLibre canvas in affected browsers.','No public-data scope or authorization behavior changed.',0,0,NOW(),NOW())
+ON DUPLICATE KEY UPDATE title=VALUES(title),summary=VALUES(summary),status=VALUES(status),fixes=VALUES(fixes),security_notes=VALUES(security_notes),updated_at=NOW();

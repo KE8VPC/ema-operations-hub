@@ -2,10 +2,10 @@
 
 ## Current development priority
 
-1. **Operational Mapping, county GIS, and OHGO traffic conditions** — highest-priority feature work. Continue map usability, current NWS alert polygons, agency/facility/hydrant editing, incident and damage-assessment visualization, scalable county GIS layers, approved synchronization, incident-page maps, regional mutual-aid resources, and a disabled-by-default Ohio Department of Transportation OHGO provider integration.
-2. Stabilize the condensed Home, split navigation, Situational Awareness display controls, and Weather alert presentation already implemented locally.
-3. Continue operational workflow integration across Incidents, EOC, Damage Assessment, Weather, SITREP, and mapping.
-4. Continue access-control, updater, retention, deployment, and release-hardening work required for dependable field use.
+1. **Public Home and dashboard/navigation refinement** — complete the accepted public-map presentation, move the approved public EOC status into the hero, remove duplicated public status presentation, and finish the responsive operational/sidebar and administrative/top-navigation split.
+2. Stabilize the condensed Home, Situational Awareness display controls, and Weather alert presentation already implemented locally.
+3. Continue operational workflow integration across Incidents, EOC, Damage Assessment, Weather, SITREP, and the accepted mapping foundation.
+4. Continue access-control, updater, retention, deployment, performance, and release-hardening work required for dependable field use.
 5. Keep Active911/CAD intake and optional pager-audio transcription in the later-project integration phase unless a provider-neutral prerequisite is needed sooner.
 
 Mapping priority does not relax security, privacy, licensing, attribution, or hosted-acceptance requirements. Map layers and endpoints must continue to enforce server-side organization, incident-sharing, classification, and restricted-location rules.
@@ -19,6 +19,7 @@ Mapping priority does not relax security, privacy, licensing, attribution, or ho
 - Mapping 1.18.1-alpha adds an independent Search tracks show/hide selector to the Combined Operations and Search and Rescue workspaces. Hiding tracks retains search areas, hazards, resources and other authorized SAR features.
 - Mapping 1.18.2-alpha completed hosted acceptance on 2026-09-19. Live inspection showed the remaining SARTopo line was categorized as a Search area rather than a Search track; the corrected selector now reliably offers show all SAR data, hide tracks only, or hide all SAR data on the Combined Operations and Search and Rescue maps.
 - Mapping milestone through 1.18.2-alpha finalized on 2026-09-19. Migration 026 publishes the accepted 1.15.0 through 1.18.2 changelog line without modifying any previously applied migration checksum. Generated FTP archives are disposable and excluded from Git; source, migration history, tests, and package builders remain the durable release record.
+- Mapping 1.18.3 through 1.18.5 completed hosted acceptance on 2026-09-20. The Public Home embed now contains only the map, avoids nested scrolling, uses a reliable fixed canvas height, and opens at the operator-approved north-to-south extent that includes Minster and the southern county/mutual-aid area instead of stopping near New Knoxville. Migration 030 publishes these accepted corrections without altering migrations 027 through 029.
 - **Mid-priority Public Home cleanup:** remove the redundant Staff sign-in button from the main blue hero frame and replace that space with the explicitly published EOC operational-status indicator. Remove the duplicate EOC operational-status card from the body after the hero indicator carries the same public label, summary/freshness context, color and accessibility meaning. Retain one clearly accessible Staff sign-in route in the public page navigation, preserve the hidden/no-status state, and never expose internal EOC status unless it has passed the existing public-publication policy.
 
 - Situational Awareness 0.5.1-alpha per-dashboard stale-notice preference implemented locally. The viewer overlay can be hidden while stale state, timestamps, administration status, health checks and logs remain active. Other source failures remain visible. Hosted acceptance pending; see `docs/SITUATIONAL-DISPLAY-PREFERENCES.md`.

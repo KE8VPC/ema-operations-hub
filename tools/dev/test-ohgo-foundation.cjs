@@ -1,10 +1,15 @@
 const fs=require('fs');const path=require('path');const root=path.resolve(__dirname,'../..');let failures=[];
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');const has=(p,re,msg)=>{if(!re.test(read(p)))failures.push(msg)};
-has('modules/operational-map/module.json',/"version": "1\.18\.2-alpha"/,'module version');
+has('modules/operational-map/module.json',/"version": "1\.18\.5-alpha"/,'module version');
 has('app/Views/public-home.php',/public-conditions-map\?embed=1/,'embedded public map');
+has('app/Views/public-home.php',/scrolling="no"/,'embedded map must not create nested scrollbars');
 has('modules/operational-map/routes.php',/public-conditions-map/,'public map route');
 has('modules/operational-map/Views/public-map.php',/public-ohgo/,'public OHGO control');
 has('modules/operational-map/Views/public-map.php',/public-weather/,'public weather control');
+has('modules/operational-map/Views/public-map.php',/map\.fitBounds\(s\.public_bounds/,'stable public county extent');
+has('modules/operational-map/Views/public-map.php',/height:34rem;min-height:34rem!important/,'stable embedded map height');
+has('modules/operational-map/src/Controllers/PublicMapController.php',/public_bounds/,'public county bounds payload');
+has('modules/operational-map/src/Controllers/PublicMapController.php',/\[\[-84\.55,40\.28\],\[-83\.80,40\.84\]\]/,'complete southern public extent');
 has('modules/operational-map/migrations/016_ohgo_provider_foundation.sql',/CREATE TABLE IF NOT EXISTS ohgo_provider_records/,'cache table');
 has('modules/operational-map/migrations/016_ohgo_provider_foundation.sql',/INSERT INTO changelog_releases/,'current changelog table');
 has('modules/operational-map/migrations/016_ohgo_provider_foundation.sql',/ohgo_traffic_poll[\s\S]*300,0,0,NULL/,'job must default disabled without pseudo-cron');

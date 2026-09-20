@@ -15,6 +15,12 @@ final class PublicMapController
         $ohgo=['available'=>false,'stale'=>false,'last_success_at'=>'','features'=>[]];
         if(Settings::get('mapping.ohgo.public_enabled','0')==='1')$ohgo=MapData::ohgoTraffic();
         $weather=$this->weather();$settings=MapData::displaySettings();
+        // Keep the complete county visible even when current conditions are
+        // clustered in only one part of it.
+        // The public frame intentionally includes the full north-to-south
+        // county extent plus a small context margin around Minster and the
+        // southern mutual-aid area.
+        $settings['public_bounds']=[[-84.55,40.28],[-83.80,40.84]];
         $embedded=Request::input('embed')==='1';View::renderModule('operational-map','public-map',compact('ohgo','weather','settings','embedded'),$embedded?'embed':'public');
     }
 
