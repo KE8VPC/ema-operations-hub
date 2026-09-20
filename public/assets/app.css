@@ -30,6 +30,7 @@ code{color:#8b1e3f}
 .situational-admin .row>*{min-width:0}
 .situational-admin input,.situational-admin select,.situational-admin textarea{max-width:100%}
 .public-hero{color:#fff;background:linear-gradient(135deg,#073b67 0%,#0d6efd 70%,#2b8aef 100%)}
+.public-hero-status{border-left:.4rem solid var(--status-color);border-radius:.75rem;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .public-preserve-lines{white-space:pre-line}
 .public-status-card{border-left:.5rem solid var(--status-color)!important}
 .public-agency-logo{display:block;max-width:12rem;max-height:7rem;object-fit:contain;background:#fff;border-radius:.5rem;padding:.5rem}

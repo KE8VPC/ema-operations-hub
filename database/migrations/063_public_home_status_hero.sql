@@ -1,0 +1,5 @@
+INSERT INTO changelog_releases
+(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES
+('1.3.50','Public Home status presentation','Moves the approved public EOC operational status into the main Public Home hero.','ready_for_testing',NULL,'Published EOC status label, summary, verification time, status color, authorization indicator, and stale warning in the Public Home hero.','Removes the duplicate hero sign-in action and separate EOC body card while retaining Staff sign in in public navigation. Hidden or unavailable status remains hidden, and the manual weather summary remains a separate optional card.','','Uses the existing public-status publication decision without widening access to internal EOC state.',0,0,NOW(),NOW())
+ON DUPLICATE KEY UPDATE title=VALUES(title),summary=VALUES(summary),status=VALUES(status),release_date=VALUES(release_date),additions=VALUES(additions),improvements=VALUES(improvements),fixes=VALUES(fixes),security_notes=VALUES(security_notes),is_public=VALUES(is_public),is_pinned=VALUES(is_pinned),updated_at=NOW();
