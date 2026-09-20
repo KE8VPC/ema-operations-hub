@@ -1,5 +1,5 @@
 <?php use App\Core\View;$lines=static fn($value)=>array_values(array_filter(array_map('trim',preg_split('/\R/',(string)$value))));?>
-<div class="text-center mx-auto mb-5" style="max-width:760px"><span class="badge text-bg-primary mb-3">Product progress</span><h1 class="display-5 fw-semibold">What’s new</h1><p class="lead text-secondary">Released improvements and features for EMA Operations Hub. Development and testing work remains private until it is approved for release.</p></div>
+<div class="text-center mx-auto mb-5" style="max-width:760px"><span class="badge text-bg-primary mb-3">Project milestones</span><h1 class="display-5 fw-semibold">What’s new</h1><p class="lead text-secondary">Significant released capabilities and project milestones. Routine maintenance and internal checkpoints remain available to administrators.</p></div>
 <div class="mx-auto" style="max-width:900px">
 <?php foreach($releases as $release):?>
  <article class="card shadow-sm mb-4">
@@ -12,5 +12,5 @@
   </div>
  </article>
 <?php endforeach;?>
-<?php if(!$releases):?><div class="alert alert-light border text-center">No public release notes have been published yet.</div><?php endif;?>
+<?php if(!$releases):?><div class="alert alert-light border text-center">No public milestones have been published yet.</div><?php endif;?>
 </div>
