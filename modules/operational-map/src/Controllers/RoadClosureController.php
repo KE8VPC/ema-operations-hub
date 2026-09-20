@@ -1,0 +1,121 @@
+<?php
+declare(strict_types=1);
+namespace Modules\OperationalMap\Controllers;
+
+use App\Core\AgencyScope;
+use App\Core\Audit;
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Database;
+use App\Core\HttpException;
+use App\Core\Request;
+use App\Core\Session;
+use App\Core\Url;
+use App\Core\View;
+use Modules\OperationalMap\MapData;
+
+final class RoadClosureController
+{
+    public function index(): void
+    {
+        Auth::requirePermission('mapping.import');
+        [$where,$params]=$this->ownedOrganizationCondition('f.organization_id');
+        $statement=Database::connection()->prepare("SELECT f.id,f.name,f.organization_id,f.incident_id,f.geometry_type,f.properties_json,f.is_active,f.updated_at,o.name organization_name,i.incident_number,i.name incident_name FROM operational_map_features f JOIN organizations o ON o.id=f.organization_id LEFT JOIN incidents i ON i.id=f.incident_id WHERE f.category='road_closure' AND $where ORDER BY f.is_active DESC,f.updated_at DESC,f.name");
+        $statement->execute($params);
+        $closures=array_map(function(array $row):array{$properties=$this->properties($row);return array_merge($row,['description'=>(string)($properties['description']??''),'reason'=>(string)($properties['reason']??''),'effective_at'=>(string)($properties['effective_at']??''),'expected_reopen_at'=>(string)($properties['expected_reopen_at']??'')]);},$statement->fetchAll());
+        View::renderModule('operational-map','road-closures',compact('closures'));
+    }
+
+    public function form(): void
+    {
+        Auth::requirePermission('mapping.import');
+        $id=(int)Request::input('id');
+        $ohgoId=$id===0?(int)Request::input('ohgo_id'):0;
+        $closure=$id>0?$this->closure($id):($ohgoId>0?$this->closureFromOhgo($ohgoId):$this->blankClosure());
+        $organizations=$this->organizations();
+        $incidents=$this->incidents();
+        $settings=MapData::displaySettings();
+        View::renderModule('operational-map','road-closure-form',compact('closure','organizations','incidents','settings'));
+    }
+
+    public function save(): void
+    {
+        Auth::requirePermission('mapping.import');Csrf::verify();
+        $id=(int)Request::input('id');$existing=$id>0?$this->closure($id):null;$ohgoId=$existing?0:(int)Request::input('ohgo_id');$ohgo=$ohgoId>0?$this->ohgoRecord($ohgoId,true):null;
+        $organizationId=(int)Request::input('organization_id');
+        if(!$this->canUpdateOrganization($organizationId))throw new HttpException(403,'You cannot create a closure for that organization.');
+        if($existing&&$organizationId!==(int)$existing['organization_id'])throw new HttpException(422,'The owning organization cannot be changed after a closure is created.');
+        $name=trim((string)Request::input('name'));$description=trim((string)Request::input('description'));$reason=trim((string)Request::input('reason'));
+        if($name===''||mb_strlen($name)>190||mb_strlen($description)>2000||mb_strlen($reason)>100)throw new HttpException(422,'Enter valid closure details within the field limits.');
+        $start=[$this->coordinate(Request::input('start_longitude'),-180,180,'start longitude'),$this->coordinate(Request::input('start_latitude'),-90,90,'start latitude')];
+        $endLatitude=trim((string)Request::input('end_latitude'));$endLongitude=trim((string)Request::input('end_longitude'));
+        if(($endLatitude==='')!==($endLongitude===''))throw new HttpException(422,'Enter both ending coordinates, or leave both blank for a single-point closure.');
+        $geometry=$endLatitude===''?['type'=>'Point','coordinates'=>$start]:['type'=>'LineString','coordinates'=>[$start,[$this->coordinate($endLongitude,-180,180,'end longitude'),$this->coordinate($endLatitude,-90,90,'end latitude')]]];
+        $incidentId=(int)Request::input('incident_id');if($incidentId>0)$this->requireIncidentAccess($incidentId);
+        $effectiveAt=$this->dateTime(Request::input('effective_at'),'effective time');$expectedReopenAt=$this->dateTime(Request::input('expected_reopen_at'),'expected reopening time',true);
+        if($expectedReopenAt!==null&&$effectiveAt!==null&&$expectedReopenAt<$effectiveAt)throw new HttpException(422,'Expected reopening cannot be before the effective time.');
+        $active=Request::input('is_active')?1:0;$userId=(int)Auth::user()['id'];
+        $properties=$existing?$this->properties($existing):[];$properties=array_merge($properties,['description'=>$description,'reason'=>$reason,'effective_at'=>$effectiveAt?->format('Y-m-d H:i:s'),'expected_reopen_at'=>$expectedReopenAt?->format('Y-m-d H:i:s'),'entry_method'=>$ohgo?'ohgo_review':'manual']);
+        if($ohgo){$properties['source_provider']='OHGO';$properties['source_record_id']=(int)$ohgo['id'];$properties['source_provider_id']=(string)$ohgo['provider_id'];$properties['source_resource_type']=(string)$ohgo['resource_type'];$properties['source_last_seen_at']=(string)$ohgo['last_seen_at'];}
+        $geometryJson=json_encode($geometry,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$propertiesJson=json_encode($properties,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+        $pdo=Database::connection();$pdo->beginTransaction();
+        try{
+            if($existing){
+                $statement=$pdo->prepare("UPDATE operational_map_features SET incident_id=?,name=?,geometry_type=?,geometry_json=?,properties_json=?,is_active=?,updated_by=?,updated_at=NOW() WHERE id=? AND category='road_closure'");
+                $statement->execute([$incidentId?:null,$name,$geometry['type'],$geometryJson,$propertiesJson,$active,$userId,$id]);
+            }else{
+                $collectionId=$this->manualCollection($pdo,$organizationId,$userId);
+                $statement=$pdo->prepare("INSERT INTO operational_map_features(feature_uuid,collection_id,organization_id,incident_id,name,category,geometry_type,geometry_json,properties_json,is_active,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,'road_closure',?,?,?,?,?,?,NOW(),NOW())");
+                $statement->execute([MapData::uuid(),$collectionId,$organizationId,$incidentId?:null,$name,$geometry['type'],$geometryJson,$propertiesJson,$active,$userId,$userId]);$id=(int)$pdo->lastInsertId();
+                if($ohgo){$action=$pdo->prepare("INSERT INTO ohgo_provider_actions(provider_record_id,action_type,feature_id,acted_by,acted_at,notes) VALUES(?,'created_local_closure',?,?,NOW(),'Created through explicit OHGO review.')");$action->execute([$ohgoId,$id,$userId]);}
+            }
+            $pdo->commit();
+        }catch(\Throwable $exception){if($pdo->inTransaction())$pdo->rollBack();throw $exception;}
+        Audit::log($existing?'mapping.road_closure_updated':'mapping.road_closure_created','operational_map_feature',$id,['organization_id'=>$organizationId,'incident_id'=>$incidentId?:null,'active'=>(bool)$active,'geometry_type'=>$geometry['type'],'source'=>$ohgo?'ohgo_review':'manual','ohgo_record_id'=>$ohgoId?:null]);
+        Session::flash('success',$existing?'Road closure updated.':'Road closure added to the authorized maps.');Url::redirect('operational-map/road-closures');
+    }
+
+    private function blankClosure(): array{return ['id'=>0,'ohgo_id'=>0,'organization_id'=>Auth::user()['organization_id']??0,'incident_id'=>null,'name'=>'','description'=>'','reason'=>'','effective_at'=>date('Y-m-d\TH:i'),'expected_reopen_at'=>'','start_latitude'=>'','start_longitude'=>'','end_latitude'=>'','end_longitude'=>'','is_active'=>1];}
+    private function closureFromOhgo(int $ohgoId): array
+    {
+        $record=$this->ohgoRecord($ohgoId,true);try{$geometry=json_decode((string)$record['geometry_json'],true,64,JSON_THROW_ON_ERROR);}catch(\Throwable){throw new HttpException(422,'The selected OHGO record has invalid map geometry.');}
+        if(($geometry['type']??'')==='MultiLineString')$geometry=['type'=>'LineString','coordinates'=>$geometry['coordinates'][0]??[]];
+        if(!in_array($geometry['type']??'', ['Point','LineString'],true))throw new HttpException(422,'The selected OHGO record cannot be converted to an editable closure.');
+        $coordinates=$geometry['coordinates'];$start=$geometry['type']==='Point'?$coordinates:($coordinates[0]??[]);$end=$geometry['type']==='LineString'?($coordinates[count($coordinates)-1]??[]):[];if(!isset($start[0],$start[1]))throw new HttpException(422,'The selected OHGO record has incomplete coordinates.');
+        $closure=$this->blankClosure();return array_merge($closure,['ohgo_id'=>$ohgoId,'name'=>mb_substr((string)$record['title'],0,190),'description'=>mb_substr((string)($record['description']??''),0,2000),'reason'=>mb_substr(trim('OHGO '.($record['category']?:$record['resource_type'])),0,100),'effective_at'=>$this->inputDate((string)($record['start_at']??''))?:date('Y-m-d\TH:i'),'expected_reopen_at'=>$this->inputDate((string)($record['end_at']??'')),'start_longitude'=>$start[0],'start_latitude'=>$start[1],'end_longitude'=>$end[0]??'','end_latitude'=>$end[1]??'']);
+    }
+    private function ohgoRecord(int $id,bool $requirePending=false): array
+    {
+        $statement=Database::connection()->prepare('SELECT r.*,a.id action_id FROM ohgo_provider_records r LEFT JOIN ohgo_provider_actions a ON a.provider_record_id=r.id WHERE r.id=? AND r.is_active=1');$statement->execute([$id]);$record=$statement->fetch();if(!$record)throw new HttpException(404,'Active OHGO record not found.');if($requirePending&&!empty($record['action_id']))throw new HttpException(409,'This OHGO record has already been converted to a local record.');return $record;
+    }
+    private function closure(int $id): array
+    {
+        $statement=Database::connection()->prepare("SELECT * FROM operational_map_features WHERE id=? AND category='road_closure'");$statement->execute([$id]);$row=$statement->fetch();
+        if(!$row||!$this->canUpdateOrganization((int)$row['organization_id']))throw new HttpException(404,'Editable road closure not found.');
+        try{$geometry=json_decode((string)$row['geometry_json'],true,32,JSON_THROW_ON_ERROR);}catch(\Throwable){throw new HttpException(422,'This closure has invalid map geometry.');}
+        if(!in_array($geometry['type']??'', ['Point','LineString'],true))throw new HttpException(422,'Only point and line closures can be edited here.');
+        $coordinates=$geometry['coordinates'];$start=$geometry['type']==='Point'?$coordinates:($coordinates[0]??[]);$end=$geometry['type']==='LineString'?($coordinates[count($coordinates)-1]??[]):[];
+        if(!isset($start[0],$start[1]))throw new HttpException(422,'This closure has incomplete coordinates.');$properties=$this->properties($row);
+        return array_merge($row,['description'=>(string)($properties['description']??''),'reason'=>(string)($properties['reason']??''),'effective_at'=>$this->inputDate((string)($properties['effective_at']??'')),'expected_reopen_at'=>$this->inputDate((string)($properties['expected_reopen_at']??'')),'start_longitude'=>$start[0],'start_latitude'=>$start[1],'end_longitude'=>$end[0]??'','end_latitude'=>$end[1]??'']);
+    }
+    private function organizations(): array
+    {
+        [$where,$params]=$this->ownedOrganizationCondition('id');$statement=Database::connection()->prepare("SELECT id,name FROM organizations WHERE is_active=1 AND $where ORDER BY name");$statement->execute($params);return $statement->fetchAll();
+    }
+    private function incidents(): array
+    {
+        [$scope,$scopeParams]=AgencyScope::incidentSql('i');[$restricted,$restrictedParams]=AgencyScope::restrictionSql('i');$statement=Database::connection()->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,o.name organization_name FROM incidents i JOIN organizations o ON o.id=i.organization_id WHERE $scope AND $restricted ORDER BY i.opened_at DESC LIMIT 500");$statement->execute(array_merge($scopeParams,$restrictedParams));return $statement->fetchAll();
+    }
+    private function requireIncidentAccess(int $incidentId): void{if(!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'You cannot link this closure to that incident.');}
+    private function canUpdateOrganization(int $organizationId): bool{return $organizationId>0&&AgencyScope::ownsOrganization($organizationId,'update');}
+    private function ownedOrganizationCondition(string $column): array{if(Auth::isSystemAdmin())return ['1=1',[]];$ids=AgencyScope::organizationIds(null,'update');if(!$ids)return ['1=0',[]];return [$column.' IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids];}
+    private function manualCollection(\PDO $pdo,int $organizationId,int $userId): int
+    {
+        $statement=$pdo->prepare("SELECT id FROM operational_map_collections WHERE organization_id=? AND source_import_id IS NULL AND incident_id IS NULL AND category='road_closure' AND name='Manual road closures' LIMIT 1");$statement->execute([$organizationId]);$id=(int)$statement->fetchColumn();if($id)return $id;
+        $statement=$pdo->prepare("INSERT INTO operational_map_collections(collection_uuid,organization_id,incident_id,source_import_id,name,category,visibility,description,is_active,created_by,updated_by,created_at,updated_at) VALUES(?,?,NULL,NULL,'Manual road closures','road_closure','authorized','Road closures entered directly by authorized staff.',1,?,?,NOW(),NOW())");$statement->execute([MapData::uuid(),$organizationId,$userId,$userId]);return (int)$pdo->lastInsertId();
+    }
+    private function properties(array $row): array{try{$value=$row['properties_json']?json_decode((string)$row['properties_json'],true,32,JSON_THROW_ON_ERROR):[];return is_array($value)?$value:[];}catch(\Throwable){return [];}}
+    private function coordinate(mixed $value,float $minimum,float $maximum,string $label): float{$value=trim((string)$value);if($value===''||!is_numeric($value))throw new HttpException(422,'Enter a numeric '.$label.'.');$number=(float)$value;if(!is_finite($number)||$number<$minimum||$number>$maximum)throw new HttpException(422,'The '.$label.' is outside the permitted range.');return round($number,7);}
+    private function dateTime(mixed $value,string $label,bool $optional=false): ?\DateTimeImmutable{$value=trim((string)$value);if($value===''&&$optional)return null;$date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value);$errors=\DateTimeImmutable::getLastErrors();if(!$date||is_array($errors)&&($errors['warning_count']||$errors['error_count']))throw new HttpException(422,'Enter a valid '.$label.'.');return $date;}
+    private function inputDate(string $value): string{if($value==='')return '';try{return (new \DateTimeImmutable($value))->format('Y-m-d\TH:i');}catch(\Throwable){return '';}}
+}

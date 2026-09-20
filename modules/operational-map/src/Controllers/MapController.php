@@ -57,7 +57,7 @@ final class MapController
         $features=match($workspace){
             'combined'=>MapData::features(),
             'facilities'=>MapData::features(['hydrant']),
-            'incidents'=>MapData::features(['road_closure'],true),
+            'incidents'=>MapData::features(['road_closure']),
             'sar'=>MapData::features(['search_area','search_track','hazard','resource','other']),
             'public'=>MapData::features(['road_closure']),
             default=>[],
@@ -66,9 +66,10 @@ final class MapController
         $incidents=in_array($workspace,['combined','incidents'],true)?MapData::incidents():[];
         $damageAssessments=in_array($workspace,['combined','incidents'],true)?MapData::damageAssessments():[];
         $weatherAlerts=in_array($workspace,['combined','incidents','public'],true)?MapData::weatherAlerts():['available'=>false,'stale'=>false,'features'=>[]];
+        $ohgoTraffic=in_array($workspace,['combined','incidents','public'],true)?MapData::ohgoTraffic():['available'=>false,'enabled'=>false,'stale'=>false,'last_success_at'=>'','features'=>[]];
         $categories=MapData::categories();
         $settings=$this->mapSettings();
-        View::renderModule('operational-map','index',compact('workspace','facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','categories','settings'));
+        View::renderModule('operational-map','index',compact('workspace','facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','ohgoTraffic','categories','settings'));
     }
 
     public function settings(): void

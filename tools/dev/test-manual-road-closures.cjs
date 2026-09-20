@@ -1,0 +1,17 @@
+const fs=require('fs');const path=require('path');const root=path.resolve(__dirname,'../..');let failures=[];
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');const has=(p,re,msg)=>{if(!re.test(read(p)))failures.push(msg)};
+has('modules/operational-map/routes.php',/road-closures\/edit[\s\S]*RoadClosureController/,'closure edit routes');
+has('modules/operational-map/src/Controllers/RoadClosureController.php',/Csrf::verify\(\)/,'CSRF verification');
+has('modules/operational-map/src/Controllers/RoadClosureController.php',/AgencyScope::ownsOrganization\(\$organizationId,'update'\)/,'organization update scope');
+has('modules/operational-map/src/Controllers/RoadClosureController.php',/AgencyScope::incidentCan\(\$incidentId,'collaborate'\)/,'incident collaboration scope');
+has('modules/operational-map/src/Controllers/RoadClosureController.php',/entry_method'.*'manual'/,'manual provenance');
+has('modules/operational-map/src/Controllers/RoadClosureController.php',/beginTransaction\(\)/,'atomic creation');
+has('modules/operational-map/Views/road-closure-form.php',/Not a public notice/,'public boundary warning');
+has('modules/operational-map/Views/road-closure-form.php',/closure-location-map[\s\S]*map\.on\('click'/,'interactive map picker');
+has('modules/operational-map/migrations/021_manual_road_closures.sql',/Manual road-closure entry/,'changelog migration');
+has('modules/operational-map/src/Controllers/MapController.php',/'incidents'=>MapData::features\(\['road_closure'\]\)/,'standalone closures included on incident map');
+has('modules/operational-map/Views/index.php',/id="map-search-tracks"/,'search track control');
+has('modules/operational-map/Views/index.php',/const sarVisibility=.*search_track/,'search track filtering');
+has('modules/operational-map/Views/index.php',/value="hide-all">Hide all SAR data/,'all SAR hide control');
+has('modules/operational-map/Views/index.php',/selected==='hide-all'\?'none':'visible'/,'all SAR layer visibility');
+if(failures.length){console.error(failures.join('\n'));process.exit(1)}console.log('Manual road-closure static checks passed.');

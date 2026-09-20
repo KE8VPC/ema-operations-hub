@@ -134,7 +134,11 @@ final class MapData
                     'incident_id' => $row['incident_id'] === null ? null : (int)$row['incident_id'],
                     'incident_number' => $row['incident_number'],
                     'incident_name' => $row['incident_name'],
-                    'edit_url' => $category === 'hydrant' && Auth::can('mapping.import') && AgencyScope::ownsOrganization((int)$row['organization_id'],'update') ? Url::to('operational-map/hydrants/edit?id='.(int)$row['id']) : null,
+                    'edit_url' => Auth::can('mapping.import') && AgencyScope::ownsOrganization((int)$row['organization_id'],'update') ? match($category){
+                        'hydrant'=>Url::to('operational-map/hydrants/edit?id='.(int)$row['id']),
+                        'road_closure'=>Url::to('operational-map/road-closures/edit?id='.(int)$row['id']),
+                        default=>null,
+                    } : null,
                 ]),
             ];
         }
@@ -319,6 +323,31 @@ final class MapData
         return $result;
     }
 
+    public static function ohgoTraffic(): array
+    {
+        $result=['available'=>false,'enabled'=>false,'stale'=>false,'last_success_at'=>'','features'=>[]];
+        $pdo=Database::connection();
+        $table=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ohgo_provider_records'")->fetchColumn();
+        if($table!==1)return $result;
+        $result['available']=true;$result['enabled']=Settings::get('mapping.ohgo.enabled','0')==='1';
+        $last=(string)Settings::get('mapping.ohgo.last_success_at','');$result['last_success_at']=$last;
+        $interval=(int)($pdo->query("SELECT interval_seconds FROM scheduled_jobs WHERE job_key='ohgo_traffic_poll'")->fetchColumn()?:300);
+        $result['stale']=$last===''||time()-(int)strtotime($last)>max(900,$interval*3);
+        $rows=$pdo->query("SELECT id,resource_type,provider_id,title,description,category,route_name,direction,road_status,geometry_json,start_at,end_at,provider_updated_at,last_seen_at,source_url FROM ohgo_provider_records WHERE is_active=1 ORDER BY resource_type,title LIMIT 1000")->fetchAll();
+        foreach($rows as $row){
+            try{$geometry=json_decode((string)$row['geometry_json'],true,64,JSON_THROW_ON_ERROR);self::validateOhgoGeometry($geometry);}catch(\Throwable){continue;}
+            $resource=$row['resource_type']==='construction'?'construction':'incidents';
+            $result['features'][]=['type'=>'Feature','id'=>'ohgo-'.(int)$row['id'],'geometry'=>$geometry,'properties'=>[
+                'record_id'=>(int)$row['id'],'provider_id'=>(string)$row['provider_id'],'resource_type'=>$resource,'title'=>(string)$row['title'],
+                'description'=>(string)$row['description'],'category'=>(string)$row['category'],'route_name'=>(string)$row['route_name'],
+                'direction'=>(string)$row['direction'],'road_status'=>(string)$row['road_status'],'start_at'=>$row['start_at'],'end_at'=>$row['end_at'],
+                'provider_updated_at'=>$row['provider_updated_at'],'last_seen_at'=>$row['last_seen_at'],'source_url'=>(string)$row['source_url'],
+                'source_name'=>'Ohio Department of Transportation / OHGO','color'=>$resource==='construction'?'#fd7e14':'#dc3545','is_stale'=>$result['stale'],
+            ]];
+        }
+        return $result;
+    }
+
     public static function renderFeatures(array $features): array
     {
         $renderable = [];
@@ -467,6 +496,12 @@ final class MapData
     private static function validateWeatherGeometry(mixed $geometry): void
     {
         if(!is_array($geometry)||!in_array($geometry['type']??null,['Polygon','MultiPolygon'],true)||!is_array($geometry['coordinates']??null))throw new \InvalidArgumentException('Invalid weather geometry.');
+        self::validateCoordinates($geometry['coordinates'],0);
+    }
+
+    private static function validateOhgoGeometry(mixed $geometry): void
+    {
+        if(!is_array($geometry)||!in_array($geometry['type']??null,['Point','LineString','MultiLineString'],true)||!is_array($geometry['coordinates']??null))throw new \InvalidArgumentException('Invalid OHGO geometry.');
         self::validateCoordinates($geometry['coordinates'],0);
     }
 

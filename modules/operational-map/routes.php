@@ -1,5 +1,6 @@
 <?php
 return [
+ ['GET','/public-conditions-map',Modules\OperationalMap\Controllers\PublicMapController::class,'index'],
  ['GET','/operational-map/gis/data',Modules\OperationalMap\Controllers\GisOverlayController::class,'data','mapping.view'],
  ['GET','/admin/operational-map/gis',Modules\OperationalMap\Controllers\GisController::class,'index','mapping.import'],
  ['POST','/admin/operational-map/gis',Modules\OperationalMap\Controllers\GisController::class,'action','mapping.import'],
@@ -19,6 +20,14 @@ return [
  ['GET','/operational-map/export.kml',Modules\OperationalMap\Controllers\ExportController::class,'kml','mapping.export'],
  ['GET','/operational-map/hydrants/edit',Modules\OperationalMap\Controllers\HydrantController::class,'form','mapping.import'],
  ['POST','/operational-map/hydrants/edit',Modules\OperationalMap\Controllers\HydrantController::class,'save','mapping.import'],
+ ['GET','/operational-map/road-closures',Modules\OperationalMap\Controllers\RoadClosureController::class,'index','mapping.import'],
+ ['GET','/operational-map/road-closures/edit',Modules\OperationalMap\Controllers\RoadClosureController::class,'form','mapping.import'],
+ ['POST','/operational-map/road-closures/edit',Modules\OperationalMap\Controllers\RoadClosureController::class,'save','mapping.import'],
  ['GET','/admin/operational-map',Modules\OperationalMap\Controllers\MapController::class,'settings','mapping.manage'],
  ['POST','/admin/operational-map',Modules\OperationalMap\Controllers\MapController::class,'saveSettings','mapping.manage'],
+ ['GET','/admin/operational-map/ohgo',Modules\OperationalMap\Controllers\OhgoController::class,'index','mapping.manage'],
+ ['POST','/admin/operational-map/ohgo',Modules\OperationalMap\Controllers\OhgoController::class,'save','mapping.manage'],
+ ['POST','/admin/operational-map/ohgo/test',Modules\OperationalMap\Controllers\OhgoController::class,'test','mapping.manage'],
+ ['POST','/admin/operational-map/ohgo/run',Modules\OperationalMap\Controllers\OhgoController::class,'run','mapping.manage'],
+ ['GET','/operational-map/ohgo-review',Modules\OperationalMap\Controllers\OhgoReviewController::class,'index','mapping.import'],
 ];

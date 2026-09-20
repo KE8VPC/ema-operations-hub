@@ -45,6 +45,11 @@ final class Scheduler
                 Settings::set('weather_alerts.last_message', 'The latest NWS poll failed. Review the protected application log.', null);
                 Settings::set('weather_alerts.last_checked_at', date('Y-m-d H:i:s'), null);
             }
+            if ($jobKey === 'ohgo_traffic_poll') {
+                Settings::set('mapping.ohgo.last_status', 'failed', null);
+                Settings::set('mapping.ohgo.last_message', 'The latest OHGO synchronization failed. Review the protected application log.', null);
+                Settings::set('mapping.ohgo.last_checked_at', date('Y-m-d H:i:s'), null);
+            }
             $runtime = (int) round((microtime(true) - $started) * 1000);
             $pdo->prepare("UPDATE scheduled_job_runs SET completed_at=NOW(),status='failed',result_summary=?,runtime_ms=? WHERE id=?")->execute(['Background job failed. Review the protected application log.', $runtime, $runId]);
             $pdo->prepare('UPDATE scheduled_jobs SET next_run_at=DATE_ADD(NOW(),INTERVAL LEAST(3600,GREATEST(60,interval_seconds)) SECOND),last_completed_at=NOW(),last_result=?,consecutive_failures=consecutive_failures+1,lease_token=NULL,lease_expires_at=NULL,updated_at=NOW() WHERE job_key=? AND lease_token=?')->execute(['Background job failed. Review the protected application log.', $jobKey, $token]);
@@ -67,6 +72,15 @@ final class Scheduler
             if (!$lock) throw new \RuntimeException('The Weather and Alerts lock file could not be opened.');
             if (!flock($lock, LOCK_EX | LOCK_NB)) { fclose($lock); throw new \RuntimeException('Another weather alert poll is already running.'); }
             try { return (new \Modules\WeatherAlerts\NwsAlertImporter())->poll(); }
+            finally { flock($lock, LOCK_UN); fclose($lock); }
+        }
+        if ($jobKey === 'ohgo_traffic_poll') {
+            $module = ModuleRegistry::get('operational-map');
+            if (!$module || !$module['enabled']) throw new \RuntimeException('Operational Mapping is not enabled.');
+            $lock = @fopen(ROOT_PATH . '/storage/cache/ohgo-traffic-poll.lock', 'c');
+            if (!$lock) throw new \RuntimeException('The OHGO synchronization lock file could not be opened.');
+            if (!flock($lock, LOCK_EX | LOCK_NB)) { fclose($lock); throw new \RuntimeException('Another OHGO synchronization is already running.'); }
+            try { return (new \Modules\OperationalMap\OhgoImporter())->poll(); }
             finally { flock($lock, LOCK_UN); fclose($lock); }
         }
         if (!in_array($jobKey, ['pager_audio_scan', 'pager_audio_purge', 'pager_audio_reconcile'], true)) throw new \RuntimeException('The scheduled job is not registered in this application version.');
