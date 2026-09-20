@@ -14,14 +14,21 @@ final class PublicMapController
     {
         $ohgo=['available'=>false,'stale'=>false,'last_success_at'=>'','features'=>[]];
         if(Settings::get('mapping.ohgo.public_enabled','0')==='1')$ohgo=MapData::ohgoTraffic();
-        $weather=$this->weather();$settings=MapData::displaySettings();
+        $weather=$this->weather();$closures=$this->closures();$settings=MapData::displaySettings();
         // Keep the complete county visible even when current conditions are
         // clustered in only one part of it.
         // The public frame intentionally includes the full north-to-south
         // county extent plus a small context margin around Minster and the
         // southern mutual-aid area.
         $settings['public_bounds']=[[-84.55,40.28],[-83.80,40.84]];
-        $embedded=Request::input('embed')==='1';View::renderModule('operational-map','public-map',compact('ohgo','weather','settings','embedded'),$embedded?'embed':'public');
+        $embedded=Request::input('embed')==='1';View::renderModule('operational-map','public-map',compact('ohgo','weather','closures','settings','embedded'),$embedded?'embed':'public');
+    }
+
+    private function closures():array
+    {
+        $result=['available'=>false,'features'=>[],'stale_count'=>0];$exists=(int)Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='operational_map_public_closures'")->fetchColumn()===1;if(!$exists)return$result;$result['available']=true;$statement=Database::connection()->query("SELECT id,public_title,public_description,road_name,closure_limits,direction,reason_category,detour_text,effective_at,expected_reopen_at,expires_at,last_verified_at,geometry_json FROM operational_map_public_closures WHERE status='published' AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY effective_at DESC,id DESC LIMIT 250");
+        foreach($statement->fetchAll() as $row){try{$geometry=json_decode((string)$row['geometry_json'],true,64,JSON_THROW_ON_ERROR);MapData::validateGeometry($geometry);if(!in_array($geometry['type']??'', ['Point','LineString'],true))continue;}catch(\Throwable){continue;}$stale=time()-(int)strtotime((string)$row['last_verified_at'])>86400;if($stale)$result['stale_count']++;$result['features'][]=['type'=>'Feature','id'=>'local-closure-'.(int)$row['id'],'geometry'=>$geometry,'properties'=>['kind'=>'local_closure','title'=>$row['public_title'],'description'=>$row['public_description'],'road_name'=>$row['road_name'],'limits'=>$row['closure_limits'],'direction'=>$row['direction'],'reason'=>$row['reason_category'],'detour'=>$row['detour_text'],'effective_at'=>$row['effective_at'],'expected_reopen_at'=>$row['expected_reopen_at'],'last_verified_at'=>$row['last_verified_at'],'stale'=>$stale,'color'=>$stale?'#6c757d':'#b02a37']];}
+        return$result;
     }
 
     private function weather():array

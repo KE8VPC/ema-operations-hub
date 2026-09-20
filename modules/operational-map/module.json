@@ -1,7 +1,7 @@
 {
   "id": "operational-map",
   "name": "Operational Mapping",
-  "version": "1.18.5-alpha",
+  "version": "1.19.1-alpha",
   "type": "module",
   "description": "Purpose-focused operational mapping, bounded county GIS snapshots, and a protected optional OHGO traffic-data cache.",
   "minimum_core_version": "1.3.42",
@@ -11,6 +11,7 @@
     {"name":"View operational map","slug":"mapping.view","description":"View authorized operational map layers and facility details"},
     {"name":"Manage map settings","slug":"mapping.manage","description":"Configure OpenFreeMap presentation, continuity mode, and the default map view"},
     {"name":"Import operational map data","slug":"mapping.import","description":"Stage, review, and approve map data imports for authorized organizations and incidents"},
+    {"name":"Publish public road closures","slug":"mapping.public_closures.manage","description":"Review, publish, update, and withdraw public-safe road closure notices"},
     {"name":"Export operational map data","slug":"mapping.export","description":"Export authorized operational map facilities and feature layers as KML"}
   ],
   "routes": "routes.php",

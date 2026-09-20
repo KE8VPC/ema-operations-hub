@@ -64,7 +64,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
-    <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
+    <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-admin-menu-1'))?>" rel="stylesheet">
 </head>
 <body class="bg-body-tertiary app-shell">
 <a class="visually-hidden-focusable app-skip-link" href="#main-content">Skip to main content</a>
@@ -141,7 +141,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                 <?php if($showAdministration): ?>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle <?=$administrationActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administration</a>
-                    <ul class="dropdown-menu">
+                    <ul class="dropdown-menu app-administration-menu">
+                        <li><h2 class="dropdown-header">Core administration</h2></li>
                         <?php if(Auth::can('incident_config.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/incident-config'])?'active':''?>" href="<?=Url::to('admin/incident-config')?>">Incident configuration</a></li><?php endif; ?>
                         <?php if(Auth::can('security.2fa.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/security'])?'active':''?>" href="<?=Url::to('admin/security')?>">Login security</a></li><?php endif; ?>
                         <?php if(Auth::can('modules.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/modules'])?'active':''?>" href="<?=Url::to('admin/modules')?>">Modules</a></li><?php endif; ?>
@@ -150,6 +151,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                         <?php if(Auth::can('settings.footer')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/footer-settings'])?'active':''?>" href="<?=Url::to('admin/footer-settings')?>">Footer settings</a></li><?php endif; ?>
                         <?php if(Auth::can('settings.public_home')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/public-home'])?'active':''?>" href="<?=Url::to('admin/public-home')?>">Public home page</a></li><?php endif; ?>
                         <?php if(Auth::can('eoc_status.manage')):?><li><a class="dropdown-item <?=$pathActive(['/admin/eoc-status'])?'active':''?>" href="<?=Url::to('admin/eoc-status')?>">Operational status</a></li><?php endif;?>
+                        <?php if($moduleSettingsNavigation):?><li><hr class="dropdown-divider"></li><li><h2 class="dropdown-header">Module settings and data</h2></li><?php endif;?>
                         <?php foreach($moduleSettingsNavigation as $adminItem):$adminPath='/'.trim((string)$adminItem['url'],'/'); ?><li><a class="dropdown-item <?=$pathActive([$adminPath])?'active':''?>" <?=$pathActive([$adminPath])?'aria-current="page"':''?> href="<?=Url::to($adminItem['url'])?>"><?=View::e($adminItem['label'])?></a></li><?php endforeach; ?>
                     </ul>
                 </li>
