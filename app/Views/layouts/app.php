@@ -23,7 +23,7 @@ foreach([
  ['module_id'=>'operational-map','label'=>'Map settings','url'=>'admin/operational-map','permission'=>'mapping.manage'],
  ['module_id'=>'pager-audio','label'=>'Pager Audio settings','url'=>'admin/pager-audio','permission'=>'pager_audio.manage'],
 ] as $settingsItem){if(in_array($settingsItem['module_id'],$enabledNavigationModules,true)&&Auth::can($settingsItem['permission']))$moduleSettingsNavigation[]=$settingsItem;}
-$guidesNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array($item['module_id']??'',['help-center','agency-procedures'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
+$helpNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='help-center'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='weather-alerts'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $damageNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='damage-assessment'&&(empty($item['permission'])||Auth::can($item['permission']))));
@@ -43,6 +43,7 @@ $accountActive=$pathActive(['/account']);
 $nioshActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$nioshNavigation));
 $weatherActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$weatherNavigation));
 $damageActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$damageNavigation));
+$helpActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$helpNavigation));
 $eocActive=$pathActive(['/eoc','/sitreps','/admin/eoc-status']);
 $showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('roles.manage');
 $showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer')||Auth::can('settings.public_home')||$moduleSettingsNavigation||Auth::can('eoc_status.manage');
@@ -76,18 +77,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Home</a></li>
                 <?php if(Auth::can('incidents.view')): ?><li class="nav-item"><a class="nav-link <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">Incidents</a></li><?php endif; ?>
                 <?php if(Auth::can('eoc.view')||Auth::can('sitreps.view')): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$eocActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">EOC</a><ul class="dropdown-menu"><?php if(Auth::can('eoc.view')):?><li><a class="dropdown-item <?=$pathActive(['/eoc'])?'active':''?>" href="<?=Url::to('eoc')?>">Activations</a></li><?php endif;?><?php if(Auth::can('sitreps.view')):?><li><a class="dropdown-item <?=$pathActive(['/sitreps'])?'active':''?>" href="<?=Url::to('sitreps')?>">Situation reports</a></li><?php endif;?></ul></li><?php endif; ?>
-                <?php if($guidesNavigation): ?>
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle <?=$pathActive(['/help','/procedures'])?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Guides</a>
-                    <ul class="dropdown-menu">
-                    <?php foreach($guidesNavigation as $guideItem): ?>
-                        <li><a class="dropdown-item <?=$pathActive(['/'.trim($guideItem['url'],'/')])?'active':''?>" href="<?=Url::to($guideItem['url'])?>"><?=View::e($guideItem['label'])?></a></li>
-                    <?php endforeach; ?>
-                    </ul>
-                </li>
-                <?php endif; ?>
                 <?php $nioshRendered=false;$weatherRendered=false;$damageRendered=false;foreach($moduleNavigation as $item): ?>
-                    <?php if(in_array($item['module_id']??'',['help-center','agency-procedures'],true)) continue; ?>
+                    <?php if(($item['module_id']??'')==='help-center') continue; ?>
                     <?php if(($item['module_id']??'')==='safety-references'): ?>
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
                         <li class="nav-item dropdown">
@@ -131,6 +122,10 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#administration-navigation" aria-controls="administration-navigation" aria-expanded="false" aria-label="Toggle administration and account"><span class="navbar-toggler-icon"></span></button>
         <div id="administration-navigation" class="collapse navbar-collapse">
             <ul class="navbar-nav me-auto">
+                <?php foreach($helpNavigation as $helpItem):$helpPath='/'.trim((string)$helpItem['url'],'/'); ?>
+                <li class="nav-item"><a class="nav-link <?=$helpActive?'active':''?>" <?=$pathActive([$helpPath])?'aria-current="page"':''?> href="<?=Url::to($helpItem['url'])?>">Help</a></li>
+                <?php endforeach; ?>
+
                 <?php if($showOrganizations): ?>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle <?=$organizationsActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Organizations</a>

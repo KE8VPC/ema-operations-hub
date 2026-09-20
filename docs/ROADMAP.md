@@ -44,7 +44,7 @@ Mapping priority does not relax security, privacy, licensing, attribution, or ho
 
 - Situational Awareness 0.6.0-alpha adds audited tile deletion for layout managers with CSRF validation, current-title verification, an explicit source-count confirmation, and clear operational-data boundaries. Child source configurations are removed with the tile; incidents, weather records, EOC records, and other underlying data are retained. Hosted acceptance pending.
 
-- Deferred navigation request: move the Guides menu (Help and Procedures) from the operational sidebar to the top bar. Planning only; keep the current layout unchanged until a later UI update. Preserve existing permission filtering and mobile access. NIOSH and ERG placement is unchanged by this request.
+- Navigation clarification completed hosted acceptance on 2026-09-20: Help moves to the top administration/account bar as role-aware site and agency guidance, while Procedures remains in the operational sidebar as an authorized field-reference and document-library workflow for agency administrators and members. The two modules retain independent permissions and active-page indication; NIOSH and ERG placement remains unchanged. This incremental navigation adjustment intentionally has no standalone changelog entry; it will be summarized with the completed navigation milestone.
 
 - Split-navigation follow-up: operational sidebar plus top administration/system/account bar implemented locally; module administration links moved out of operational groups. Responsive/mobile and hosted visual acceptance pending. Sidebar-only change was user-confirmed visually preferable. No permission changes, schema changes or clean-install build.
 
