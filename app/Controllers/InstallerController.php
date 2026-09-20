@@ -73,9 +73,11 @@ final class InstallerController
             $pdo->commit();
             $this->installPagerAudio($pdo,$uid);
             $moduleWarnings=$this->installBundledModules($pdo,$uid);
-            // These two approved historical entries are seeded after Core migration 052.
-            // Keep the list bounded: future module releases must not be auto-published.
-            $pdo->exec("UPDATE changelog_releases SET status='released',is_public=1,updated_at=NOW() WHERE version IN ('procedures-0.1.1-alpha','damage-assessment-2.2.1-beta') AND (status<>'released' OR is_public<>1)");
+            // Core migrations run before bundled module migrations. Normalize the
+            // completed snapshot only after every bundled extension has seeded its
+            // changelog rows so a clean install matches the accepted release state.
+            // Later development migrations still retain their own testing status.
+            $pdo->exec("UPDATE changelog_releases SET status='released',release_date=COALESCE(release_date,CURDATE()),is_public=1,is_pinned=0,updated_at=NOW() WHERE status<>'released' OR is_public<>1 OR is_pinned<>0 OR release_date IS NULL");
             // A new install must never start external polling, delivery or destructive jobs.
             $pdo->exec("UPDATE scheduled_jobs SET is_enabled=0");
             \App\Core\Settings::set('scheduler.pseudo_cron_enabled','0',$uid);
