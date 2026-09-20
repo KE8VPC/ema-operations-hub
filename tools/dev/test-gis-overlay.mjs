@@ -16,11 +16,11 @@ const sandbox={window:{location:{href:'https://example.test/sub/operational-map'
 vm.runInNewContext(fs.readFileSync(new URL('../../public/assets/gis-overlay.js',import.meta.url),'utf8'),sandbox);
 sandbox.window.emaMountGisOverlay(map);const select=controls['gis-overlay-select'],refresh=controls['gis-overlay-refresh'],fit=controls['gis-overlay-fit'],status=controls['gis-overlay-status'];
 assert.equal(requests,0);assert.equal(select.disabled,false);assert.equal(typeof events.moveend,'function');
-select.value='townships';await select.listeners.change();assert.equal(sources.size,1);assert.equal(layers.size,3);assert.match(status.textContent,/1 visible feature/);assert.match(status.textContent,/25 in approved snapshot/);assert.equal(fit.disabled,false);
+select.value='townships';await select.listeners.change();assert.equal(sources.size,1);assert.equal(layers.size,3);assert.match(status.textContent,/1 visible feature/);assert.match(status.textContent,/25 in approved snapshot/);assert.equal(fit.disabled,false);assert.equal(fitCount,1);
 layerEvents['click:county-gis-point']({features:[payload.geojson.features[0]],lngLat:{lng:-84,lat:40}});assert.match(lastPopup.html,/Townships/);assert.match(lastPopup.html,/Source record 1/);assert.match(lastPopup.html,/snapshot 1/);
 assert.equal(lastUrl.searchParams.get('west'),'-180');assert.equal(lastUrl.searchParams.get('east'),'180');assert.equal(lastUrl.searchParams.get('south'),'39.5');assert.equal(lastUrl.searchParams.get('north'),'41.5');
-fit.listeners.click();assert.equal(fitCount,1);
-payload.geojson.features=[];payload.viewport.returned=0;await refresh.listeners.click();assert.equal(sources.get('county-gis-snapshot').data.features.length,0);
+fit.listeners.click();assert.equal(fitCount,2);
+payload.geojson.features=[];payload.viewport.returned=0;await refresh.listeners.click();assert.equal(sources.get('county-gis-snapshot').data.features.length,0);assert.equal(fitCount,2);
 select.value='';await select.listeners.change();assert.equal(sources.size,0);assert.equal(fit.disabled,true);assert.equal(requests,2);
 select.value='roads';mode='error';await select.listeners.change();assert.equal(sources.size,0);assert.match(status.textContent,/No approved snapshot/);
 mode='pending';const pending=select.listeners.change();await Promise.resolve();select.value='';await select.listeners.change();mode='ok';release();await pending;assert.equal(sources.size,0);assert.match(status.textContent,/Overlay off/);

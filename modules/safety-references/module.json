@@ -1,7 +1,7 @@
 {
   "id": "safety-references",
   "name": "Safety References and NIOSH NMAM",
-  "version": "1.2.1-beta",
+  "version": "1.2.2-beta",
   "type": "module",
   "description": "Curated NIOSH NMAM and Pocket Guide catalogs with an administrator-reviewed Publication 2005-149 dataset, controlled official metadata imports, provenance, verification tracking, incident linkage, and CSV export.",
   "minimum_core_version": "1.3.19",

@@ -25,7 +25,7 @@ final class SafetyReferenceController
         $q=trim((string)Request::input('q'));
         $edition=trim((string)Request::input('edition'));
         $status=trim((string)Request::input('status'));
-        $sql="SELECT r.*,c.name catalog_name,c.publisher FROM safety_references r JOIN safety_reference_catalogs c ON c.id=r.catalog_id WHERE r.is_enabled=1 AND c.is_enabled=1";
+        $sql="SELECT r.id,r.title,r.edition,r.method_number,r.cas_number,r.analytes,r.source_status,c.name catalog_name FROM safety_references r JOIN safety_reference_catalogs c ON c.id=r.catalog_id WHERE r.is_enabled=1 AND c.is_enabled=1";
         $args=[];
         if($q!==''){$sql.=" AND (r.title LIKE ? OR r.method_number LIKE ? OR r.cas_number LIKE ? OR r.analytes LIKE ? OR r.technique LIKE ? OR r.sampling_medium LIKE ? OR r.keywords LIKE ?)";$term='%'.$q.'%';$args=array_fill(0,7,$term);}
         if($edition!==''){$sql.=' AND r.edition=?';$args[]=$edition;}

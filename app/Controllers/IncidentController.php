@@ -21,11 +21,12 @@ final class IncidentController
     private function incident(int $id): array
     {
         [$scope, $args] = AgencyScope::incidentSql('i');
-        $sql = "SELECT i.*,t.name type_name,t.color type_color,s.name status_name,s.slug status_slug,s.color status_color,s.is_closed,p.name priority_name,p.color priority_color,o.name organization_name FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id JOIN organizations o ON o.id=i.organization_id WHERE i.id=? AND $scope";
+        [$restriction, $restrictionArgs] = AgencyScope::restrictionSql('i');
+        $sql = "SELECT i.*,t.name type_name,t.color type_color,s.name status_name,s.slug status_slug,s.color status_color,s.is_closed,p.name priority_name,p.color priority_color,o.name organization_name FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id JOIN organizations o ON o.id=i.organization_id WHERE i.id=? AND $scope AND $restriction";
         $stmt = Database::connection()->prepare($sql);
-        $stmt->execute([$id, ...$args]);
+        $stmt->execute([$id, ...$args, ...$restrictionArgs]);
         $incident = $stmt->fetch();
-        if (!$incident || $incident['is_restricted'] && !AgencyScope::canViewRestricted((int) $incident['organization_id'])) throw new HttpException(404, 'Incident not found.');
+        if (!$incident) throw new HttpException(404, 'Incident not found.');
         return $incident;
     }
 
@@ -50,7 +51,9 @@ final class IncidentController
     {
         Auth::requirePermission('incidents.view');
         [$where, $args] = AgencyScope::incidentSql('i');
-        $where .= ' AND i.voided_at IS NULL';
+        [$restriction, $restrictionArgs] = AgencyScope::restrictionSql('i');
+        $where .= ' AND i.voided_at IS NULL AND '.$restriction;
+        array_push($args,...$restrictionArgs);
         $status = (int) Request::input('status');
         $search = trim((string) Request::input('q'));
         if ($status) { $where .= ' AND i.status_id=?'; $args[] = $status; }
@@ -61,7 +64,7 @@ final class IncidentController
         }
         $stmt = Database::connection()->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,i.is_restricted,i.record_classification,i.opened_at,t.name type_name,s.name status_name,s.color status_color,p.name priority_name,p.color priority_color,o.name organization_name FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id JOIN organizations o ON o.id=i.organization_id WHERE $where ORDER BY i.opened_at DESC LIMIT 250");
         $stmt->execute($args);
-        $incidents = array_values(array_filter($stmt->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
+        $incidents = $stmt->fetchAll();
         $statuses = Database::connection()->query('SELECT id,name FROM incident_statuses WHERE is_active=1 ORDER BY sort_order')->fetchAll();
         View::render('incidents/index', compact('incidents', 'statuses', 'status', 'search'));
     }

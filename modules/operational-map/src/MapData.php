@@ -78,11 +78,28 @@ final class MapData
         )->fetchAll();
     }
 
-    public static function features(): array
+    public static function features(?array $onlyCategories = null, ?bool $incidentLinked = null): array
     {
         $pdo = Database::connection();
         $membershipIds = array_fill_keys(AgencyScope::organizationIds(), true);
-        $rows = $pdo->query("SELECT f.id,f.feature_uuid,f.name,f.category,f.geometry_type,f.geometry_json,f.properties_json,f.organization_id,f.incident_id,c.name collection_name,c.visibility,o.name organization_name,i.incident_number,i.name incident_name,i.is_restricted incident_restricted,i.organization_id incident_organization_id FROM operational_map_features f JOIN operational_map_collections c ON c.id=f.collection_id JOIN organizations o ON o.id=f.organization_id LEFT JOIN incidents i ON i.id=f.incident_id WHERE f.is_active=1 AND c.is_active=1 AND o.is_active=1 ORDER BY c.name,f.name")->fetchAll();
+        $where = ['f.is_active=1', 'c.is_active=1', 'o.is_active=1'];
+        $params = [];
+        if ($onlyCategories !== null) {
+            $onlyCategories = array_values(array_intersect(array_keys(self::categories()), array_unique($onlyCategories)));
+            if ($onlyCategories === []) {
+                return [];
+            }
+            $where[] = 'f.category IN (' . implode(',', array_fill(0, count($onlyCategories), '?')) . ')';
+            array_push($params, ...$onlyCategories);
+        }
+        if ($incidentLinked === true) {
+            $where[] = 'f.incident_id IS NOT NULL';
+        } elseif ($incidentLinked === false) {
+            $where[] = 'f.incident_id IS NULL';
+        }
+        $stmt = $pdo->prepare("SELECT f.id,f.feature_uuid,f.name,f.category,f.geometry_type,f.geometry_json,f.properties_json,f.organization_id,f.incident_id,c.name collection_name,c.visibility,o.name organization_name,i.incident_number,i.name incident_name,i.is_restricted incident_restricted,i.organization_id incident_organization_id FROM operational_map_features f JOIN operational_map_collections c ON c.id=f.collection_id JOIN organizations o ON o.id=f.organization_id LEFT JOIN incidents i ON i.id=f.incident_id WHERE " . implode(' AND ', $where) . " ORDER BY c.name,f.name");
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
         $features = [];
         $categories = self::categories();
         foreach ($rows as $row) {
@@ -126,7 +143,9 @@ final class MapData
 
     public static function incidents(?int $onlyId=null): array
     {
-        $rows = Database::connection()->query(
+        [$scope,$scopeArgs]=AgencyScope::incidentSql('i');
+        [$restriction,$restrictionArgs]=AgencyScope::restrictionSql('i');
+        $statement = Database::connection()->prepare(
             "SELECT i.id,i.incident_number,i.name,i.address,i.location_description,i.latitude,i.longitude,
                     i.is_restricted,i.organization_id,i.opened_at,t.name type_name,s.name status_name,
                     s.color status_color,p.name priority_name,p.color priority_color,o.name organization_name,
@@ -143,18 +162,16 @@ final class MapData
                   AND pf.id=(SELECT MIN(pf2.id) FROM organization_facilities pf2 WHERE pf2.organization_id=i.organization_id
                              AND pf2.is_primary=1 AND pf2.is_active=1 AND pf2.map_visibility<>'hidden'
                              AND pf2.latitude IS NOT NULL AND pf2.longitude IS NOT NULL)
-             WHERE i.voided_at IS NULL".($onlyId!==null?' AND i.id='.(int)$onlyId:'')."
+             WHERE i.voided_at IS NULL AND $scope AND $restriction".($onlyId!==null?' AND i.id=?':'')."
                AND ((i.latitude IS NOT NULL AND i.longitude IS NOT NULL) OR pf.id IS NOT NULL)
              ORDER BY i.opened_at DESC,i.id DESC LIMIT 2000"
-        )->fetchAll();
+        );
+        $statement->execute([...$scopeArgs,...$restrictionArgs,...($onlyId!==null?[$onlyId]:[])]);
+        $rows=$statement->fetchAll();
         $incidents = [];
         $membershipIds = array_fill_keys(AgencyScope::organizationIds(), true);
         foreach ($rows as $row) {
             $incidentId = (int) $row['id'];
-            if (!AgencyScope::incidentCan($incidentId, 'view')
-                || ($row['is_restricted'] && !AgencyScope::canViewRestricted((int) $row['organization_id']))) {
-                continue;
-            }
             $usesFallback = $row['latitude'] === null || $row['longitude'] === null;
             if ($usesFallback && $row['fallback_visibility'] === 'organization'
                 && !Auth::isSystemAdmin() && !isset($membershipIds[(int) $row['organization_id']])) {
@@ -225,7 +242,9 @@ final class MapData
         if ($photoLifecycleReady !== 1) {
             return [];
         }
-        $rows = $pdo->query(
+        [$incidentScope,$incidentArgs]=AgencyScope::incidentSql('i');
+        [$restrictionScope,$restrictionArgs]=AgencyScope::restrictionSql('i');
+        $statement = $pdo->prepare(
             "SELECT d.id,d.assessment_uuid,d.incident_id,d.organization_id,d.status,d.assessment_type,d.severity,
                     d.verified_severity,d.address,d.location_description,d.latitude,d.longitude,d.gps_accuracy_meters,
                     d.location_source,d.updated_at,i.incident_number,i.name incident_name,i.is_restricted,
@@ -235,15 +254,14 @@ final class MapData
              FROM damage_assessments d JOIN incidents i ON i.id=d.incident_id
              JOIN organizations o ON o.id=d.organization_id
              WHERE d.deleted_at IS NULL AND i.voided_at IS NULL AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
+               AND $incidentScope AND $restrictionScope
              ORDER BY d.updated_at DESC LIMIT 2000"
-        )->fetchAll();
+        );
+        $statement->execute([...$incidentArgs,...$restrictionArgs]);
+        $rows=$statement->fetchAll();
         $assessments = [];
         foreach ($rows as $row) {
             $incidentId = (int) $row['incident_id'];
-            if (!AgencyScope::incidentCan($incidentId, 'view')
-                || ($row['is_restricted'] && !AgencyScope::canViewRestricted((int) $row['incident_organization_id']))) {
-                continue;
-            }
             $latitude = (float) $row['latitude'];
             $longitude = (float) $row['longitude'];
             if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {

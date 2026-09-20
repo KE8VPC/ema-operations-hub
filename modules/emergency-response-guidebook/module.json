@@ -1,7 +1,7 @@
 {
   "id": "emergency-response-guidebook",
   "name": "Emergency Response Guidebook",
-  "version": "0.2.0-alpha",
+  "version": "0.2.1-beta",
   "type": "module",
   "description": "Searchable, edition-pinned ERG material and response-guide references with controlled incident linking and source provenance.",
   "minimum_core_version": "1.3.23",

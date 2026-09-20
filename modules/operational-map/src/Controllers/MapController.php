@@ -18,15 +18,57 @@ final class MapController
 {
     public function index(): void
     {
-        $facilities=MapData::facilities();
-        $features=MapData::features();
+        View::renderModule('operational-map','hub');
+    }
+
+    public function combined(): void
+    {
+        $this->renderWorkspace('combined');
+    }
+
+    public function facilities(): void
+    {
+        $this->renderWorkspace('facilities');
+    }
+
+    public function incidents(): void
+    {
+        $this->renderWorkspace('incidents');
+    }
+
+    public function gisReference(): void
+    {
+        $this->renderWorkspace('gis');
+    }
+
+    public function searchRescue(): void
+    {
+        $this->renderWorkspace('sar');
+    }
+
+    public function publicConditions(): void
+    {
+        $this->renderWorkspace('public');
+    }
+
+    private function renderWorkspace(string $workspace): void
+    {
+        $facilities=in_array($workspace,['combined','facilities'],true)?MapData::facilities():[];
+        $features=match($workspace){
+            'combined'=>MapData::features(),
+            'facilities'=>MapData::features(['hydrant']),
+            'incidents'=>MapData::features(['road_closure'],true),
+            'sar'=>MapData::features(['search_area','search_track','hazard','resource','other']),
+            'public'=>MapData::features(['road_closure']),
+            default=>[],
+        };
         $renderFeatures=MapData::renderFeatures($features);
-        $incidents=MapData::incidents();
-        $damageAssessments=MapData::damageAssessments();
-        $weatherAlerts=MapData::weatherAlerts();
+        $incidents=in_array($workspace,['combined','incidents'],true)?MapData::incidents():[];
+        $damageAssessments=in_array($workspace,['combined','incidents'],true)?MapData::damageAssessments():[];
+        $weatherAlerts=in_array($workspace,['combined','incidents','public'],true)?MapData::weatherAlerts():['available'=>false,'stale'=>false,'features'=>[]];
         $categories=MapData::categories();
         $settings=$this->mapSettings();
-        View::renderModule('operational-map','index',compact('facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','categories','settings'));
+        View::renderModule('operational-map','index',compact('workspace','facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','categories','settings'));
     }
 
     public function settings(): void

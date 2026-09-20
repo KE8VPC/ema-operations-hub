@@ -8,6 +8,7 @@ return [
  ['POST','/admin/situational-awareness/dashboard/status',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'dashboardStatus','situational_awareness.manage'],
  ['POST','/admin/situational-awareness/tile',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'saveTile','situational_awareness.layouts.manage'],
  ['POST','/admin/situational-awareness/tile/status',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'tileStatus','situational_awareness.layouts.manage'],
+ ['POST','/admin/situational-awareness/tile/delete',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'deleteTile','situational_awareness.layouts.manage'],
  ['POST','/admin/situational-awareness/source',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'saveSource','situational_awareness.sources.manage'],
  ['POST','/admin/situational-awareness/source/status',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'sourceStatus','situational_awareness.sources.manage'],
  ['POST','/admin/situational-awareness/source/delete',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'deleteSource','situational_awareness.sources.manage'],

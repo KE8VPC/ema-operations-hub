@@ -36,7 +36,7 @@ final class SessionRegistry
     {
         try {
             $lifetime = max(300, min(86400, (int) Config::get('security.session_lifetime', 7200)));
-            $stmt = Database::connection()->prepare('SELECT revoked_at,last_activity_at,(TIMESTAMPDIFF(SECOND,last_activity_at,NOW()) > ?) AS is_expired FROM app_sessions WHERE session_id=? AND user_id=?');
+            $stmt = Database::connection()->prepare('SELECT revoked_at,last_activity_at,TIMESTAMPDIFF(SECOND,last_activity_at,NOW()) AS inactive_seconds,(TIMESTAMPDIFF(SECOND,last_activity_at,NOW()) > ?) AS is_expired FROM app_sessions WHERE session_id=? AND user_id=?');
             $stmt->execute([$lifetime, session_id(), $userId]);
             $row = $stmt->fetch();
             if (!$row || $row['revoked_at']) return false;
@@ -48,8 +48,10 @@ final class SessionRegistry
                 Database::connection()->prepare('UPDATE app_sessions SET revoked_at=NOW() WHERE session_id=? AND revoked_at IS NULL')->execute([session_id()]);
                 return false;
             }
-            $update = Database::connection()->prepare('UPDATE app_sessions SET last_activity_at=NOW() WHERE session_id=? AND user_id=? AND revoked_at IS NULL');
-            $update->execute([session_id(), $userId]);
+            if ((int) $row['inactive_seconds'] >= 60) {
+                $update = Database::connection()->prepare('UPDATE app_sessions SET last_activity_at=NOW() WHERE session_id=? AND user_id=? AND revoked_at IS NULL');
+                $update->execute([session_id(), $userId]);
+            }
             // MySQL reports zero changed rows when registration and validation
             // occur within the same second. The selected, non-revoked registry
             // row above is the authorization decision; this update only touches

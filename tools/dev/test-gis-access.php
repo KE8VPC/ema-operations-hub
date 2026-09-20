@@ -21,7 +21,7 @@ namespace {
  \App\Core\Auth::$allowed=true;denied(fn()=>$controller->action(),419);
  \App\Core\Csrf::$valid=true;denied(fn()=>$controller->action(),422);
  \App\Core\Auth::$admin=false;$nav=require $root.'/modules/operational-map/navigation.php';
- check(count($nav)===1&&$nav[0]['label']==='Map','GIS navigation hidden from agency users');
+ check(count($nav)===1&&$nav[0]['label']==='Maps','GIS navigation hidden from agency users');
  \App\Core\Auth::$admin=true;$nav=require $root.'/modules/operational-map/navigation.php';check(count($nav)===2,'System Administrator navigation present');
  $sources=[['id'=>1,'catalog_key'=>'roads','rights_note'=>'<script>alert(1)</script>','schedule'=>'manual','enabled'=>0,'next_due_at'=>null,'active_run_id'=>10,'previous_run_id'=>null]];
  $base=['source_id'=>1,'catalog_key'=>'roads','ids_json'=>'[]','cursor_position'=>0,'stored_bytes'=>0,'attempts'=>0,'created_at'=>'2026-09-19 12:00:00','completed_at'=>'2026-09-19 12:01:00','next_attempt_at'=>null,'last_error'=>null,'changes'=>null,'bounds_remaining'=>0,'active_run_id'=>10,'previous_run_id'=>null];

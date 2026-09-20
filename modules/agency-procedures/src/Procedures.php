@@ -6,13 +6,16 @@ use App\Core\Database;
 use App\Core\HttpException;
 final class Procedures
 {
+    private static ?array $organizations = null;
+
     public static function organizations(): array
     {
+        if (self::$organizations !== null) return self::$organizations;
         $pdo = Database::connection();
-        if (Auth::isSystemAdmin()) return $pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        if (Auth::isSystemAdmin()) return self::$organizations = $pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
         $s = $pdo->prepare('SELECT o.id,o.name FROM organizations o WHERE o.is_active=1 AND EXISTS (SELECT 1 FROM user_organizations u WHERE u.organization_id=o.id AND u.user_id=? AND u.is_active=1) ORDER BY o.name');
         $s->execute([Auth::user()['id']]);
-        return $s->fetchAll();
+        return self::$organizations = $s->fetchAll();
     }
     public static function requireOrganization(int $id): void
     {

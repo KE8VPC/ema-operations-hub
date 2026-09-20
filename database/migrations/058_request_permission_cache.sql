@@ -1,0 +1,5 @@
+INSERT INTO changelog_releases
+(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES
+('1.3.45','Shared request performance','Reduces repeated database work on authenticated pages without changing authorization, session revocation, inactivity, or migration integrity decisions.','ready_for_testing',NULL,'Request-level permission, System Administrator, organization-scope and incident-access caches; shared module-migration ledger loading; throttled session activity writes.','Authorization and scope information is reused only within the current request. Session revocation and database-clock timeout checks still run on every request, while last-activity writes occur at most once per minute.','Eliminates duplicate navigation permission queries, repeated membership lookups, one migration-ledger query per installed module, and unnecessary per-page session writes.','Caches never persist across requests. Logout and revocation remain immediate, inactivity uses the database clock, and applied migration checksums remain enforced.',0,0,NOW(),NOW())
+ON DUPLICATE KEY UPDATE version=version;

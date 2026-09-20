@@ -8,6 +8,7 @@ Operational Mapping 1.8.0-alpha removes the original whole-snapshot preview ceil
 - Panning or zooming reloads the visible area after a short delay.
 - Each response is limited to 1,500 features and 5 MiB. If that limit is reached, the map asks the operator to zoom in.
 - The full approved snapshot bounds remain available for **Zoom to overlay**.
+- The first successful selection of a layer automatically fits the map to the approved snapshot boundary. Panning, zooming, and automatic viewport reloads do not repeatedly reset the operator's chosen view. Turning the overlay off and selecting it again starts a new initial fit.
 - Selecting an imported feature shows its approved layer name, source record ID, snapshot ID, and county attribution. No additional county attributes are exposed.
 - Server-side `mapping.view` permission checks still apply to every request.
 

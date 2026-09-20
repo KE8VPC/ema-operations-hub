@@ -1,9 +1,9 @@
 {
   "id": "operational-map",
   "name": "Operational Mapping",
-  "version": "1.9.0-alpha",
+  "version": "1.14.1-beta",
   "type": "module",
-  "description": "Permission-aware operational mapping, current weather-alert polygons, incident detail maps, staged KML import/export, and bounded viewport access to approved county GIS snapshots.",
+  "description": "Purpose-focused operational mapping for facilities, incidents and damage, search and rescue, public-conditions preview, and bounded county GIS snapshots.",
   "minimum_core_version": "1.3.42",
   "namespace": "Modules\\OperationalMap\\",
   "dependencies": [],

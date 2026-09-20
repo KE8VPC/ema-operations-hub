@@ -23,9 +23,10 @@ final class DashboardController
     public function index(): void
     {
         $dashboard=DashboardRepository::visible(trim((string)Request::input('dashboard')));
+        $dashboards=DashboardRepository::active();
         $formalStatus=$this->formalStatus();
         $this->securityHeaders($dashboard);
-        View::renderModule('situational-awareness','index',compact('dashboard','formalStatus'));
+        View::renderModule('situational-awareness','index',compact('dashboard','dashboards','formalStatus'));
     }
 
     public function wallboard(): void

@@ -1,0 +1,5 @@
+INSERT INTO changelog_releases
+(version,title,summary,status,release_date,additions,improvements,fixes,security_notes,is_public,is_pinned,created_at,updated_at)
+VALUES
+('Mapping 1.14.0-beta','Operational mapping workspace suite','Completes the purpose-focused mapping workspace suite and narrows feature queries for faster page loading.','ready_for_testing',NULL,'Search and Rescue map; authenticated Public Conditions preview; geometry-aware search-area, track, resource, clue and hazard layers.','Facilities, Incident and Damage, Search and Rescue, Public Conditions, County GIS and transitional combined maps now share one permission-aware renderer while loading only their relevant datasets.','Focused workspaces no longer load every operational feature before filtering.','All workspace data remains filtered by organization, incident and feature visibility on the server. Public Conditions is explicitly an authenticated preview and does not publish operational records.',0,0,NOW(),NOW())
+ON DUPLICATE KEY UPDATE version=version;

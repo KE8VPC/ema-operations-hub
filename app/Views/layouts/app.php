@@ -50,7 +50,7 @@ $showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSys
 $coreUpdateCount=0;$moduleUpdateCount=0;$updateStatusError=false;
 if(Auth::isSystemAdmin()){
     try{$coreUpdateCount=count(Migrations::pending());}catch(\Throwable){$updateStatusError=true;}
-    try{foreach(ModuleRegistry::all() as $module)$moduleUpdateCount+=count(ModuleMigrator::pending($module));}catch(\Throwable){$updateStatusError=true;}
+    try{foreach(ModuleRegistry::all() as $module)$moduleUpdateCount+=count(ModuleMigrator::pending($module,false));}catch(\Throwable){$updateStatusError=true;}
 }
 $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 ?>
@@ -60,9 +60,10 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title><?=View::e(Config::get('app.name'))?></title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link href="<?=View::e(Url::to('public/assets/app.css'))?>" rel="stylesheet">
-    <link href="<?=View::e(Url::to('public/assets/navigation.css'))?>" rel="stylesheet">
+    <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
+    <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
 </head>
 <body class="bg-body-tertiary app-shell">
 <a class="visually-hidden-focusable app-skip-link" href="#main-content">Skip to main content</a>

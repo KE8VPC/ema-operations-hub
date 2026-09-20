@@ -4,10 +4,15 @@ namespace App\Core;
 
 final class AgencyScope
 {
+    private static array $organizationCache = [];
+    private static array $incidentAccessCache = [];
+
     public static function organizationIds(?int $userId = null, string $capability = 'view'): array
     {
         $userId ??= (int) (Auth::user()['id'] ?? 0);
         if (!$userId) return [];
+        $cacheKey = $userId . ':' . $capability;
+        if (array_key_exists($cacheKey, self::$organizationCache)) return self::$organizationCache[$cacheKey];
         $column = match ($capability) {
             'create' => 'can_create_incidents',
             'update' => 'can_update_incidents',
@@ -18,11 +23,11 @@ final class AgencyScope
             $stmt = Database::connection()->prepare("SELECT organization_id FROM user_organizations WHERE user_id=? AND is_active=1 AND $column=1");
             $stmt->execute([$userId]);
             $ids = array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
-            if ($ids) return array_values(array_unique($ids));
+            if ($ids) return self::$organizationCache[$cacheKey] = array_values(array_unique($ids));
         } catch (\Throwable) {
         }
         $user = Auth::user();
-        return $user && (int) $user['id'] === $userId && !empty($user['organization_id']) ? [(int) $user['organization_id']] : [];
+        return self::$organizationCache[$cacheKey] = ($user && (int) $user['id'] === $userId && !empty($user['organization_id']) ? [(int) $user['organization_id']] : []);
     }
 
     public static function incidentSql(string $alias = 'i'): array
@@ -36,10 +41,11 @@ final class AgencyScope
     public static function incidentAccess(int $incidentId): ?string
     {
         if (Auth::isSystemAdmin()) return 'manager';
+        if (array_key_exists($incidentId, self::$incidentAccessCache)) return self::$incidentAccessCache[$incidentId];
         $stmt = Database::connection()->prepare("SELECT MAX(level_value) FROM (SELECT CASE WHEN uo.can_update_incidents=1 THEN 4 ELSE 1 END level_value FROM incidents i JOIN user_organizations uo ON uo.organization_id=i.organization_id AND uo.user_id=? AND uo.is_active=1 AND uo.can_view_incidents=1 WHERE i.id=? UNION ALL SELECT CASE ish.access_level WHEN 'manager' THEN 4 WHEN 'collaborate' THEN 3 WHEN 'participate' THEN 2 ELSE 1 END FROM incident_shares ish JOIN user_organizations uo ON uo.organization_id=ish.organization_id AND uo.user_id=? AND uo.is_active=1 AND uo.can_view_incidents=1 WHERE ish.incident_id=? AND ish.revoked_at IS NULL AND (ish.expires_at IS NULL OR ish.expires_at>NOW())) access_levels");
         $userId = (int) Auth::user()['id'];
         $stmt->execute([$userId, $incidentId, $userId, $incidentId]);
-        return match ((int) $stmt->fetchColumn()) {4 => 'manager', 3 => 'collaborate', 2 => 'participate', 1 => 'view', default => null};
+        return self::$incidentAccessCache[$incidentId] = match ((int) $stmt->fetchColumn()) {4 => 'manager', 3 => 'collaborate', 2 => 'participate', 1 => 'view', default => null};
     }
 
     public static function incidentCan(int $incidentId, string $required): bool
@@ -60,6 +66,15 @@ final class AgencyScope
         $userId = (int) Auth::user()['id'];
         $sql = "EXISTS(SELECT 1 FROM user_organizations uo WHERE uo.user_id=? AND uo.organization_id=$alias.organization_id AND uo.is_active=1 AND uo.can_view_incidents=1)";
         return [$sql, [$userId]];
+    }
+
+    public static function restrictionSql(string $alias = 'i'): array
+    {
+        if (Auth::isSystemAdmin()) return ['1=1', []];
+        if (!Auth::can('incidents.view_restricted')) return ["$alias.is_restricted=0", []];
+        $ids = self::organizationIds(null, 'restricted');
+        if (!$ids) return ["$alias.is_restricted=0", []];
+        return ["($alias.is_restricted=0 OR $alias.organization_id IN (" . implode(',', array_fill(0, count($ids), '?')) . '))', $ids];
     }
 
     public static function ownsOrganization(int $organizationId, string $capability = 'update'): bool

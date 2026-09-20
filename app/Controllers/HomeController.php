@@ -78,27 +78,27 @@ final class HomeController
             if(Auth::can('health.view'))$metricLinks['Core status']='health';
         } else {
             [$incidentScope, $incidentArgs] = AgencyScope::incidentSql('i');
+            [$restrictionScope, $restrictionArgs] = AgencyScope::restrictionSql('i');
             $operational = "i.voided_at IS NULL AND i.record_classification='Operational'";
-            $visible = "$operational AND $incidentScope";
-            $active = $pdo->prepare("SELECT i.organization_id,i.is_restricted,s.is_closed,p.level FROM incidents i JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id WHERE $visible");
-            $active->execute($incidentArgs);
-            $visibleIncidents = array_values(array_filter($active->fetchAll(), fn($incident) => !$incident['is_restricted'] || AgencyScope::canViewRestricted((int) $incident['organization_id'])));
+            $visible = "$operational AND $incidentScope AND $restrictionScope";
             $criticalLevel = (int) $pdo->query('SELECT COALESCE(MAX(level),0) FROM incident_priorities WHERE is_active=1')->fetchColumn();
+            $active = $pdo->prepare("SELECT COALESCE(SUM(s.is_closed=0),0) active_count,COALESCE(SUM(s.is_closed=0 AND p.level=?),0) critical_count FROM incidents i JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id WHERE $visible");
+            $active->execute([$criticalLevel,...$incidentArgs,...$restrictionArgs]);
+            $incidentCounts=$active->fetch()?:['active_count'=>0,'critical_count'=>0];
             $metrics = [
-                'Active incidents' => count(array_filter($visibleIncidents, fn($incident) => !(bool) $incident['is_closed'])),
-                'Critical incidents' => count(array_filter($visibleIncidents, fn($incident) => !(bool) $incident['is_closed'] && $criticalLevel > 0 && (int) $incident['level'] === $criticalLevel)),
+                'Active incidents' => (int)$incidentCounts['active_count'],
+                'Critical incidents' => $criticalLevel>0?(int)$incidentCounts['critical_count']:0,
             ];
             [$eocScope, $eocArgs] = AgencyScope::eocSql('e');
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM eoc_activations e WHERE e.status<>'Deactivated' AND e.voided_at IS NULL AND e.record_classification='Operational' AND $eocScope");
             $stmt->execute($eocArgs);
             $metrics['Active EOC'] = (int) $stmt->fetchColumn();
             $stmt = $pdo->prepare("SELECT a.*,u.name author_name,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incident_activity a JOIN users u ON u.id=a.created_by JOIN incidents i ON i.id=a.incident_id WHERE $visible ORDER BY a.created_at DESC LIMIT 50");
-            $stmt->execute($incidentArgs);
-            $visibleActivity = array_values(array_filter($stmt->fetchAll(), fn($row) => !$row['is_restricted'] || AgencyScope::canViewRestricted((int) $row['organization_id'])));
-            $recent = array_slice($visibleActivity, 0, 12);
-            $stmt = $pdo->prepare("SELECT i.organization_id,i.is_restricted FROM incident_activity a JOIN incidents i ON i.id=a.incident_id WHERE a.is_significant=1 AND a.created_at>=DATE_SUB(NOW(),INTERVAL 1 DAY) AND $visible");
-            $stmt->execute($incidentArgs);
-            $metrics['Significant events (24h)'] = count(array_filter($stmt->fetchAll(), fn($row) => !$row['is_restricted'] || AgencyScope::canViewRestricted((int) $row['organization_id'])));
+            $stmt->execute([...$incidentArgs,...$restrictionArgs]);
+            $recent = array_slice($stmt->fetchAll(), 0, 12);
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM incident_activity a JOIN incidents i ON i.id=a.incident_id WHERE a.is_significant=1 AND a.created_at>=DATE_SUB(NOW(),INTERVAL 1 DAY) AND $visible");
+            $stmt->execute([...$incidentArgs,...$restrictionArgs]);
+            $metrics['Significant events (24h)'] = (int)$stmt->fetchColumn();
             $stmt = $pdo->prepare("SELECT e.* FROM eoc_activations e WHERE e.status<>'Deactivated' AND e.voided_at IS NULL AND e.record_classification='Operational' AND $eocScope ORDER BY e.activated_at DESC LIMIT 1");
             $stmt->execute($eocArgs);
             $activeEoc = $stmt->fetch() ?: null;
@@ -121,7 +121,7 @@ final class HomeController
             if(($weatherFeed['state']??'')==='stale'&&!empty($weatherFeed['can_open']))$attention[]=['label'=>'Weather alert data is stale','detail'=>'Review provider status and the last successful poll.','url'=>'weather-alerts','level'=>'warning'];
             if(Auth::isSystemAdmin()){
                 try{
-                    $moduleUpdates=0;foreach(ModuleRegistry::all() as $module)$moduleUpdates+=count(ModuleMigrator::pending($module));
+                    $moduleUpdates=0;foreach(ModuleRegistry::all() as $module)$moduleUpdates+=count(ModuleMigrator::pending($module,false));
                     if($moduleUpdates)$attention[]=['label'=>$moduleUpdates.' module update'.($moduleUpdates===1?'':'s').' pending','detail'=>'Apply pending module migrations before relying on updated features.','url'=>'admin/modules','level'=>'warning'];
                     if(Auth::can('scheduler.manage')){$failed=(int)$pdo->query('SELECT COUNT(*) FROM scheduled_jobs WHERE is_enabled=1 AND consecutive_failures>0')->fetchColumn();if($failed)$attention[]=['label'=>$failed.' scheduled job'.($failed===1?' has':'s have').' failures','detail'=>'Review the latest protected job results.','url'=>'admin/scheduled-jobs','level'=>'danger'];}
                     if(isset($enabledModules['operational-map'])&&Auth::can('mapping.import')){$gisReview=(int)$pdo->query("SELECT COUNT(*) FROM gis_snapshot_runs WHERE state='review'")->fetchColumn();if($gisReview)$attention[]=['label'=>$gisReview.' GIS snapshot'.($gisReview===1?'':'s').' awaiting review','detail'=>'Approval is required before a snapshot becomes the active map reference.','url'=>'admin/operational-map/gis','level'=>'info'];}

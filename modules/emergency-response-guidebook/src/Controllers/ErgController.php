@@ -21,12 +21,15 @@ final class ErgController
         $q=trim((string)Request::input('q'));
         $guide=(int)Request::input('guide');
         $green=Request::input('green')==='1';
-        $sql="SELECT m.*,e.title edition_title,e.source_status,e.official_url FROM erg_materials m JOIN erg_editions e ON e.id=m.edition_id WHERE m.is_enabled=1 AND e.is_enabled=1";
+        $sql="SELECT m.id,m.un_na_number,m.material_name,m.guide_number,m.polymerization_hazard,m.green_table_applicable,m.pdf_page,m.printed_page FROM erg_materials m JOIN erg_editions e ON e.id=m.edition_id WHERE m.is_enabled=1 AND e.is_enabled=1";
         $args=[];
-        if($q!==''){$sql.=' AND (m.un_na_number LIKE ? OR m.material_name LIKE ? OR m.normalized_name LIKE ?)';$term='%'.$q.'%';array_push($args,$term,$term,$term);}
+        if($q!==''){
+            if(preg_match('/^(?:UN|NA)?\s*(\d{4})$/i',$q,$match)){$sql.=' AND m.un_na_number=?';$args[]=$match[1];}
+            else{$sql.=' AND (m.material_name LIKE ? OR m.normalized_name LIKE ?)';$term='%'.$q.'%';array_push($args,$term,$term);}
+        }
         if($guide>=111&&$guide<=174){$sql.=' AND m.guide_number=?';$args[]=$guide;}
         if($green)$sql.=' AND m.green_table_applicable=1';
-        $sql.=' ORDER BY CAST(m.un_na_number AS UNSIGNED),m.material_name LIMIT 250';
+        $sql.=' ORDER BY m.un_na_number,m.material_name LIMIT 250';
         $stmt=$pdo->prepare($sql);$stmt->execute($args);$materials=$stmt->fetchAll();
         $edition=$pdo->query("SELECT * FROM erg_editions WHERE edition_key='erg-2024-en' AND is_enabled=1")->fetch();
         View::renderModule('emergency-response-guidebook','index',compact('materials','edition','q','guide','green'));
@@ -47,7 +50,7 @@ final class ErgController
     {
         $number=(int)Request::input('number');
         $stmt=Database::connection()->prepare('SELECT g.*,e.title edition_title,e.publisher,e.official_url,e.source_status FROM erg_guides g JOIN erg_editions e ON e.id=g.edition_id WHERE g.guide_number=? AND g.is_enabled=1 AND e.is_enabled=1 ORDER BY e.edition_year DESC LIMIT 1');$stmt->execute([$number]);$guide=$stmt->fetch();if(!$guide)throw new HttpException(404,'ERG guide not found.');
-        $stmt=Database::connection()->prepare('SELECT id,un_na_number,material_name,polymerization_hazard,green_table_applicable FROM erg_materials WHERE edition_id=? AND guide_number=? AND is_enabled=1 ORDER BY CAST(un_na_number AS UNSIGNED),material_name LIMIT 250');$stmt->execute([$guide['edition_id'],$number]);$materials=$stmt->fetchAll();
+        $stmt=Database::connection()->prepare('SELECT id,un_na_number,material_name,polymerization_hazard,green_table_applicable FROM erg_materials WHERE edition_id=? AND guide_number=? AND is_enabled=1 ORDER BY un_na_number,material_name LIMIT 250');$stmt->execute([$guide['edition_id'],$number]);$materials=$stmt->fetchAll();
         View::renderModule('emergency-response-guidebook','guide',compact('guide','materials'));
     }
 

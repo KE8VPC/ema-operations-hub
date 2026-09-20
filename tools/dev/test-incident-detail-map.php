@@ -7,5 +7,5 @@ check(str_contains($controller,'MapData::incidentMap($incidentId)')&&str_contain
 check(str_contains($data,"AgencyScope::incidentCan(\$incidentId,'view')")&&str_contains($data,"'incident_id' => \$row['incident_id']"),'Incident and linked-feature scope is enforced server-side');
 check(str_contains($incidentView,"Auth::can('mapping.view')")&&str_contains($incidentView,"ModuleRegistry::enabled()['operational-map']"),'Incident page honors permission and optional module state');
 check(str_contains($incidentView,'emaIncidentMapMount')&&str_contains($incidentView,'public/assets/incident-map.js?v=1.7.0'),'Fetched panel is initialized by a base-path-safe asset');
-check(str_contains($panel,'Approximate:')&&str_contains($panel,'Open full Operational Map'),'Panel explains fallback provenance and links to full map');
+check(str_contains($panel,'Approximate:')&&str_contains($panel,'Open Incident &amp; Damage map'),'Panel explains fallback provenance and links to the focused incident workspace');
 echo "$count incident-detail map checks passed.\n";

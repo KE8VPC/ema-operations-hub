@@ -12,6 +12,8 @@ use App\Core\Url;
     <?php endif; ?>
 </div>
 
+<?php if(count($dashboards)>1):?><form class="card card-body shadow-sm mb-3" method="get" action="<?=Url::to('situational-awareness')?>"><div class="row g-2 align-items-end"><div class="col-md-8"><label class="form-label" for="situational-dashboard-profile">Dashboard profile</label><select class="form-select" id="situational-dashboard-profile" name="dashboard"><?php foreach($dashboards as $profile):?><option value="<?=\App\Core\View::e($profile['slug'])?>" <?=($dashboard&&$dashboard['slug']===$profile['slug'])?'selected':''?>><?=\App\Core\View::e($profile['name'])?><?=$profile['is_default']?' · Default':''?></option><?php endforeach;?></select></div><div class="col-md-4"><button class="btn btn-outline-primary w-100">Open selected dashboard</button></div></div></form><?php endif;?>
+
 <?php if($formalStatus):?><div class="alert d-flex flex-column flex-md-row align-items-md-center gap-2" style="border-left:5px solid <?=\App\Core\View::e($formalStatus['level_color'])?>"><strong>Authorized EOC status:</strong><span><?=\App\Core\View::e($formalStatus['display_code'].' · '.$formalStatus['level_title'])?></span><span class="text-secondary ms-md-auto">Effective <?=\App\Core\View::e(\App\Core\View::dateTime($formalStatus['effective_at']))?></span></div><?php endif;?>
 
 <?php if(Auth::can('situational_awareness.manage')):?><div class="mb-3"><a class="btn btn-outline-secondary" href="<?=Url::to('admin/situational-awareness'.($dashboard?'?dashboard='.$dashboard['id']:''))?>">Dashboard settings</a></div><?php endif;?>

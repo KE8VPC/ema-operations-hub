@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+$root=dirname(__DIR__,2);$controller=file_get_contents($root.'/modules/operational-map/src/Controllers/MapController.php');$view=file_get_contents($root.'/modules/operational-map/Views/index.php');$hub=file_get_contents($root.'/modules/operational-map/Views/hub.php');$routes=file_get_contents($root.'/modules/operational-map/routes.php');$count=0;
+function check(bool $ok,string $label):void{global $count;if(!$ok)throw new RuntimeException($label);++$count;echo "PASS $label\n";}
+check(str_contains($routes,"'/operational-map/combined'")&&str_contains($routes,"'/operational-map/facilities'")&&str_contains($routes,"'/operational-map/incidents'")&&str_contains($routes,"'/operational-map/gis-reference'")&&str_contains($routes,"'/operational-map/search-rescue'")&&str_contains($routes,"'/operational-map/public-conditions'"),'Focused and transitional workspace routes are registered');
+check(str_contains($controller,"renderWorkspace('facilities')")&&str_contains($controller,"renderWorkspace('incidents')")&&str_contains($controller,"renderWorkspace('gis')")&&str_contains($controller,"renderWorkspace('sar')")&&str_contains($controller,"renderWorkspace('public')")&&str_contains($controller,"renderWorkspace('combined')"),'All routes share one workspace renderer');
+check(str_contains($controller,"'facilities'=>MapData::features(['hydrant'])"),'Facilities workspace scopes operational features in SQL');
+check(str_contains($controller,"\$facilities=in_array(\$workspace,['combined','facilities'],true)?MapData::facilities():[]")&&str_contains($controller,"\$incidents=in_array(\$workspace,['combined','incidents'],true)?MapData::incidents():[]")&&str_contains($controller,"\$damageAssessments=in_array(\$workspace,['combined','incidents'],true)?MapData::damageAssessments():[]"),'Focused workspaces omit unrelated primary datasets');
+check(str_contains($controller,"'incidents'=>MapData::features(['road_closure'],true)")&&str_contains($controller,"['combined','incidents']"),'Incident workspace loads scoped response records and incident-linked closures');
+check(str_contains($controller,"'sar'=>MapData::features(['search_area','search_track','hazard','resource','other'])"),'Search and Rescue workspace scopes its operational categories in SQL');
+check(str_contains($controller,"['combined','incidents','public']")&&!str_contains($controller,"['combined','incidents','sar','public']"),'Search and Rescue does not automatically load weather alerts');
+check(str_contains($controller,"'public'=>MapData::features(['road_closure'])")&&str_contains($view,'Nothing on this page is public unless separately approved'),'Public Conditions remains an authenticated non-public preview');
+check(str_contains($controller,"default=>[]"),'GIS workspace does not query operational features');
+check(str_contains($view,"if(\$showGis)require __DIR__.'/gis-overlay.php'")&&str_contains($view,'<?php if($showFacilities):?>')&&str_contains($view,'<?php if($showIncidents):?>'),'Workspace-specific controls and GIS overlay are separated in the shared view');
+check(str_contains($hub,'Facilities &amp; Infrastructure')&&str_contains($hub,'Incident &amp; Damage')&&str_contains($hub,'Search &amp; Rescue')&&str_contains($hub,'County GIS Reference')&&str_contains($hub,'Public Conditions'),'Hub presents the planned workspace structure');
+check(str_contains($hub,"Url::to('operational-map/incidents')"),'Hub opens the focused incident workspace');
+check(str_contains($hub,"Url::to('operational-map/gis-reference')"),'Hub opens the focused GIS workspace');
+check(str_contains($hub,"Url::to('operational-map/search-rescue')")&&str_contains($hub,"Url::to('operational-map/public-conditions')"),'Hub opens Search and Rescue and Public Conditions workspaces');
+check(str_contains($view,"id:'operational-feature-fills'")&&str_contains($view,"id:'operational-feature-lines'")&&str_contains($view,"id:'sar-feature-points'"),'Search areas, tracks, resources, clues, and hazards render by geometry');
+check(str_contains($hub,'Auth::isSystemAdmin()')&&str_contains($hub,'operational-map/combined'),'Combined map is linked only to System Administrators from the hub');
+check(!str_contains($hub,'weather_alert_collection')&&!str_contains($hub,'damage_assessments'),'Hub cards do not embed operational datasets');
+echo "$count map-workspace checks passed. Static/local evidence only; hosted multi-account acceptance remains required.\n";
