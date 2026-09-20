@@ -118,7 +118,7 @@ final class HomeController
             $enabledModules=ModuleRegistry::enabled();
             if(Auth::can('incidents.view')){$metricLinks['Active incidents']='incidents';$metricLinks['Critical incidents']='incidents';$metricLinks['Significant events (24h)']='incidents';}
             if(Auth::can('eoc.view'))$metricLinks['Active EOC']='eoc';
-            if(($weatherFeed['state']??'')==='stale'&&!empty($weatherFeed['can_open']))$attention[]=['label'=>'Weather alert data is stale','detail'=>'Review provider status and the last successful poll.','url'=>'weather-alerts','level'=>'warning'];
+            if(($weatherFeed['state']??'')==='stale'&&!empty($weatherFeed['can_open']))$attention[]=['label'=>'Weather provider sync is delayed','detail'=>'No unexpired alerts are stored, but the provider poll is overdue. Review provider status.','url'=>'weather-alerts','level'=>'warning'];
             if(Auth::isSystemAdmin()){
                 try{
                     $moduleUpdates=0;foreach(ModuleRegistry::all() as $module)$moduleUpdates+=count(ModuleMigrator::pending($module,false));

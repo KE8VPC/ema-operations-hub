@@ -19,7 +19,7 @@ final class WeatherAlertController
     public function index():void
     {
         $pdo=Database::connection();$show=(string)Request::input('show');if(!in_array($show,['active','history'],true))$show='active';
-        $sql='SELECT w.*,a.acknowledged_at FROM weather_alerts w LEFT JOIN weather_alert_acknowledgments a ON a.weather_alert_id=w.id AND a.user_id=?'.($show==='active'?' WHERE w.is_active=1':'').' ORDER BY w.is_active DESC, FIELD(w.severity,\'Extreme\',\'Severe\',\'Moderate\',\'Minor\',\'Unknown\'), COALESCE(w.onset_at,w.effective_at) DESC LIMIT 250';
+        $current="w.is_active=1 AND (COALESCE(w.ends_at,w.expires_at) IS NULL OR COALESCE(w.ends_at,w.expires_at)>NOW())";$sql="SELECT w.*,IF($current,1,0) is_current,a.acknowledged_at FROM weather_alerts w LEFT JOIN weather_alert_acknowledgments a ON a.weather_alert_id=w.id AND a.user_id=?".($show==='active'?" WHERE $current":'')." ORDER BY is_current DESC, FIELD(w.severity,'Extreme','Severe','Moderate','Minor','Unknown'), COALESCE(w.onset_at,w.effective_at) DESC LIMIT 250";
         $query=$pdo->prepare($sql);$query->execute([(int)Auth::user()['id']]);$alerts=$query->fetchAll();$status=$this->statusData();
         View::renderModule('weather-alerts','index',compact('alerts','show','status'));
     }

@@ -18,7 +18,7 @@ final class PublicAlertFeed
         $last=(string)Settings::get('weather_alerts.last_success_at','');
         $interval=(int)(Database::connection()->query("SELECT interval_seconds FROM scheduled_jobs WHERE job_key='weather_alert_poll'")->fetchColumn()?:300);
         $stale=$last===''||time()-(int)strtotime($last)>max(900,$interval*3);
-        if($stale){$result['stale']=true;$result['message']=Settings::get('weather_alerts.public_show_stale_notice','1')==='1'?'Current NWS alert information is temporarily unavailable. Use official local warning sources for current information.':'';return $result;}
+        if($stale){$result['stale']=true;$result['message']=Settings::get('weather_alerts.public_show_stale_notice','1')==='1'?'NWS synchronization is delayed. Alerts shown below remain within their provider-stated effective periods; confirm current conditions through official warning sources.':'';}
         $minimum=(string)Settings::get('weather_alerts.public_minimum_severity','Severe');$minRank=self::RANK[$minimum]??3;
         $include=self::lines((string)Settings::get('weather_alerts.public_include_events',''));$exclude=self::lines((string)Settings::get('weather_alerts.public_exclude_events',''));
         $max=min(10,max(1,(int)Settings::get('weather_alerts.public_max_alerts','3')));

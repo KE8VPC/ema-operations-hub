@@ -22,8 +22,9 @@ $publicVerified=$showPublicEoc?($formalPublicStatus['updated_at']??$values['eoc_
 <section class="mb-4" aria-labelledby="public-weather-alerts-title">
  <div class="d-flex justify-content-between align-items-center gap-3 mb-2"><h2 class="h4 mb-0" id="public-weather-alerts-title">Current weather alerts</h2><span class="small text-secondary">Official NWS information</span></div>
  <?php if ($weatherFeed['message'] !== ''): ?>
-  <div class="alert alert-warning mb-0"><?=View::e($weatherFeed['message'])?></div>
- <?php elseif (!$weatherFeed['alerts']): ?>
+  <div class="alert alert-warning mb-3"><?=View::e($weatherFeed['message'])?></div>
+ <?php endif;?>
+ <?php if (!$weatherFeed['alerts']): ?>
   <div class="alert alert-success mb-0">No qualifying active NWS alerts are currently published for the monitored area.</div>
  <?php else: ?><div class="row g-3">
   <?php foreach ($weatherFeed['alerts'] as $alert):

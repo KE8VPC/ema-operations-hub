@@ -300,7 +300,7 @@ final class MapData
 
     public static function weatherAlerts(): array
     {
-        $result=['available'=>false,'stale'=>false,'features'=>[]];
+        $result=['available'=>false,'stale'=>false,'sync_delayed'=>false,'features'=>[]];
         if(!Auth::can('weather_alerts.view')||!isset(ModuleRegistry::enabled()['weather-alerts']))return $result;
         $pdo=Database::connection();
         $column=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='weather_alerts' AND COLUMN_NAME='geometry_json'")->fetchColumn();
@@ -308,7 +308,7 @@ final class MapData
         $result['available']=true;
         $last=(string)Settings::get('weather_alerts.last_success_at','');
         $interval=(int)($pdo->query("SELECT interval_seconds FROM scheduled_jobs WHERE job_key='weather_alert_poll'")->fetchColumn()?:300);
-        $result['stale']=$last===''||time()-(int)strtotime($last)>max(900,$interval*3);
+        $result['sync_delayed']=$last===''||time()-(int)strtotime($last)>max(900,$interval*3);
         $rows=$pdo->query("SELECT id,event_name,headline,area_description,severity,certainty,urgency,effective_at,onset_at,expires_at,ends_at,geometry_json FROM weather_alerts WHERE is_active=1 AND provider_status='Actual' AND geometry_json IS NOT NULL AND (COALESCE(ends_at,expires_at) IS NULL OR COALESCE(ends_at,expires_at)>NOW()) ORDER BY FIELD(severity,'Extreme','Severe','Moderate','Minor','Unknown'),COALESCE(onset_at,effective_at) DESC LIMIT 250")->fetchAll();
         foreach($rows as $row){
             try{$geometry=json_decode((string)$row['geometry_json'],true,64,JSON_THROW_ON_ERROR);self::validateWeatherGeometry($geometry);}catch(\Throwable){continue;}
@@ -317,23 +317,24 @@ final class MapData
                 'alert_id'=>(int)$row['id'],'event_name'=>(string)$row['event_name'],'headline'=>(string)($row['headline']?:$row['area_description']),
                 'area_description'=>(string)$row['area_description'],'severity'=>$severity,'certainty'=>(string)$row['certainty'],'urgency'=>(string)$row['urgency'],
                 'effective_at'=>$row['effective_at'],'onset_at'=>$row['onset_at'],'expires_at'=>$row['ends_at']?:$row['expires_at'],
-                'color'=>self::weatherSeverityColor($severity),'detail_url'=>Url::to('weather-alerts'),'is_stale'=>$result['stale'],
+                'color'=>self::weatherSeverityColor($severity),'detail_url'=>Url::to('weather-alerts'),
             ]];
         }
+        $result['stale']=$result['sync_delayed']&&!$result['features'];
         return $result;
     }
 
     public static function ohgoTraffic(): array
     {
-        $result=['available'=>false,'enabled'=>false,'stale'=>false,'last_success_at'=>'','features'=>[]];
+        $result=['available'=>false,'enabled'=>false,'stale'=>false,'sync_delayed'=>false,'last_success_at'=>'','features'=>[]];
         $pdo=Database::connection();
         $table=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ohgo_provider_records'")->fetchColumn();
         if($table!==1)return $result;
         $result['available']=true;$result['enabled']=Settings::get('mapping.ohgo.enabled','0')==='1';
         $last=(string)Settings::get('mapping.ohgo.last_success_at','');$result['last_success_at']=$last;
         $interval=(int)($pdo->query("SELECT interval_seconds FROM scheduled_jobs WHERE job_key='ohgo_traffic_poll'")->fetchColumn()?:300);
-        $result['stale']=$last===''||time()-(int)strtotime($last)>max(900,$interval*3);
-        $rows=$pdo->query("SELECT id,resource_type,provider_id,title,description,category,route_name,direction,road_status,geometry_json,start_at,end_at,provider_updated_at,last_seen_at,source_url FROM ohgo_provider_records WHERE is_active=1 ORDER BY resource_type,title LIMIT 1000")->fetchAll();
+        $result['sync_delayed']=$last===''||time()-(int)strtotime($last)>max(900,$interval*3);
+        $rows=$pdo->query("SELECT id,resource_type,provider_id,title,description,category,route_name,direction,road_status,geometry_json,start_at,end_at,provider_updated_at,last_seen_at,source_url FROM ohgo_provider_records WHERE is_active=1 AND (end_at IS NULL OR end_at>NOW()) ORDER BY resource_type,title LIMIT 1000")->fetchAll();
         foreach($rows as $row){
             try{$geometry=json_decode((string)$row['geometry_json'],true,64,JSON_THROW_ON_ERROR);self::validateOhgoGeometry($geometry);}catch(\Throwable){continue;}
             $resource=$row['resource_type']==='construction'?'construction':'incidents';
@@ -342,9 +343,10 @@ final class MapData
                 'description'=>(string)$row['description'],'category'=>(string)$row['category'],'route_name'=>(string)$row['route_name'],
                 'direction'=>(string)$row['direction'],'road_status'=>(string)$row['road_status'],'start_at'=>$row['start_at'],'end_at'=>$row['end_at'],
                 'provider_updated_at'=>$row['provider_updated_at'],'last_seen_at'=>$row['last_seen_at'],'source_url'=>(string)$row['source_url'],
-                'source_name'=>'Ohio Department of Transportation / OHGO','color'=>$resource==='construction'?'#fd7e14':'#dc3545','is_stale'=>$result['stale'],
+                'source_name'=>'Ohio Department of Transportation / OHGO','color'=>$resource==='construction'?'#fd7e14':'#dc3545',
             ]];
         }
+        $result['stale']=$result['sync_delayed']&&!$result['features'];
         return $result;
     }
 

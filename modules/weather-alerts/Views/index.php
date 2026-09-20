@@ -17,7 +17,7 @@ $providerClass = $status['is_stale'] ? 'alert-warning' : ($status['last_status']
  </div>
 </div>
 <div class="alert <?=$providerClass?>">
- <strong>Provider status:</strong> <?=$status['is_stale'] ? 'Stored alert data is stale. ' : ''?><?=View::e($status['last_message'])?>
+ <strong>Provider status:</strong> <?=$status['is_stale'] ? 'Provider synchronization is delayed. Unexpired records retain their stated end times. ' : ''?><?=View::e($status['last_message'])?>
  <?php if ($status['last_checked_at']): ?><span class="small">Last checked <?=View::e($status['last_checked_at'])?>.</span><?php endif; ?>
 </div>
 <div class="row g-3">
@@ -29,7 +29,7 @@ $providerClass = $status['is_stale'] ? 'alert-warning' : ($status['last_status']
  ?>
  <div class="col-12"><article class="card shadow-sm border-<?=$color?>"><div class="card-body">
   <div class="d-flex flex-column flex-lg-row justify-content-between gap-2"><div>
-   <div class="d-flex flex-wrap gap-2 mb-2"><span class="badge text-bg-<?=$color?>"><?=View::e($severity)?> severity</span><span class="badge text-bg-<?=$alert['is_active'] ? 'success' : 'secondary'?>"><?=$alert['is_active'] ? 'Active' : 'Ended'?></span></div>
+   <div class="d-flex flex-wrap gap-2 mb-2"><span class="badge text-bg-<?=$color?>"><?=View::e($severity)?> severity</span><span class="badge text-bg-<?=$alert['is_current'] ? 'success' : 'secondary'?>"><?=$alert['is_current'] ? 'Active' : 'Ended'?></span></div>
    <h2 class="h5 mb-1"><?=View::e($alert['event_name'])?></h2><div class="text-secondary"><?=View::e($headline)?></div>
   </div><div class="small text-lg-end text-secondary"><div>Effective <?=View::e($alert['effective_at'] ?: 'Not supplied')?></div><div>Expires <?=View::e($expiration)?></div></div></div>
   <details class="mt-3"><summary>Operational details</summary><div class="mt-3">
