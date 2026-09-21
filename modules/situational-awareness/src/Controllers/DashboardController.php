@@ -12,6 +12,46 @@ use Modules\SituationalAwareness\DashboardRepository;
 
 final class DashboardController
 {
+    public function rss():void
+    {
+        if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
+        $tile=DashboardRepository::tileWithSources((int)Request::input('tile'),true);
+        if(!$tile||($tile['tile_type']??'')!=='rss_feed'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'RSS tile not found.');
+        header('Cache-Control: no-store, private');header('Content-Type: application/json');
+        echo json_encode(\Modules\SituationalAwareness\RssFeed::tile($tile),JSON_THROW_ON_ERROR);
+    }
+    public function callVolume():void
+    {
+        if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
+        $tile=DashboardRepository::tile((int)Request::input('tile'));
+        if(!$tile||($tile['tile_type']??'')!=='call_volume'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Call-volume tile not found.');
+        header('Cache-Control: no-store, private');header('Content-Type: application/json');
+        echo json_encode(\Modules\SituationalAwareness\OperationalMetrics::callVolume(!empty($tile['organization_id'])?(int)$tile['organization_id']:null),JSON_THROW_ON_ERROR);
+    }
+    public function roadClosures():void
+    {
+        if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
+        $tile=DashboardRepository::tile((int)Request::input('tile'));
+        if(!$tile||($tile['tile_type']??'')!=='road_closures'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Road-closure tile not found.');
+        header('Cache-Control: no-store, private');header('Content-Type: application/json');
+        echo json_encode(\Modules\SituationalAwareness\OperationalMetrics::roadClosures(!empty($tile['organization_id'])?(int)$tile['organization_id']:null),JSON_THROW_ON_ERROR);
+    }
+    public function agencyActivity():void
+    {
+        if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
+        $tile=DashboardRepository::tile((int)Request::input('tile'));
+        if(!$tile||($tile['tile_type']??'')!=='agency_activity'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Agency-activity tile not found.');
+        header('Cache-Control: no-store, private');header('Content-Type: application/json');
+        echo json_encode(\Modules\SituationalAwareness\OperationalMetrics::agencyActivity((string)($tile['metric_period']??'month'),(int)($tile['ranking_limit']??3)),JSON_THROW_ON_ERROR);
+    }
+    public function activeUsers():void
+    {
+        if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
+        $tile=DashboardRepository::tile((int)Request::input('tile'));
+        if(!$tile||($tile['tile_type']??'')!=='active_users'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Active-users tile not found.');
+        header('Cache-Control: no-store, private');header('Content-Type: application/json');
+        echo json_encode(\Modules\SituationalAwareness\OperationalMetrics::activeUsers(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,(int)($tile['active_minutes']??15)),JSON_THROW_ON_ERROR);
+    }
     public function incidentSummary():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
@@ -50,7 +90,9 @@ final class DashboardController
         $hosts=[];foreach($dashboard['tiles']??[] as $tile)foreach($tile['sources']??[] as $source){$host=strtolower((string)($source['source_host']??''));if($host!==''&&preg_match('/^[a-z0-9.-]+$/',$host))$hosts[]='https://'.$host;}
         $external=implode(' ',array_unique($hosts));$external=$external!==''?' '.$external:'';
         header("Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:$external; media-src 'self'$external; frame-src 'self'$external; connect-src 'self'");
-        header('Referrer-Policy: no-referrer');
+        // YouTube requires an origin referrer to identify the embedding client.
+        // Cross-origin requests receive only the site origin, never its path or query.
+        header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
         header('X-Content-Type-Options: nosniff');
     }

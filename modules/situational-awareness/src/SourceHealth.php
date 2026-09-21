@@ -16,6 +16,27 @@ final class SourceHealth
 
     public static function staleMinutes():int{return min(10080,max(5,(int)Settings::get('situational_awareness.stale_minutes','60')));}
 
+    public static function youtubeVideoId(string $url):?string
+    {
+        $host=strtolower((string)parse_url($url,PHP_URL_HOST));$path=(string)parse_url($url,PHP_URL_PATH);$id='';
+        if(in_array($host,['youtube.com','www.youtube.com','m.youtube.com'],true)){
+            if($path==='/watch'){parse_str((string)parse_url($url,PHP_URL_QUERY),$query);$id=(string)($query['v']??'');}
+            elseif(preg_match('~^/(?:live|shorts|embed)/([A-Za-z0-9_-]{6,20})~',$path,$match))$id=$match[1];
+        }elseif($host==='youtu.be')$id=trim($path,'/');
+        elseif($host==='www.youtube-nocookie.com'&&preg_match('~^/embed/([A-Za-z0-9_-]{6,20})~',$path,$match))$id=$match[1];
+        return preg_match('/^[A-Za-z0-9_-]{6,20}$/',$id)?$id:null;
+    }
+
+    public static function youtubeEmbedUrl(string $url):?string
+    {
+        $id=self::youtubeVideoId($url);return $id===null?null:'https://www.youtube-nocookie.com/embed/'.$id.'?autoplay=1&mute=1&playsinline=1&rel=0';
+    }
+
+    public static function youtubeWatchUrl(string $url):?string
+    {
+        $id=self::youtubeVideoId($url);return $id===null?null:'https://www.youtube.com/watch?v='.$id;
+    }
+
     public static function assertAllowed(string $url):string
     {
         $host=strtolower(rtrim((string)parse_url($url,PHP_URL_HOST),'.'));
@@ -46,7 +67,7 @@ final class SourceHealth
         if(in_array($code,[401,403,407,451],true))return self::result('blocked','The provider refused or restricted the server-side check.',$code,$type);
         if($code<200||$code>=400)return self::result('unavailable','The provider returned HTTP '.$code.'.',$code,$type);
         $expected=(string)$source['source_type'];
-        if(($expected==='image'&&!str_starts_with($type,'image/'))||($expected==='video'&&!str_starts_with($type,'video/')))return self::result('incompatible','The returned content type does not match the configured source type.',$code,$type);
+        if(($expected==='image'&&!str_starts_with($type,'image/'))||($expected==='video'&&!str_starts_with($type,'video/'))||($expected==='rss'&&!str_contains($type,'xml')&&!str_contains($type,'rss')&&!str_contains($type,'atom')))return self::result('incompatible','The returned content type does not match the configured source type.',$code,$type);
         return self::result('available','Source responded successfully.',$code,$type);
     }
 

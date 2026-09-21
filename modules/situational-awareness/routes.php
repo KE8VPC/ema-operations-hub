@@ -1,5 +1,10 @@
 <?php
 return [
+ ['GET','/situational-awareness/rss',Modules\SituationalAwareness\Controllers\DashboardController::class,'rss','situational_awareness.view'],
+ ['GET','/situational-awareness/call-volume',Modules\SituationalAwareness\Controllers\DashboardController::class,'callVolume','incidents.view'],
+ ['GET','/situational-awareness/road-closures',Modules\SituationalAwareness\Controllers\DashboardController::class,'roadClosures','mapping.view'],
+ ['GET','/situational-awareness/agency-activity',Modules\SituationalAwareness\Controllers\DashboardController::class,'agencyActivity','incidents.view'],
+ ['GET','/situational-awareness/active-users',Modules\SituationalAwareness\Controllers\DashboardController::class,'activeUsers','situational_awareness.view'],
  ['GET','/situational-awareness/incident-summary',Modules\SituationalAwareness\Controllers\DashboardController::class,'incidentSummary','incidents.view'],
  ['GET','/situational-awareness',Modules\SituationalAwareness\Controllers\DashboardController::class,'index','situational_awareness.view'],
  ['GET','/situational-awareness/wallboard',Modules\SituationalAwareness\Controllers\DashboardController::class,'wallboard','situational_awareness.wallboard'],
