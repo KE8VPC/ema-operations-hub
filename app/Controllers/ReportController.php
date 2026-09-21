@@ -37,7 +37,11 @@ final class ReportController
         $attachments = $stmt->fetchAll();
         $photos = array_values(array_filter($attachments, fn(array $file): bool => ($file['media_kind'] ?? '') === 'image' || in_array($file['mime_type'], ['image/jpeg','image/png'], true)));
         $otherAttachments = array_values(array_filter($attachments, fn(array $file): bool => !in_array($file, $photos, true)));
-        View::render('incidents/report', compact('incident', 'activity', 'participants', 'narratives', 'photos', 'otherAttachments'), 'print');
+        $mapSummary=null;
+        if(Auth::can('mapping.view')&&isset(\App\Core\ModuleRegistry::enabled()['operational-map'])){
+            try{$mapSummary=\Modules\OperationalMap\MapData::incidentMap($id);}catch(\Throwable){}
+        }
+        View::render('incidents/report', compact('incident', 'activity', 'participants', 'narratives', 'photos', 'otherAttachments', 'mapSummary'), 'print');
     }
 
     public function eoc(): void

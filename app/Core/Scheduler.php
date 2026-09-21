@@ -4,18 +4,19 @@ namespace App\Core;
 
 final class Scheduler
 {
-    public static function due(int $limit = 1): array
+    public static function due(int $limit = 1, bool $pseudoOnly = true): array
     {
         $limit = min(10, max(1, $limit));
-        $stmt = Database::connection()->prepare("SELECT job_key FROM scheduled_jobs WHERE is_enabled=1 AND allow_pseudo_cron=1 AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (lease_expires_at IS NULL OR lease_expires_at<NOW()) ORDER BY COALESCE(next_run_at,'1970-01-01') LIMIT " . $limit);
+        $stmt = Database::connection()->prepare("SELECT job_key FROM scheduled_jobs WHERE is_enabled=1" . ($pseudoOnly ? " AND allow_pseudo_cron=1" : "") . " AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (lease_expires_at IS NULL OR lease_expires_at<NOW()) ORDER BY COALESCE(next_run_at,'1970-01-01') LIMIT " . $limit);
         $stmt->execute();
         return $stmt->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     public static function runDue(string $source = 'pseudo_cron', int $limit = 1): array
     {
+        if (!in_array($source, ['pseudo_cron', 'cron'], true)) throw new \InvalidArgumentException('Invalid due-job trigger source.');
         $results = [];
-        foreach (self::due($limit) as $jobKey) $results[$jobKey] = self::run((string) $jobKey, $source, null);
+        foreach (self::due($limit, $source === 'pseudo_cron') as $jobKey) $results[$jobKey] = self::run((string) $jobKey, $source, null);
         return $results;
     }
 

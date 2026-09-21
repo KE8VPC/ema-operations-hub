@@ -216,7 +216,20 @@ final class MapData
         $incidents=self::incidents($incidentId);if(!$incidents)throw new HttpException(404,'Incident map is unavailable.');
         $features=array_values(array_filter(self::features(),static fn(array $feature):bool=>(int)($feature['properties']['incident_id']??0)===$incidentId));
         $assessments=array_values(array_filter(self::damageAssessments(),static fn(array $assessment):bool=>(int)$assessment['incident_id']===$incidentId));
-        return ['incident'=>$incidents[0],'features'=>self::renderFeatures($features),'damage_assessments'=>$assessments,'settings'=>self::displaySettings()];
+        $weather=self::weatherAlerts();
+        $weatherFeatures=[];
+        if($weather['available']){
+            $longitude=(float)$incidents[0]['longitude'];$latitude=(float)$incidents[0]['latitude'];
+            $weatherFeatures=array_values(array_filter($weather['features'],static fn(array $feature):bool=>self::weatherGeometryContainsPoint($feature['geometry']??[],$longitude,$latitude)));
+        }
+        return [
+            'incident'=>$incidents[0],
+            'features'=>self::renderFeatures($features),
+            'damage_assessments'=>$assessments,
+            'weather_alerts'=>$weatherFeatures,
+            'weather_status'=>['available'=>(bool)$weather['available'],'sync_delayed'=>(bool)$weather['sync_delayed']],
+            'settings'=>self::displaySettings(),
+        ];
     }
 
     public static function displaySettings():array
@@ -499,6 +512,37 @@ final class MapData
     {
         if(!is_array($geometry)||!in_array($geometry['type']??null,['Polygon','MultiPolygon'],true)||!is_array($geometry['coordinates']??null))throw new \InvalidArgumentException('Invalid weather geometry.');
         self::validateCoordinates($geometry['coordinates'],0);
+    }
+
+    private static function weatherGeometryContainsPoint(array $geometry,float $longitude,float $latitude):bool
+    {
+        $type=$geometry['type']??'';$coordinates=$geometry['coordinates']??null;
+        if(!is_array($coordinates))return false;
+        if($type==='Polygon')return self::polygonContainsPoint($coordinates,$longitude,$latitude);
+        if($type==='MultiPolygon'){
+            foreach($coordinates as $polygon)if(is_array($polygon)&&self::polygonContainsPoint($polygon,$longitude,$latitude))return true;
+        }
+        return false;
+    }
+
+    private static function polygonContainsPoint(array $rings,float $longitude,float $latitude):bool
+    {
+        if(!$rings||!is_array($rings[0]??null)||!self::ringContainsPoint($rings[0],$longitude,$latitude))return false;
+        foreach(array_slice($rings,1) as $hole)if(is_array($hole)&&self::ringContainsPoint($hole,$longitude,$latitude))return false;
+        return true;
+    }
+
+    private static function ringContainsPoint(array $ring,float $longitude,float $latitude):bool
+    {
+        $inside=false;$count=count($ring);if($count<3)return false;
+        for($i=0,$j=$count-1;$i<$count;$j=$i++){
+            $a=$ring[$i]??null;$b=$ring[$j]??null;
+            if(!is_array($a)||!is_array($b)||!is_numeric($a[0]??null)||!is_numeric($a[1]??null)||!is_numeric($b[0]??null)||!is_numeric($b[1]??null))continue;
+            $xi=(float)$a[0];$yi=(float)$a[1];$xj=(float)$b[0];$yj=(float)$b[1];
+            $crosses=(($yi>$latitude)!==($yj>$latitude))&&($longitude<($xj-$xi)*($latitude-$yi)/(($yj-$yi)?:PHP_FLOAT_EPSILON)+$xi);
+            if($crosses)$inside=!$inside;
+        }
+        return $inside;
     }
 
     private static function validateOhgoGeometry(mixed $geometry): void
