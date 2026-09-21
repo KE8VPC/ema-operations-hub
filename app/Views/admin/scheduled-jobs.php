@@ -5,7 +5,7 @@
 <div class="card shadow-sm mb-4">
     <div class="card-header fw-semibold">Registered jobs</div>
     <div class="card-body border-bottom small text-secondary">
-        Enabled permits a manual run. Automatic execution additionally requires hosting-provider cron, or enabled global pseudo-cron with visitor triggering allowed for that job. Enable Pager Audio and weather jobs in their respective settings pages.
+        Enabled permits a manual run. Automatic execution additionally requires hosting-provider cron, or enabled global pseudo-cron with visitor triggering allowed for that job. Enable Pager Audio, weather, and traffic jobs in their respective settings pages. The GIS importer can be controlled here.
     </div>
     <div class="table-responsive"><table class="table align-middle mb-0">
         <thead><tr><th>Job</th><th>Interval</th><th>Last completed</th><th>Next due</th><th>Result</th><th>Actions</th></tr></thead>
@@ -14,8 +14,11 @@
             $settingsPath=match($job['job_key']){
                 'pager_audio_scan','pager_audio_reconcile','pager_audio_purge'=>'admin/pager-audio',
                 'weather_alert_poll'=>'admin/weather-alerts',
+                'gis_snapshot_step'=>'admin/operational-map/gis',
+                'email_queue_delivery'=>'admin/email',
                 default=>null,
             };
+            $directSettings=$job['job_key']==='gis_snapshot_step';
         ?><tr>
             <td><strong><?=View::e($job['display_name'])?></strong>
                 <span class="badge text-bg-<?=$jobEnabled?'success':'secondary'?>"><?=$jobEnabled?'Enabled':'Disabled'?></span>
@@ -31,7 +34,15 @@
                     <?=Csrf::field()?><input type="hidden" name="job_key" value="<?=View::e($job['job_key'])?>">
                     <button class="btn btn-sm btn-outline-primary" <?=$jobEnabled?'':'disabled aria-disabled="true"'?>>Run now</button>
                 </form>
-                <?php if($settingsPath): ?><a class="d-inline-block small mt-1" href="<?=View::e(Url::to($settingsPath))?>">Job settings</a><?php endif; ?>
+                <?php if($directSettings): ?>
+                    <form method="post" action="<?=Url::to('admin/scheduled-jobs/job')?>" class="border rounded p-2 mt-2" onsubmit="return confirm('Save GIS scheduled-job settings?');">
+                        <?=Csrf::field()?><input type="hidden" name="job_key" value="gis_snapshot_step">
+                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="gis_job_enabled" name="is_enabled" value="1" <?=$jobEnabled?'checked':''?>><label class="form-check-label small" for="gis_job_enabled">Enable job</label></div>
+                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="gis_job_pseudo" name="allow_pseudo_cron" value="1" <?=$job['allow_pseudo_cron']?'checked':''?>><label class="form-check-label small" for="gis_job_pseudo">Allow visitor triggering</label></div>
+                        <button class="btn btn-sm btn-outline-secondary mt-1">Save job</button>
+                    </form>
+                <?php endif; ?>
+                <?php if($settingsPath): ?><a class="d-inline-block small mt-1" href="<?=View::e(Url::to($settingsPath))?>"><?=$directSettings?'GIS sources and schedules':'Job settings'?></a><?php endif; ?>
             </td>
         </tr><?php endforeach; ?>
         <?php if(!$jobs): ?><tr><td colspan="6" class="text-secondary">No jobs registered.</td></tr><?php endif; ?>

@@ -23,6 +23,7 @@ use App\Controllers\ChangelogController;
 use App\Controllers\NerisReportController;
 use App\Controllers\SitrepController;
 use App\Controllers\EocStatusController;
+use App\Controllers\EmailController;
 
 final class App
 {
@@ -50,11 +51,16 @@ final class App
             'GET /' => [HomeController::class,'publicHome'], 'GET /dashboard' => [HomeController::class,'dashboard'], 'GET /health' => [HomeController::class,'health'],
             'GET /changelog' => [ChangelogController::class,'publicIndex'],
             'GET /login' => [AuthController::class,'login'], 'POST /login' => [AuthController::class,'authenticate'], 'POST /logout' => [AuthController::class,'logout'],
+            'GET /forgot-password' => [EmailController::class,'forgot'], 'POST /forgot-password' => [EmailController::class,'requestRecovery'],
+            'GET /reset-password' => [EmailController::class,'reset'], 'POST /reset-password' => [EmailController::class,'saveReset'],
+            'GET /accept-invitation' => [EmailController::class,'acceptInvite'], 'POST /accept-invitation' => [EmailController::class,'activateInvite'], 'GET /verify-email' => [EmailController::class,'verify'],
             'GET /two-factor/challenge' => [TwoFactorController::class,'challenge'], 'POST /two-factor/challenge' => [TwoFactorController::class,'verify'],
             'GET /account/password' => [AccountController::class,'password'], 'POST /account/password' => [AccountController::class,'updatePassword'],
             'GET /account/security' => [TwoFactorController::class,'security'], 'GET /account/two-factor/setup' => [TwoFactorController::class,'setup'], 'POST /account/two-factor/enable' => [TwoFactorController::class,'enable'],
+            'GET /account/email' => [EmailController::class,'account'], 'POST /account/email/preferences' => [EmailController::class,'savePreferences'], 'POST /account/email/verify' => [EmailController::class,'sendVerification'],
             'GET /account/two-factor/recovery-codes' => [TwoFactorController::class,'recoveryCodes'], 'POST /account/two-factor/recovery-codes' => [TwoFactorController::class,'acknowledgeCodes'], 'POST /account/two-factor/regenerate' => [TwoFactorController::class,'regenerate'],
             'GET /admin/users' => [AdminController::class,'users'], 'GET /admin/users/create' => [AdminController::class,'create'], 'POST /admin/users/create' => [AdminController::class,'store'],
+            'GET /admin/users/invite' => [EmailController::class,'invite'], 'POST /admin/users/invite' => [EmailController::class,'sendInvite'],
             'GET /admin/users/edit' => [AdminController::class,'edit'], 'POST /admin/users/edit' => [AdminController::class,'update'],
             'POST /admin/users/revoke-sessions' => [AdminController::class,'revokeSessions'],
             'GET /admin/users/lifecycle' => [\App\Controllers\UserLifecycleController::class,'index'],
@@ -70,7 +76,8 @@ final class App
             'GET /admin/agency-relationships' => [AccessController::class,'relationships'], 'POST /admin/agency-relationships' => [AccessController::class,'saveRelationship'],
             'GET /admin/roles' => [AccessController::class,'roles'], 'GET /admin/roles/form' => [AccessController::class,'roleForm'], 'POST /admin/roles/save' => [AccessController::class,'saveRole'],
             'GET /admin/updates' => [SystemController::class,'updates'], 'POST /admin/updates' => [SystemController::class,'apply'],
-            'GET /admin/scheduled-jobs' => [SystemController::class,'scheduler'], 'POST /admin/scheduled-jobs' => [SystemController::class,'saveScheduler'], 'POST /admin/scheduled-jobs/run' => [SystemController::class,'runJob'],
+            'GET /admin/email' => [EmailController::class,'settings'], 'POST /admin/email' => [EmailController::class,'saveSettings'], 'POST /admin/email/test' => [EmailController::class,'test'], 'POST /admin/email/run' => [EmailController::class,'runQueue'],
+            'GET /admin/scheduled-jobs' => [SystemController::class,'scheduler'], 'POST /admin/scheduled-jobs' => [SystemController::class,'saveScheduler'], 'POST /admin/scheduled-jobs/job' => [SystemController::class,'saveJob'], 'POST /admin/scheduled-jobs/run' => [SystemController::class,'runJob'],
             'GET /incidents' => [IncidentController::class,'index'], 'GET /incidents/create' => [IncidentController::class,'create'], 'POST /incidents/create' => [IncidentController::class,'store'],
             'GET /incidents/edit' => [IncidentController::class,'edit'], 'POST /incidents/edit' => [IncidentController::class,'update'], 'GET /incidents/view' => [IncidentController::class,'show'],
             'POST /incidents/activity' => [IncidentController::class,'addActivity'], 'POST /incidents/participant' => [IncidentController::class,'addParticipant'], 'POST /incidents/assignment' => [IncidentController::class,'addAssignment'],

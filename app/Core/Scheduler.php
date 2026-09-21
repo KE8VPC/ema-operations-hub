@@ -83,6 +83,7 @@ final class Scheduler
             try { return (new \Modules\OperationalMap\OhgoImporter())->poll(); }
             finally { flock($lock, LOCK_UN); fclose($lock); }
         }
+        if ($jobKey === 'email_queue_delivery') return EmailManager::deliver(5);
         if (!in_array($jobKey, ['pager_audio_scan', 'pager_audio_purge', 'pager_audio_reconcile'], true)) throw new \RuntimeException('The scheduled job is not registered in this application version.');
         $module = ModuleRegistry::get('pager-audio');
         if (!$module || !$module['enabled']) throw new \RuntimeException('Pager Audio is not enabled.');
@@ -101,6 +102,7 @@ final class Scheduler
 
     private static function summary(array $result): string
     {
+        if (array_key_exists('sent', $result)) return sprintf('%s Sent: %d; waiting: %d; errors: %d.', (string)($result['message']??'Completed.'),(int)($result['sent']??0),(int)($result['waiting']??0),(int)($result['errors']??0));
         if (array_key_exists('updated', $result)) return sprintf('%s Scanned: %d; imported: %d; updated: %d; unchanged: %d; expired: %d; errors: %d.', (string) ($result['message'] ?? 'Completed.'), (int) ($result['scanned'] ?? 0), (int) ($result['imported'] ?? 0), (int) ($result['updated'] ?? 0), (int) ($result['unchanged'] ?? 0), (int) ($result['expired'] ?? 0), (int) ($result['errors'] ?? 0));
         if (array_key_exists('deleted', $result)) return sprintf('%s Eligible: %d; deleted: %d; already missing: %d; errors: %d.', (string) ($result['message'] ?? 'Completed.'), (int) ($result['eligible'] ?? 0), (int) ($result['deleted'] ?? 0), (int) ($result['missing'] ?? 0), (int) ($result['errors'] ?? 0));
         if (array_key_exists('checked', $result)) return sprintf('%s Checked: %d; missing: %d; unlinked: %d; errors: %d.', (string)($result['message']??'Completed.'),(int)($result['checked']??0),(int)($result['missing']??0),(int)($result['unlinked']??0),(int)($result['errors']??0));

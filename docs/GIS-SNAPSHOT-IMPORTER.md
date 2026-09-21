@@ -20,12 +20,12 @@ Configuration, credentials, recordings, uploads, and existing operational record
 
 Start with township boundaries after confirming reuse permission. Save its permission reference, select Manual only, and enable downloads. Click Start update and then Run one batch. Each click performs at most one outbound request. Repeated clicks inside one minute do not issue another request. Metadata, ID inventory, feature batches, and final verification are separate steps, so an initial step may import zero features.
 
-For unattended progress, enable **GIS snapshot importer (one throttled step)** in System → Scheduled jobs. Choose either:
+For unattended progress, open **System → Scheduled jobs**, find **GIS snapshot importer (one throttled step)**, switch on **Enable job**, and save after confirming the change. Choose either:
 
 - Host cron: run the hosting PHP CLI with the absolute application path to `tools/import-gis-snapshots.php` once per minute. For example, substitute your actual paths in `php /absolute/application/path/tools/import-gis-snapshots.php`. The script accepts no web requests.
-- Pseudo-cron: enable the application's existing pseudo-cron feature and allow this job to run through it. Progress depends on visits; it is not a guaranteed exact-time scheduler.
+- Pseudo-cron: also switch on **Allow visitor triggering**, then enable the page's global **Enable visitor-triggered background jobs** setting. Progress depends on visits; it is not a guaranteed exact-time scheduler.
 
-The job and its pseudo-cron permission start disabled. Manual Run one batch works independently of that job setting, but only enabled sources are processed. No downloads occur just by viewing this page. A due scheduled source can start when the worker next runs.
+The job and its pseudo-cron permission start disabled. The Scheduled Jobs **Run now** button becomes available after the job is enabled. The GIS page's **Run one batch** action works independently of that job setting, but only enabled sources are processed. No downloads occur just by viewing either page. A due scheduled source can start when the worker next runs.
 
 Choose Quarterly or Semiannual for future refreshes. Saving a schedule sets its next due date three or six calendar months ahead, clamped at month end. Approval resets that interval from approval time. Use Start update for the first import or an early refresh. Refresh is a new full snapshot, not destructive in-place synchronization or a source-side delta feed.
 

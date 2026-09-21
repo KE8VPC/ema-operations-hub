@@ -37,7 +37,7 @@ $pathActive=static function(array $paths)use($currentPath):bool{
 };
 $organizationsActive=$pathActive(['/admin/organizations','/admin/organization-capabilities','/admin/agency-relationships','/admin/users','/admin/roles']);
 $administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings','/admin/public-home','/admin/situational-awareness']);
-$systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates']);
+$systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates','/admin/email']);
 $administrationActive=$administrationActive||$pathActive(['/admin/eoc-status'])||$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$moduleSettingsNavigation));
 $accountActive=$pathActive(['/account']);
 $nioshActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$nioshNavigation));
@@ -47,7 +47,7 @@ $helpActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim((strin
 $eocActive=$pathActive(['/eoc','/sitreps','/admin/eoc-status']);
 $showOrganizations=Auth::can('organizations.manage')||Auth::can('agency_relationships.manage')||Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('roles.manage');
 $showAdministration=Auth::can('incident_config.manage')||Auth::can('security.2fa.manage')||Auth::can('modules.manage')||Auth::can('changelog.manage')||Auth::can('audit.view')||Auth::can('settings.footer')||Auth::can('settings.public_home')||$moduleSettingsNavigation||Auth::can('eoc_status.manage');
-$showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::isSystemAdmin();
+$showSystem=Auth::can('health.view')||Auth::can('scheduler.manage')||Auth::can('email.manage')||Auth::isSystemAdmin();
 $coreUpdateCount=0;$moduleUpdateCount=0;$updateStatusError=false;
 if(Auth::isSystemAdmin()){
     try{$coreUpdateCount=count(Migrations::pending());}catch(\Throwable){$updateStatusError=true;}
@@ -133,6 +133,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                         <?php if(Auth::can('organizations.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/organizations'])?'active':''?>" href="<?=Url::to('admin/organizations')?>">Organizations and agencies</a></li><li><a class="dropdown-item <?=$pathActive(['/admin/organization-capabilities'])?'active':''?>" href="<?=Url::to('admin/organization-capabilities')?>">Capabilities</a></li><?php endif; ?>
                         <?php if(Auth::can('agency_relationships.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/agency-relationships'])?'active':''?>" href="<?=Url::to('admin/agency-relationships')?>">Sharing relationships</a></li><?php endif; ?>
                         <?php if(Auth::can('users.manage')||Auth::can('users.manage_organization')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/users'])?'active':''?>" href="<?=Url::to('admin/users')?>">Users</a></li><?php endif; ?>
+                        <?php if(Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('users.invite_organization')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/users/invite'])?'active':''?>" href="<?=Url::to('admin/users/invite')?>">Invite user</a></li><?php endif; ?>
                         <?php if(Auth::can('roles.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/roles'])?'active':''?>" href="<?=Url::to('admin/roles')?>">Roles</a></li><?php endif; ?>
                     </ul>
                 </li>
@@ -163,6 +164,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                     <ul class="dropdown-menu">
                         <?php if(Auth::can('health.view')): ?><li><a class="dropdown-item <?=$pathActive(['/health'])?'active':''?>" href="<?=Url::to('health')?>">System health</a></li><?php endif; ?>
                         <?php if(Auth::can('scheduler.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/scheduled-jobs'])?'active':''?>" href="<?=Url::to('admin/scheduled-jobs')?>">Scheduled jobs</a></li><?php endif; ?>
+                        <?php if(Auth::can('email.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/email'])?'active':''?>" href="<?=Url::to('admin/email')?>">Email delivery</a></li><?php endif; ?>
                         <?php if(Auth::isSystemAdmin()): ?><li><a class="dropdown-item <?=$pathActive(['/admin/updates'])?'active':''?>" href="<?=Url::to('admin/updates')?>">System updates<?php if($coreUpdateCount):?> <span class="badge text-bg-warning float-end"><?=$coreUpdateCount?></span><?php endif;?></a></li><?php endif; ?>
                         <?php if(Auth::can('modules.manage')&&$moduleUpdateCount): ?><li><a class="dropdown-item <?=$pathActive(['/admin/modules'])?'active':''?>" href="<?=Url::to('admin/modules')?>">Module updates <span class="badge text-bg-warning float-end"><?=$moduleUpdateCount?></span></a></li><?php endif; ?>
                     </ul>
@@ -176,6 +178,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                     <ul class="dropdown-menu dropdown-menu-lg-end">
                         <li><h2 class="dropdown-header"><?=View::e($user['organization_name']??'No organization')?></h2></li>
                         <li><a class="dropdown-item <?=$accountActive?'active':''?>" href="<?=Url::to('account/security')?>">My security</a></li>
+                        <li><a class="dropdown-item <?=$pathActive(['/account/email'])?'active':''?>" href="<?=Url::to('account/email')?>">Email and notifications</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li><form method="post" action="<?=Url::to('logout')?>"><?=Csrf::field()?><button class="dropdown-item" type="submit">Sign out</button></form></li>
                     </ul>
