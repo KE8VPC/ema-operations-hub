@@ -7,8 +7,8 @@ The external recorder remains responsible for tone detection, recording, filenam
 The final six underscore-separated numeric filename fields are parsed as `year_month_day_hour_minute_second`. Everything before them is the agency key. Examples:
 
 ```text
-Minster_FD_2026_08_21_16_08_33.mp3
-Auglaize_All_call_2026_08_09_20_19_46.mp3
+Example_FD_2026_08_21_16_08_33.mp3
+County_All_Call_2026_08_09_20_19_46.mp3
 St_Johns_FD-EMS_2026_08_24_11_22_15.mp3
 ```
 

@@ -13,7 +13,7 @@
 <div class="col-md-6"><label class="form-label" for="receiver-<?=$i?>">Receiver filter (optional)</label><input class="form-control" id="receiver-<?=$i?>" name="profiles[<?=$i?>][receiver]" maxlength="64" value="<?=View::e($p['receiver'])?>" placeholder="For example Laptop2"><small class="text-secondary">Matches the extracted receiver label. Leave blank for all receivers.</small></div>
 <div class="col-md-6 align-self-center"><label><input type="checkbox" name="profiles[<?=$i?>][enabled]" value="1" <?=$p['enabled']?'checked':''?>> Enabled</label></div>
 </div></div></fieldset><?php endforeach;?>
-<label class="form-label" for="sample">Sample filename</label><input class="form-control mb-3" id="sample" name="sample" maxlength="255" value="<?=View::e($sample)?>" placeholder="Wapak_FD_EMS_2026-09-11_22-37-53_Laptop2_980c0f.mp3">
+<label class="form-label" for="sample">Sample filename</label><input class="form-control mb-3" id="sample" name="sample" maxlength="255" value="<?=View::e($sample)?>" placeholder="Example_FD_EMS_2026-09-11_22-37-53_Receiver1_980c0f.mp3">
 <div class="d-flex gap-2 mb-4"><button class="btn btn-outline-primary" name="action" value="preview">Preview filename</button><button class="btn btn-primary" name="action" value="save">Save profiles</button></div>
 </form>
 <?php if($preview):?><section class="card"><div class="card-body"><h2 class="h4">Preview: <?=View::e(ucfirst($preview['status']))?></h2>

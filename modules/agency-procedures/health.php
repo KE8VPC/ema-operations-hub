@@ -1,4 +1,3 @@
 <?php
-\App\Core\Database::connection()->query('SELECT id,organization_id,revision,status FROM help_local_procedures LIMIT 0')->closeCursor();
-return ['status'=>'healthy','message'=>'Agency procedure storage ready'];
-
+$pdo=\App\Core\Database::connection();$needed=['help_local_procedures','document_library_categories','document_library_revisions','document_library_files'];$marks=implode(',',array_fill(0,count($needed),'?'));$q=$pdo->prepare("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($marks)");$q->execute($needed);$ready=count($q->fetchAll(PDO::FETCH_COLUMN))===count($needed);
+return ['status'=>$ready?'healthy':'error','message'=>$ready?'Hierarchical agency document storage, revisions, and protected attachments ready':'Apply all Agency Document Library migrations'];

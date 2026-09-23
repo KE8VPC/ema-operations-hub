@@ -4,7 +4,7 @@ This update completes a focused interface pass over the Core 1.3.20 testing base
 
 ## Changes
 
-- Pager-created incidents use a readable display label such as `Audio Page - 9/5/2026 · Minster FD` instead of exposing the internal incident key.
+- Pager-created incidents use a readable display label such as `Audio Page - 9/5/2026 · Example Fire` instead of exposing the internal incident key.
 - Ordinary incident labels use the incident name and a locally formatted date. Internal identifiers remain stored and searchable for auditing, imports, deduplication, exports, and future integrations.
 - Common timestamps use the concise `M/D/YYYY h:mm AM/PM` presentation where this pass touched the interface.
 - Weather administration is nested under the top-level **Weather & Alerts** menu.

@@ -1,3 +1,2 @@
 <?php
-return [['label'=>'Procedures','url'=>'procedures','permission'=>'procedures.view','order'=>851]];
-
+return [['label'=>'Document Library','url'=>'procedures','permission'=>'procedures.view','order'=>851]];

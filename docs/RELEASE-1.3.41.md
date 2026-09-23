@@ -46,7 +46,7 @@ there are no separate persisted receiver/recording-ID database fields in this re
 
 1. Confirm Core 1.3.41, zero pending migrations, Pager Audio 1.4.0-beta healthy.
 2. Verify an agency admin cannot open or POST to the decoder URL; System Admin can.
-3. Preview legacy filenames and the Wapak_FD_EMS_2026-09-11_22-37-53_Laptop2_980c0f.mp3
+3. Preview legacy filenames and the Example_FD_EMS_2026-09-11_22-37-53_Receiver1_980c0f.mp3
    example with Tone Sentry enabled in the form. Verify agency, time, receiver and ID.
 4. Save, reload, confirm persistence and timezone inheritance/override.
 5. Test a custom template, receiver filter, invalid date and overlapping profiles.

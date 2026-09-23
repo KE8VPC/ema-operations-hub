@@ -1,75 +1,27 @@
 <?php
 declare(strict_types=1);
 namespace Modules\AgencyProcedures\Controllers;
-use App\Core\{Auth,Audit,Csrf,Database,HttpException,Request,Session,Url,View};
-use Modules\AgencyProcedures\Procedures;
+use App\Core\{Auth,Audit,Csrf,Database,HttpException,Request,Session,Url,View};use Modules\AgencyProcedures\{DocumentFiles,Procedures};
 final class ProcedureController
 {
-    private function authorize(): void
-    {
-        Auth::requirePermission('procedures.view');
-        Auth::requirePermission('procedures.manage');
-    }
-    private function text(string $name): string
-    {
-        $value=Request::input($name,'');
-        if (!is_string($value)) throw new HttpException(422,'Invalid form value.');
-        return trim($value);
-    }
-    public function index(): void
-    {
-        $this->authorize();
-        $organizations=Procedures::organizations();
-        $query=mb_substr($this->text('q'),0,200);
-        $filter=$this->text('filter');
-        if (!in_array($filter,['','draft','published','archived'],true)) throw new HttpException(422,'Select a valid procedure status.');
-        $listing=Procedures::managementPage($query,$filter,max(1,(int)$this->text('page')));
-        $procedures=$listing['rows'];
-        $editing=null;
-        $id=(int)$this->text('id');
-        if ($id) {
-            $s=Database::connection()->prepare('SELECT * FROM help_local_procedures WHERE id=?');
-            $s->execute([$id]); $editing=$s->fetch();
-            if (!$editing) throw new HttpException(404,'Procedure not found.');
-            Procedures::requireOrganization((int)$editing['organization_id']);
-        }
-        View::renderModule('agency-procedures','manage',compact('organizations','procedures','editing','query','filter','listing'));
-    }
-    public function save(): void
-    {
-        $this->authorize(); Csrf::verify();
-        $id=(int)$this->text('id'); $org=(int)$this->text('organization_id');
-        $title=$this->text('title'); $body=$this->text('body'); $status=$this->text('status');
-        $revision=(int)$this->text('revision');
-        if ($title==='' || mb_strlen($title)>190 || $body==='' || mb_strlen($body)>30000 || !in_array($status,['draft','published','archived'],true))
-            throw new HttpException(422,'Enter a title, procedure text (up to 30,000 characters), and valid status.');
-        Procedures::requireOrganization($org);
-        $pdo=Database::connection();
-        $pdo->beginTransaction();
-        try {
-            if ($id) {
-                $s=$pdo->prepare('SELECT organization_id,revision FROM help_local_procedures WHERE id=? FOR UPDATE');
-                $s->execute([$id]); $old=$s->fetch();
-                if (!$old) throw new HttpException(404,'Procedure not found.');
-                Procedures::requireOrganization((int)$old['organization_id']);
-                if ((int)$old['organization_id']!==$org) throw new HttpException(422,'The owning organization cannot be changed.');
-                if ((int)$old['revision']!==$revision) throw new HttpException(409,'This procedure changed. Reload it before editing again.');
-                $s=$pdo->prepare('UPDATE help_local_procedures SET title=?,body=?,status=?,revision=revision+1,updated_by=?,updated_at=NOW() WHERE id=?');
-                $s->execute([$title,$body,$status,Auth::user()['id'],$id]);
-                $revision++;
-            } else {
-                $s=$pdo->prepare('INSERT INTO help_local_procedures (organization_id,title,body,status,updated_by,created_at,updated_at) VALUES (?,?,?,?,?,NOW(),NOW())');
-                $s->execute([$org,$title,$body,$status,Auth::user()['id']]);
-                $id=(int)$pdo->lastInsertId(); $revision=1;
-            }
-            Audit::log('help.procedure_saved','help_local_procedure',$id,['organization_id'=>$org,'status'=>$status,'revision'=>$revision]);
-            $pdo->commit();
-        } catch (\Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $e;
-        }
-        Session::flash('success','Local procedure saved.');
-        Url::redirect('procedures/manage');
-    }
+ private function authorize():void{Auth::requirePermission('procedures.view');Auth::requirePermission('procedures.manage');}
+ private function text(string $name):string{$value=Request::input($name,'');if(!is_string($value))throw new HttpException(422,'Invalid form value.');return trim($value);}
+ public function index():void
+ {
+  $this->authorize();$organizations=Procedures::organizations();$categories=Procedures::categories();$query=mb_substr($this->text('q'),0,200);$filter=$this->text('filter');$type=$this->text('type');if(!isset(Procedures::STATUSES[$filter])&&$filter!=='')throw new HttpException(422,'Select a valid document status.');if(!isset(Procedures::TYPES[$type])&&$type!=='')throw new HttpException(422,'Select a valid document type.');$listing=Procedures::managementPage($query,$filter,$type,max(1,(int)$this->text('page')));$documents=$listing['rows'];$editing=null;$files=[];$revisions=[];$id=(int)$this->text('id');if($id){$editing=Procedures::document($id,true);$q=Database::connection()->prepare('SELECT * FROM document_library_files WHERE document_id=? ORDER BY created_at DESC');$q->execute([$id]);$files=$q->fetchAll();$q=Database::connection()->prepare('SELECT r.*,u.name author_name FROM document_library_revisions r LEFT JOIN users u ON u.id=r.created_by WHERE r.document_id=? ORDER BY r.revision_number DESC');$q->execute([$id]);$revisions=$q->fetchAll();}$parentDocuments=Procedures::listing('','',0,true);View::renderModule('agency-procedures','manage',compact('organizations','categories','documents','editing','parentDocuments','files','revisions','query','filter','type','listing'));
+ }
+ public function save():void
+ {
+  $this->authorize();Csrf::verify();$id=(int)$this->text('id');$org=(int)$this->text('organization_id');$title=$this->text('title');$body=$this->text('body');$status=$this->text('status');$revision=(int)$this->text('revision');$documentType=$this->text('document_type');$category=(int)$this->text('category_id');$parent=(int)$this->text('parent_document_id');$code=$this->text('document_code');$style=$this->text('hierarchy_style');$summary=$this->text('summary');$tags=$this->text('tags');$visibility=$this->text('visibility');$authority=$this->text('approval_authority');$effective=$this->date('effective_date');$review=$this->date('review_date');$changeNote=$this->text('change_note');
+  if($title===''||mb_strlen($title)>190||mb_strlen($body)>30000||!isset(Procedures::STATUSES[$status])||!isset(Procedures::TYPES[$documentType])||!in_array($style,['none','sequential','alphanumeric'],true)||!in_array($visibility,['organization','restricted'],true)||mb_strlen($code)>100||mb_strlen($summary)>5000||mb_strlen($tags)>1000||mb_strlen($authority)>190||mb_strlen($changeNote)>1000)throw new HttpException(422,'Enter valid document content, classification, hierarchy, status, and metadata.');if(in_array($status,['published','approved','superseded'],true)&&!Auth::can('procedures.approve'))throw new HttpException(403,'Publishing, approving, or superseding controlled documents requires approval permission.');Procedures::requireOrganization($org);$pdo=Database::connection();$this->validateRelations($pdo,$org,$category,$parent,$id);
+  $pdo->beginTransaction();try{$approvedBy=in_array($status,['approved','published'],true)?(int)Auth::user()['id']:null;$approvedAt=$approvedBy?date('Y-m-d H:i:s'):null;if($id){$s=$pdo->prepare('SELECT organization_id,revision FROM help_local_procedures WHERE id=? FOR UPDATE');$s->execute([$id]);$old=$s->fetch();if(!$old)throw new HttpException(404,'Document not found.');Procedures::requireOrganization((int)$old['organization_id']);if((int)$old['organization_id']!==$org)throw new HttpException(422,'The owning organization cannot be changed.');if((int)$old['revision']!==$revision)throw new HttpException(409,'This document changed. Reload it before editing again.');$revision++;$pdo->prepare('UPDATE help_local_procedures SET document_type=?,category_id=?,parent_document_id=?,title=?,document_code=?,hierarchy_style=?,summary=?,body=?,tags=?,visibility=?,approval_authority=?,effective_date=?,review_date=?,status=?,revision=?,approved_by=?,approved_at=?,updated_by=?,updated_at=NOW() WHERE id=?')->execute([$documentType,$category?:null,$parent?:null,$title,$code?:null,$style,$summary?:null,$body,$tags?:null,$visibility,$authority?:null,$effective,$review,$status,$revision,$approvedBy,$approvedAt,Auth::user()['id'],$id]);}else{$revision=1;$pdo->prepare('INSERT INTO help_local_procedures(organization_id,document_type,category_id,parent_document_id,title,document_code,hierarchy_style,summary,body,tags,visibility,approval_authority,effective_date,review_date,status,revision,approved_by,approved_at,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$org,$documentType,$category?:null,$parent?:null,$title,$code?:null,$style,$summary?:null,$body,$tags?:null,$visibility,$authority?:null,$effective,$review,$status,$revision,$approvedBy,$approvedAt,Auth::user()['id']]);$id=(int)$pdo->lastInsertId();}
+   $metadata=json_encode(['document_type'=>$documentType,'category_id'=>$category?:null,'parent_document_id'=>$parent?:null,'document_code'=>$code?:null,'hierarchy_style'=>$style,'tags'=>$tags?:null,'visibility'=>$visibility,'approval_authority'=>$authority?:null,'effective_date'=>$effective,'review_date'=>$review,'status'=>$status],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);$pdo->prepare('INSERT INTO document_library_revisions(document_id,revision_number,title,body,metadata_json,change_note,created_by,created_at) VALUES(?,?,?,?,?,?,?,NOW())')->execute([$id,$revision,$title,$body,$metadata,$changeNote?:null,Auth::user()['id']]);Audit::log('document.saved','help_local_procedure',$id,['organization_id'=>$org,'type'=>$documentType,'status'=>$status,'revision'=>$revision]);$pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}Session::flash('success','Library document saved with revision history.');Url::redirect('procedures/manage?id='.$id);
+ }
+ public function saveCategory():void
+ {
+  $this->authorize();Csrf::verify();$org=(int)$this->text('organization_id');$parent=(int)$this->text('parent_id');$name=$this->text('name');$code=$this->text('code');$style=$this->text('hierarchy_style');$description=$this->text('description');$sort=(int)$this->text('sort_order');Procedures::requireOrganization($org);if($name===''||mb_strlen($name)>190||mb_strlen($code)>100||mb_strlen($description)>1000||!in_array($style,['sequential','alphanumeric'],true))throw new HttpException(422,'Enter valid category details.');$pdo=Database::connection();if($parent){$q=$pdo->prepare('SELECT organization_id FROM document_library_categories WHERE id=? AND is_active=1');$q->execute([$parent]);if((int)$q->fetchColumn()!==$org)throw new HttpException(422,'Parent category must belong to the same organization.');}$pdo->prepare('INSERT INTO document_library_categories(organization_id,parent_id,name,code,hierarchy_style,description,sort_order,is_active,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,1,?,?,NOW(),NOW())')->execute([$org,$parent?:null,$name,$code?:null,$style,$description?:null,$sort,Auth::user()['id'],Auth::user()['id']]);$id=(int)$pdo->lastInsertId();Audit::log('document.category_created','document_library_category',$id,['organization_id'=>$org]);Session::flash('success','Document category created.');Url::redirect('procedures/manage');
+ }
+ public function upload():void{$this->authorize();Csrf::verify();$document=Procedures::document((int)$this->text('document_id'),true);DocumentFiles::store($_FILES['attachment']??[],$document,$this->text('caption'));Session::flash('success','Protected document attachment uploaded.');Url::redirect('procedures/manage?id='.$document['id']);}
+ private function date(string $key):?string{$value=$this->text($key);if($value==='')return null;$date=\DateTimeImmutable::createFromFormat('!Y-m-d',$value);if(!$date||$date->format('Y-m-d')!==$value)throw new HttpException(422,'Enter valid effective and review dates.');return $value;}
+ private function validateRelations(\PDO $pdo,int $org,int $category,int $parent,int $id):void{if($category){$q=$pdo->prepare('SELECT organization_id FROM document_library_categories WHERE id=? AND is_active=1');$q->execute([$category]);if((int)$q->fetchColumn()!==$org)throw new HttpException(422,'Category must belong to the owning organization.');}if($parent){if($parent===$id)throw new HttpException(422,'A document cannot be its own parent.');$q=$pdo->prepare('SELECT organization_id,parent_document_id FROM help_local_procedures WHERE id=?');$q->execute([$parent]);$row=$q->fetch();if(!$row||(int)$row['organization_id']!==$org||(int)$row['parent_document_id']===$id)throw new HttpException(422,'Parent document must belong to the same organization and cannot create a direct cycle.');}}
 }
-

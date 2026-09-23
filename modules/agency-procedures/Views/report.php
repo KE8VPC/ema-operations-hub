@@ -1,24 +1,3 @@
-<?php use App\Core\View; use App\Core\Url; ?>
-<h1>Agency procedures</h1>
-<p>Procedures 0.1.2-alpha · Printed copies reflect current published content available to this reader.</p>
-<?php if($query!==''): ?><p>Search: <?=View::e($query)?></p><?php endif; ?>
-<?php if (!$procedures): ?><p>No published procedures match your search and memberships.</p><?php endif; ?>
-<?php if (count($procedures)>100): ?><p>Showing the first 100 matches. Refine your search for additional procedures.</p><?php endif; ?>
-<?php foreach (array_slice($procedures,0,100) as $procedure): ?>
-<section class="mb-4">
-    <header class="report-header avoid-break">
-        <div class="d-flex align-items-start gap-3">
-            <?php if (!empty($procedure['organization_logo_file'])): ?>
-            <img class="report-agency-logo" src="<?=View::e(Url::to('organization-logo?id='.(int)$procedure['organization_id']))?>" alt="<?=View::e($procedure['organization_name'])?> logo">
-            <?php endif; ?>
-            <div>
-                <strong><?=View::e($procedure['organization_name'])?></strong>
-                <?php if (!empty($procedure['organization_report_header'])): ?><p><?=View::e($procedure['organization_report_header'])?></p><?php endif; ?>
-                <h2 class="h4"><?=View::e($procedure['title'])?></h2>
-                <p class="small">Local agency procedure · Revision <?=(int)$procedure['revision']?> · Updated <?=View::e(View::dateTime($procedure['updated_at']))?></p>
-            </div>
-        </div>
-    </header>
-    <div style="white-space:pre-wrap;overflow-wrap:anywhere"><?=View::e($procedure['body'])?></div>
-</section>
-<?php endforeach; ?>
+<?php use App\Core\View;use App\Core\Url;use Modules\AgencyProcedures\Procedures;?>
+<h1>Agency Document Library</h1><p>Controlled print copy · Generated <?=View::e(View::dateTime(date('Y-m-d H:i:s')))?></p><?php if($query!==''):?><p>Search: <?=View::e($query)?></p><?php endif;?>
+<?php foreach($documents as $document):?><section class="mb-4"><header class="report-header avoid-break"><div class="d-flex align-items-start gap-3"><?php if(!empty($document['organization_logo_file'])):?><img class="report-agency-logo" src="<?=View::e(Url::to('organization-logo?id='.(int)$document['organization_id']))?>" alt="<?=View::e($document['organization_name'])?> logo"><?php endif;?><div><strong><?=View::e($document['organization_name'])?></strong><?php if(!empty($document['organization_report_header'])):?><p><?=View::e($document['organization_report_header'])?></p><?php endif;?><h2 class="h4"><?=View::e(($document['document_code']?$document['document_code'].' · ':'').$document['title'])?></h2><p class="small"><?=View::e(Procedures::TYPES[$document['document_type']]??$document['document_type'])?> · Revision <?=(int)$document['revision']?> · <?=View::e(Procedures::STATUSES[$document['status']]??$document['status'])?> · Effective <?=View::e($document['effective_date']?:'not specified')?> · Review <?=View::e($document['review_date']?:'not specified')?></p></div></div></header><?php if($document['summary']):?><p><strong>Summary:</strong> <?=View::e($document['summary'])?></p><?php endif;?><div style="white-space:pre-wrap;overflow-wrap:anywhere"><?=View::e($document['body'])?></div></section><?php endforeach;?><?php if(!$documents):?><p>No authorized approved documents match.</p><?php endif;?>

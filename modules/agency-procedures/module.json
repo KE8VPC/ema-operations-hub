@@ -1,7 +1,7 @@
 {
   "id": "agency-procedures",
-  "name": "Procedures",
-  "version": "0.1.3-beta",
+  "name": "Agency Document Library",
+  "version": "0.2.1-alpha",
   "type": "module",
   "minimum_core_version": "1.3.33",
   "namespace": "Modules\\AgencyProcedures\\",
@@ -18,6 +18,16 @@
     {
       "name": "Print procedures",
       "slug": "procedures.print"
+    },
+    {
+      "name": "Approve controlled documents",
+      "slug": "procedures.approve",
+      "description": "Approve, publish, or supersede controlled organization documents"
+    },
+    {
+      "name": "View restricted documents",
+      "slug": "procedures.restricted",
+      "description": "View restricted controlled documents within authorized organizations"
     }
   ],
   "routes": "routes.php",

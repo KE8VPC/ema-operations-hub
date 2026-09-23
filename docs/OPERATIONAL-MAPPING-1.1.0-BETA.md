@@ -41,10 +41,10 @@ Migrations `001` and `002` are immutable and must not be edited or reapplied man
 Use the supplied `FD - EMS Stations & POI.kml` only from an authorized local copy; it is not included in the repository or release package.
 
 1. Choose **Import KML** and **Organization facilities**.
-2. Choose Auglaize County EMA as the coordinating organization and select the intended visibility.
+2. Choose the fictional coordinating organization and select the intended visibility.
 3. Confirm the preview contains seven valid Point placemarks and no parsing errors.
-4. Assign `EOC` and `EMA Office` to Auglaize County EMA with the EOC and Office facility types.
-5. Assign the St. Marys Township, St. Marys, Wapakoneta, and Cridersville locations to their matching fire/EMS organizations. Review each suggested facility type before approval.
+4. Assign `EOC` and `EMA Office` to the fictional coordinating organization with the EOC and Office facility types.
+5. Assign the fictional station locations to their matching fire/EMS organizations. Review each suggested facility type before approval.
 6. Approve the selected rows and confirm seven facility markers appear once. Confirm the external Google icon referenced by the source KML was not downloaded or reused.
 7. Export authorized KML and open it in a separate viewer to confirm the expected authorized facilities are present.
 
