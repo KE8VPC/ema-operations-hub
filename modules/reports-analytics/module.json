@@ -1,0 +1,20 @@
+{
+  "id": "reports-analytics",
+  "name": "Reports and Analytics",
+  "version": "0.1.0-alpha",
+  "type": "module",
+  "description": "Permission-aware incident volume and response-time reporting with printable and CSV output.",
+  "minimum_core_version": "1.3.54",
+  "namespace": "Modules\\ReportsAnalytics\\",
+  "dependencies": [],
+  "permissions": [
+    {"name":"View reports","slug":"reports.view","description":"Open reports generated from operational records the user may view"},
+    {"name":"Run organization reports","slug":"reports.run_organization","description":"Run reports within the user's authorized incident and organization scope"},
+    {"name":"Run system-wide reports","slug":"reports.run_system","description":"Run cross-organization reports across all otherwise authorized records"},
+    {"name":"Print reports","slug":"reports.print","description":"Open printable output for reports the user is authorized to run"},
+    {"name":"Export reports","slug":"reports.export","description":"Export the currently authorized filtered report dataset as CSV"}
+  ],
+  "routes": "routes.php",
+  "navigation": "navigation.php",
+  "health": "health.php"
+}

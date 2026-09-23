@@ -2,6 +2,8 @@
 
 ## Current development priority
 
+- Reports and Analytics 0.1.0-alpha completed hosted acceptance on 2026-09-23. The read-only foundation provides permission-aware incident volume and recorded response-time reporting, filters, accessible charts and tables, printable output, CSV export, sample/exclusion counts, and bounded shared-host queries with accepted organization and restricted-record boundaries.
+
 1. **Operational workflow integration** — continue connecting Incidents, EOC, Damage Assessment, Weather, SITREP, road closures, and the accepted mapping foundation without weakening organization or restricted-record boundaries.
 2. Complete the remaining hosted acceptance and polish for Situational Awareness display controls, multiple dashboard profiles, and the condensed authenticated Home presentation.
 3. Continue access-control, updater, retention, deployment, performance, and release-hardening work required for dependable field use.
