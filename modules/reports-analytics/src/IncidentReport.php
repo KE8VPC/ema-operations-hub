@@ -21,12 +21,15 @@ final class IncidentReport
         $end=self::date((string)Request::input('end',''),$today);
         if($start>$end)throw new HttpException(422,'The report start date must not be after the end date.');
         if($start->diff($end)->days>=self::MAX_DAYS)throw new HttpException(422,'Choose a report period of 366 days or fewer.');
+        $chartStyle=(string)Request::input('chart_style','bar');
+        if(!in_array($chartStyle,['bar','pie','donut','table'],true))$chartStyle='bar';
         return [
             'start'=>$start->format('Y-m-d'),'end'=>$end->format('Y-m-d'),
             'organization_id'=>max(0,(int)Request::input('organization_id',0)),
             'type_id'=>max(0,(int)Request::input('type_id',0)),
             'status_id'=>max(0,(int)Request::input('status_id',0)),
             'priority_id'=>max(0,(int)Request::input('priority_id',0)),
+            'chart_style'=>$chartStyle,
         ];
     }
 
@@ -41,7 +44,7 @@ final class IncidentReport
             if($filters[$key]){$where[]="$column=?";$args[]=$filters[$key];}
         }
         if($filters['organization_id']&&!self::organizationAllowed($filters['organization_id']))throw new HttpException(403,'The selected organization is outside your reporting scope.');
-        $sql="SELECT i.id,i.incident_number,i.name,i.organization_id,o.name organization_name,t.name type_name,s.name status_name,p.name priority_name,i.reported_at,i.opened_at,i.closed_at,
+        $sql="SELECT i.id,i.incident_number,i.name,i.organization_id,o.name organization_name,t.name type_name,s.name status_name,s.is_closed status_is_closed,p.name priority_name,i.reported_at,i.opened_at,i.closed_at,
                     n.first_response_at,n.first_arrival_at,n.last_clear_at,COALESCE(m.mutual_aid_count,0) mutual_aid_count
               FROM incidents i
               JOIN organizations o ON o.id=i.organization_id
@@ -60,7 +63,7 @@ final class IncidentReport
             $row['scene_seconds']=self::duration($row['first_arrival_at'],$row['last_clear_at']?:$row['closed_at']);
             $row['total_seconds']=self::duration($reference,$row['closed_at']?:$row['last_clear_at']);
         }unset($row);
-        return ['filters'=>$filters,'rows'=>$rows,'summary'=>self::summary($rows),'groups'=>self::groups($rows),'options'=>self::options()];
+        return ['filters'=>$filters,'rows'=>$rows,'summary'=>self::summary($rows),'groups'=>self::groups($rows),'options'=>self::options(),'branding'=>self::branding($filters,$rows)];
     }
 
     public static function query(array $filters):string
@@ -85,7 +88,7 @@ final class IncidentReport
     private static function summary(array $rows):array
     {
         $metrics=[];foreach(['response_seconds','arrival_seconds','scene_seconds','total_seconds'] as $key){$values=array_values(array_filter(array_column($rows,$key),static fn($v):bool=>$v!==null));$metrics[$key]=['average'=>$values?(int)round(array_sum($values)/count($values)):null,'sample'=>count($values),'excluded'=>count($rows)-count($values)];}
-        return ['incidents'=>count($rows),'open'=>count(array_filter($rows,static fn($r):bool=>empty($r['closed_at']))),'closed'=>count(array_filter($rows,static fn($r):bool=>!empty($r['closed_at']))),'mutual_aid_assignments'=>array_sum(array_map('intval',array_column($rows,'mutual_aid_count'))),'metrics'=>$metrics];
+        return ['incidents'=>count($rows),'open'=>count(array_filter($rows,static fn($r):bool=>(int)$r['status_is_closed']===0)),'closed'=>count(array_filter($rows,static fn($r):bool=>(int)$r['status_is_closed']===1)),'mutual_aid_assignments'=>array_sum(array_map('intval',array_column($rows,'mutual_aid_count'))),'metrics'=>$metrics];
     }
 
     private static function groups(array $rows):array
@@ -101,6 +104,20 @@ final class IncidentReport
         [$scope,$args]=AgencyScope::incidentSql('i');[$restriction,$restrictionArgs]=AgencyScope::restrictionSql('i');
         $stmt=Database::connection()->prepare("SELECT 1 FROM incidents i WHERE i.organization_id=? AND i.voided_at IS NULL AND $scope AND $restriction LIMIT 1");
         $stmt->execute([$organizationId,...$args,...$restrictionArgs]);return (bool)$stmt->fetchColumn();
+    }
+
+    private static function branding(array $filters,array $rows):?array
+    {
+        $organizationId=(int)$filters['organization_id'];
+        if(!$organizationId){
+            $ids=array_values(array_unique(array_map('intval',array_column($rows,'organization_id'))));
+            if(count($ids)!==1)return null;
+            $organizationId=$ids[0];
+        }
+        $stmt=Database::connection()->prepare('SELECT id,name,logo_file,report_header_text,report_footer_text,non_emergency_phone,contact_email,website,physical_address FROM organizations WHERE id=? AND is_active=1');
+        $stmt->execute([$organizationId]);
+        $branding=$stmt->fetch();
+        return $branding?:null;
     }
 
     private static function options():array

@@ -1,7 +1,7 @@
 {
   "id": "agency-procedures",
   "name": "Agency Document Library",
-  "version": "0.2.1-alpha",
+  "version": "0.3.0-alpha",
   "type": "module",
   "minimum_core_version": "1.3.33",
   "namespace": "Modules\\AgencyProcedures\\",
@@ -28,6 +28,11 @@
       "name": "View restricted documents",
       "slug": "procedures.restricted",
       "description": "View restricted controlled documents within authorized organizations"
+    },
+    {
+      "name": "Acknowledge controlled documents",
+      "slug": "procedures.acknowledge",
+      "description": "Record a revision-specific acknowledgment of an accessible approved document"
     }
   ],
   "routes": "routes.php",

@@ -1,7 +1,7 @@
 {
   "id": "operational-map",
   "name": "Operational Mapping",
-  "version": "1.20.0-alpha",
+  "version": "1.24.0-alpha",
   "type": "module",
   "description": "Purpose-focused operational mapping, bounded county GIS snapshots, and a protected optional OHGO traffic-data cache.",
   "minimum_core_version": "1.3.42",
@@ -13,6 +13,10 @@
     {"name":"Import operational map data","slug":"mapping.import","description":"Stage, review, and approve map data imports for authorized organizations and incidents"},
     {"name":"Publish public road closures","slug":"mapping.public_closures.manage","description":"Review, publish, update, and withdraw public-safe road closure notices"},
     {"name":"Export operational map data","slug":"mapping.export","description":"Export authorized operational map facilities and feature layers as KML"}
+    ,{"name":"Create agency map workspaces","slug":"mapping.workspaces.create","description":"Create organization-owned map workspaces for authorized agencies"}
+    ,{"name":"Share agency map workspaces","slug":"mapping.workspaces.share","description":"Grant, change, revoke, and expire organization access to owned map workspaces"}
+    ,{"name":"Collaborate in shared map workspaces","slug":"mapping.workspaces.collaborate","description":"Contribute to map workspaces explicitly shared for collaboration"}
+    ,{"name":"Print agency map workspaces","slug":"mapping.workspaces.print","description":"Open formatted printable reports for authorized agency map workspaces"}
   ],
   "routes": "routes.php",
   "navigation": "navigation.php",

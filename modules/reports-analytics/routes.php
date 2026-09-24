@@ -4,4 +4,7 @@ return [
  ['GET','/reports/incidents',Modules\ReportsAnalytics\Controllers\ReportController::class,'incidents','reports.run_organization'],
  ['GET','/reports/incidents/print',Modules\ReportsAnalytics\Controllers\ReportController::class,'printIncidents','reports.print'],
  ['GET','/reports/incidents/export',Modules\ReportsAnalytics\Controllers\ReportController::class,'exportIncidents','reports.export'],
+ ['GET','/reports/unit-activity',Modules\ReportsAnalytics\Controllers\ReportController::class,'unitActivity','reports.run_organization'],
+ ['GET','/reports/unit-activity/print',Modules\ReportsAnalytics\Controllers\ReportController::class,'printUnitActivity','reports.print'],
+ ['GET','/reports/unit-activity/export',Modules\ReportsAnalytics\Controllers\ReportController::class,'exportUnitActivity','reports.export'],
 ];

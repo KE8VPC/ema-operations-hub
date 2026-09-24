@@ -6,12 +6,22 @@ use App\Core\Audit;
 use App\Core\Auth;
 use App\Core\View;
 use Modules\ReportsAnalytics\IncidentReport;
+use Modules\ReportsAnalytics\UnitActivityReport;
 
 final class ReportController
 {
     public function index():void{View::renderModule('reports-analytics','index');}
     public function incidents():void{$report=IncidentReport::run(IncidentReport::filters());View::renderModule('reports-analytics','incidents',compact('report'));}
     public function printIncidents():void{Auth::requirePermission('reports.run_organization');$report=IncidentReport::run(IncidentReport::filters());Audit::log('reports.incidents_printed','report',null,['records'=>count($report['rows']),'filters'=>$report['filters']]);View::renderModule('reports-analytics','incident-print',compact('report'),'print');}
+    public function unitActivity():void{Auth::requirePermission('reports.run_organization');Auth::requirePermission('incident_narratives.view');$report=UnitActivityReport::run(UnitActivityReport::filters());View::renderModule('reports-analytics','unit-activity',compact('report'));}
+    public function printUnitActivity():void{Auth::requirePermission('reports.run_organization');Auth::requirePermission('incident_narratives.view');$report=UnitActivityReport::run(UnitActivityReport::filters());Audit::log('reports.unit_activity_printed','report',null,['records'=>count($report['rows']),'filters'=>$report['filters']]);View::renderModule('reports-analytics','unit-activity-print',compact('report'),'print');}
+    public function exportUnitActivity():never
+    {
+        Auth::requirePermission('reports.run_organization');Auth::requirePermission('incident_narratives.view');$report=UnitActivityReport::run(UnitActivityReport::filters());$output=fopen('php://temp','w+b');if($output===false)throw new \RuntimeException('CSV output is unavailable.');fwrite($output,"\xEF\xBB\xBF");
+        fputcsv($output,['organization','unit_member_or_apparatus','distinct_incidents','submitted_records','average_en_route_minutes','en_route_sample','average_arrival_minutes','arrival_sample','average_on_scene_minutes','on_scene_sample'],',','"','');
+        foreach($report['rows'] as $row)fputcsv($output,array_map([$this,'csvCell'],[$row['organization_name'],$row['unit_name'],$row['incident_count'],$row['narratives'],self::minutes($row['response_average']),$row['response_sample'],self::minutes($row['arrival_average']),$row['arrival_sample'],self::minutes($row['scene_average']),$row['scene_sample']]),',','"','');
+        rewind($output);$csv=stream_get_contents($output);fclose($output);if($csv===false)throw new \RuntimeException('CSV generation failed.');Audit::log('reports.unit_activity_exported','report',null,['records'=>count($report['rows']),'filters'=>$report['filters'],'bytes'=>strlen($csv)]);header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="unit-activity-'.$report['filters']['start'].'-to-'.$report['filters']['end'].'.csv"');header('Content-Length: '.strlen($csv));header('X-Content-Type-Options: nosniff');header('Cache-Control: no-store, private');echo $csv;exit;
+    }
     public function exportIncidents():never
     {
         Auth::requirePermission('reports.run_organization');$report=IncidentReport::run(IncidentReport::filters());$output=fopen('php://temp','w+b');if($output===false)throw new \RuntimeException('CSV output is unavailable.');fwrite($output,"\xEF\xBB\xBF");
