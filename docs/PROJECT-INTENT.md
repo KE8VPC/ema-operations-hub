@@ -2,9 +2,9 @@
 
 ## Purpose
 
-EMA Operations Hub is intended to become a broad, practical EOC-style dashboard for emergency-management and public-safety coordination. Its initial operational focus is use within the State of Ohio. The platform should bring related work into one controlled environment for operations, monitoring, planning, coordination, documentation, situational awareness, exercises, planned events, incident response, recovery, and similar activities.
+EMA Operations Hub is intended to become a broad, practical EOC-style dashboard for emergency-management and public-safety coordination across local, county, regional, tribal, territorial, state, provincial, and other authorized jurisdictions. The platform should bring related work into one controlled environment for operations, monitoring, planning, coordination, documentation, situational awareness, exercises, planned events, incident response, recovery, and similar activities.
 
-The system is not represented as an official State of Ohio platform, and Ohio-focused implementation does not imply state ownership, approval, endorsement, or regulatory authority. The architecture should preserve the ability to support other jurisdictions later without rewriting core ownership, access, or workflow assumptions.
+The system is not represented as an official platform of any government, emergency-management authority, or standards body. Optional jurisdiction-specific integrations, reference material, terminology, and acceptance exercises do not imply ownership, approval, endorsement, certification, or regulatory authority. Core ownership, access, workflow, mapping, reporting, and organization structures must remain jurisdiction-neutral.
 
 ## Operating model
 
@@ -17,7 +17,7 @@ The platform should work as a catch-all operational hub while preserving clear b
 
 ## Design principles
 
-1. **Ohio-first, jurisdiction-neutral.** Initial terminology, workflows, integrations, and acceptance exercises may be tailored to Ohio operations, but configurable organization identity and neutral core data structures remain required.
+1. **Jurisdiction-neutral core.** Core terminology, workflows, identity, access, mapping, and data structures must work without assuming a particular state, province, county, or country. Regional providers and regulatory references belong in optional modules or configurable integrations.
 2. **One operational picture, bounded authority.** The dashboard may aggregate many operational domains, but access must be enforced by the server according to organization membership, incident sharing, classification, role, facility visibility, and record ownership.
 3. **Modular breadth.** New operational capabilities should normally be isolated as modules or controlled integrations so the core remains maintainable and installations can enable only what they need.
 4. **Authoritative-source discipline.** NIOSH, NERIS, CAD, Active911, GIS, weather, communications, and other external information must retain source, retrieval time, version, ownership, and limitations. The hub must not claim compliance, submission, endorsement, or authority that has not been verified.
@@ -32,4 +32,4 @@ The hub may coordinate information from many systems, but it should not silently
 
 ## Success measure
 
-The project succeeds when authorized Ohio users can open one secure dashboard and understand what is happening, what is planned, who is involved, what resources and hazards matter, which records require action, and what must be communicated or documented—while every participating organization retains appropriate control over its data and responsibilities.
+The project succeeds when authorized users in a configured jurisdiction can open one secure dashboard and understand what is happening, what is planned, who is involved, what resources and hazards matter, which records require action, and what must be communicated or documented—while every participating organization retains appropriate control over its data and responsibilities.

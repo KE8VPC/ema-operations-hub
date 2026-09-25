@@ -2,7 +2,7 @@
 
 A modular-monolith PHP 8.1+ and MySQL 8/MariaDB emergency-management operations platform designed for standard shared or managed hosting. Organization identity is configurable, and the application supports the domain root, a subfolder such as `/ema/`, or a subdomain without code changes.
 
-The initial operational focus is the State of Ohio. The project is intended to serve as a broad EOC-style dashboard for operations, monitoring, planning, coordination, documentation, situational awareness, exercises, planned events, response, and recovery. It is jurisdiction-neutral and does not represent an official State of Ohio system or endorsement. See [Project Intent](docs/PROJECT-INTENT.md).
+The project is intended to serve jurisdictions and participating organizations as a broad EOC-style dashboard for operations, monitoring, planning, coordination, documentation, situational awareness, exercises, planned events, response, and recovery. Its core is jurisdiction-neutral and does not represent an official government system or endorsement. Regional integrations such as OHGO, county GIS catalogs, and jurisdiction-specific reference libraries are optional and do not define the platform's geographic scope. See [Project Intent](docs/PROJECT-INTENT.md).
 
 ## Included in this milestone
 

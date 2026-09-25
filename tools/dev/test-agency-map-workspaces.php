@@ -11,5 +11,5 @@ agencyMapCheck(str_contains($controller,"['view','collaborate']")&&str_contains(
 agencyMapCheck(str_contains($controller,'WorkspaceAccess::canOwn')&&str_contains($controller,'WorkspaceAccess::can($id,$required)'),'Ownership and direct-ID access are server-authorized');
 agencyMapCheck(str_contains($controller,'workspace_share_granted')&&str_contains($controller,'workspace_share_revoked')&&str_contains($controller,'operational_map_workspace_events'),'Sharing actions write workspace and system audit history');
 agencyMapCheck(str_contains($routes,"'/operational-map/workspaces/sharing/revoke'")&&str_contains($views,'Revoke this organization’s workspace access?'),'Revocation is a confirmation-protected POST workflow');
-agencyMapCheck(str_contains($views,'Points and lines can be placed'),'UI exposes the accepted foundation and current feature boundary honestly');
+agencyMapCheck(str_contains($views,'Points, lines, and areas can be placed'),'UI exposes the current point, line, and area boundary honestly');
 echo "$count agency-map workspace checks passed. Static/local evidence only; hosted multi-account acceptance remains required.\n";

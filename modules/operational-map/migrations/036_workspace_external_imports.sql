@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS operational_map_workspace_imports (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ import_uuid CHAR(36) NOT NULL,
+ workspace_id BIGINT UNSIGNED NOT NULL,
+ source_name VARCHAR(255) NOT NULL,
+ source_format VARCHAR(20) NOT NULL,
+ source_sha256 CHAR(64) NOT NULL,
+ document_name VARCHAR(190) NULL,
+ status VARCHAR(30) NOT NULL DEFAULT 'staged',
+ feature_count INT UNSIGNED NOT NULL DEFAULT 0,
+ error_count INT UNSIGNED NOT NULL DEFAULT 0,
+ created_by BIGINT UNSIGNED NOT NULL,
+ created_at DATETIME NOT NULL,
+ reviewed_by BIGINT UNSIGNED NULL,
+ reviewed_at DATETIME NULL,
+ CONSTRAINT map_workspace_import_workspace_fk FOREIGN KEY(workspace_id) REFERENCES operational_map_workspaces(id) ON DELETE CASCADE,
+ CONSTRAINT map_workspace_import_creator_fk FOREIGN KEY(created_by) REFERENCES users(id),
+ CONSTRAINT map_workspace_import_reviewer_fk FOREIGN KEY(reviewed_by) REFERENCES users(id),
+ UNIQUE KEY map_workspace_import_uuid_uq(import_uuid),
+ INDEX map_workspace_import_hash_idx(workspace_id,source_sha256,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS operational_map_workspace_import_rows (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ import_id BIGINT UNSIGNED NOT NULL,
+ source_row_number INT UNSIGNED NOT NULL,
+ name VARCHAR(190) NOT NULL,
+ folder_path VARCHAR(500) NULL,
+ geometry_type VARCHAR(30) NULL,
+ geometry_json LONGTEXT NULL,
+ properties_json LONGTEXT NULL,
+ vertex_count INT UNSIGNED NOT NULL DEFAULT 0,
+ status VARCHAR(30) NOT NULL DEFAULT 'pending',
+ error_message VARCHAR(1000) NULL,
+ workspace_feature_id BIGINT UNSIGNED NULL,
+ created_at DATETIME NOT NULL,
+ CONSTRAINT map_workspace_import_row_import_fk FOREIGN KEY(import_id) REFERENCES operational_map_workspace_imports(id) ON DELETE CASCADE,
+ CONSTRAINT map_workspace_import_row_feature_fk FOREIGN KEY(workspace_feature_id) REFERENCES operational_map_workspace_features(id) ON DELETE SET NULL,
+ UNIQUE KEY map_workspace_import_row_uq(import_id,source_row_number),
+ INDEX map_workspace_import_row_status_idx(import_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
