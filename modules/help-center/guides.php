@@ -91,5 +91,20 @@ return [
       "Apply pending core and module migrations through System administration.",
       "Activate the intended module and check System health. Review the release acceptance checklist before marking a release accepted."
     ]
+  ],
+  [
+    'title'=> "Active911 / CAD setup, subgroups, and review workflow",
+    'permission'=> "active911.manage",
+    'steps'=> [
+      "Open Administration > Active911 / CAD settings. During the alpha phase, keep every connection disabled, leave its credential state as none, and use only fictional offline fixtures. Live OAuth, polling, device codes, and production traffic are not enabled yet.",
+      "Create one connection record for each independent Active911 account or dispatch feed. Choose One organization when the account belongs to one local agency, or Multi-agency or dispatch feed when one account exposes several agencies, pagegroups, teams, or units.",
+      "For a shared account, add every visible provider identity to the membership catalog. Use Agency for a top-level department, Pagegroup for a dispatch group, Sub-team for a child team, and Unit for a specific provider unit. Select the correct parent so teams such as CERT North remain grouped beneath their parent agency or pagegroup.",
+      "A catalog member's default local organization is used only when that exact member is recognized and no higher-priority explicit routing rule wins. Leave it set to Use routing rules when assignment should be controlled entirely by the routing plan.",
+      "Add exact routing rules for agency, pagegroup, unit, or CAD-code values received from the provider. Lower priority numbers run first. Use a fallback only as the final destination for otherwise unmatched events; do not use a fallback to conceal incomplete subgroup mappings.",
+      "Test the routing plan with unique fictional event IDs. Confirm that the decision table records the connection, selected organization, resolution type, and plain-language reason. Replay the same fictional provider event ID to confirm it is consolidated instead of creating a duplicate review event.",
+      "New dispatch data enters the protected CAD Intake review queue. An authorized reviewer checks normalized details, restricted raw data when permitted, agency proposals, and possible duplicates before linking an existing incident, explicitly creating and linking an incident, or dismissing the event.",
+      "Receiving or routing an event does not grant record access to an organization and does not automatically create an incident. Visibility continues to follow organization membership and sharing permissions, and automatic incident creation and outbound alerting remain off.",
+      "Before a future live connection is enabled, obtain an approved provider integration method and test environment, document the provider agency/pagegroup identifiers, verify least-privilege read scopes, back up the application, and repeat routing, duplicate, cancellation, update, and access-isolation acceptance tests without triggering operational alerts."
+    ]
   ]
 ];

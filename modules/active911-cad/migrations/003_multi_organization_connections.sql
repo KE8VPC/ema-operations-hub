@@ -1,0 +1,80 @@
+CREATE TABLE IF NOT EXISTS cad_provider_connections (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ provider_profile_id BIGINT UNSIGNED NOT NULL,
+ organization_id BIGINT UNSIGNED NULL,
+ connection_name VARCHAR(190) NOT NULL,
+ connection_scope ENUM('organization','dispatch') NOT NULL DEFAULT 'organization',
+ external_agency_id VARCHAR(190) NULL,
+ external_agency_name VARCHAR(190) NULL,
+ adapter_mode ENUM('offline_fixture','oauth_placeholder') NOT NULL DEFAULT 'offline_fixture',
+ requested_scopes VARCHAR(255) NOT NULL DEFAULT 'read_agency read_alert',
+ credential_state ENUM('none','pending','configured','revoked') NOT NULL DEFAULT 'none',
+ encrypted_refresh_token MEDIUMTEXT NULL,
+ is_enabled TINYINT(1) NOT NULL DEFAULT 0,
+ last_check_at DATETIME NULL,
+ last_success_at DATETIME NULL,
+ last_status VARCHAR(40) NULL,
+ last_error VARCHAR(1000) NULL,
+ created_by BIGINT UNSIGNED NOT NULL,
+ updated_by BIGINT UNSIGNED NOT NULL,
+ created_at DATETIME NOT NULL,
+ updated_at DATETIME NOT NULL,
+ CONSTRAINT cad_connection_profile_fk FOREIGN KEY(provider_profile_id) REFERENCES cad_provider_profiles(id) ON DELETE CASCADE,
+ CONSTRAINT cad_connection_org_fk FOREIGN KEY(organization_id) REFERENCES organizations(id),
+ CONSTRAINT cad_connection_created_fk FOREIGN KEY(created_by) REFERENCES users(id),
+ CONSTRAINT cad_connection_updated_fk FOREIGN KEY(updated_by) REFERENCES users(id),
+ UNIQUE KEY cad_connection_name_uq(provider_profile_id,connection_name),
+ INDEX cad_connection_org_idx(organization_id,is_enabled),
+ INDEX cad_connection_status_idx(is_enabled,last_status,last_check_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cad_connection_routes (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ connection_id BIGINT UNSIGNED NOT NULL,
+ match_kind ENUM('agency','pagegroup','unit','cad_code','fallback') NOT NULL,
+ match_value VARCHAR(190) NOT NULL DEFAULT '',
+ organization_id BIGINT UNSIGNED NOT NULL,
+ priority SMALLINT UNSIGNED NOT NULL DEFAULT 100,
+ is_active TINYINT(1) NOT NULL DEFAULT 1,
+ created_by BIGINT UNSIGNED NOT NULL,
+ created_at DATETIME NOT NULL,
+ updated_at DATETIME NOT NULL,
+ CONSTRAINT cad_route_connection_fk FOREIGN KEY(connection_id) REFERENCES cad_provider_connections(id) ON DELETE CASCADE,
+ CONSTRAINT cad_route_org_fk FOREIGN KEY(organization_id) REFERENCES organizations(id),
+ CONSTRAINT cad_route_user_fk FOREIGN KEY(created_by) REFERENCES users(id),
+ UNIQUE KEY cad_connection_route_uq(connection_id,match_kind,match_value,organization_id),
+ INDEX cad_route_match_idx(connection_id,is_active,match_kind,priority)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cad_event_sources (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ connection_id BIGINT UNSIGNED NOT NULL,
+ cad_event_id BIGINT UNSIGNED NOT NULL,
+ provider_event_id VARCHAR(190) NOT NULL,
+ external_agency_id VARCHAR(190) NULL,
+ payload_hash CHAR(64) NOT NULL,
+ first_seen_at DATETIME NOT NULL,
+ last_seen_at DATETIME NOT NULL,
+ CONSTRAINT cad_source_connection_fk FOREIGN KEY(connection_id) REFERENCES cad_provider_connections(id) ON DELETE CASCADE,
+ CONSTRAINT cad_source_event_fk FOREIGN KEY(cad_event_id) REFERENCES cad_events(id) ON DELETE CASCADE,
+ UNIQUE KEY cad_source_identity_uq(connection_id,provider_event_id),
+ UNIQUE KEY cad_source_payload_uq(connection_id,payload_hash),
+ INDEX cad_source_event_idx(cad_event_id,last_seen_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cad_duplicate_proposals (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ primary_event_id BIGINT UNSIGNED NOT NULL,
+ possible_duplicate_event_id BIGINT UNSIGNED NOT NULL,
+ reason VARCHAR(190) NOT NULL,
+ confidence DECIMAL(5,2) NOT NULL DEFAULT 0,
+ review_state ENUM('pending','confirmed','separate') NOT NULL DEFAULT 'pending',
+ reviewed_by BIGINT UNSIGNED NULL,
+ reviewed_at DATETIME NULL,
+ created_at DATETIME NOT NULL,
+ CONSTRAINT cad_duplicate_primary_fk FOREIGN KEY(primary_event_id) REFERENCES cad_events(id) ON DELETE CASCADE,
+ CONSTRAINT cad_duplicate_possible_fk FOREIGN KEY(possible_duplicate_event_id) REFERENCES cad_events(id) ON DELETE CASCADE,
+ CONSTRAINT cad_duplicate_user_fk FOREIGN KEY(reviewed_by) REFERENCES users(id),
+ UNIQUE KEY cad_duplicate_pair_uq(primary_event_id,possible_duplicate_event_id),
+ INDEX cad_duplicate_review_idx(review_state,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

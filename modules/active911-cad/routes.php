@@ -13,4 +13,8 @@ return [
  ['POST','/admin/cad-intake/mapping',Modules\Active911Cad\Controllers\CadAdminController::class,'saveMapping','active911.manage'],
  ['POST','/admin/cad-intake/value-mapping',Modules\Active911Cad\Controllers\CadAdminController::class,'saveValueMapping','active911.manage'],
  ['POST','/admin/cad-intake/fixture',Modules\Active911Cad\Controllers\CadAdminController::class,'importFixture','active911.manage'],
+ ['POST','/admin/cad-intake/connection',Modules\Active911Cad\Controllers\CadAdminController::class,'saveConnection','active911.manage'],
+ ['POST','/admin/cad-intake/connection-state',Modules\Active911Cad\Controllers\CadAdminController::class,'connectionState','active911.manage'],
+ ['POST','/admin/cad-intake/route',Modules\Active911Cad\Controllers\CadAdminController::class,'saveRoute','active911.manage'],
+ ['POST','/admin/cad-intake/member',Modules\Active911Cad\Controllers\CadAdminController::class,'saveMember','active911.manage'],
 ];

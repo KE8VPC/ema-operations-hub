@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS cad_connection_members (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ connection_id BIGINT UNSIGNED NOT NULL,
+ parent_member_id BIGINT UNSIGNED NULL,
+ member_type ENUM('agency','pagegroup','team','unit') NOT NULL,
+ external_id VARCHAR(190) NULL,
+ external_key VARCHAR(190) NOT NULL,
+ display_name VARCHAR(190) NOT NULL,
+ organization_id BIGINT UNSIGNED NULL,
+ discovery_source ENUM('manual','provider') NOT NULL DEFAULT 'manual',
+ is_active TINYINT(1) NOT NULL DEFAULT 1,
+ created_by BIGINT UNSIGNED NOT NULL,
+ created_at DATETIME NOT NULL,
+ updated_at DATETIME NOT NULL,
+ CONSTRAINT cad_member_connection_fk FOREIGN KEY(connection_id) REFERENCES cad_provider_connections(id) ON DELETE CASCADE,
+ CONSTRAINT cad_member_parent_fk FOREIGN KEY(parent_member_id) REFERENCES cad_connection_members(id) ON DELETE SET NULL,
+ CONSTRAINT cad_member_org_fk FOREIGN KEY(organization_id) REFERENCES organizations(id),
+ CONSTRAINT cad_member_user_fk FOREIGN KEY(created_by) REFERENCES users(id),
+ UNIQUE KEY cad_connection_member_uq(connection_id,member_type,external_key),
+ INDEX cad_member_parent_idx(connection_id,parent_member_id,is_active),
+ INDEX cad_member_org_idx(organization_id,is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
