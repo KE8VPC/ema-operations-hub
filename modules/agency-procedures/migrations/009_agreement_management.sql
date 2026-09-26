@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS document_library_agreement_revisions (
+ document_id BIGINT UNSIGNED NOT NULL,
+ revision_number INT UNSIGNED NOT NULL,
+ agreement_status VARCHAR(40) NOT NULL DEFAULT 'pending',
+ parties VARCHAR(3000) NOT NULL,
+ executed_date DATE NULL,
+ effective_date DATE NULL,
+ expiration_date DATE NULL,
+ renewal_notice_date DATE NULL,
+ auto_renews TINYINT(1) NOT NULL DEFAULT 0,
+ termination_date DATE NULL,
+ signatories VARCHAR(3000) NULL,
+ external_reference VARCHAR(190) NULL,
+ notes VARCHAR(5000) NULL,
+ updated_by BIGINT UNSIGNED NULL,
+ updated_at DATETIME NOT NULL,
+ PRIMARY KEY(document_id,revision_number),
+ CONSTRAINT document_agreement_document_fk FOREIGN KEY(document_id) REFERENCES help_local_procedures(id) ON DELETE CASCADE,
+ CONSTRAINT document_agreement_user_fk FOREIGN KEY(updated_by) REFERENCES users(id) ON DELETE SET NULL,
+ INDEX document_agreement_expiration_idx(agreement_status,expiration_date),
+ INDEX document_agreement_renewal_idx(agreement_status,renewal_notice_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
