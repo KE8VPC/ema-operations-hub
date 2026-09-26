@@ -14,6 +14,7 @@ use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
 use App\Core\EocStatus;
+use App\Core\SitrepOperationalContext;
 
 final class SitrepController
 {
@@ -24,6 +25,7 @@ final class SitrepController
         Auth::requirePermission('sitreps.view');$pdo=Database::connection();$args=[];
         $scope='1=1';if(!Auth::isSystemAdmin()){$ids=AgencyScope::organizationIds();if(!$ids){$reports=[];View::render('sitreps/index',compact('reports'));return;}$scope='sr.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=$ids;}
         $stmt=$pdo->prepare("SELECT sr.*,o.name organization_name,e.activation_number,i.incident_number,u.name approved_by_name FROM situation_reports sr JOIN organizations o ON o.id=sr.organization_id LEFT JOIN eoc_activations e ON e.id=sr.activation_id LEFT JOIN incidents i ON i.id=sr.primary_incident_id LEFT JOIN users u ON u.id=sr.approved_by WHERE $scope ORDER BY sr.period_end DESC,sr.id DESC");$stmt->execute($args);$reports=array_values(array_filter($stmt->fetchAll(),fn(array $r):bool=>$r['distribution_classification']!=='restricted'||AgencyScope::canViewRestricted((int)$r['organization_id'])));
+        $reports=array_map(fn(array $report):array=>$this->visibleIncidentReference($report),$reports);
         View::render('sitreps/index',compact('reports'));
     }
 
@@ -60,7 +62,7 @@ final class SitrepController
 
     public function show():void
     {
-        Auth::requirePermission('sitreps.view');$report=$this->report((int)Request::input('id'));$stmt=Database::connection()->prepare('SELECT rr.*,u.name changed_by_name FROM situation_report_revisions rr JOIN users u ON u.id=rr.changed_by WHERE rr.situation_report_id=? ORDER BY rr.revision_number DESC');$stmt->execute([$report['id']]);$revisions=$stmt->fetchAll();$linkedContext=$this->linkedContext($report);View::render('sitreps/show',compact('report','revisions','linkedContext'));
+        Auth::requirePermission('sitreps.view');$report=$this->report((int)Request::input('id'));$stmt=Database::connection()->prepare('SELECT rr.*,u.name changed_by_name FROM situation_report_revisions rr JOIN users u ON u.id=rr.changed_by WHERE rr.situation_report_id=? ORDER BY rr.revision_number DESC');$stmt->execute([$report['id']]);$revisions=$stmt->fetchAll();$linkedContext=$this->linkedContext($report);$report=$this->visibleIncidentReference($report);View::render('sitreps/show',compact('report','revisions','linkedContext'));
     }
 
     public function workflow():void
@@ -73,7 +75,22 @@ final class SitrepController
         Audit::log($event,'situation_report',$id,['previous_status'=>$report['workflow_status'],'target'=>$target,'reason'=>Request::input('reason')]);EventBus::publish($event,'situation_report',$id,(int)$report['organization_id'],['report_number'=>$report['report_number']],$report['distribution_classification']==='restricted'?'restricted':'internal');Session::flash('success',$message);Url::redirect('sitreps/view?id='.$id);
     }
 
-    public function print():void{Auth::requirePermission('sitreps.view');$report=$this->report((int)Request::input('id'));View::render('sitreps/report',compact('report'),'print');}
+    public function print():void{Auth::requirePermission('sitreps.view');$report=$this->report((int)Request::input('id'));$report=$this->visibleIncidentReference($report);View::render('sitreps/report',compact('report'),'print');}
+
+    /** Filter joined display metadata only; never rewrite saved links or revision snapshots. */
+    private function visibleIncidentReference(array $report):array
+    {
+        $incidentId=(int)($report['primary_incident_id']??0);
+        $visible=false;
+        if($incidentId>0&&Auth::can('incidents.view')&&AgencyScope::incidentCan($incidentId,'view')){
+            [$scope,$args]=AgencyScope::restrictionSql('i');
+            $stmt=Database::connection()->prepare('SELECT i.id FROM incidents i WHERE i.id=? AND i.voided_at IS NULL AND '.$scope);
+            $stmt->execute([$incidentId,...$args]);
+            $visible=(bool)$stmt->fetchColumn();
+        }
+        if(!$visible){$report['incident_number']=null;$report['incident_name']=null;}
+        return $report;
+    }
 
     private function report(int $id,bool $manage=false):array
     {
@@ -94,7 +111,8 @@ final class SitrepController
         if(Auth::can('eoc.view')&&$report['activation_id']){$stmt=$pdo->prepare('SELECT activation_number,name,activation_level,status,location,eoc_manager,objectives,priorities,situation_summary,unmet_needs,planned_actions,activated_at,deactivated_at,updated_at FROM eoc_activations WHERE id=? AND voided_at IS NULL');$stmt->execute([$report['activation_id']]);$context['activation']=$stmt->fetch()?:null;}
         if(Auth::can('eoc.view')&&$report['operational_period_id']){$stmt=$pdo->prepare('SELECT period_number,start_at,end_at,objectives,situation_summary,weather_summary,safety_message,shift_notes,updated_at FROM operational_periods WHERE id=?');$stmt->execute([$report['operational_period_id']]);$context['period']=$stmt->fetch()?:null;}
         if(Auth::can('incidents.view')&&$report['primary_incident_id']&&AgencyScope::incidentCan((int)$report['primary_incident_id'],'view')){
-            $stmt=$pdo->prepare('SELECT i.incident_number,i.name,t.name type_name,s.name status_name,p.name priority_name,i.description,i.address,i.location_description,i.incident_commander,i.reported_at,i.opened_at,i.contained_at,i.closed_at,i.updated_at FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id WHERE i.id=? AND i.voided_at IS NULL');$stmt->execute([$report['primary_incident_id']]);$context['incident']=$stmt->fetch()?:null;
+            [$restriction,$restrictionArgs]=AgencyScope::restrictionSql('i');
+            $stmt=$pdo->prepare('SELECT i.incident_number,i.name,t.name type_name,s.name status_name,p.name priority_name,i.description,i.address,i.location_description,i.incident_commander,i.reported_at,i.opened_at,i.contained_at,i.closed_at,i.updated_at FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id WHERE i.id=? AND i.voided_at IS NULL AND '.$restriction);$stmt->execute([$report['primary_incident_id'],...$restrictionArgs]);$context['incident']=$stmt->fetch()?:null;
             if($context['incident']){$stmt=$pdo->prepare('SELECT ia.activity_type,ia.content,ia.created_at,u.name created_by_name FROM incident_activity ia JOIN users u ON u.id=ia.created_by WHERE ia.incident_id=? AND ia.corrected_at IS NULL AND ia.is_significant=1 AND ia.created_at BETWEEN ? AND ? ORDER BY ia.created_at DESC LIMIT 10');$stmt->execute([$report['primary_incident_id'],$report['period_start'],$report['period_end']]);$context['activities']=$stmt->fetchAll();}
         }
         if(Auth::can('eoc.view')&&$report['activation_id']){$sql='SELECT category,title,current_value,status,source_name,source_at,assigned_to,sensitivity FROM eoc_essential_information WHERE activation_id=?';$args=[$report['activation_id']];if($report['operational_period_id']){$sql.=' AND (operational_period_id IS NULL OR operational_period_id=?)';$args[]=$report['operational_period_id'];}$sql.=" AND status<>'not_applicable' ORDER BY FIELD(status,'needed','monitoring','verified'),category,title";$stmt=$pdo->prepare($sql);$stmt->execute($args);$context['eei']=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$report['organization_id'])));}
@@ -103,6 +121,7 @@ final class SitrepController
         if(Auth::can('eoc.view')&&$report['activation_id']){$sql='SELECT entry_number,occurred_at,category,summary,details,responsible_party,sensitivity FROM eoc_log_entries WHERE activation_id=? AND superseded_at IS NULL AND is_significant=1 AND occurred_at BETWEEN ? AND ?';$args=[$report['activation_id'],$report['period_start'],$report['period_end']];if($report['operational_period_id']){$sql.=' AND (operational_period_id IS NULL OR operational_period_id=?)';$args[]=$report['operational_period_id'];}$sql.=' ORDER BY occurred_at DESC,entry_number DESC LIMIT 25';$stmt=$pdo->prepare($sql);$stmt->execute($args);$context['eoc_log_entries']=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$report['organization_id'])));}
         if(Auth::can('eoc.view')&&$report['activation_id']){$sql='SELECT sa.person_name,sa.position_title,sa.section_name,sa.status,sa.location_mode,sa.work_location,sa.check_in_at,sa.release_at,sa.sensitivity,o.name organization_name FROM eoc_staffing_assignments sa JOIN organizations o ON o.id=sa.organization_id WHERE sa.activation_id=? AND sa.status IN (\'assigned\',\'checked_in\')';$args=[$report['activation_id']];if($report['operational_period_id']){$sql.=' AND (sa.operational_period_id IS NULL OR sa.operational_period_id=?)';$args[]=$report['operational_period_id'];}$sql.=' ORDER BY sa.section_name,sa.position_title,sa.person_name';$stmt=$pdo->prepare($sql);$stmt->execute($args);$context['staffing']=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$report['organization_id'])));}
         if(Auth::can('eoc.view')&&$report['activation_id']){$sql='SELECT h.handoff_at,h.status,h.outgoing_supervisor,h.incoming_supervisor,h.current_situation,h.priorities,h.safety_concerns,h.unmet_needs,h.outstanding_resources,h.staffing_changes,h.facility_equipment_issues,h.follow_up_actions,h.sensitivity,op.period_number FROM eoc_operational_handoffs h LEFT JOIN operational_periods op ON op.id=h.operational_period_id WHERE h.activation_id=? AND h.status<>\'superseded\'';$args=[$report['activation_id']];if($report['operational_period_id']){$sql.=' AND (h.operational_period_id IS NULL OR h.operational_period_id=?)';$args[]=$report['operational_period_id'];}$sql.=' ORDER BY h.handoff_at DESC,h.id DESC LIMIT 10';$stmt=$pdo->prepare($sql);$stmt->execute($args);$context['handoffs']=array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$report['organization_id'])));}
+        $context['operational'] = SitrepOperationalContext::forIncident((int)($report['primary_incident_id'] ?? 0));
         return $context;
     }
 

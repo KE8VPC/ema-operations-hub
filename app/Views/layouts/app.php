@@ -81,17 +81,13 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                     <?php if(($item['module_id']??'')==='help-center') continue; ?>
                     <?php if(($item['module_id']??'')==='safety-references'): ?>
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle <?=$nioshActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">NIOSH</a>
-                            <ul class="dropdown-menu">
-                                <?php foreach($nioshNavigation as $nioshItem):$nioshPath='/'.trim((string)$nioshItem['url'],'/'); ?>
-                                <li><a class="dropdown-item <?=$pathActive([$nioshPath])?'active':''?>" <?=$pathActive([$nioshPath])?'aria-current="page"':''?> href="<?=Url::to($nioshItem['url'])?>"><?=View::e($nioshItem['label'])?></a></li>
-                                <?php endforeach; ?>
-                            </ul>
-                        </li>
+                        <li class="nav-item"><a class="nav-link <?=$nioshActive?'active':''?>" <?=$nioshActive?'aria-current="page"':''?> href="<?=Url::to($nioshNavigation[0]['url'])?>">NIOSH</a></li>
                         <?php endif; ?>
                     <?php elseif(($item['module_id']??'')==='weather-alerts'): ?>
                         <?php if(!$weatherRendered&&$weatherNavigation):$weatherRendered=true; ?>
+                        <?php if(count($weatherNavigation)===1):$weatherItem=$weatherNavigation[0]; ?>
+                        <li class="nav-item"><a class="nav-link <?=$weatherActive?'active':''?>" <?=$weatherActive?'aria-current="page"':''?> href="<?=Url::to($weatherItem['url'])?>"><?=View::e($weatherItem['label'])?></a></li>
+                        <?php else: ?>
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle <?=$weatherActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Weather &amp; Alerts</a>
                             <ul class="dropdown-menu">
@@ -101,9 +97,14 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                             </ul>
                         </li>
                         <?php endif; ?>
+                        <?php endif; ?>
                     <?php elseif(($item['module_id']??'')==='damage-assessment'): ?>
                         <?php if(!$damageRendered&&$damageNavigation):$damageRendered=true; ?>
+                        <?php if(count($damageNavigation)===1):$damageItem=$damageNavigation[0]; ?>
+                        <li class="nav-item"><a class="nav-link <?=$damageActive?'active':''?>" <?=$damageActive?'aria-current="page"':''?> href="<?=Url::to($damageItem['url'])?>"><?=View::e($damageItem['label'])?></a></li>
+                        <?php else: ?>
                         <li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$damageActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Damage Assessments</a><ul class="dropdown-menu"><?php foreach($damageNavigation as $damageItem):$damagePath='/'.trim((string)$damageItem['url'],'/');?><li><a class="dropdown-item <?=$pathActive([$damagePath])?'active':''?>" href="<?=Url::to($damageItem['url'])?>"><?=View::e($damageItem['label']==='Damage Assessments'?'Assessments':'Devices')?></a></li><?php endforeach;?></ul></li>
+                        <?php endif; ?>
                         <?php endif; ?>
                     <?php elseif(($item['module_id']??'')==='situational-awareness'&&str_starts_with('/'.trim((string)$item['url'],'/'),'/admin/')): ?>
                     <?php elseif(empty($item['permission'])||Auth::can($item['permission'])): ?>

@@ -216,12 +216,8 @@ final class MapData
         $incidents=self::incidents($incidentId);if(!$incidents)throw new HttpException(404,'Incident map is unavailable.');
         $features=array_values(array_filter(self::features(),static fn(array $feature):bool=>(int)($feature['properties']['incident_id']??0)===$incidentId));
         $assessments=array_values(array_filter(self::damageAssessments(),static fn(array $assessment):bool=>(int)$assessment['incident_id']===$incidentId));
-        $weather=self::weatherAlerts();
-        $weatherFeatures=[];
-        if($weather['available']){
-            $longitude=(float)$incidents[0]['longitude'];$latitude=(float)$incidents[0]['latitude'];
-            $weatherFeatures=array_values(array_filter($weather['features'],static fn(array $feature):bool=>self::weatherGeometryContainsPoint($feature['geometry']??[],$longitude,$latitude)));
-        }
+        $weather=self::weatherAtPoint((float)$incidents[0]['longitude'],(float)$incidents[0]['latitude']);
+        $weatherFeatures=$weather['features'];
         return [
             'incident'=>$incidents[0],
             'features'=>self::renderFeatures($features),
@@ -335,6 +331,14 @@ final class MapData
         }
         $result['stale']=$result['sync_delayed']&&!$result['features'];
         return $result;
+    }
+
+    public static function weatherAtPoint(float $longitude, float $latitude): array
+    {
+        $weather = self::weatherAlerts();
+        $weather['features'] = array_values(array_filter($weather['features'],
+            static fn(array $feature): bool => self::weatherGeometryContainsPoint($feature['geometry'] ?? [], $longitude, $latitude)));
+        return $weather;
     }
 
     public static function ohgoTraffic(): array
