@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $files = @(
+    '.htaccess',
+    'robots.txt',
     'docs/AGENCY-DOCUMENT-LIBRARY-0.4.0-ALPHA.md',
     'docs/ROADMAP.md',
     'modules/agency-procedures/module.json',

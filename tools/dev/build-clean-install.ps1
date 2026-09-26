@@ -17,7 +17,7 @@ foreach ($dir in @('app','database','modules','plugins','public','themes')) {
         $paths.Add($rel)
     }
 }
-foreach ($rel in @('index.php','.htaccess','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','docs/CLEAN-INSTALL-1.3.37.md','docs/RELEASE-1.3.37.md','docs/CLEAN-INSTALL-1.3.37-VERIFICATION.md','docs/ADMINISTRATION-USABILITY-PENDING.md')) { $paths.Add($rel) }
+foreach ($rel in @('index.php','.htaccess','robots.txt','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','docs/CLEAN-INSTALL-1.3.37.md','docs/RELEASE-1.3.37.md','docs/CLEAN-INSTALL-1.3.37-VERIFICATION.md','docs/ADMINISTRATION-USABILITY-PENDING.md')) { $paths.Add($rel) }
 $manifest = @()
 foreach ($rel in ($paths | Sort-Object -Unique)) {
     $source = Join-Path $repo $rel
