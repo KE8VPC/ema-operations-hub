@@ -1,0 +1,40 @@
+CREATE TABLE IF NOT EXISTS cad_provider_adapter_states (
+ connection_id BIGINT UNSIGNED PRIMARY KEY,
+ contract_version VARCHAR(40) NOT NULL DEFAULT 'cad-envelope-v1',
+ poll_interval_seconds SMALLINT UNSIGNED NOT NULL DEFAULT 300,
+ polling_enabled TINYINT(1) NOT NULL DEFAULT 0,
+ checkpoint_hash CHAR(64) NULL,
+ last_check_at DATETIME NULL,
+ last_success_at DATETIME NULL,
+ last_status ENUM('not_checked','offline_ready','disabled','configuration_error','provider_unavailable','authentication_failed','rate_limited') NOT NULL DEFAULT 'not_checked',
+ last_latency_ms INT UNSIGNED NULL,
+ consecutive_failures SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+ backoff_until DATETIME NULL,
+ next_poll_at DATETIME NULL,
+ diagnostic_summary VARCHAR(500) NULL,
+ updated_by BIGINT UNSIGNED NOT NULL,
+ updated_at DATETIME NOT NULL,
+ CONSTRAINT cad_adapter_state_connection_fk FOREIGN KEY(connection_id) REFERENCES cad_provider_connections(id) ON DELETE CASCADE,
+ CONSTRAINT cad_adapter_state_user_fk FOREIGN KEY(updated_by) REFERENCES users(id),
+ INDEX cad_adapter_schedule_idx(polling_enabled,next_poll_at,backoff_until)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cad_provider_adapter_previews (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ connection_id BIGINT UNSIGNED NOT NULL,
+ payload_hash CHAR(64) NOT NULL,
+ contract_version VARCHAR(40) NOT NULL,
+ validation_status ENUM('valid','invalid') NOT NULL,
+ normalized_json MEDIUMTEXT NOT NULL,
+ redacted_fields_json TEXT NOT NULL,
+ organization_id BIGINT UNSIGNED NULL,
+ resolution_type VARCHAR(40) NULL,
+ routing_explanation VARCHAR(500) NULL,
+ created_by BIGINT UNSIGNED NOT NULL,
+ created_at DATETIME NOT NULL,
+ CONSTRAINT cad_adapter_preview_connection_fk FOREIGN KEY(connection_id) REFERENCES cad_provider_connections(id) ON DELETE CASCADE,
+ CONSTRAINT cad_adapter_preview_org_fk FOREIGN KEY(organization_id) REFERENCES organizations(id),
+ CONSTRAINT cad_adapter_preview_user_fk FOREIGN KEY(created_by) REFERENCES users(id),
+ UNIQUE KEY cad_adapter_preview_payload_uq(connection_id,payload_hash),
+ INDEX cad_adapter_preview_created_idx(created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

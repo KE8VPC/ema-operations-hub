@@ -17,4 +17,6 @@ return [
  ['POST','/admin/cad-intake/connection-state',Modules\Active911Cad\Controllers\CadAdminController::class,'connectionState','active911.manage'],
  ['POST','/admin/cad-intake/route',Modules\Active911Cad\Controllers\CadAdminController::class,'saveRoute','active911.manage'],
  ['POST','/admin/cad-intake/member',Modules\Active911Cad\Controllers\CadAdminController::class,'saveMember','active911.manage'],
+ ['POST','/admin/cad-intake/adapter-diagnostic',Modules\Active911Cad\Controllers\CadAdminController::class,'adapterDiagnostic','active911.manage'],
+ ['POST','/admin/cad-intake/adapter-preview',Modules\Active911Cad\Controllers\CadAdminController::class,'adapterPreview','active911.manage'],
 ];
