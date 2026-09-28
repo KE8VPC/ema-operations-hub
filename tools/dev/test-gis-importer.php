@@ -40,7 +40,8 @@ namespace {
   for($i=0;$i<2;$i++)foreach(array_filter(array_map('trim',explode(';',$viewportSql))) as $statement)$pdo->exec($statement);
   check((int)$pdo->query('SELECT COUNT(*) FROM changelog_releases')->fetchColumn()===3,'Viewport changelog migration reruns without duplicates');
   check((int)$pdo->query('SELECT is_enabled+allow_pseudo_cron FROM scheduled_jobs')->fetchColumn()===0,'Idempotent migration and disabled job default');
-  $pdo->exec("INSERT INTO gis_snapshot_sources(catalog_key,schedule,enabled,rights_confirmed_by,rights_confirmed_at,rights_note) VALUES('roads','manual',1,1,NOW(),'Synthetic fixture permission')");
+  $pdo->exec("ALTER TABLE gis_snapshot_sources ADD COLUMN display_name VARCHAR(190) NOT NULL DEFAULT '', ADD COLUMN service_url VARCHAR(1000) NOT NULL DEFAULT ''");
+  $pdo->exec("INSERT INTO gis_snapshot_sources(catalog_key,display_name,service_url,schedule,enabled,rights_confirmed_by,rights_confirmed_at,rights_note) VALUES('roads','Synthetic roads','https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Roads/MapServer/1','manual',1,1,NOW(),'Synthetic fixture permission')");
   $run=GisImporter::locked(fn($p)=>GisImporter::start($p,1));
   reject(fn()=>GisImporter::locked(fn($p)=>GisImporter::start($p,1)),'Duplicate active run rejected');
   $worker=new GisImporter($transport);

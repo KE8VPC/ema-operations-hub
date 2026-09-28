@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace Modules\Active911Cad\Controllers;
 
-use App\Core\Audit;use App\Core\Auth;use App\Core\Csrf;use App\Core\Database;use App\Core\HttpException;use App\Core\Request;use App\Core\Session;use App\Core\Settings;use App\Core\Url;use App\Core\View;use Modules\Active911Cad\CadIngest;use Modules\Active911Cad\ProviderEnvelope;use Modules\Active911Cad\RouteResolver;
+use App\Core\Audit;use App\Core\Auth;use App\Core\Csrf;use App\Core\Database;use App\Core\HttpException;use App\Core\Request;use App\Core\SecretBox;use App\Core\Session;use App\Core\Settings;use App\Core\Scheduler;use App\Core\Url;use App\Core\View;use Modules\Active911Cad\CadIngest;use Modules\Active911Cad\ProviderEnvelope;use Modules\Active911Cad\RouteResolver;
 
 final class CadAdminController
 {
@@ -21,8 +21,8 @@ final class CadAdminController
    if($decisionSchemaReady)$decisions=$pdo->query('SELECT d.*,c.connection_name,o.name organization_name,e.provider_event_id FROM cad_event_routing_decisions d LEFT JOIN cad_provider_connections c ON c.id=d.connection_id LEFT JOIN organizations o ON o.id=d.organization_id JOIN cad_events e ON e.id=d.cad_event_id ORDER BY d.created_at DESC,d.id DESC LIMIT 20')->fetchAll();
    if($adapterSchemaReady)$adapterPreviews=$pdo->query('SELECT p.*,c.connection_name,o.name organization_name,u.name created_by_name FROM cad_provider_adapter_previews p JOIN cad_provider_connections c ON c.id=p.connection_id LEFT JOIN organizations o ON o.id=p.organization_id JOIN users u ON u.id=p.created_by ORDER BY p.created_at DESC,p.id DESC LIMIT 10')->fetchAll();
   }
-  $settings=['mode'=>Settings::get('active911.mode','offline'),'auto_create'=>Settings::get('active911.auto_create','0'),'outbound_enabled'=>Settings::get('active911.outbound_enabled','0')];
-  View::renderModule('active911-cad','settings',compact('profile','mappings','organizations','settings','types','priorities','valueMappings','connections','routes','members','decisions','adapterPreviews','connectionSchemaReady','memberSchemaReady','decisionSchemaReady','adapterSchemaReady'));
+  $settings=['mode'=>Settings::get('active911.mode','offline'),'auto_create'=>Settings::get('active911.auto_create','0'),'outbound_enabled'=>Settings::get('active911.outbound_enabled','0')];$pollJob=$this->tableExists($pdo,'scheduled_jobs')?$pdo->query("SELECT * FROM scheduled_jobs WHERE job_key='active911_alert_poll'")->fetch():null;
+  View::renderModule('active911-cad','settings',compact('profile','mappings','organizations','settings','types','priorities','valueMappings','connections','routes','members','decisions','adapterPreviews','connectionSchemaReady','memberSchemaReady','decisionSchemaReady','adapterSchemaReady','pollJob'));
  }
  public function saveSettings():void
  {
@@ -65,6 +65,18 @@ final class CadAdminController
  {
   Csrf::verify();$id=(int)Request::input('connection_id');$pdo=Database::connection();$q=$pdo->prepare("UPDATE cad_provider_connections SET is_enabled=0,credential_state=IF(credential_state='configured','revoked',credential_state),encrypted_refresh_token=NULL,last_status='disabled',last_error=NULL,updated_by=?,updated_at=NOW() WHERE id=?");$q->execute([(int)Auth::user()['id'],$id]);if(!$q->rowCount())throw new HttpException(404,'Connection not found.');
   Audit::log('active911.connection_disabled','settings',$id);Session::flash('success','Connection disabled and any stored credential placeholder cleared.');Url::redirect('admin/cad-intake');
+ }
+ public function saveActive911Oauth():void
+ {
+  Csrf::verify();$connection=(int)Request::input('connection_id');$refresh=trim((string)Request::input('refresh_token'));$interval=max(60,min(3600,(int)Request::input('poll_interval_seconds',300)));$enabled=Request::input('enabled')==='1';$pseudo=$enabled&&Request::input('allow_pseudo_cron')==='1';
+  if(!$connection)throw new HttpException(422,'Select a connection.');if($refresh!==''&&!SecretBox::available())throw new HttpException(503,'Protected secret storage is unavailable. Check System Health.');$pdo=Database::connection();if(!$this->tableExists($pdo,'cad_provider_adapter_states')||!$this->tableExists($pdo,'scheduled_jobs'))throw new HttpException(409,'Apply module migration 007 first.');
+  $existing=$pdo->prepare('SELECT id,encrypted_refresh_token FROM cad_provider_connections WHERE id=?');$existing->execute([$connection]);$row=$existing->fetch();if(!$row)throw new HttpException(404,'Connection not found.');$stored=$refresh!==''?SecretBox::encrypt($refresh,'active911-refresh-token'):(string)($row['encrypted_refresh_token']??'');if($stored==='')throw new HttpException(422,'Enter the Active911 refresh token.');$user=(int)Auth::user()['id'];
+  $pdo->beginTransaction();try{$pdo->prepare("UPDATE cad_provider_connections SET adapter_mode='active911_oauth',requested_scopes='read_agency read_alert',encrypted_refresh_token=?,credential_state='configured',is_enabled=?,last_status='configured',last_error=NULL,updated_by=?,updated_at=NOW() WHERE id=?")->execute([$stored,$enabled?1:0,$user,$connection]);$summary=$enabled?'Read-only polling is enabled. Alerts enter the review queue only.':'Credential saved; read-only polling is disabled.';$pdo->prepare("INSERT INTO cad_provider_adapter_states(connection_id,contract_version,poll_interval_seconds,polling_enabled,last_status,diagnostic_summary,updated_by,updated_at) VALUES(?,?,?,?,'not_checked',?,?,NOW()) ON DUPLICATE KEY UPDATE contract_version=VALUES(contract_version),poll_interval_seconds=VALUES(poll_interval_seconds),polling_enabled=VALUES(polling_enabled),diagnostic_summary=VALUES(diagnostic_summary),updated_by=VALUES(updated_by),updated_at=NOW()")->execute([$connection,'active911-oauth-read-v1',$interval,$enabled?1:0,$summary,$user]);$pdo->prepare("UPDATE scheduled_jobs SET interval_seconds=?,is_enabled=?,allow_pseudo_cron=?,next_run_at=IF(?=1,NOW(),NULL),lease_token=NULL,lease_expires_at=NULL,updated_at=NOW() WHERE job_key='active911_alert_poll'")->execute([$interval,$enabled?1:0,$pseudo?1:0,$enabled?1:0]);$pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+  Audit::log('active911.read_only_connection_configured','settings',$connection,['polling_enabled'=>$enabled,'interval_seconds'=>$interval,'pseudo_cron'=>$pseudo]);Session::flash('success',$summary);Url::redirect('admin/cad-intake');
+ }
+ public function runActive911():void
+ {
+  Csrf::verify();$result=Scheduler::run('active911_alert_poll','manual',(int)Auth::user()['id']);Audit::log('active911.read_only_poll_requested','scheduled_job',null,['status'=>$result['status']??'unknown']);Session::flash(($result['status']??'failed')==='success'?'success':'error',(string)($result['message']??'Active911 polling did not complete.'));Url::redirect('admin/cad-intake');
  }
  public function saveRoute():void
  {

@@ -3,8 +3,6 @@ use App\Core\Csrf;
 use App\Core\Url;
 use App\Core\View;
 ?>
-<link rel="manifest" href="<?= Url::to('field-assessment/manifest.webmanifest') ?>">
-<meta name="theme-color" content="#0d6efd">
 <style>
 .field-capture .form-control,.field-capture .form-select,.field-capture .btn{min-height:44px}
 .field-capture .field-section{scroll-margin-top:1rem}

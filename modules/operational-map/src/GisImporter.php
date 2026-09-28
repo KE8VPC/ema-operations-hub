@@ -5,7 +5,7 @@ use App\Core\{Audit,Database};
 final class GisImporter
 {
     public function __construct(private ?\Closure $transport=null){}
-    private function fetch(string $key,bool $query,array $parameters):array{return $this->transport?($this->transport)($key,$query,$parameters):(new GisClient())->get($key,$query,$parameters);}
+    private function fetch(string $serviceUrl,bool $query,array $parameters):array{return $this->transport?($this->transport)($serviceUrl,$query,$parameters):(new GisClient())->get($serviceUrl,$query,$parameters);}
     public static function locked(callable $work):mixed
     {
         $pdo=Database::connection();$name='ema-gis-'.substr(hash('sha256',(string)$pdo->query('SELECT DATABASE()')->fetchColumn()),0,32);
@@ -32,25 +32,25 @@ final class GisImporter
             if((int)$pdo->query('SELECT COUNT(*) FROM gis_snapshot_sources WHERE last_request_at>DATE_SUB(NOW(),INTERVAL 60 SECOND)')->fetchColumn())return ['message'=>'GIS throttle: waiting before the next request.','waiting'=>1];
             $source=$pdo->query("SELECT s.* FROM gis_snapshot_sources s WHERE s.enabled=1 AND s.schedule<>'manual' AND s.next_due_at<=NOW() AND NOT EXISTS(SELECT 1 FROM gis_snapshot_runs r WHERE r.source_id=s.id AND r.state NOT IN ('approved','cancelled')) ORDER BY s.next_due_at LIMIT 1")->fetch();
             if($source)self::start($pdo,(int)$source['id']);
-            $run=$pdo->query("SELECT r.*,s.catalog_key,s.schedule FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id WHERE s.enabled=1 AND r.state IN ('metadata','ids','features','verify_ids','verify_metadata') AND r.attempts<5 AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=NOW()) ORDER BY COALESCE(r.next_attempt_at,r.created_at),r.id LIMIT 1")->fetch();
+            $run=$pdo->query("SELECT r.*,s.catalog_key,s.service_url,s.schedule FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id WHERE s.enabled=1 AND r.state IN ('metadata','ids','features','verify_ids','verify_metadata') AND r.attempts<5 AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=NOW()) ORDER BY COALESCE(r.next_attempt_at,r.created_at),r.id LIMIT 1")->fetch();
             if(!$run)return ['message'=>'No eligible GIS batch. Completed snapshots await review.','waiting'=>0];
             $pdo->prepare('UPDATE gis_snapshot_sources SET last_request_at=NOW() WHERE id=?')->execute([$run['source_id']]);
             try{
                 $meta=json_decode($run['metadata_json']??'null',true);$ids=json_decode($run['ids_json']??'[]',true);$state=$run['state'];$batch=[];$cursor=(int)$run['cursor_position'];$bytes=0;
-                if($state==='metadata'){$meta=GisProtocol::metadata($this->fetch($run['catalog_key'],false,['f'=>'json']));$state='ids';}
+                if($state==='metadata'){$meta=GisProtocol::metadata($this->fetch($run['service_url'],false,['f'=>'json']));$state='ids';}
                 elseif($state==='ids'||$state==='verify_ids'){
-                    $inventory=GisProtocol::ids($this->fetch($run['catalog_key'],true,['f'=>'json','where'=>'1=1','returnIdsOnly'=>'true']));
+                    $inventory=GisProtocol::ids($this->fetch($run['service_url'],true,['f'=>'json','where'=>'1=1','returnIdsOnly'=>'true']));
                     if($state==='verify_ids'&&$inventory!==$ids)throw new \RuntimeException('Source inventory changed during import. Cancel and restart.');
                     $ids=$inventory;$state=$state==='verify_ids'?'verify_metadata':($ids?'features':'verify_ids');
                 }elseif($state==='features'){
                     $wanted=array_slice($ids,$cursor,$meta['limit']);
-                    $batch=GisProtocol::batch($this->fetch($run['catalog_key'],true,['f'=>'geojson','objectIds'=>implode(',',$wanted),'outFields'=>$meta['oid'],'returnGeometry'=>'true','outSR'=>4326,'returnZ'=>'false','returnM'=>'false']),$wanted,$meta['oid']);
+                    $batch=GisProtocol::batch($this->fetch($run['service_url'],true,['f'=>'geojson','objectIds'=>implode(',',$wanted),'outFields'=>$meta['oid'],'returnGeometry'=>'true','outSR'=>4326,'returnZ'=>'false','returnM'=>'false']),$wanted,$meta['oid']);
                     $bytes=array_sum(array_map('strlen',$batch));
                     if((int)$run['stored_bytes']+$bytes>100*1024*1024)throw new \RuntimeException('Snapshot exceeds 100 MiB.');
                     if((int)$pdo->query('SELECT COALESCE(SUM(stored_bytes),0) FROM gis_snapshot_runs')->fetchColumn()+$bytes>500*1024*1024)throw new \RuntimeException('GIS staging storage budget reached.');
                     $cursor+=count($batch);if($cursor===count($ids))$state='verify_ids';
                 }else{
-                    if(GisProtocol::metadata($this->fetch($run['catalog_key'],false,['f'=>'json']))!==$meta)throw new \RuntimeException('Source metadata changed during import. Cancel and restart.');
+                    if(GisProtocol::metadata($this->fetch($run['service_url'],false,['f'=>'json']))!==$meta)throw new \RuntimeException('Source metadata changed during import. Cancel and restart.');
                     $state='review';
                 }
                 $pdo->beginTransaction();

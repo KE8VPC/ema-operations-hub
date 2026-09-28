@@ -84,6 +84,15 @@ final class Scheduler
             try { return (new \Modules\OperationalMap\OhgoImporter())->poll(); }
             finally { flock($lock, LOCK_UN); fclose($lock); }
         }
+        if ($jobKey === 'active911_alert_poll') {
+            $module = ModuleRegistry::get('active911-cad');
+            if (!$module || !$module['enabled']) throw new \RuntimeException('Active911 / CAD Intake is not enabled.');
+            $lock = @fopen(ROOT_PATH . '/storage/cache/active911-alert-poll.lock', 'c');
+            if (!$lock) throw new \RuntimeException('The Active911 poll lock file could not be opened.');
+            if (!flock($lock, LOCK_EX | LOCK_NB)) { fclose($lock); throw new \RuntimeException('Another Active911 poll is already running.'); }
+            try { return (new \Modules\Active911Cad\Active911Importer())->poll(); }
+            finally { flock($lock, LOCK_UN); fclose($lock); }
+        }
         if ($jobKey === 'email_queue_delivery') return EmailManager::deliver(5);
         if (!in_array($jobKey, ['pager_audio_scan', 'pager_audio_purge', 'pager_audio_reconcile'], true)) throw new \RuntimeException('The scheduled job is not registered in this application version.');
         $module = ModuleRegistry::get('pager-audio');

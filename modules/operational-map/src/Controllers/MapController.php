@@ -12,6 +12,7 @@ use App\Core\Session;
 use App\Core\Settings;
 use App\Core\Url;
 use App\Core\View;
+use App\Core\Database;
 use Modules\OperationalMap\MapData;
 
 final class MapController
@@ -69,7 +70,9 @@ final class MapController
         $ohgoTraffic=in_array($workspace,['combined','incidents','public'],true)?MapData::ohgoTraffic():['available'=>false,'enabled'=>false,'stale'=>false,'last_success_at'=>'','features'=>[]];
         $categories=MapData::categories();
         $settings=$this->mapSettings();
-        View::renderModule('operational-map','index',compact('workspace','facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','ohgoTraffic','categories','settings'));
+        $gisSources=[];
+        if($workspace==='gis')$gisSources=Database::connection()->query("SELECT catalog_key,display_name FROM gis_snapshot_sources WHERE active_run_id IS NOT NULL ORDER BY display_name,id")->fetchAll();
+        View::renderModule('operational-map','index',compact('workspace','facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','ohgoTraffic','categories','settings','gisSources'));
     }
 
     public function settings(): void

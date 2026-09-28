@@ -3,9 +3,9 @@ declare(strict_types=1);
 namespace Modules\OperationalMap;
 final class GisClient
 {
-    public function get(string $key, bool $query, array $parameters):array
+    public function get(string $serviceUrl, bool $query, array $parameters):array
     {
-        $url=GisCatalog::url($key).($query?'/query':'').'?'.http_build_query($parameters,'','&',PHP_QUERY_RFC3986);
+        $url=GisCatalog::normalizeServiceUrl($serviceUrl).($query?'/query':'').'?'.http_build_query($parameters,'','&',PHP_QUERY_RFC3986);
         $host='gis.auglaizecounty.org';$ips=gethostbynamel($host)?:[];$ip=null;
         foreach($ips as $candidate){if(!filter_var($candidate,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4|FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE))throw new \RuntimeException('County DNS resolved to a nonpublic address.');$ip??=$candidate;}
         if($ip===null)throw new \RuntimeException('County DNS unavailable.');

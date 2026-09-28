@@ -10,7 +10,8 @@ final class CadParser
     {
         $payload=trim(str_replace("\0",'',$payload));
         if($payload===''||strlen($payload)>262144)throw new \InvalidArgumentException('Enter a payload between 1 and 262,144 bytes.');
-        if(!in_array($format,['auto','cadpage','standard_a'],true))throw new \InvalidArgumentException('Unsupported fixture format.');
+        if(!in_array($format,['auto','cadpage','standard_a','active911'],true))throw new \InvalidArgumentException('Unsupported fixture format.');
+        if($format==='active911')return $this->active911($payload);
         if($format==='standard_a'||($format==='auto'&&!preg_match('/\b(?:CALL|ADDR|CITY|ID|PRI|INFO)\s*:/i',$payload)))return $this->standardA($payload);
         return $this->cadpage($payload);
     }
@@ -33,6 +34,17 @@ final class CadParser
             if(isset($data[$key])&&$value!=='')$data[$key].="\n".$value;else$data[$key]=$value;
         }
         return $this->normalize($data,$unknown,'cadpage');
+    }
+
+    private function active911(string $payload):array
+    {
+        try{$input=json_decode($payload,true,64,JSON_THROW_ON_ERROR);}catch(\Throwable){throw new \InvalidArgumentException('Active911 returned invalid JSON.');}
+        $alert=is_array($input['alert']??null)?$input['alert']:$input;if(!is_array($alert)||array_is_list($alert))throw new \InvalidArgumentException('Active911 returned an invalid alert record.');
+        $agency=$alert['agency']??null;$agencyKey=is_array($agency)?($agency['id']??null):$agency;
+        $units=$alert['units']??null;if(is_array($units))$units=implode(', ',array_map(static fn($v)=>trim((string)$v),$units));
+        $sent=$alert['sent']??($alert['received']??null);$dispatched=null;if($sent){try{$dispatched=(new \DateTimeImmutable((string)$sent))->format('Y-m-d H:i:s');}catch(\Throwable){}}
+        $data=['ID'=>$alert['id']??null,'AGENCY'=>$agencyKey,'CALL'=>$alert['description']??null,'PRI'=>$alert['priority']??null,'PLACE'=>$alert['place']??null,'ADDR'=>$alert['address']??null,'CITY'=>$alert['city']??null,'MAP'=>$alert['map_code']??null,'UNIT'=>$units,'INFO'=>$alert['details']??null,'LAT'=>$alert['latitude']??null,'LON'=>$alert['longitude']??null];
+        $normalized=$this->normalize($data,[],'active911');$normalized['dispatched_at']=$dispatched;$normalized['lifecycle_state']='new';return $normalized;
     }
 
     private function normalize(array $data,array $unknown,string $format):array

@@ -7,9 +7,8 @@ final class GisOverlay
     public static function active(string $key,array $viewport):array
     {
         Auth::requirePermission('mapping.view');
-        if(!isset(GisCatalog::LAYERS[$key]))throw new HttpException(404,'Unknown county layer.');
         $pdo=Database::connection();
-        $s=$pdo->prepare("SELECT r.id,r.completed_at,r.approved_at,r.cursor_position,r.stored_bytes FROM gis_snapshot_sources s JOIN gis_snapshot_runs r ON r.id=s.active_run_id AND r.source_id=s.id WHERE s.catalog_key=? AND r.state='approved'");
+        $s=$pdo->prepare("SELECT r.id,r.completed_at,r.approved_at,r.cursor_position,r.stored_bytes,s.display_name FROM gis_snapshot_sources s JOIN gis_snapshot_runs r ON r.id=s.active_run_id AND r.source_id=s.id WHERE s.catalog_key=? AND r.state='approved'");
         $s->execute([$key]);$run=$s->fetch();
         if(!$run)throw new HttpException(404,'No approved snapshot is available for this layer.');
         $s=$pdo->prepare('SELECT COUNT(*) total,SUM(min_longitude IS NULL) missing,MIN(min_longitude) west,MIN(min_latitude) south,MAX(max_longitude) east,MAX(max_latitude) north FROM gis_snapshot_features WHERE run_id=?');$s->execute([$run['id']]);$inventory=$s->fetch();
@@ -24,6 +23,6 @@ final class GisOverlay
             $features[]=json_decode($row['feature_json'],true,64,JSON_THROW_ON_ERROR);
         }
         $bounds=(int)$inventory['total']>0?[(float)$inventory['west'],(float)$inventory['south'],(float)$inventory['east'],(float)$inventory['north']]:null;
-        return ['snapshot'=>['id'=>(int)$run['id'],'name'=>GisCatalog::LAYERS[$key]['name'],'completed_at'=>$run['completed_at'],'approved_at'=>$run['approved_at'],'attribution'=>'Auglaize County GIS','feature_count'=>(int)$inventory['total'],'bounds'=>$bounds],'viewport'=>['bounds'=>$viewport,'returned'=>count($features),'truncated'=>$truncated],'geojson'=>['type'=>'FeatureCollection','features'=>$features]];
+        return ['snapshot'=>['id'=>(int)$run['id'],'name'=>$run['display_name'],'completed_at'=>$run['completed_at'],'approved_at'=>$run['approved_at'],'attribution'=>'Auglaize County GIS','feature_count'=>(int)$inventory['total'],'bounds'=>$bounds],'viewport'=>['bounds'=>$viewport,'returned'=>count($features),'truncated'=>$truncated],'geojson'=>['type'=>'FeatureCollection','features'=>$features]];
     }
 }

@@ -29,7 +29,8 @@ final class InstallerController
     {
         $checks=$this->checks(); $ready=!in_array(false,array_column($checks,1),true); $detectedPath=Url::detectBasePath();
         $scheme=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http'; $detectedUrl=$scheme.'://'.($_SERVER['HTTP_HOST']??'localhost').$detectedPath;
-        View::render('installer',compact('checks','ready','detectedPath','detectedUrl'),'installer');
+        $extensions=ModuleRegistry::all();
+        View::render('installer',compact('checks','ready','detectedPath','detectedUrl','extensions'),'installer');
     }
     private function install(): void
     {
@@ -37,6 +38,7 @@ final class InstallerController
         $d=['host'=>trim((string)Request::input('db_host')),'port'=>(int)Request::input('db_port',3306),'name'=>trim((string)Request::input('db_name')),'user'=>trim((string)Request::input('db_user')),'password'=>(string)Request::input('db_password'),'charset'=>'utf8mb4'];
         $name=trim((string)Request::input('admin_name')); $email=filter_var(Request::input('admin_email'),FILTER_VALIDATE_EMAIL); $password=(string)Request::input('admin_password');
         $organization=trim((string)Request::input('organization_name')); $baseUrl=rtrim(trim((string)Request::input('base_url')),'/'); $basePath=trim((string)Request::input('base_path'));
+        $selectedExtensions=$this->selectedExtensions();
         if (!$name||!$email||strlen($password)<12||!$organization||!$baseUrl) throw new \RuntimeException('Complete all required fields. Passwords must be at least 12 characters.');
         $basePath=$basePath===''?'':'/'.trim($basePath,'/');
         $timezone=trim((string)Request::input('timezone','America/New_York'));
@@ -71,12 +73,10 @@ final class InstallerController
             $pdo->prepare("INSERT INTO user_organizations(user_id,organization_id,membership_role,is_primary,is_active,can_view_incidents,can_create_incidents,can_update_incidents,can_view_restricted,created_by,updated_by,created_at,updated_at) VALUES(?,?,'primary',1,1,1,1,1,1,?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE is_primary=1,is_active=1,can_view_incidents=1,can_create_incidents=1,can_update_incidents=1,can_view_restricted=1,updated_by=VALUES(updated_by),updated_at=NOW()")->execute([$uid,$org,$uid,$uid]);
             $pdo->prepare("INSERT INTO audit_logs(user_id,organization_id,action,entity_type,entity_id,ip_address,details,created_at) VALUES(?,?,'system.installed','user',?,?,?,NOW())")->execute([$uid,$org,$uid,$_SERVER['REMOTE_ADDR']??null,json_encode(['base_url'=>$baseUrl,'recovery'=>$uid>0])]);
             $pdo->commit();
-            $this->installPagerAudio($pdo,$uid);
-            $moduleWarnings=$this->installBundledModules($pdo,$uid);
-            // Core migrations run before bundled module migrations. Normalize the
-            // completed snapshot only after every bundled extension has seeded its
-            // changelog rows so a clean install matches the accepted release state.
-            // Later development migrations still retain their own testing status.
+            $this->installSelectedExtensions($pdo,$uid,$selectedExtensions);
+            // Core migrations run before the explicitly selected extension migrations.
+            // Normalize the completed snapshot only after selected extensions have
+            // seeded their changelog rows so a clean install matches the release state.
             $pdo->exec("UPDATE changelog_releases SET status='released',release_date=COALESCE(release_date,CURDATE()),is_public=1,is_pinned=0,updated_at=NOW() WHERE status<>'released' OR is_public<>1 OR is_pinned<>0 OR release_date IS NULL");
             // A new install must never start external polling, delivery or destructive jobs.
             $pdo->exec("UPDATE scheduled_jobs SET is_enabled=0");
@@ -90,8 +90,7 @@ final class InstallerController
         if (!is_array($written)||empty($written['app']['installed'])||$written['app']['base_url']!==$baseUrl||empty($written['db']['name'])) { @unlink($tmp); throw new \RuntimeException('Configuration validation failed.'); }
         if (!rename($tmp,ROOT_PATH.'/config/app.php')) { @unlink($tmp); throw new \RuntimeException('Could not activate config/app.php.'); }
         \App\Core\Config::load();
-        Session::flash('success','Installation complete. Sign in with your administrator account.'.($moduleWarnings?' Some bundled modules need administrator review.':''));
-        if($moduleWarnings)Session::flash('error','Module setup review: '.implode(' | ',$moduleWarnings));
+        Session::flash('success','Installation complete. Sign in with your administrator account. Deferred modules can be enabled later from System > Modules.');
         Url::redirect('login');
     }
     private function applyCoreMigrations(\PDO $pdo): void
@@ -99,24 +98,36 @@ final class InstallerController
         $files=glob(ROOT_PATH.'/database/migrations/*.sql')?:[]; sort($files);
         foreach($files as $file){$name=basename($file);$stmt=$pdo->prepare('SELECT 1 FROM migrations WHERE migration=?');$stmt->execute([$name]);$applied=(bool)$stmt->fetchColumn();$stmt->closeCursor();if($applied)continue;$this->executeSqlFile($pdo,$file);$pdo->prepare('INSERT INTO migrations(migration,applied_at) VALUES(?,NOW())')->execute([$name]);}
     }
-    private function installPagerAudio(\PDO $pdo,int $userId): void
+    private function selectedExtensions(): array
     {
-        $path=ROOT_PATH.'/plugins/pager-audio'; if(!is_file($path.'/plugin.json'))return;
-        $manifest=json_decode((string)file_get_contents($path.'/plugin.json'),true,32,JSON_THROW_ON_ERROR);
-        $files=glob($path.'/migrations/*.sql')?:[]; sort($files);
-        foreach($files as $file){$name=basename($file);$stmt=$pdo->prepare('SELECT checksum FROM module_migrations WHERE module_id=? AND migration=?');$stmt->execute(['pager-audio',$name]);$checksum=$stmt->fetchColumn();$stmt->closeCursor();if($checksum!==false){if(!hash_equals((string)$checksum,hash_file('sha256',$file)))throw new \RuntimeException('Pager Audio migration checksum validation failed: '.$name);continue;}$this->executeSqlFile($pdo,$file);$pdo->prepare('INSERT INTO module_migrations(module_id,migration,checksum,applied_by,applied_at) VALUES(?,?,?,?,NOW())')->execute(['pager-audio',$name,hash_file('sha256',$file),$userId]);}
-        $pdo->prepare("INSERT INTO modules(module_id,module_type,installed_version,is_enabled,enabled_by,enabled_at,failure_count,last_error,last_error_at,updated_at) VALUES('pager-audio','plugin',?,1,?,NOW(),0,NULL,NULL,NOW()) ON DUPLICATE KEY UPDATE installed_version=VALUES(installed_version),is_enabled=1,enabled_by=VALUES(enabled_by),enabled_at=NOW(),failure_count=0,last_error=NULL,last_error_at=NULL,updated_at=NOW()")->execute([(string)($manifest['version']??'1.1.0-beta'),$userId]);
+        $requested=Request::input('extensions',[]);
+        if(!is_array($requested)) throw new HttpException(422,'Select valid setup capabilities.');
+        $all=ModuleRegistry::all(); $selected=[];
+        foreach($requested as $id){
+            if(!is_string($id)||!isset($all[$id])) throw new HttpException(422,'A selected setup capability was not detected.');
+            $selected[$id]=$all[$id];
+        }
+        foreach($selected as $module){
+            if(!$module['compatible']) throw new HttpException(422,$module['name'].' is incompatible with this Core version.');
+            foreach($module['dependencies'] as $dependency){
+                if(!isset($selected[$dependency])) throw new HttpException(422,$module['name'].' requires '.$dependency.'. Select both capabilities.');
+            }
+        }
+        return $selected;
     }
-    private function installBundledModules(\PDO $pdo,int $userId): array
+    private function installSelectedExtensions(\PDO $pdo,int $userId,array $selected): void
     {
-        $warnings=[];$remaining=[];
-        foreach(ModuleRegistry::all() as $module)if($module['type']==='module'&&$module['id']!=='developer-example')$remaining[$module['id']]=$module;
-        while($remaining){$progress=false;foreach($remaining as $id=>$module){
-            if(array_diff($module['dependencies'],array_keys(array_filter(ModuleRegistry::all(),static fn(array $candidate):bool=>$candidate['enabled']))))continue;
-            try{ModuleMigrator::apply($module,$userId);ModuleRegistry::activate($id,$userId);unset($remaining[$id]);$progress=true;}
-            catch(\Throwable $e){$message=substr($e->getMessage(),0,900);$pdo->prepare("INSERT INTO modules(module_id,module_type,installed_version,is_enabled,failure_count,last_error,last_error_at,updated_at) VALUES(?,?,?,0,1,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE is_enabled=0,failure_count=failure_count+1,last_error=VALUES(last_error),last_error_at=NOW(),updated_at=NOW()")->execute([$id,'module',$module['version'],$message]);$warnings[]=$module['name'].': '.$message;unset($remaining[$id]);$progress=true;}
-        }if(!$progress){foreach($remaining as $module)$warnings[]=$module['name'].': required module dependency was not activated.';break;}}
-        return $warnings;
+        $remaining=$selected; $activated=[];
+        while($remaining){
+            $progress=false;
+            foreach($remaining as $id=>$module){
+                if(array_diff($module['dependencies'],$activated)) continue;
+                ModuleMigrator::apply($module,$userId);
+                ModuleRegistry::activate($id,$userId);
+                $activated[]=$id; unset($remaining[$id]); $progress=true;
+            }
+            if(!$progress) throw new HttpException(422,'Selected capabilities have unresolved dependencies.');
+        }
     }
     private function executeSqlFile(\PDO $pdo,string $file): void
     {

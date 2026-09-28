@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "EMA Operations Hub",
+  "short_name": "Ops HUB",
+  "start_url": "./dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#083653",
+  "icons": [
+    {"src": "public/assets/icons/ops-hub-192-v1.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "public/assets/icons/ops-hub-512-v1.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "public/assets/icons/ops-hub-maskable-512-v1.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

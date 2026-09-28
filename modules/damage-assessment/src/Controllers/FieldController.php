@@ -515,6 +515,11 @@ final class FieldController
         echo json_encode([
             'name' => 'EMA Field Damage Assessment',
             'short_name' => 'Field Assessment',
+            'icons' => [
+                ['src'=>Url::to('public/assets/icons/ops-hub-192-v1.png'),'sizes'=>'192x192','type'=>'image/png','purpose'=>'any'],
+                ['src'=>Url::to('public/assets/icons/ops-hub-512-v1.png'),'sizes'=>'512x512','type'=>'image/png','purpose'=>'any'],
+                ['src'=>Url::to('public/assets/icons/ops-hub-maskable-512-v1.png'),'sizes'=>'512x512','type'=>'image/png','purpose'=>'maskable'],
+            ],
             'start_url' => Url::to('field-assessment'),
             'scope' => Url::to('field-assessment'),
             'display' => 'standalone',
