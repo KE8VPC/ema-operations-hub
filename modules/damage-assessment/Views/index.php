@@ -33,6 +33,7 @@ $assessmentName = static fn (array $assessment): string => trim((string) ($asses
 <form class="card card-body shadow-sm mb-4" method="get" action="<?=Url::to('damage-assessments')?>"><div class="row g-2 align-items-end"><div class="col-md"><label class="form-label" for="assessment-incident">Damage-assessment incident</label><select class="form-select" id="assessment-incident" name="incident_id"><option value="">All incident areas</option><?php foreach($incidentOptions as $incidentId=>$incidentLabel):?><option value="<?=(int)$incidentId?>" <?=$selectedIncidentId===(int)$incidentId?'selected':''?>><?=View::e($incidentLabel)?></option><?php endforeach;?></select></div><?php if($showDeleted):?><input type="hidden" name="deleted" value="1"><?php endif;?><div class="col-md-auto"><button class="btn btn-outline-primary w-100">View assessments</button></div></div><div class="form-text">Accessible incidents containing assessments are listed; closed incidents remain available for historical review.</div></form>
 <?php endif;?>
 
+<?php if (Auth::can('damage_assessment.export')): ?><div class="mb-4"><a class="btn btn-outline-primary" href="<?= Url::to('damage-assessments/street-sheets') ?>">Individual Assistance Street Sheets</a></div><?php endif; ?>
 <?php if (Auth::can('damage_assessment.export') && $incidentOptions): ?>
     <form class="card card-body shadow-sm mb-4" method="get" action="<?= Url::to('damage-assessments/export') ?>">
         <div class="row g-2 align-items-end">

@@ -18,7 +18,9 @@ final class GisController
         $sources=$pdo->query('SELECT * FROM gis_snapshot_sources ORDER BY display_name,id')->fetchAll();
         $runs=$pdo->query('SELECT r.*,s.catalog_key,s.display_name,s.service_url,s.active_run_id,s.previous_run_id,(SELECT COUNT(*) FROM gis_snapshot_features f WHERE f.run_id=r.id AND f.min_longitude IS NULL) bounds_remaining FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id ORDER BY r.id DESC LIMIT 30')->fetchAll();
         foreach($runs as &$run)$run['changes']=$run['state']==='review'?GisImporter::changes($pdo,(int)$run['id'],$run['active_run_id']===null?null:(int)$run['active_run_id']):null;unset($run);
-        View::renderModule('operational-map','gis',compact('sources','runs'));
+        $labelFields=[];$labelPreviews=[];
+        foreach($runs as $run)if($run['state']==='review'){$id=(int)$run['id'];$labelFields[$id]=GisImporter::labelFields($pdo,$id);$source=array_values(array_filter($sources,static fn(array $item):bool=>(int)$item['id']===(int)$run['source_id']))[0]??null;if($source)$labelPreviews[$id]=GisImporter::labelPreview($pdo,$id,$source['primary_label_field']??null,$source['secondary_label_field']??null);}
+        View::renderModule('operational-map','gis',compact('sources','runs','labelFields','labelPreviews'));
     }
     public function action(): void
     {
@@ -31,6 +33,7 @@ final class GisController
             GisImporter::locked(function(\PDO $pdo)use($action,$user,$id):void{
                 if($action==='create-source'){$this->createSource($pdo,$user);return;}
                 if($action==='save-source'){$this->saveSource($pdo,$user,$id);return;}
+                if($action==='save-labels'){$this->saveLabels($pdo,$user,$id);return;}
                 if($action==='remove-source'){$this->removeSource($pdo,$id);return;}
                 if($action==='start'){GisImporter::start($pdo,$id);}
                 elseif($action==='approve'){GisImporter::approve($pdo,$id,$user);return;}
@@ -72,6 +75,13 @@ final class GisController
     private function removeSource(\PDO $pdo,int $id): void
     {
         $pdo->beginTransaction();try{$s=$pdo->prepare('SELECT id,active_run_id,previous_run_id FROM gis_snapshot_sources WHERE id=? FOR UPDATE');$s->execute([$id]);$source=$s->fetch();if(!$source)throw new \RuntimeException('GIS source not found.');$count=$pdo->prepare('SELECT COUNT(*) FROM gis_snapshot_features WHERE run_id IN (SELECT id FROM gis_snapshot_runs WHERE source_id=?)');$count->execute([$id]);$features=(int)$count->fetchColumn();$pdo->prepare('DELETE f FROM gis_snapshot_features f JOIN gis_snapshot_runs r ON r.id=f.run_id WHERE r.source_id=?')->execute([$id]);$pdo->prepare('DELETE FROM gis_snapshot_runs WHERE source_id=?')->execute([$id]);$pdo->prepare('DELETE FROM gis_snapshot_sources WHERE id=?')->execute([$id]);Audit::log('gis.source_removed','gis_snapshot_source',$id,['features_deleted'=>$features,'operational_records_modified'=>false]);$pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+    }
+    private function saveLabels(\PDO $pdo,int $user,int $sourceId):void
+    {
+        $runId=(int)Request::input('run_id');$source=$pdo->prepare('SELECT s.* FROM gis_snapshot_sources s JOIN gis_snapshot_runs r ON r.source_id=s.id WHERE s.id=? AND r.id=? AND r.state=\'review\'');$source->execute([$sourceId,$runId]);$row=$source->fetch();if(!$row)throw new \InvalidArgumentException('Choose labels only for a GIS snapshot awaiting review.');
+        $fields=GisImporter::labelFields($pdo,$runId);$primary=trim((string)Request::input('primary_label_field'));$secondary=trim((string)Request::input('secondary_label_field'));
+        if($primary!==''&&!in_array($primary,$fields,true))throw new \InvalidArgumentException('Choose a primary label field from the imported snapshot.');if($secondary!==''&&!in_array($secondary,$fields,true))throw new \InvalidArgumentException('Choose a secondary label field from the imported snapshot.');if($primary!==''&&$primary===$secondary)throw new \InvalidArgumentException('Choose a different secondary label field or leave it blank.');
+        $pdo->prepare('UPDATE gis_snapshot_sources SET primary_label_field=?,secondary_label_field=? WHERE id=?')->execute([$primary?:null,$secondary?:null,$sourceId]);Audit::log('gis.snapshot_labels_saved','gis_snapshot',$runId,['source_id'=>$sourceId,'primary_label_field'=>$primary?:null,'secondary_label_field'=>$secondary?:null,'updated_by'=>$user]);
     }
     private function name(): string{$name=trim((string)Request::input('display_name'));if($name===''||mb_strlen($name)>190)throw new \InvalidArgumentException('Enter a source name of up to 190 characters.');return $name;}
     private function rightsNote(): string{$note=trim((string)Request::input('rights_note'));if($note===''||mb_strlen($note)>1000)throw new \InvalidArgumentException('Record the county permission or applicable reuse terms (maximum 1000 characters).');return $note;}

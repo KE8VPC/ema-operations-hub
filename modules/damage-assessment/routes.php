@@ -14,8 +14,11 @@ return [
  ['GET','/damage-assessments/photo',Modules\DamageAssessment\Controllers\DamageAssessmentController::class,'photo','damage_assessment.view'],
  ['GET','/field-assessment',Modules\DamageAssessment\Controllers\FieldController::class,'app','damage_assessment.create'],
  ['POST','/field-assessment/sync',Modules\DamageAssessment\Controllers\FieldController::class,'sync','damage_assessment.create'],
- ['GET','/field-assessment/manifest.webmanifest',Modules\DamageAssessment\Controllers\FieldController::class,'manifest',null],
- ['GET','/field-assessment/service-worker.js',Modules\DamageAssessment\Controllers\FieldController::class,'serviceWorker',null],
  ['GET','/admin/field-devices',Modules\DamageAssessment\Controllers\FieldController::class,'devices','damage_assessment.devices'],
- ['POST','/admin/field-devices',Modules\DamageAssessment\Controllers\FieldController::class,'saveDevice','damage_assessment.devices']
+ ['POST','/admin/field-devices',Modules\DamageAssessment\Controllers\FieldController::class,'saveDevice','damage_assessment.devices'],
+ ['GET','/damage-assessments/street-sheets',Modules\DamageAssessment\Controllers\StreetSheetController::class,'index','damage_assessment.export'],
+ ['GET','/damage-assessments/street-sheets/print',Modules\DamageAssessment\Controllers\StreetSheetController::class,'print','damage_assessment.print'],
+ ['POST','/damage-assessments/street-sheets/details',Modules\DamageAssessment\Controllers\StreetSheetController::class,'saveDetails','damage_assessment.review'],
+ ['POST','/agency-admin/damage-street-sheets/google',Modules\DamageAssessment\Controllers\StreetSheetController::class,'saveGoogle','agency_admin.manage'],
+ ['POST','/damage-assessments/street-sheets/google-export',Modules\DamageAssessment\Controllers\StreetSheetController::class,'exportGoogle','damage_assessment.export'],
 ];

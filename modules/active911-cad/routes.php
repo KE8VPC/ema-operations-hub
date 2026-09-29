@@ -15,10 +15,13 @@ return [
  ['POST','/admin/cad-intake/fixture',Modules\Active911Cad\Controllers\CadAdminController::class,'importFixture','active911.manage'],
  ['POST','/admin/cad-intake/connection',Modules\Active911Cad\Controllers\CadAdminController::class,'saveConnection','active911.manage'],
  ['POST','/admin/cad-intake/connection-state',Modules\Active911Cad\Controllers\CadAdminController::class,'connectionState','active911.manage'],
+ ['POST','/admin/cad-intake/connection-move',Modules\Active911Cad\Controllers\CadAdminController::class,'moveConnection','active911.manage'],
  ['POST','/admin/cad-intake/route',Modules\Active911Cad\Controllers\CadAdminController::class,'saveRoute','active911.manage'],
+ ['POST','/admin/cad-intake/route/delete',Modules\Active911Cad\Controllers\CadAdminController::class,'deleteRoute','active911.manage'],
  ['POST','/admin/cad-intake/member',Modules\Active911Cad\Controllers\CadAdminController::class,'saveMember','active911.manage'],
  ['POST','/admin/cad-intake/adapter-diagnostic',Modules\Active911Cad\Controllers\CadAdminController::class,'adapterDiagnostic','active911.manage'],
  ['POST','/admin/cad-intake/adapter-preview',Modules\Active911Cad\Controllers\CadAdminController::class,'adapterPreview','active911.manage'],
  ['POST','/admin/cad-intake/active911-oauth',Modules\Active911Cad\Controllers\CadAdminController::class,'saveActive911Oauth','active911.manage'],
+ ['POST','/admin/cad-intake/active911-polling-service',Modules\Active911Cad\Controllers\CadAdminController::class,'saveActive911PollingService','active911.manage'],
  ['POST','/admin/cad-intake/active911-run',Modules\Active911Cad\Controllers\CadAdminController::class,'runActive911','active911.manage'],
 ];

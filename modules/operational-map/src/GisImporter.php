@@ -75,6 +75,28 @@ final class GisImporter
         $s=$pdo->prepare('SELECT COUNT(*) FROM gis_snapshot_features old LEFT JOIN gis_snapshot_features new ON new.run_id=? AND new.object_id=old.object_id WHERE old.run_id=? AND new.object_id IS NULL');$s->execute([$runId,$activeId??0]);
         return ['added'=>(int)$r['added'],'changed'=>(int)$r['changed'],'removed'=>(int)$s->fetchColumn()];
     }
+    /** Candidate property keys from a bounded sample of a staged snapshot. */
+    public static function labelFields(\PDO $pdo,int $runId):array
+    {
+        $statement=$pdo->prepare('SELECT feature_json FROM gis_snapshot_features WHERE run_id=? ORDER BY object_id LIMIT 250');$statement->execute([$runId]);$fields=[];
+        while($row=$statement->fetch()){
+            try{$feature=json_decode((string)$row['feature_json'],true,64,JSON_THROW_ON_ERROR);$properties=$feature['properties']??[];if(!is_array($properties))continue;foreach($properties as $key=>$value){$key=trim((string)$key);if($key!==''&&mb_strlen($key)<=100&&is_scalar($value))$fields[$key]=true;}}catch(\Throwable){}
+        }
+        $fields=array_keys($fields);natcasesort($fields);return array_values($fields);
+    }
+    /** A compact, escaped-by-the-view sample that confirms the selected source fields contain usable values. */
+    public static function labelPreview(\PDO $pdo,int $runId,?string $primary,?string $secondary):array
+    {
+        $statement=$pdo->prepare('SELECT object_id,feature_json FROM gis_snapshot_features WHERE run_id=? ORDER BY object_id LIMIT 8');$statement->execute([$runId]);$preview=[];
+        while($row=$statement->fetch()){
+            try{$feature=json_decode((string)$row['feature_json'],true,64,JSON_THROW_ON_ERROR);$properties=is_array($feature['properties']??null)?$feature['properties']:[];$preview[]=['id'=>(int)$row['object_id'],'primary'=>self::labelValue($properties,$primary),'secondary'=>self::labelValue($properties,$secondary)];}catch(\Throwable){}
+        }
+        return $preview;
+    }
+    private static function labelValue(array $properties,?string $field):?string
+    {
+        if($field===null||$field===''||!array_key_exists($field,$properties)||!is_scalar($properties[$field]))return null;$value=trim((string)$properties[$field]);return $value===''?null:mb_substr($value,0,190);
+    }
     public static function approve(\PDO $pdo,int $runId,int $user):void
     {
         $s=$pdo->prepare("SELECT r.*,s.schedule,s.active_run_id FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id WHERE r.id=? AND r.state='review'");$s->execute([$runId]);$r=$s->fetch();if(!$r)throw new \RuntimeException('Completed snapshot required.');

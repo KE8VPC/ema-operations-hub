@@ -23,6 +23,7 @@ final class NwsAlertImporter
             try{
                 if(!is_array($feature)||!is_array($feature['properties']??null))continue;
                 $properties=$feature['properties'];$codes=$this->featureUgc($properties);
+                if(!array_filter($codes,static fn(string $code):bool=>str_starts_with($code,$area)))continue;
                 if($wanted&&count(array_intersect($wanted,$codes))===0)continue;
                 $id=trim((string)($feature['id']??$properties['id']??''));if($id===''||strlen($id)>500)continue;
                 $seen[]=$id;$state=$this->store($id,$properties,$codes,$feature);$result[$state]++;

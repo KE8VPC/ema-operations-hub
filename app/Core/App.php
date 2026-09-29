@@ -24,6 +24,8 @@ use App\Controllers\NerisReportController;
 use App\Controllers\SitrepController;
 use App\Controllers\EocStatusController;
 use App\Controllers\EmailController;
+use App\Controllers\AgencyAdminController;
+use App\Controllers\AgencyActive911Controller;
 
 final class App
 {
@@ -58,6 +60,13 @@ final class App
             'GET /account/password' => [AccountController::class,'password'], 'POST /account/password' => [AccountController::class,'updatePassword'],
             'GET /account/security' => [TwoFactorController::class,'security'], 'GET /account/two-factor/setup' => [TwoFactorController::class,'setup'], 'POST /account/two-factor/enable' => [TwoFactorController::class,'enable'],
             'GET /account/email' => [EmailController::class,'account'], 'POST /account/email/preferences' => [EmailController::class,'savePreferences'], 'POST /account/email/verify' => [EmailController::class,'sendVerification'],
+            'GET /agency-admin' => [AgencyAdminController::class,'index'], 'POST /agency-admin' => [AgencyAdminController::class,'save'],
+            'GET /agency-admin/active911' => [AgencyActive911Controller::class,'index'], 'POST /agency-admin/active911' => [AgencyActive911Controller::class,'save'],
+            'POST /agency-admin/active911/test' => [AgencyActive911Controller::class,'test'],
+            'POST /agency-admin/active911/poll' => [AgencyActive911Controller::class,'poll'],
+            'POST /agency-admin/active911/route' => [AgencyActive911Controller::class,'saveRoute'],
+            'POST /agency-admin/active911/route/delete' => [AgencyActive911Controller::class,'deleteRoute'],
+            'POST /agency-admin/active911/member' => [AgencyActive911Controller::class,'saveMember'],
             'GET /account/two-factor/recovery-codes' => [TwoFactorController::class,'recoveryCodes'], 'POST /account/two-factor/recovery-codes' => [TwoFactorController::class,'acknowledgeCodes'], 'POST /account/two-factor/regenerate' => [TwoFactorController::class,'regenerate'],
             'GET /admin/users' => [AdminController::class,'users'], 'GET /admin/users/create' => [AdminController::class,'create'], 'POST /admin/users/create' => [AdminController::class,'store'],
             'GET /admin/users/invite' => [EmailController::class,'invite'], 'POST /admin/users/invite' => [EmailController::class,'sendInvite'],

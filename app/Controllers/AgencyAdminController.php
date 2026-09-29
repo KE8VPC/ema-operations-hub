@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+namespace App\Controllers;
+
+use App\Core\{Audit,Auth,Csrf,Database,HttpException,Request,Session,Url,View};
+
+final class AgencyAdminController
+{
+    public function index():void
+    {
+        Auth::requirePermission('agency_admin.manage');$organization=$this->organization();$pdo=Database::connection();
+        $counts=['maps'=>0,'documents'=>0,'connections'=>0];
+        foreach(['operational_map_workspaces'=>['maps','owner_organization_id'],'help_local_procedures'=>['documents','organization_id'],'cad_provider_connections'=>['connections','organization_id']] as $table=>[$key,$organizationColumn]){try{$q=$pdo->prepare("SELECT COUNT(*) FROM $table WHERE $organizationColumn=?");$q->execute([(int)$organization['id']]);$counts[$key]=(int)$q->fetchColumn();}catch(\Throwable){}}
+        View::render('admin/agency-administration',compact('organization','counts'));
+    }
+    public function save():void
+    {
+        Auth::requirePermission('agency_admin.manage');Csrf::verify();$organization=$this->organization();
+        $abbreviation=trim((string)Request::input('abbreviation'));$contact=trim((string)Request::input('contact_name'));$phone=trim((string)Request::input('non_emergency_phone'));$dispatch=trim((string)Request::input('dispatch_phone'));$email=trim((string)Request::input('contact_email'));$website=trim((string)Request::input('website'));$mailing=trim((string)Request::input('mailing_address'));$physical=trim((string)Request::input('physical_address'));$county=trim((string)Request::input('county'));$state=trim((string)Request::input('state'));
+        if(mb_strlen($abbreviation)>40||mb_strlen($contact)>150||mb_strlen($phone)>50||mb_strlen($dispatch)>50||mb_strlen($email)>190||mb_strlen($website)>255||mb_strlen($mailing)>500||mb_strlen($physical)>500||mb_strlen($county)>100||mb_strlen($state)>40)throw new HttpException(422,'Keep agency details within the displayed field limits.');if($email!==''&&!filter_var($email,FILTER_VALIDATE_EMAIL))throw new HttpException(422,'Enter a valid agency contact email.');if($website!==''&&!filter_var($website,FILTER_VALIDATE_URL))throw new HttpException(422,'Enter a complete website URL, including https://.');
+        Database::connection()->prepare('UPDATE organizations SET abbreviation=?,contact_name=?,non_emergency_phone=?,dispatch_phone=?,contact_email=?,website=?,mailing_address=?,physical_address=?,county=?,state=?,updated_at=NOW() WHERE id=?')->execute([$abbreviation?:null,$contact?:null,$phone?:null,$dispatch?:null,$email?:null,$website?:null,$mailing?:null,$physical?:null,$county?:null,$state?:null,(int)$organization['id']]);
+        Audit::log('agency_administration.profile_saved','organization',(int)$organization['id']);Session::flash('success','Agency details saved.');Url::redirect('agency-admin');
+    }
+    private function organization():array
+    {
+        $user=Auth::user();$id=(int)($user['organization_id']??0);$q=Database::connection()->prepare('SELECT * FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$organization=$q->fetch();if(!$organization)throw new HttpException(403,'Your account does not have an active owning agency.');if(!Auth::isSystemAdmin()){$membership=Database::connection()->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$membership->execute([(int)$user['id'],$id]);if(!$membership->fetchColumn())throw new HttpException(403,'Your active agency membership does not permit agency administration.');}return $organization;
+    }
+}

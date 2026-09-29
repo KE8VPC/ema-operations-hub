@@ -211,7 +211,7 @@ $d=$selected??null;
 </form>
 </div>
 <?php endif;?>
-<?php foreach($tiles as $tile):?>
+<?php if($d&&Auth::isSystemAdmin()):?><form class="card shadow-sm mb-4" method="post" action="<?=Url::to('admin/situational-awareness/dashboard/shares')?>"><?=Csrf::field()?><input type="hidden" name="dashboard_id" value="<?=(int)$d['id']?>"><div class="card-header fw-semibold">Share dashboard with agencies</div><div class="card-body"><p class="small text-secondary">Selected agencies can open this dashboard. They cannot edit its site-managed layout or sources.</p><div class="row g-2"><?php foreach($organizations as $organization):?><div class="col-sm-6 col-lg-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="organization_ids[]" value="<?=(int)$organization['id']?>" <?=in_array((int)$organization['id'],$shares??[],true)?'checked':''?>> <span class="form-check-label"><?=View::e($organization['name'])?></span></label></div><?php endforeach;?></div></div><div class="card-footer"><button class="btn btn-outline-primary">Save agency sharing</button></div></form><?php endif;?><?php foreach($tiles as $tile):?>
 <div class="card shadow-sm mb-3">
 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
 <strong>

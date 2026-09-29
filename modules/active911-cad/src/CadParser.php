@@ -44,7 +44,13 @@ final class CadParser
         $units=$alert['units']??null;if(is_array($units))$units=implode(', ',array_map(static fn($v)=>trim((string)$v),$units));
         $sent=$alert['sent']??($alert['received']??null);$dispatched=null;if($sent){try{$dispatched=(new \DateTimeImmutable((string)$sent))->format('Y-m-d H:i:s');}catch(\Throwable){}}
         $data=['ID'=>$alert['id']??null,'AGENCY'=>$agencyKey,'CALL'=>$alert['description']??null,'PRI'=>$alert['priority']??null,'PLACE'=>$alert['place']??null,'ADDR'=>$alert['address']??null,'CITY'=>$alert['city']??null,'MAP'=>$alert['map_code']??null,'UNIT'=>$units,'INFO'=>$alert['details']??null,'LAT'=>$alert['latitude']??null,'LON'=>$alert['longitude']??null];
-        $normalized=$this->normalize($data,[],'active911');$normalized['dispatched_at']=$dispatched;$normalized['lifecycle_state']='new';return $normalized;
+        $normalized=$this->normalize($data,[],'active911');
+        // Dispatch systems commonly place the paging/workstation group in details as "WS: GROUP".
+        // Preserve that explicit label as routing context; do not infer a group from free-form narrative text.
+        if (preg_match('/(?:^|[\r\n])\s*WS\s*:\s*([^\r\n]+)/i', (string) ($alert['details'] ?? ''), $match)) {
+            $normalized['pagegroup']=$this->text($match[1],190);
+        }
+        $normalized['dispatched_at']=$dispatched;$normalized['lifecycle_state']='new';return $normalized;
     }
 
     private function normalize(array $data,array $unknown,string $format):array
