@@ -15,13 +15,13 @@ final class GisOverlay
         if((int)$inventory['total']!==(int)$run['cursor_position'])throw new HttpException(409,'Snapshot integrity check failed. Ask an administrator to review it.');
         if((int)$inventory['missing']>0)throw new HttpException(409,'This approved snapshot needs a local map index. Ask a System Administrator to use Build map indexes.');
         [$west,$south,$east,$north]=$viewport;
-        $s=$pdo->prepare('SELECT feature_json FROM gis_snapshot_features WHERE run_id=? AND min_longitude<=? AND max_longitude>=? AND min_latitude<=? AND max_latitude>=? ORDER BY object_id LIMIT 1501');$s->execute([$run['id'],$east,$west,$north,$south]);
+        $s=$pdo->prepare('SELECT f.feature_json,o.primary_label,o.secondary_label FROM gis_snapshot_features f LEFT JOIN gis_snapshot_feature_label_overrides o ON o.run_id=f.run_id AND o.object_id=f.object_id WHERE f.run_id=? AND f.min_longitude<=? AND f.max_longitude>=? AND f.min_latitude<=? AND f.max_latitude>=? ORDER BY f.object_id LIMIT 1501');$s->execute([$run['id'],$east,$west,$north,$south]);
         $features=[];$bytes=0;$truncated=false;
         while($row=$s->fetch()){
             $bytes+=strlen($row['feature_json']);
             if(count($features)>=1500||$bytes>5*1024*1024){$truncated=true;break;}
             $feature=json_decode($row['feature_json'],true,64,JSON_THROW_ON_ERROR);$properties=is_array($feature['properties']??null)?$feature['properties']:[];$feature['properties']=$properties;
-            $feature['properties']['ema_label']=self::label($properties,$run['primary_label_field']??null);$feature['properties']['ema_secondary_label']=self::label($properties,$run['secondary_label_field']??null);
+            $feature['properties']['ema_label']=self::override($row['primary_label']??null)??self::label($properties,$run['primary_label_field']??null);$feature['properties']['ema_secondary_label']=self::override($row['secondary_label']??null)??self::label($properties,$run['secondary_label_field']??null);
             $features[]=$feature;
         }
         $bounds=(int)$inventory['total']>0?[(float)$inventory['west'],(float)$inventory['south'],(float)$inventory['east'],(float)$inventory['north']]:null;
@@ -31,4 +31,5 @@ final class GisOverlay
     {
         $field=trim((string)$field);if($field===''||!array_key_exists($field,$properties)||!is_scalar($properties[$field]))return null;$value=trim((string)$properties[$field]);return $value===''?null:mb_substr($value,0,190);
     }
+    private static function override(mixed $value):?string{$value=trim((string)$value);return $value===''?null:mb_substr($value,0,190);}
 }

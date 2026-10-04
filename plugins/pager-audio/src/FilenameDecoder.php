@@ -40,7 +40,10 @@ final class FilenameDecoder
         return [
             'format'=>$format, 'file_name'=>$filename, 'agency_key'=>$m[1],
             'agency_name'=>$agency, 'receiver'=>$receiver, 'recording_id'=>$identifier,
-            'source_timezone'=>$sourceTimezone, 'paged_at'=>$date->setTimezone($appZone),
+            // Preserve the filename clock as well as the application-local instant.
+            // `paged_at` remains the operational DATETIME used for incident matching.
+            'source_timezone'=>$sourceTimezone, 'source_paged_at'=>$date,
+            'paged_at'=>$date->setTimezone($appZone),
             'ambiguous_time'=>count($possibilities)>1,
         ];
     }

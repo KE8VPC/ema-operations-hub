@@ -24,7 +24,7 @@ $showRemoved=$showRemoved??false;$removalReady=$removalReady??false;
 <?php foreach ($records as $record): ?>
 <article class="card shadow-sm pager-record-card">
     <div class="card-header bg-body d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-2">
-        <div><strong class="d-block fs-5"><?=View::e($record['rule_name'] ?: $record['agency_key'] ?: 'Unparsed')?></strong><?php if ($record['organization_name']): ?><span class="d-block text-secondary"><?=View::e($record['organization_name'])?></span><?php endif; ?><small class="d-block text-secondary mt-1">Paged: <?=View::e($record['paged_at'] ?: 'Unknown')?> · Received: <?=View::e($record['detected_at'])?></small></div>
+        <div><strong class="d-block fs-5"><?=View::e($record['rule_name'] ?: $record['agency_key'] ?: 'Unparsed')?></strong><?php if ($record['organization_name']): ?><span class="d-block text-secondary"><?=View::e($record['organization_name'])?></span><?php endif; ?><small class="d-block text-secondary mt-1">Operational page time: <?=View::e($record['paged_at'] ?: 'Unknown')?><?=!empty($record['source_paged_at'])?' · Recorder filename: '.View::e($record['source_paged_at']).(!empty($record['source_timezone'])?' '.$record['source_timezone']:''):''?> · Received: <?=View::e($record['detected_at'])?></small></div>
         <div class="text-md-end"><span class="badge text-bg-<?=View::e($colors[$record['status']] ?? 'secondary')?>"><?=View::e(str_replace('_', ' ', ucfirst($record['status'])))?></span><?php if ($record['decision_reason']): ?><small class="d-block text-secondary mt-1 pager-decision-reason"><?=View::e($record['decision_reason'])?></small><?php endif; ?></div>
     </div>
     <div class="card-body">

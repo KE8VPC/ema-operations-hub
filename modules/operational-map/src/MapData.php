@@ -78,7 +78,7 @@ final class MapData
         )->fetchAll();
     }
 
-    public static function features(?array $onlyCategories = null, ?bool $incidentLinked = null): array
+    public static function features(?array $onlyCategories = null, ?bool $incidentLinked = null, ?int $incidentId = null): array
     {
         $pdo = Database::connection();
         $membershipIds = array_fill_keys(AgencyScope::organizationIds(), true);
@@ -96,6 +96,10 @@ final class MapData
             $where[] = 'f.incident_id IS NOT NULL';
         } elseif ($incidentLinked === false) {
             $where[] = 'f.incident_id IS NULL';
+        }
+        if ($incidentId !== null) {
+            $where[] = 'f.incident_id=?';
+            $params[] = $incidentId;
         }
         $stmt = $pdo->prepare("SELECT f.id,f.feature_uuid,f.name,f.category,f.geometry_type,f.geometry_json,f.properties_json,f.organization_id,f.incident_id,c.name collection_name,c.visibility,o.name organization_name,i.incident_number,i.name incident_name,i.is_restricted incident_restricted,i.organization_id incident_organization_id FROM operational_map_features f JOIN operational_map_collections c ON c.id=f.collection_id JOIN organizations o ON o.id=f.organization_id LEFT JOIN incidents i ON i.id=f.incident_id WHERE " . implode(' AND ', $where) . " ORDER BY c.name,f.name");
         $stmt->execute($params);

@@ -38,7 +38,7 @@ final class App
         // A successful password check with 2FA enabled creates a pending
         // challenge before user_id is registered. Keep that session in the
         // challenge flow; otherwise navigation could bypass verification.
-        if (TwoFactor::pending() && !in_array($path, ['/two-factor/challenge', '/logout'], true)) {
+        if (TwoFactor::pending() && !in_array($path, ['/two-factor/challenge', '/two-factor/cancel', '/logout'], true)) {
             Url::redirect('two-factor/challenge');
         }
         // A required policy must gate every application route until enrollment
@@ -56,7 +56,7 @@ final class App
             'GET /forgot-password' => [EmailController::class,'forgot'], 'POST /forgot-password' => [EmailController::class,'requestRecovery'],
             'GET /reset-password' => [EmailController::class,'reset'], 'POST /reset-password' => [EmailController::class,'saveReset'],
             'GET /accept-invitation' => [EmailController::class,'acceptInvite'], 'POST /accept-invitation' => [EmailController::class,'activateInvite'], 'GET /verify-email' => [EmailController::class,'verify'],
-            'GET /two-factor/challenge' => [TwoFactorController::class,'challenge'], 'POST /two-factor/challenge' => [TwoFactorController::class,'verify'],
+            'GET /two-factor/challenge' => [TwoFactorController::class,'challenge'], 'POST /two-factor/challenge' => [TwoFactorController::class,'verify'], 'POST /two-factor/cancel' => [TwoFactorController::class,'cancel'],
             'GET /account/password' => [AccountController::class,'password'], 'POST /account/password' => [AccountController::class,'updatePassword'],
             'GET /account/security' => [TwoFactorController::class,'security'], 'GET /account/two-factor/setup' => [TwoFactorController::class,'setup'], 'POST /account/two-factor/enable' => [TwoFactorController::class,'enable'],
             'GET /account/email' => [EmailController::class,'account'], 'POST /account/email/preferences' => [EmailController::class,'savePreferences'], 'POST /account/email/verify' => [EmailController::class,'sendVerification'],
@@ -66,7 +66,8 @@ final class App
             'POST /agency-admin/active911/poll' => [AgencyActive911Controller::class,'poll'],
             'POST /agency-admin/active911/route' => [AgencyActive911Controller::class,'saveRoute'],
             'POST /agency-admin/active911/route/delete' => [AgencyActive911Controller::class,'deleteRoute'],
-            'POST /agency-admin/active911/member' => [AgencyActive911Controller::class,'saveMember'],
+            'POST /agency-admin/active911/member' => [AgencyActive911Controller::class,'saveMember'], 'POST /agency-admin/active911/member/delete' => [AgencyActive911Controller::class,'deleteMember'],
+            'POST /agency-admin/active911/delete' => [AgencyActive911Controller::class,'deleteConnection'],
             'GET /account/two-factor/recovery-codes' => [TwoFactorController::class,'recoveryCodes'], 'POST /account/two-factor/recovery-codes' => [TwoFactorController::class,'acknowledgeCodes'], 'POST /account/two-factor/regenerate' => [TwoFactorController::class,'regenerate'],
             'GET /admin/users' => [AdminController::class,'users'], 'GET /admin/users/create' => [AdminController::class,'create'], 'POST /admin/users/create' => [AdminController::class,'store'],
             'GET /admin/users/invite' => [EmailController::class,'invite'], 'POST /admin/users/invite' => [EmailController::class,'sendInvite'],

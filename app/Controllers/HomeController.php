@@ -93,9 +93,9 @@ final class HomeController
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM eoc_activations e WHERE e.status<>'Deactivated' AND e.voided_at IS NULL AND e.record_classification='Operational' AND $eocScope");
             $stmt->execute($eocArgs);
             $metrics['Active EOC'] = (int) $stmt->fetchColumn();
-            $stmt = $pdo->prepare("SELECT a.*,u.name author_name,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incident_activity a JOIN users u ON u.id=a.created_by JOIN incidents i ON i.id=a.incident_id WHERE $visible ORDER BY a.created_at DESC LIMIT 50");
+            $stmt = $pdo->prepare("SELECT a.*,u.name author_name,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incident_activity a JOIN users u ON u.id=a.created_by JOIN incidents i ON i.id=a.incident_id WHERE $visible ORDER BY a.created_at DESC LIMIT 3");
             $stmt->execute([...$incidentArgs,...$restrictionArgs]);
-            $recent = array_slice($stmt->fetchAll(), 0, 12);
+            $recent = $stmt->fetchAll();
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM incident_activity a JOIN incidents i ON i.id=a.incident_id WHERE a.is_significant=1 AND a.created_at>=DATE_SUB(NOW(),INTERVAL 1 DAY) AND $visible");
             $stmt->execute([...$incidentArgs,...$restrictionArgs]);
             $metrics['Significant events (24h)'] = (int)$stmt->fetchColumn();

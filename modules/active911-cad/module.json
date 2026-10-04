@@ -1,17 +1,33 @@
 {
   "id": "active911-cad",
-  "name": "Active911 / CAD Intake",
-  "version": "0.6.1-alpha",
+  "name": "Active911 call intake",
+  "version": "0.8.9-alpha",
   "type": "module",
   "description": "Opt-in read-only Active911 OAuth alert ingestion with encrypted refresh-token and short-lived access-token storage, reviewed dispatch intake, shared-account routing, cross-feed deduplication, organization isolation, and incident linking foundations.",
   "minimum_core_version": "1.3.54",
   "namespace": "Modules\\Active911Cad\\",
   "dependencies": [],
   "permissions": [
-    {"name":"View CAD intake","slug":"active911.view","description":"View normalized dispatch events authorized for the user's organizations"},
-    {"name":"Review CAD intake","slug":"active911.review","description":"Review, map, dismiss, and link authorized dispatch events"},
-    {"name":"Manage CAD intake","slug":"active911.manage","description":"Manage offline Active911/CAD intake settings, mappings, and fictional fixtures"},
-    {"name":"View raw CAD payloads","slug":"active911.raw","description":"View restricted raw dispatch payloads for troubleshooting"}
+    {
+      "name": "View CAD intake",
+      "slug": "active911.view",
+      "description": "View normalized dispatch events authorized for the user's organizations"
+    },
+    {
+      "name": "Review CAD intake",
+      "slug": "active911.review",
+      "description": "Review, map, dismiss, and link authorized dispatch events"
+    },
+    {
+      "name": "Manage CAD intake",
+      "slug": "active911.manage",
+      "description": "Manage Active911 call intake, routing, review settings, and optional fictional test fixtures"
+    },
+    {
+      "name": "View raw CAD payloads",
+      "slug": "active911.raw",
+      "description": "View restricted raw dispatch payloads for troubleshooting"
+    }
   ],
   "routes": "routes.php",
   "navigation": "navigation.php",

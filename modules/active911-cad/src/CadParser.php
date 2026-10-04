@@ -39,21 +39,33 @@ final class CadParser
     private function active911(string $payload):array
     {
         try{$input=json_decode($payload,true,64,JSON_THROW_ON_ERROR);}catch(\Throwable){throw new \InvalidArgumentException('Active911 returned invalid JSON.');}
-        $alert=is_array($input['alert']??null)?$input['alert']:$input;if(!is_array($alert)||array_is_list($alert))throw new \InvalidArgumentException('Active911 returned an invalid alert record.');
-        $agency=$alert['agency']??null;$agencyKey=is_array($agency)?($agency['id']??null):$agency;
-        $units=$alert['units']??null;if(is_array($units))$units=implode(', ',array_map(static fn($v)=>trim((string)$v),$units));
-        $sent=$alert['sent']??($alert['received']??null);$dispatched=null;if($sent){try{$dispatched=(new \DateTimeImmutable((string)$sent))->format('Y-m-d H:i:s');}catch(\Throwable){}}
-        $data=['ID'=>$alert['id']??null,'AGENCY'=>$agencyKey,'CALL'=>$alert['description']??null,'PRI'=>$alert['priority']??null,'PLACE'=>$alert['place']??null,'ADDR'=>$alert['address']??null,'CITY'=>$alert['city']??null,'MAP'=>$alert['map_code']??null,'UNIT'=>$units,'INFO'=>$alert['details']??null,'LAT'=>$alert['latitude']??null,'LON'=>$alert['longitude']??null];
-        $normalized=$this->normalize($data,[],'active911');
-        // Dispatch systems commonly place the paging/workstation group in details as "WS: GROUP".
-        // Preserve that explicit label as routing context; do not infer a group from free-form narrative text.
-        if (preg_match('/(?:^|[\r\n])\s*WS\s*:\s*([^\r\n]+)/i', (string) ($alert['details'] ?? ''), $match)) {
-            $normalized['pagegroup']=$this->text($match[1],190);
+        // The importer hands this parser a normalized provider envelope inside event.
+        // Keep this explicit path so its fields do not get mistaken for raw API fields.
+        if(is_array($input['event']??null) && !array_is_list($input['event']) && array_key_exists('provider_event_id',$input['event'])){
+            $event=$input['event'];$details=(string)($event['details']??'');$call=$event['call_type']??$this->callTypeFromDetails($details);
+            $data=['ID'=>$event['provider_event_id']??null,'AGENCY'=>$event['agency']??null,'CALL'=>$call,'PRI'=>$event['priority']??null,'PLACE'=>$event['place']??null,'ADDR'=>$event['address']??null,'CITY'=>$event['city']??null,'MAP'=>$event['map_reference']??null,'UNIT'=>$event['units']??null,'INFO'=>$details,'LAT'=>$event['latitude']??null,'LON'=>$event['longitude']??null];
+            $normalized=$this->normalize($data,[],'active911');$normalized['dispatched_at']=$this->dispatchDateTime($event['dispatched_at']??null,$details);$normalized['lifecycle_state']=(string)($event['lifecycle_state']??'new');
+            if(preg_match('/(?:^|[\r\n])\s*WS\s*:\s*([^\r\n]+)/i',$details,$match))$normalized['pagegroup']=$this->text($match[1],190);
+            return $normalized;
         }
-        $normalized['dispatched_at']=$dispatched;$normalized['lifecycle_state']='new';return $normalized;
+        $alert=is_array($input['alert']??null)?$input['alert']:$input;if(!is_array($alert)||array_is_list($alert))throw new \InvalidArgumentException('Active911 returned an invalid alert record.');
+        $agency=$alert['agency']??null;$agencyKey=is_array($agency)?($agency['id']??null):$agency;$units=$alert['units']??null;if(is_array($units))$units=implode(', ',array_map(static fn($v)=>trim((string)$v),$units));$details=(string)($alert['details']??'');
+        $data=['ID'=>$alert['id']??null,'AGENCY'=>$agencyKey,'CALL'=>$alert['description']??$this->callTypeFromDetails($details),'PRI'=>$alert['priority']??null,'PLACE'=>$alert['place']??null,'ADDR'=>$alert['address']??null,'CITY'=>$alert['city']??null,'MAP'=>$alert['map_code']??null,'UNIT'=>$units,'INFO'=>$details,'LAT'=>$alert['latitude']??null,'LON'=>$alert['longitude']??null];
+        $normalized=$this->normalize($data,[],'active911');if(preg_match('/(?:^|[\r\n])\s*WS\s*:\s*([^\r\n]+)/i',$details,$match))$normalized['pagegroup']=$this->text($match[1],190);$normalized['dispatched_at']=$this->dispatchDateTime($alert['sent']??($alert['received']??null),$details);$normalized['lifecycle_state']='new';return $normalized;
     }
-
-    private function normalize(array $data,array $unknown,string $format):array
+    private function callTypeFromDetails(string $details):?string
+    {
+        if(preg_match('/(?:^|[\r\n])\s*(Fire|EMS|Medical|Rescue|Police|Law|Traffic|Hazmat)\s*(?:[\r\n]|$)/i',$details,$match))return ucfirst(strtolower($match[1]));
+        return null;
+    }
+    private function dispatchDateTime(mixed $value,string $details):?string
+    {
+        if($value!==null&&$value!==''){try{return (new \DateTimeImmutable((string)$value))->format('Y-m-d H:i:s');}catch(\Throwable){}}
+        if(!preg_match('/\bDispatched:\s*([0-2]?\d:\d{2}:\d{2})\b/i',$details,$match))return null;
+        $zone=new \DateTimeZone((string)\App\Core\Config::get('app.timezone','America/New_York'));$now=new \DateTimeImmutable('now',$zone);$at=new \DateTimeImmutable($now->format('Y-m-d').' '.$match[1],$zone);
+        // The feed is a rolling alert list. A time later than the current clock belongs to the prior day.
+        if($at>$now->modify('+5 minutes'))$at=$at->modify('-1 day');return $at->format('Y-m-d H:i:s');
+    }    private function normalize(array $data,array $unknown,string $format):array
     {
         $date=trim((string)($data['DATE']??''));$time=trim((string)($data['TIME']??''));$dispatched=null;
         if($date!==''||$time!==''){$stamp=strtotime(trim($date.' '.$time));if($stamp!==false)$dispatched=date('Y-m-d H:i:s',$stamp);}

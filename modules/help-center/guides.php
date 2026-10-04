@@ -93,19 +93,18 @@ return [
     ]
   ],
   [
-    'title'=> "Active911 / CAD setup, subgroups, and review workflow",
-    'permission'=> "active911.manage",
-    'steps'=> [
-      "Open Administration > Active911 / CAD settings. During the alpha phase, keep every connection disabled, leave its credential state as none, and use only fictional offline fixtures. Live OAuth, polling, device codes, and production traffic are not enabled yet.",
-      "Create one connection record for each independent Active911 account or dispatch feed. Choose One organization when the account belongs to one local agency, or Multi-agency or dispatch feed when one account exposes several agencies, pagegroups, teams, or units.",
-      "For a shared account, add every visible provider identity to the membership catalog. Use Agency for a top-level department, Pagegroup for a dispatch group, Sub-team for a child team, and Unit for a specific provider unit. Select the correct parent so teams such as CERT North remain grouped beneath their parent agency or pagegroup.",
-      "A catalog member's default local organization is used only when that exact member is recognized and no higher-priority explicit routing rule wins. Leave it set to Use routing rules when assignment should be controlled entirely by the routing plan.",
-      "Add exact routing rules for agency, pagegroup, unit, or CAD-code values received from the provider. Lower priority numbers run first. Use a fallback only as the final destination for otherwise unmatched events; do not use a fallback to conceal incomplete subgroup mappings.",
-      "Test the routing plan with unique fictional event IDs. Confirm that the decision table records the connection, selected organization, resolution type, and plain-language reason. Replay the same fictional provider event ID to confirm it is consolidated instead of creating a duplicate review event.",
-      "Use Offline adapter diagnostic to validate the local connection and future polling contract without contacting the provider. Use Sanitized provider-envelope dry run with fictional JSON to preview normalized fields and routing; credential-like keys are removed, polling stays disabled, and the preview is not imported into the CAD queue.",
-      "New dispatch data enters the protected CAD Intake review queue. An authorized reviewer checks normalized details, restricted raw data when permitted, agency proposals, and possible duplicates before linking an existing incident, explicitly creating and linking an incident, or dismissing the event.",
-      "Receiving or routing an event does not grant record access to an organization and does not automatically create an incident. Visibility continues to follow organization membership and sharing permissions, and automatic incident creation and outbound alerting remain off.",
-      "Before a future live connection is enabled, obtain an approved provider integration method and test environment, document the provider agency/pagegroup identifiers, verify least-privilege read scopes, back up the application, and repeat routing, duplicate, cancellation, update, and access-isolation acceptance tests without triggering operational alerts."
+    'title' => 'Active911 call intake: agency setup and review',
+    'permission' => 'active911.view',
+    'steps' => [
+      'Active911 in Operations Hub is read only. It brings calls into the Hub for review; it never sends a page, acknowledgment, or update back to Active911.',
+      'For normal setup, an Agency Administrator opens Agency Admin, then Active911 call intake. Save the refresh token once for the agency account, select how often to check for calls, and save the setup. The token is protected and is never displayed again.',
+      'If one Active911 account carries calls for more than one local agency, check This is a shared dispatch account. Save that account only once. Do not copy the same refresh token into a separate setup for every receiving agency.',
+      'After saving a token, choose Test connection. This confirms that the saved account can be read and does not import calls. Then choose Check Active911 now for a one-time read-only import, or leave automatic checks on for scheduled checks.',
+      'Create a call rule for each group that needs a different destination. Choose Page group, Provider agency, Unit, Call code, or All other calls. Enter the exact value shown in a real call, then choose the local agency that should own matching calls.',
+      'For a shared account, use Also share this call with when another agency needs to see the same call. The agency selected as the destination remains the primary owner. Use Edit or Delete beside a saved rule to correct it later.',
+      'Choose an incident type such as EMS REQUEST or Fire when a matching rule should support development automatic incident creation. Without a rule and incident type, the call remains in the review queue for a person to decide.',
+      'Open CAD intake to review imported calls. Check the agency, location, dispatch time, and details. An authorized reviewer can link an existing incident, create and link a new incident, or dismiss an invalid call. Older incidents keep their original titles and types.',
+      'Site Administrators oversee the shared background service and can help an agency with its connection when asked. Delete setup is only for a duplicate or abandoned connection. It removes that setup and its connection-only calls, but keeps existing Hub incidents.'
     ]
   ]
 ];

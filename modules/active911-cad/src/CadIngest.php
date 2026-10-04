@@ -15,7 +15,14 @@ final class CadIngest
         elseif($parsed['external_agency_key']){$map=$pdo->prepare('SELECT organization_id FROM cad_agency_mappings WHERE provider_profile_id=? AND LOWER(external_agency_key)=LOWER(?) AND is_active=1');$map->execute([$profile,$parsed['external_agency_key']]);$organizationId=$map->fetchColumn()?:null;$decision=['organization_id'=>$organizationId? (int)$organizationId:null,'resolution_type'=>$organizationId?'legacy_mapping':'unmatched','explanation'=>$organizationId?'Matched the legacy agency mapping.':'No legacy agency mapping matched.','matched_route_id'=>null,'matched_member_id'=>null,'context'=>['agency'=>$parsed['external_agency_key']]];}else{$organizationId=null;$decision=['organization_id'=>null,'resolution_type'=>'unmatched','explanation'=>'No connection or agency mapping was supplied.','matched_route_id'=>null,'matched_member_id'=>null,'context'=>[]];}
         $canonical=json_encode($parsed,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);$hash=hash('sha256',$payload);
         $existing=$pdo->prepare('SELECT id FROM cad_events WHERE provider_profile_id=? AND payload_hash=?');$existing->execute([$profile,$hash]);$id=$existing->fetchColumn();
-        if($id){$this->recordSourceAndDecision($pdo,(int)$id,$connectionId,$parsed,$hash,$decision);return ['id'=>(int)$id,'state'=>'duplicate','parsed'=>$parsed,'decision'=>$decision];}
+        if($id){
+            // A repeated provider payload can still need a fresh local routing decision after an administrator corrects a rule. Keep source payload immutable, but update the local owner when a current rule supplies one.
+            $pdo->prepare('UPDATE cad_events SET organization_id=COALESCE(?,organization_id),last_seen_at=NOW() WHERE id=?')->execute([$organizationId,(int)$id]);
+            $this->syncAgencyProposals($pdo,(int)$id,(int)$profile,(string)($parsed['external_agency_key']??''),$organizationId?(int)$organizationId:null);
+            $this->syncRouteParticipants($pdo,(int)$id,$decision);
+            $this->recordSourceAndDecision($pdo,(int)$id,$connectionId,$parsed,$hash,$decision);
+            return ['id'=>(int)$id,'state'=>'duplicate','parsed'=>$parsed,'decision'=>$decision];
+        }
         $identity=null;
         if($parsed['provider_event_id']||$parsed['cad_number']){
             $same=$pdo->prepare('SELECT id,review_state FROM cad_events WHERE provider_profile_id=? AND ((provider_event_id IS NOT NULL AND provider_event_id=?) OR (cad_number IS NOT NULL AND cad_number=?)) ORDER BY id DESC LIMIT 1');
@@ -33,7 +40,7 @@ final class CadIngest
                 $id=(int)$pdo->lastInsertId();$state='imported';
             }
             $pdo->prepare('INSERT INTO cad_event_revisions(cad_event_id,payload_hash,normalized_json,raw_payload,observed_at) VALUES(?,?,?,?,NOW())')->execute([$id,$hash,$canonical,$payload]);
-            $this->syncAgencyProposals($pdo,$id,(int)$profile,(string)($parsed['external_agency_key']??''),$organizationId? (int)$organizationId:null);
+            $this->syncAgencyProposals($pdo,$id,(int)$profile,(string)($parsed['external_agency_key']??''),$organizationId? (int)$organizationId:null);$this->syncRouteParticipants($pdo,$id,$decision);
             $this->recordSourceAndDecision($pdo,$id,$connectionId,$parsed,$hash,$decision);
             $pdo->commit();
         }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
@@ -48,6 +55,14 @@ final class CadIngest
         foreach($keys as $index=>$key){$lookup->execute([$profileId,$key]);$organization=$lookup->fetchColumn()?:null;$role=($ownerOrganizationId&&$organization&&(int)$organization===$ownerOrganizationId)||(!$ownerOrganizationId&&$index===0)?'owner':'participant';$insert->execute([$eventId,$key,$organization,$role]);}
     }
 
+    private function syncRouteParticipants(\PDO $pdo,int $eventId,array $decision):void
+    {
+        $ids=array_values(array_unique(array_filter(array_map('intval',(array)($decision['participant_organization_ids']??[])))));
+        if(!$ids)return;
+        $valid=$pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');
+        $insert=$pdo->prepare("INSERT INTO cad_event_agency_proposals(cad_event_id,external_agency_key,organization_id,proposal_role,proposal_state) VALUES(?,?,?,'participant','pending') ON DUPLICATE KEY UPDATE proposal_state=IF(proposal_state='rejected','rejected','pending')");
+        foreach($ids as $organizationId){$valid->execute([$organizationId]);if($valid->fetchColumn())$insert->execute([$eventId,'Shared route',(int)$organizationId]);}
+    }
     private function recordSourceAndDecision(\PDO $pdo,int $eventId,?int $connectionId,array $parsed,string $hash,array $decision):void
     {
         if($connectionId){$identity=trim((string)($parsed['provider_event_id']??''));if($identity==='')$identity='fixture-'.$hash;$pdo->prepare('INSERT INTO cad_event_sources(connection_id,cad_event_id,provider_event_id,external_agency_id,payload_hash,first_seen_at,last_seen_at) VALUES(?,?,?,?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE cad_event_id=VALUES(cad_event_id),payload_hash=VALUES(payload_hash),last_seen_at=NOW()')->execute([$connectionId,$eventId,$identity,$parsed['external_agency_key']??null,$hash]);}

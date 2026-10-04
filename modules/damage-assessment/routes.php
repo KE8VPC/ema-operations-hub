@@ -19,6 +19,9 @@ return [
  ['GET','/damage-assessments/street-sheets',Modules\DamageAssessment\Controllers\StreetSheetController::class,'index','damage_assessment.export'],
  ['GET','/damage-assessments/street-sheets/print',Modules\DamageAssessment\Controllers\StreetSheetController::class,'print','damage_assessment.print'],
  ['POST','/damage-assessments/street-sheets/details',Modules\DamageAssessment\Controllers\StreetSheetController::class,'saveDetails','damage_assessment.review'],
- ['POST','/agency-admin/damage-street-sheets/google',Modules\DamageAssessment\Controllers\StreetSheetController::class,'saveGoogle','agency_admin.manage'],
+ ['POST','/admin/damage-street-sheets/google-app',Modules\DamageAssessment\Controllers\StreetSheetController::class,'saveGoogleApp','agency_admin.manage'],
+ ['POST','/agency-admin/damage-street-sheets/google/connect',Modules\DamageAssessment\Controllers\StreetSheetController::class,'connectGoogle','agency_admin.manage'],
+ ['GET','/damage-assessments/street-sheets/google/callback',Modules\DamageAssessment\Controllers\StreetSheetController::class,'googleCallback','agency_admin.manage'],
+ ['POST','/agency-admin/damage-street-sheets/google/disconnect',Modules\DamageAssessment\Controllers\StreetSheetController::class,'disconnectGoogle','agency_admin.manage'],
  ['POST','/damage-assessments/street-sheets/google-export',Modules\DamageAssessment\Controllers\StreetSheetController::class,'exportGoogle','damage_assessment.export'],
 ];

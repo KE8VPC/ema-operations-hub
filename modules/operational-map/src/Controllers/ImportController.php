@@ -166,6 +166,8 @@ final class ImportController
             $category = MapData::validateCategory(trim((string) Request::input('category', $import['default_category'])));
             $visibility = MapData::validateVisibility(trim((string) Request::input('visibility', $import['visibility'])), $import['incident_id'] === null ? null : (int) $import['incident_id']);
 
+            $reviewLabels=(array)Request::input('row_labels',[]);$reviewDetails=(array)Request::input('row_details',[]);
+
             $rowStatement = $pdo->prepare('SELECT * FROM operational_map_import_rows WHERE import_id=? ORDER BY source_row_number FOR UPDATE');
             $rowStatement->execute([$importId]);
             $rows = $rowStatement->fetchAll();
@@ -186,7 +188,8 @@ final class ImportController
                 foreach ($validSelected as $row) {
                     $geometry = json_decode((string) $row['geometry_json'], true, 512, JSON_THROW_ON_ERROR);
                     MapData::validateGeometry($geometry);
-                    $featureStatement->execute([MapData::uuid(), $collectionId, $import['organization_id'], $import['incident_id'], $row['name'], $category, $row['geometry_type'], $row['geometry_json'], $row['properties_json'], $userId, $userId]);
+                    $reviewLabel=trim((string)($reviewLabels[(string)$row['id']]??$reviewLabels[(int)$row['id']]??''));$reviewDetail=trim((string)($reviewDetails[(string)$row['id']]??$reviewDetails[(int)$row['id']]??''));if(mb_strlen($reviewLabel)>190||mb_strlen($reviewDetail)>190)throw new HttpException(422,'Reviewer-supplied map labels and details must be 190 characters or fewer.');$properties=json_decode((string)$row['properties_json'],true,64,JSON_THROW_ON_ERROR);if(!is_array($properties))$properties=[];$properties['ema_import_source_name']=(string)$row['name'];if($reviewLabel!=='')$properties['ema_reviewer_label']=$reviewLabel;if($reviewDetail!=='')$properties['ema_reviewer_detail']=$reviewDetail;$featureName=$reviewLabel!==''?$reviewLabel:(string)$row['name'];
+                    $featureStatement->execute([MapData::uuid(), $collectionId, $import['organization_id'], $import['incident_id'], $featureName, $category, $row['geometry_type'], $row['geometry_json'], json_encode($properties,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR), $userId, $userId]);
                     $featureId = (int) $pdo->lastInsertId();
                     $rowImported->execute([$featureId, $row['id']]);
                     $inserted++;

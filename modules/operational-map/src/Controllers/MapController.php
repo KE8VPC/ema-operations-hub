@@ -55,11 +55,17 @@ final class MapController
     private function renderWorkspace(string $workspace): void
     {
         $facilities=in_array($workspace,['combined','facilities'],true)?MapData::facilities():[];
-        $features=match($workspace){
+        $sarIncidents=[]; $sarIncidentId=null;
+        if ($workspace==='sar') {
+            $sarIncidents=MapData::manageableIncidents(); $requested=(int)Request::input('incident_id');
+            if ($requested>0) { foreach ($sarIncidents as $incident) { if ((int)$incident['id']===$requested) { $sarIncidentId=$requested; break; } }
+                if ($sarIncidentId===null) throw new HttpException(403,'You cannot view Search and Rescue data for that incident.');
+            }
+        }        $features=match($workspace){
             'combined'=>MapData::features(),
             'facilities'=>MapData::features(['hydrant']),
             'incidents'=>MapData::features(['road_closure']),
-            'sar'=>MapData::features(['search_area','search_track','hazard','resource','other']),
+            'sar'=>$sarIncidentId===null ? [] : MapData::features(['search_area','search_track','hazard','resource','other'], true, $sarIncidentId),
             'public'=>MapData::features(['road_closure']),
             default=>[],
         };
@@ -72,7 +78,7 @@ final class MapController
         $settings=$this->mapSettings();
         $gisSources=[];
         if($workspace==='gis')$gisSources=Database::connection()->query("SELECT catalog_key,display_name FROM gis_snapshot_sources WHERE active_run_id IS NOT NULL ORDER BY display_name,id")->fetchAll();
-        View::renderModule('operational-map','index',compact('workspace','facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','ohgoTraffic','categories','settings','gisSources'));
+        View::renderModule('operational-map','index',compact('workspace','facilities','features','renderFeatures','incidents','damageAssessments','weatherAlerts','ohgoTraffic','categories','settings','gisSources','sarIncidents','sarIncidentId'));
     }
 
     public function settings(): void

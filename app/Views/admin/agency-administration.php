@@ -36,11 +36,11 @@ $situationalEnabled = (bool) (ModuleRegistry::get('situational-awareness')['enab
         <?php else: ?><span class="text-secondary">Document Library is unavailable.</span><?php endif; ?>
     </div></div></div>
     <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body">
-        <h2 class="h5">Active911 / CAD</h2>
+        <h2 class="h5">Active911 call intake</h2>
         <p class="text-secondary small mb-3"><?= number_format($counts['connections']) ?> agency connection<?= $counts['connections'] === 1 ? '' : 's' ?>.</p>
         <?php if ($cadEnabled): ?>
-            <a class="btn btn-outline-primary" href="<?= Url::to('agency-admin/active911') ?>">Manage agency connection</a>
-        <?php else: ?><span class="text-secondary">Active911 / CAD is unavailable.</span><?php endif; ?>
+            <a class="btn btn-outline-primary" href="<?= Url::to('agency-admin/active911') ?>">Set up call intake</a>
+        <?php else: ?><span class="text-secondary">Active911 call intake is unavailable.</span><?php endif; ?>
     </div></div></div>
     <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body">
         <h2 class="h5">Situational dashboards</h2>

@@ -18,6 +18,7 @@ use App\Core\Url;
 use App\Core\View;
 use Plugins\PagerAudio\PagerRetention;
 use Plugins\PagerAudio\AudioAccess;
+use Plugins\PagerAudio\PagerTimestamp;
 
 final class PagerAudioController
 {
@@ -284,12 +285,13 @@ final class PagerAudioController
         $stmt->execute([$record['pager_rule_id']]);
         $rule = $stmt->fetch();
         if (!$rule || !$rule['default_type_id'] || !$rule['default_status_id'] || !$rule['default_priority_id']) $this->queueFail('The pager rule needs default incident type, status, and priority values.');
-        $paged = new \DateTimeImmutable($record['paged_at']);
+        $paged = PagerTimestamp::operationalFromStorage((string) $record['paged_at']);
         $number = 'PAGER-' . $paged->format('Ymd-His') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
         $userId = (int) Auth::user()['id'];
         $pdo->beginTransaction();
         try {
-            $pdo->prepare('INSERT INTO incidents(organization_id,incident_number,name,type_id,status_id,priority_id,description,is_restricted,reported_at,opened_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,0,?,?,?,?,NOW(),NOW())')->execute([$record['organization_id'], $number, $rule['display_name'] . ' Pager Dispatch', $rule['default_type_id'], $rule['default_status_id'], $rule['default_priority_id'], 'Created from pager audio review.', $record['paged_at'], $record['paged_at'], $userId, $userId]);
+            $operationalTime = $paged->format('Y-m-d H:i:s');
+            $pdo->prepare('INSERT INTO incidents(organization_id,incident_number,name,type_id,status_id,priority_id,description,is_restricted,reported_at,opened_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,0,?,?,?,?,NOW(),NOW())')->execute([$record['organization_id'], $number, $rule['display_name'] . ' Pager Dispatch', $rule['default_type_id'], $rule['default_status_id'], $rule['default_priority_id'], 'Created from pager audio review.', $operationalTime, $operationalTime, $userId, $userId]);
             $incidentId = (int) $pdo->lastInsertId();
             IncidentSharing::applyAutomatic($incidentId, (int) $record['organization_id'], false, $userId);
             $pdo->prepare("UPDATE pager_audio_files SET incident_id=?,status='created',decision_reason='Manually created incident',resolved_by=?,resolved_at=NOW(),updated_at=NOW() WHERE id=?")->execute([$incidentId, $userId, $record['id']]);
@@ -298,7 +300,7 @@ final class PagerAudioController
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $e;
         }
-        Audit::log('pager_audio.incident_created', 'pager_audio', $record['id'], ['incident_id' => $incidentId]);
+        Audit::log('pager_audio.incident_created', 'pager_audio', $record['id'], ['incident_id' => $incidentId, 'source_paged_at' => $record['source_paged_at'] ?? null, 'source_timezone' => $record['source_timezone'] ?? null, 'operational_paged_at' => $operationalTime]);
         EventBus::publish('incident.created', 'incident', $incidentId, (int) $record['organization_id'], ['incident_number' => $number, 'source' => 'pager_audio', 'pager_audio_id' => $record['id']]);
         Session::flash('success', 'Incident ' . $number . ' created.');
         Url::redirect('incidents/view?id=' . $incidentId);
@@ -356,7 +358,7 @@ final class PagerAudioController
         $incident = $stmt->fetch();
         if (!$incident || $incident['is_restricted'] && !AgencyScope::canViewRestricted((int) $incident['organization_id'])) throw new HttpException(404, 'Incident not found.');
         [$scope,$args] = AudioAccess::sql();
-        $stmt = Database::connection()->prepare('SELECT p.id,p.file_name,p.agency_key,p.paged_at,p.detected_at,p.status,p.decision_reason,p.resolved_at,p.created_at,o.name organization_name,r.display_name rule_name FROM pager_audio_files p LEFT JOIN organizations o ON o.id=p.organization_id LEFT JOIN pager_mp3_rules r ON r.id=p.pager_rule_id WHERE p.incident_id=:incident_id AND '.$scope.' ORDER BY COALESCE(p.paged_at,p.detected_at) ASC,p.id ASC');
+        $stmt = Database::connection()->prepare('SELECT p.id,p.file_name,p.agency_key,p.source_paged_at,p.source_timezone,p.paged_at,p.detected_at,p.status,p.decision_reason,p.resolved_at,p.created_at,o.name organization_name,r.display_name rule_name FROM pager_audio_files p LEFT JOIN organizations o ON o.id=p.organization_id LEFT JOIN pager_mp3_rules r ON r.id=p.pager_rule_id WHERE p.incident_id=:incident_id AND '.$scope.' ORDER BY COALESCE(p.paged_at,p.detected_at) ASC,p.id ASC');
         $stmt->execute([':incident_id'=>$incidentId]+$args);
         $recordings = $stmt->fetchAll();
         if (!Auth::isSystemAdmin()) foreach ($recordings as &$recording) $recording['decision_reason']=null;

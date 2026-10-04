@@ -1,0 +1,15 @@
+ALTER TABLE damage_assessment_street_sheet_details
+ ADD COLUMN county VARCHAR(120) NULL AFTER assessment_id,
+ ADD COLUMN assessor_name_phone VARCHAR(190) NULL AFTER county,
+ ADD COLUMN structure_kind VARCHAR(20) NULL AFTER structure_type,
+ ADD COLUMN water_basement_feet DECIMAL(8,2) NULL AFTER water_depth_inches,
+ ADD COLUMN water_basement_inches DECIMAL(8,2) NULL AFTER water_basement_feet,
+ ADD COLUMN water_first_floor_feet DECIMAL(8,2) NULL AFTER water_basement_inches,
+ ADD COLUMN water_first_floor_inches DECIMAL(8,2) NULL AFTER water_first_floor_feet,
+ ADD COLUMN water_crawlspace_feet DECIMAL(8,2) NULL AFTER water_first_floor_inches,
+ ADD COLUMN water_crawlspace_inches DECIMAL(8,2) NULL AFTER water_crawlspace_feet,
+ ADD COLUMN insurance_flood TINYINT(1) NOT NULL DEFAULT 0 AFTER insurance_status,
+ ADD COLUMN insurance_homeowners TINYINT(1) NOT NULL DEFAULT 0 AFTER insurance_flood,
+ ADD COLUMN insurance_renter TINYINT(1) NOT NULL DEFAULT 0 AFTER insurance_homeowners,
+ ADD COLUMN insurance_sewer_backup TINYINT(1) NOT NULL DEFAULT 0 AFTER insurance_renter,
+ ADD COLUMN preliminary_determination_code VARCHAR(12) NULL AFTER preliminary_determination;

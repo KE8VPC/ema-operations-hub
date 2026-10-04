@@ -6,5 +6,5 @@ $needed=['cad_provider_profiles','cad_agency_mappings','cad_events','cad_event_r
 $marks=implode(',',array_fill(0,count($needed),'?'));
 $stmt=$pdo->prepare("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($marks)");$stmt->execute($needed);
 $present=$stmt->fetchAll(PDO::FETCH_COLUMN);$ready=count($present)===count($needed);
-$mode=Settings::get('active911.mode','offline');$job=(int)$pdo->query("SELECT COUNT(*) FROM scheduled_jobs WHERE job_key='active911_alert_poll'")->fetchColumn();
-return ['status'=>$ready&&$job===1&&$mode==='offline'?'healthy':($ready?'warning':'error'),'message'=>!$ready||$job!==1?'Apply all module migrations.':($mode==='offline'?'Read-only Active911 OAuth adapter is available by explicit administrator configuration. It imports alerts into review only; automatic incidents and outbound actions remain disabled.':'Unsupported provider mode selected; return the module to offline mode.')];
+$job=(int)$pdo->query("SELECT COUNT(*) FROM scheduled_jobs WHERE job_key='active911_alert_poll'")->fetchColumn();$connections=(int)$pdo->query("SELECT COUNT(*) FROM cad_provider_connections WHERE adapter_mode='active911_oauth' AND credential_state='configured'")->fetchColumn();
+return ['status'=>$ready&&$job===1?'healthy':($ready?'warning':'error'),'message'=>!$ready||$job!==1?'Apply all module migrations.':'Read-only Active911 intake is available. Configured connections: '.$connections.'. Calls enter the review queue unless development automatic creation is enabled.'];
