@@ -1,0 +1,60 @@
+<?php
+declare(strict_types=1);
+namespace App\Controllers;
+use App\Core\{Appearance,Audit,Auth,Config,Csrf,Database,HttpException,Request,Session,Settings,Url,View};
+final class AppearanceController
+{
+    private function scope(bool $site):?array
+    {
+        Auth::requireLogin();if($site&&!Auth::isSystemAdmin())throw new HttpException(403,'Only a Site Administrator can change site appearance.');
+        if(!$site)Auth::requirePermission('agency_admin.manage');
+        $id=$site?(int)Request::input('organization_id',0):(int)(Auth::user()['organization_id']??0);
+        if($site&&$id===0)return null;
+        $q=Database::connection()->prepare('SELECT * FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$organization=$q->fetch();if(!$organization)throw new HttpException(403,'Choose an active agency you administer.');
+        if(!Auth::isSystemAdmin()){$q=Database::connection()->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$q->execute([(int)Auth::user()['id'],$id]);if(!$q->fetchColumn())throw new HttpException(403,'Your active agency membership does not allow appearance changes.');}
+        return $organization;
+    }
+    public function site():void{$this->index(true);}
+    public function agency():void{$this->index(false);}
+    private function index(bool $site):void
+    {
+        $organization=$this->scope($site);$id=(int)($organization['id']??0);$prefix=$id?'appearance.agency.'.$id.'.':'appearance.site.';
+        $values=['theme'=>Settings::get($prefix.'theme',$id?'inherit':'classic'),'layout'=>Settings::get($prefix.'layout',$id?'inherit':'sidebar'),'show_logo'=>Settings::get($prefix.'show_logo',$id?'inherit':'1'),'brand_name'=>Settings::get('appearance.site.brand_name',Config::get('app.name','Operations Hub'))];
+        $effective=Appearance::resolve($id);$themes=Appearance::THEMES;$layouts=Appearance::LAYOUTS;$organizations=$site?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
+        $action=$site?'admin/appearance':'agency-admin/appearance';$logoUrl=$id?(!empty($organization['logo_file'])?Url::to('organization-logo?id='.$id.'&v='.rawurlencode((string)$organization['logo_updated_at'])):null):(Settings::get('appearance.site.logo_file','')!==''?Url::to('appearance/logo?v='.rawurlencode((string)Settings::get('appearance.site.logo_file',''))):null);
+        View::render('admin/appearance',compact('site','organization','values','effective','themes','layouts','organizations','action','logoUrl'));
+    }
+    public function saveSite():void{$this->save(true);}
+    public function saveAgency():void{$this->save(false);}
+    private function save(bool $site):void
+    {
+        $organization=$this->scope($site);Csrf::verify();$id=(int)($organization['id']??0);$prefix=$id?'appearance.agency.'.$id.'.':'appearance.site.';$user=(int)Auth::user()['id'];
+        $theme=(string)Request::input('theme');$layout=(string)Request::input('layout');$show=(string)Request::input('show_logo');
+        if(!isset(Appearance::THEMES[$theme])&&!($id&&$theme==='inherit'))throw new HttpException(422,'Choose one of the available styles.');
+        if(!isset(Appearance::LAYOUTS[$layout])&&!($id&&$layout==='inherit'))throw new HttpException(422,'Choose left or top navigation.');
+        if(!in_array($show,$id?['0','1','inherit']:['0','1'],true))throw new HttpException(422,'Choose whether to show the branding logo.');
+        $brand=$id?'':trim((string)Request::input('brand_name'));if(!$id&&($brand===''||mb_strlen($brand)>100))throw new HttpException(422,'Enter a site name of 1 to 100 characters.');
+        $directory=ROOT_PATH.'/storage/uploads/'.($id?'organization-logos':'site-logos');$new=Appearance::uploadedLogo($_FILES['logo']??null,$directory);$old=$id?($organization['logo_file']??null):Settings::get('appearance.site.logo_file','');$pdo=Database::connection();
+        try{$pdo->beginTransaction();Settings::set($prefix.'theme',$theme,$user);Settings::set($prefix.'layout',$layout,$user);Settings::set($prefix.'show_logo',$show,$user);if(!$id)Settings::set($prefix.'brand_name',$brand,$user);
+            if($new){if($id)$pdo->prepare('UPDATE organizations SET logo_file=?,logo_mime=?,logo_updated_at=NOW(),updated_at=NOW() WHERE id=?')->execute([$new['file'],$new['mime'],$id]);else Settings::set('appearance.site.logo_file',$new['file'],$user);}
+            Audit::log('appearance.saved',$id?'organization':'settings',$id?:null,['theme'=>$theme,'layout'=>$layout,'show_logo'=>$show,'logo_replaced'=>$new!==null]);$pdo->commit();
+        }catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();if($new)@unlink($directory.'/'.$new['file']);throw $error;}
+        if($new&&$old&&basename((string)$old)===$old&&is_file($directory.'/'.$old))@unlink($directory.'/'.$old);
+        Session::flash('success',$id?'Agency appearance saved.':'Site appearance saved. Agencies following the site default will use this style.');Url::redirect(($site?'admin/appearance':'agency-admin/appearance').($site&&$id?'?organization_id='.$id:''));
+    }
+    public function previewSite():void{$this->preview(true);}
+    public function previewAgency():void{$this->preview(false);}
+    private function preview(bool $site):void
+    {
+        $organization=$this->scope($site);$effective=Appearance::resolve((int)($organization['id']??0));$theme=(string)Request::input('theme',$effective['theme']);$layout=(string)Request::input('layout',$effective['layout']);
+        if(!isset(Appearance::THEMES[$theme])||!isset(Appearance::LAYOUTS[$layout]))throw new HttpException(422,'Choose an available preview style and layout.');
+        $brand=(string)Settings::get('appearance.site.brand_name',Config::get('app.name','Operations Hub'));$pageTitle='Appearance preview';
+        View::render('admin/appearance-preview',compact('theme','layout','brand','pageTitle'),'appearance-preview');
+    }
+    public function logo():void
+    {
+        Auth::requireLogin();$file=(string)Settings::get('appearance.site.logo_file','');if(!preg_match('/^[a-f0-9]{48}\.(png|jpg|webp)$/',$file))throw new HttpException(404,'Site logo not found.');
+        $path=ROOT_PATH.'/storage/uploads/site-logos/'.$file;if(!is_file($path))throw new HttpException(404,'Site logo not found.');$types=['png'=>'image/png','jpg'=>'image/jpeg','webp'=>'image/webp'];
+        header('Content-Type: '.$types[pathinfo($file,PATHINFO_EXTENSION)]);header('X-Content-Type-Options: nosniff');header('Cache-Control: private, max-age=3600');readfile($path);
+    }
+}

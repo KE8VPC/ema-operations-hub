@@ -1,0 +1,11 @@
+<?php
+use App\Core\View;
+use Modules\OperationalMap\ImportLabelReview;
+$properties=ImportLabelReview::properties($row);$rowId=(int)$row['id'];
+?>
+<div class="p-2" data-import-label-row data-source-name="<?=View::e($row['name'])?>" data-source-values="<?=View::e(json_encode($properties,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?>">
+<div class="border rounded p-2 mb-3 bg-light"><span class="small text-secondary">Map card preview</span><strong class="d-block" data-primary-preview><?=View::e($row['name'])?></strong><span class="small" data-secondary-preview>No secondary label</span></div>
+<details class="mb-3"><summary>View original imported fields</summary><dl class="row small mt-2 mb-0"><?php foreach($properties as $key=>$value):?><dt class="col-sm-4"><?=View::e((string)$key)?></dt><dd class="col-sm-8 text-break"><?=View::e(is_bool($value)?($value?'Yes':'No'):(is_scalar($value)?(string)$value:($value===null?'Missing value':json_encode($value,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))))?></dd><?php endforeach;?><?php if(!$properties):?><dd>No additional fields were provided in this file.</dd><?php endif;?></dl></details>
+<div class="row g-2"><?php foreach(['primary'=>'Primary','secondary'=>'Secondary'] as $kind=>$title):?><div class="col-md-6"><label class="form-label" for="manual-<?=$kind?>-<?=$rowId?>">Manual <?=$title?> label (optional)</label><input class="form-control" id="manual-<?=$kind?>-<?=$rowId?>" name="<?=$kind==='primary'?'row_labels':'row_details'?>[<?=$rowId?>]" maxlength="190" data-manual-<?=$kind?>></div><?php endforeach;?>
+<?php for($slot=0;$slot<2;$slot++):?><div class="col-md-4"><label class="form-label" for="extra-key-<?=$rowId?>-<?=$slot?>">Additional field <?=$slot+1?> name</label><input class="form-control" id="extra-key-<?=$rowId?>-<?=$slot?>" name="row_custom_fields[<?=$rowId?>][<?=$slot?>][key]" maxlength="60" placeholder="Example: Entrance"></div><div class="col-md-8"><label class="form-label" for="extra-value-<?=$rowId?>-<?=$slot?>">Additional field <?=$slot+1?> value</label><input class="form-control" id="extra-value-<?=$rowId?>-<?=$slot?>" name="row_custom_fields[<?=$rowId?>][<?=$slot?>][value]" maxlength="500" placeholder="Example: North side"></div><?php endfor;?></div>
+</div>

@@ -4,6 +4,12 @@ A modular-monolith PHP 8.1+ and MySQL 8/MariaDB emergency-management operations 
 
 The project is intended to serve jurisdictions and participating organizations as a broad EOC-style dashboard for operations, monitoring, planning, coordination, documentation, situational awareness, exercises, planned events, response, and recovery. Its core is jurisdiction-neutral and does not represent an official government system or endorsement. Regional integrations such as OHGO, county GIS catalogs, and jurisdiction-specific reference libraries are optional and do not define the platform's geographic scope. See [Project Intent](docs/PROJECT-INTENT.md).
 
+Ops Hub aims to offer a lower-cost, flexible alternative to commercial platforms such as ESO, Emergency Networking / Tyler, WebEOC and Station Boss for the workflows an installation needs. Optional modules, documented integration interfaces and portable data exchange should let agencies expand gradually and connect other applications. Affordability is a design goal; feature parity and total-cost savings have not been established.
+
+## Product scope and comparison
+
+See [Ops Hub compared with Station Boss, ESO and Emergency Networking / Tyler](docs/PRODUCT-COMPARISON.md) for a dated capability comparison, current gaps and the proposed coordination role alongside fire/EMS records systems.
+
 ## Included in this milestone
 
 - First-run web installer and server readiness checks

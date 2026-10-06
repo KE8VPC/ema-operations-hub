@@ -14,7 +14,7 @@ use App\Core\View;
 
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3">
     <div><h1 class="h2">Offline field assessment</h1><p class="text-secondary mb-0">Capture a minimized field record and photos while disconnected, then synchronize when authorized connectivity returns.</p></div>
-    <div class="field-status-badges align-self-start"><span id="network" class="badge text-bg-secondary">Checking network</span> <span id="queue-count" class="badge text-bg-warning">0 pending</span></div>
+    <div class="d-flex flex-wrap gap-2 align-self-start"><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center']) && \App\Core\Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Field assessments and offline work'))?>">Help</a><?php endif;?><div class="field-status-badges"><span id="network" class="badge text-bg-secondary">Checking network</span> <span id="queue-count" class="badge text-bg-warning">0 pending</span></div></div>
 </div>
 <div class="alert alert-warning"><strong>Device data warning:</strong> unsynchronized assessments and photos remain in this browser profile. Use only an agency-controlled, screen-locked device. Do not enter unnecessary medical, identity, or other sensitive information. Do not clear browser data until the queue reports zero pending records.</div>
 <?php if (!$devices): ?><div class="alert alert-danger"><strong>No active field-device enrollment.</strong> An administrator must enroll this browser/device for your account before it can synchronize. You may draft locally, but synchronization will be refused.</div><?php endif; ?>

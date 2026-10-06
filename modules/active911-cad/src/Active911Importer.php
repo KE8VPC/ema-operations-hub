@@ -4,6 +4,8 @@ namespace Modules\Active911Cad;
 
 use App\Core\Database;
 use App\Core\Audit;
+use App\Core\EventBus;
+use App\Core\OperationalNotifications;
 use App\Core\SecretBox;
 use App\Core\Settings;
 
@@ -57,8 +59,22 @@ final class Active911Importer
         if(!SecretBox::available())throw new \RuntimeException('Protected secret storage is unavailable. Check System Health.');
         $pdo=Database::connection();$q=$pdo->prepare("SELECT c.*,s.encrypted_access_token,s.access_token_expires_at FROM cad_provider_connections c LEFT JOIN cad_provider_adapter_states s ON s.connection_id=c.id WHERE c.id=? AND c.adapter_mode='active911_oauth' AND c.credential_state='configured'");$q->execute([$connectionId]);$connection=$q->fetch();if(!$connection)throw new \RuntimeException('This Active911 connection has no saved read-only credential.');$this->requirePrimaryAccountConnection($connection);
         try{
-            $reusedToken=false;$token=$this->accessToken($connection, $reusedToken);
-            $response=$this->authenticatedGet(self::API_ROOT.'/', $connection, $token, $reusedToken);$agency=$response['message']['agency']??null;
+            $reusedToken=false;
+            try{$token=$this->accessToken($connection, $reusedToken);}
+            catch(\Throwable $e){throw new \RuntimeException('Active911 could not exchange the saved Refresh Token: '.$e->getMessage());}
+            try{$response=$this->authenticatedGet(self::API_ROOT.'/', $connection, $token, $reusedToken);}
+            catch(\Throwable $e){
+                if(!$reusedToken)throw new \RuntimeException('Active911 rejected the newly issued Access Token: '.$e->getMessage());
+                // A user explicitly requested this test. Recover once from a stale or
+                // revoked cache; automatic polling never takes this token-generating path.
+                $this->clearAccessToken($connectionId);
+                $connection['encrypted_access_token']=null;$connection['access_token_expires_at']=null;
+                try{
+                    $reusedToken=false;$token=$this->accessToken($connection, $reusedToken, true);
+                    $response=$this->authenticatedGet(self::API_ROOT.'/', $connection, $token, $reusedToken);
+                }catch(\Throwable $retry){throw new \RuntimeException('Active911 rejected the cached Access Token and could not renew it from the saved Refresh Token: '.$retry->getMessage());}
+            }
+            $agency=$response['message']['agency']??null;
             if(!is_array($agency)||empty($agency['id']))throw new \RuntimeException('Active911 did not return the authorized agency.');
             $label=trim((string)($agency['name']??$agency['display_name']??$agency['id']));$summary='Active911 credential verified for '.$label.'. No alerts were listed or imported.';$this->state($connectionId,'success',$summary,true);
             return ['agency_id'=>(string)$agency['id'],'agency_name'=>$label,'summary'=>$summary];
@@ -67,7 +83,7 @@ final class Active911Importer
 
     private function pollConnection(array $connection):array
     {
-        $id=(int)$connection['id'];$reusedToken=false;$token=$this->accessToken($connection, $reusedToken, false);
+        $id=(int)$connection['id'];$reusedToken=false;$token=$this->accessToken($connection, $reusedToken, true);
         $agencyResponse=$this->authenticatedGet(self::API_ROOT.'/', $connection, $token, $reusedToken);$agency=$agencyResponse['message']['agency']??null;
         if(!is_array($agency)||empty($agency['id']))throw new \RuntimeException('Active911 did not return the authorized agency.');
         $agencyKey=(string)$agency['id'];$alertsResponse=$this->authenticatedGet(self::API_ROOT.'/alerts?alert_minutes=1440',$connection,$token,$reusedToken);$alerts=$alertsResponse['message']['alerts']??null;
@@ -103,15 +119,19 @@ final class Active911Importer
         $locked=(int)$pdo->query('SELECT GET_LOCK('.$pdo->quote($lock).', 10)')->fetchColumn();
         if($locked!==1)throw new \RuntimeException('Another Active911 check is preparing the connection. Try again shortly.');
         try {
-            $q=$pdo->prepare('SELECT encrypted_access_token,access_token_expires_at FROM cad_provider_adapter_states WHERE connection_id=?');$q->execute([$id]);$fresh=$q->fetch() ?: [];
+            $q=$pdo->prepare('SELECT encrypted_access_token,access_token_expires_at,backoff_until FROM cad_provider_adapter_states WHERE connection_id=?');$q->execute([$id]);$fresh=$q->fetch() ?: [];
             $connection['encrypted_access_token']=$fresh['encrypted_access_token']??null;$connection['access_token_expires_at']=$fresh['access_token_expires_at']??null;
             if (($token=$this->cachedAccessToken($connection)) !== null) {$reused=true; return $token;}
             if(!$allowExchange)throw new \RuntimeException('Active911 automatic checks need a valid cached access token. Use Test connection once to establish it; automatic checks will not generate provider tokens.');
+            if(!empty($fresh['backoff_until'])&&strtotime((string)$fresh['backoff_until'])>time())throw new \RuntimeException('Active911 token renewal is paused for 15 minutes after an earlier attempt. The next automatic check will retry when the pause ends.');
+            // Reserve the retry window before contacting the provider, even if this
+            // process stops before it can save the token. The lock serializes renewal.
+            $pdo->prepare('UPDATE cad_provider_adapter_states SET backoff_until=DATE_ADD(NOW(),INTERVAL 15 MINUTE) WHERE connection_id=?')->execute([$id]);
             $refresh=SecretBox::decrypt((string)$connection['encrypted_refresh_token'],'active911-refresh-token');
             $response=$this->post(self::TOKEN_URL,['refresh_token'=>$refresh]);$token=trim((string)($response['access_token']??''));
             if($token==='')throw new \RuntimeException('Active911 rejected the stored refresh token.');
             $ttl=$this->tokenTtl($response);$expiresAt=date('Y-m-d H:i:s',time()+$ttl);
-            $pdo->prepare('UPDATE cad_provider_adapter_states SET encrypted_access_token=?,access_token_expires_at=?,updated_at=NOW() WHERE connection_id=?')->execute([SecretBox::encrypt($token,self::ACCESS_TOKEN_PURPOSE),$expiresAt,$id]);
+            $pdo->prepare('UPDATE cad_provider_adapter_states SET encrypted_access_token=?,access_token_expires_at=?,backoff_until=NULL,updated_at=NOW() WHERE connection_id=?')->execute([SecretBox::encrypt($token,self::ACCESS_TOKEN_PURPOSE),$expiresAt,$id]);
             return $token;
         } finally {$pdo->query('SELECT RELEASE_LOCK('.$pdo->quote($lock).')');}
     }
@@ -131,10 +151,14 @@ final class Active911Importer
     {
         $fingerprint=$this->accountFingerprint($connection);$rows=Database::connection()->query("SELECT id,connection_name,encrypted_refresh_token FROM cad_provider_connections WHERE adapter_mode='active911_oauth' AND credential_state='configured' ORDER BY id")->fetchAll();
         foreach($rows as $row){try{$same=hash_equals($fingerprint,$this->accountFingerprint($row));}catch(\Throwable){continue;}if($same&&(int)$row['id']<(int)$connection['id'])throw new \RuntimeException('This Active911 account is already checked by “'.$row['connection_name'].'”. Use that connection or delete the duplicate setup before testing or checking this one.');}
-    }    private function tokenTtl(array $response):int
+    }
+    private function tokenTtl(array $response):int
     {
         $seconds=filter_var($response['expires_in']??null,FILTER_VALIDATE_INT);
         if($seconds!==false&&$seconds>=120)return min($seconds,86400);
+        $expiration=trim((string)($response['expiration']??''));
+        $expiresAt=ctype_digit($expiration)?(int)$expiration:($expiration!==''?strtotime($expiration):false);
+        if($expiresAt!==false&&$expiresAt>time()+120)return min($expiresAt-time()-30,86400);
         return self::ACCESS_TOKEN_FALLBACK_TTL_SECONDS;
     }
     /**
@@ -191,19 +215,34 @@ final class Active911Importer
         if(!$status)$status=(int)$pdo->query('SELECT id FROM incident_statuses WHERE is_active=1 ORDER BY sort_order,id LIMIT 1')->fetchColumn();if(!$type||!$priority||!$status)throw new \RuntimeException('Active911 development auto-create needs active incident type, priority, and status records.');
         $q=$pdo->prepare('SELECT updated_by FROM cad_provider_connections WHERE id=?');$q->execute([$connectionId]);$user=(int)$q->fetchColumn();if(!$user)throw new \RuntimeException('Active911 connection has no valid configuring user.');
         $temporary='PENDING-'.bin2hex(random_bytes(8));$agencyNameQuery=$pdo->prepare('SELECT name FROM organizations WHERE id=?');$agencyNameQuery->execute([$organizationId]);$agencyName=(string)($agencyNameQuery->fetchColumn()?:'Active911');$name=mb_substr(trim($agencyName.' · '.((string)($event['event_type']??'')?:'Active911 dispatch')),0,190);$opened=(string)($event['dispatched_at']??'');if($opened==='')throw new \RuntimeException('Active911 alert has no dispatch timestamp; automatic incident creation was skipped.');
-        $pdo->beginTransaction();try{$pdo->prepare('INSERT INTO incidents(organization_id,incident_number,name,type_id,status_id,priority_id,description,address,location_description,latitude,longitude,is_restricted,record_classification,reported_at,opened_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$organizationId,$temporary,$name,$type,$status,$priority,mb_substr((string)($event['details']??''),0,50000),mb_substr((string)($event['address']??''),0,255),mb_substr(trim(implode(', ',array_filter([(string)($event['place_name']??''),(string)($event['city']??'')]))),0,255),$event['latitude']??null,$event['longitude']??null,0,'Operational',$opened,$opened,$user,$user]);$incident=(int)$pdo->lastInsertId();$number='INC-'.date('Y').'-'.str_pad((string)$incident,5,'0',STR_PAD_LEFT);$pdo->prepare('UPDATE incidents SET incident_number=? WHERE id=?')->execute([$number,$incident]);$pdo->prepare("INSERT INTO cad_incident_links(cad_event_id,incident_id,link_type,linked_by,linked_at) VALUES(?,?,'primary',?,NOW())")->execute([$eventId,$incident,$user]);$shared=array_values(array_unique(array_filter(array_map('intval',$participantOrganizations),fn(int $id):bool=>$id>0&&$id!==$organizationId)));$valid=$pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$add=$pdo->prepare("INSERT IGNORE INTO incident_organizations(incident_id,organization_id,role_name,participation_type,participation_status,dispatched_at,updated_by,updated_at,created_at) VALUES(?,?,'Shared Active911 call','mutual_aid','dispatched',?,?,NOW(),NOW())");foreach($shared as $participant){$valid->execute([$participant]);if($valid->fetchColumn())$add->execute([$incident,$participant,$opened,$user]);}$pdo->prepare("UPDATE cad_events SET review_state='linked',reviewed_by=?,reviewed_at=NOW(),review_note='Development auto-created incident' WHERE id=?")->execute([$user,$eventId]);$pdo->commit();Audit::log('active911.development_incident_auto_created','incident',$incident,['cad_event_id'=>$eventId,'organization_id'=>$organizationId]);}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+        $pdo->beginTransaction();try{$pdo->prepare('INSERT INTO incidents(organization_id,incident_number,name,type_id,status_id,priority_id,description,address,location_description,latitude,longitude,is_restricted,record_classification,reported_at,opened_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')->execute([$organizationId,$temporary,$name,$type,$status,$priority,mb_substr((string)($event['details']??''),0,50000),mb_substr((string)($event['address']??''),0,255),mb_substr(trim(implode(', ',array_filter([(string)($event['place_name']??''),(string)($event['city']??'')]))),0,255),$event['latitude']??null,$event['longitude']??null,0,'Operational',$opened,$opened,$user,$user]);$incident=(int)$pdo->lastInsertId();$number='INC-'.date('Y').'-'.str_pad((string)$incident,5,'0',STR_PAD_LEFT);$pdo->prepare('UPDATE incidents SET incident_number=? WHERE id=?')->execute([$number,$incident]);$pdo->prepare("INSERT INTO cad_incident_links(cad_event_id,incident_id,link_type,linked_by,linked_at) VALUES(?,?,'primary',?,NOW())")->execute([$eventId,$incident,$user]);$shared=array_values(array_unique(array_filter(array_map('intval',$participantOrganizations),fn(int $id):bool=>$id>0&&$id!==$organizationId)));$valid=$pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$add=$pdo->prepare("INSERT IGNORE INTO incident_organizations(incident_id,organization_id,role_name,participation_type,participation_status,dispatched_at,updated_by,updated_at,created_at) VALUES(?,?,'Shared Active911 call','mutual_aid','dispatched',?,?,NOW(),NOW())");foreach($shared as $participant){$valid->execute([$participant]);if($valid->fetchColumn())$add->execute([$incident,$participant,$opened,$user]);}$pdo->prepare("UPDATE cad_events SET review_state='linked',reviewed_by=?,reviewed_at=NOW(),review_note='Development auto-created incident' WHERE id=?")->execute([$user,$eventId]);$pdo->commit();Audit::log('active911.development_incident_auto_created','incident',$incident,['cad_event_id'=>$eventId,'organization_id'=>$organizationId]);EventBus::publish('incident.created','incident',$incident,$organizationId,['incident_number'=>$number,'name'=>$name,'source'=>'active911_auto'],'internal');OperationalNotifications::incidentCreated($incident,$organizationId,$number,$name,false,$user);}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
     }
     private function get(string $url,string $token):array{return $this->request($url,'GET',null,'Authorization: Bearer '.$token,'Accept: application/json');}
-    private function post(string $url,array $fields):array{return $this->request($url,'POST',http_build_query($fields),'Accept: application/json','Content-Type: application/x-www-form-urlencoded');}
+    /** Match Active911's documented refresh-token form POST exactly. */
+    private function post(string $url,array $fields):array{return $this->request($url,'POST',http_build_query($fields));}
     private function request(string $url,string $method,?string $body,string ...$headers):array
     {
         $ch=curl_init($url);if($ch===false)throw new \RuntimeException('Unable to initialize an Active911 request.');
-        curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>30,CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers]);if($body!==null)curl_setopt($ch,CURLOPT_POSTFIELDS,$body);
+        $options=[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>30];
+        if($headers)$options[CURLOPT_HTTPHEADER]=$headers;
+        if($method==='POST')$options[CURLOPT_POST]=true;else $options[CURLOPT_CUSTOMREQUEST]=$method;
+        curl_setopt_array($ch,$options);if($body!==null)curl_setopt($ch,CURLOPT_POSTFIELDS,$body);
         $raw=curl_exec($ch);$error=curl_error($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$contentType=strtolower((string)curl_getinfo($ch,CURLINFO_CONTENT_TYPE));unset($ch);
-        if($raw===false)throw new \RuntimeException('Active911 request failed: '.($error?:'network error'));if($status===401||$status===403)throw new \RuntimeException('Active911 authentication was rejected.');if($status===429)throw new \RuntimeException('Active911 rate limited this poll.');if($status<200||$status>=300)throw new \RuntimeException('Active911 returned HTTP '.$status.'.');
+        if($raw===false)throw new \RuntimeException('Active911 request failed: '.($error?:'network error'));if($status===401||$status===403)throw new \RuntimeException('Active911 authentication was rejected.');if($status===429)throw new \RuntimeException('Active911 rate limited this poll.');if($status<200||$status>=300)throw new \RuntimeException('Active911 returned HTTP '.$status.$this->providerErrorDetail((string)$raw).'.');
         // Active911's token endpoint may return JSON with a generic content type.
         // Validate the body itself rather than rejecting an otherwise valid response header.
         try{$decoded=json_decode($raw,true,64,JSON_THROW_ON_ERROR);}catch(\Throwable){throw new \RuntimeException('Active911 returned invalid JSON'.($contentType!==''?' (content type: '.$contentType.')':'').'.');}if(!is_array($decoded))throw new \RuntimeException('Active911 returned an invalid response.');if(($decoded['result']??'success')==='error')throw new \RuntimeException('Active911 reported an error.');return $decoded;
+    }
+    /** Return a provider message without echoing a token or another credential. */
+    private function providerErrorDetail(string $raw):string
+    {
+        try{$body=json_decode($raw,true,16,JSON_THROW_ON_ERROR);}catch(\Throwable){return '';}
+        if(!is_array($body))return '';
+        $detail=$body['message']??$body['error_description']??$body['error']??'';
+        if(!is_scalar($detail))return '';
+        $detail=trim((string)$detail);
+        $detail=preg_replace('/(?i)\b(access|refresh)?_?token\b\s*[:=]\s*[^\s,;]+/','token=[redacted]',$detail)??'';
+        return $detail!==''?': '.mb_substr($detail,0,300):'';
     }
     private function state(int $connectionId,string $status,string $summary,bool $success):void
     {

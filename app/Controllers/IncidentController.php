@@ -9,6 +9,7 @@ use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\EventBus;
 use App\Core\HttpException;
+use App\Core\OperationalNotifications;
 use App\Core\Request;
 use App\Core\ProtectedFileResponse;
 use App\Core\Session;
@@ -156,6 +157,7 @@ final class IncidentController
         $this->syncClosedDates($id, (string) $newStatus['slug']);
         Audit::log($event, 'incident', $id, ['organization_id' => $organizationId]);
         EventBus::publish($event, 'incident', $id, $organizationId, ['incident_number' => $number, 'name' => $name, 'classification' => $classification], $restricted ? 'restricted' : 'internal');
+        if ($event === 'incident.created') OperationalNotifications::incidentCreated($id, $organizationId, $number, $name, (bool) $restricted, (int) Auth::user()['id']);
         Session::flash('success', 'Incident saved.');
         Url::redirect('incidents/view?id=' . $id);
     }
@@ -175,6 +177,7 @@ final class IncidentController
         $insert = $pdo->prepare("INSERT INTO incident_shares(incident_id,organization_id,access_level,share_source,reason,shared_by,shared_at,updated_at) VALUES(?,?,?,'agency_relationship','Automatically shared by configured agency relationship',?,NOW(),NOW()) ON DUPLICATE KEY UPDATE access_level=VALUES(access_level),share_source=VALUES(share_source),reason=VALUES(reason),shared_by=VALUES(shared_by),shared_at=NOW(),expires_at=NULL,revoked_by=NULL,revoked_at=NULL,revocation_reason=NULL,updated_at=NOW()");
         foreach ($stmt->fetchAll() as $relationship) {
             $insert->execute([$incidentId, $relationship['partner_organization_id'], $relationship['default_access_level'], Auth::user()['id']]);
+            OperationalNotifications::incidentSharedToOrganization($incidentId, (int) $relationship['partner_organization_id'], (int) Auth::user()['id']);
             Audit::log('incident.share_granted', 'incident', $incidentId, ['organization_id' => (int) $relationship['partner_organization_id'], 'access_level' => $relationship['default_access_level'], 'source' => 'agency_relationship']);
         }
     }
@@ -289,7 +292,7 @@ final class IncidentController
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $error;
         }
-        if ($grant) Audit::log('incident.share_granted', 'incident', $incident['id'], ['organization_id' => $organizationId, 'access_level' => $level, 'source' => 'participant']);
+        if ($grant) { Audit::log('incident.share_granted', 'incident', $incident['id'], ['organization_id' => $organizationId, 'access_level' => $level, 'source' => 'participant']); OperationalNotifications::incidentSharedToOrganization((int) $incident['id'], $organizationId, (int) Auth::user()['id']); }
         Audit::log('incident.participant_saved', 'incident', $incident['id'], ['organization_id' => $organizationId, 'participation_type'=>$participationType, 'participation_status'=>$participationStatus, 'access_granted' => $grant]);
         Url::redirect('incidents/view?id=' . $incident['id']);
     }

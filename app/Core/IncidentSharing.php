@@ -13,6 +13,7 @@ final class IncidentSharing
         $count = 0;
         foreach ($rules->fetchAll() as $rule) {
             $insert->execute([$incidentId, $rule['partner_organization_id'], $rule['default_access_level'], $sharedBy]);
+            OperationalNotifications::incidentSharedToOrganization($incidentId, (int) $rule['partner_organization_id'], $sharedBy);
             $count++;
         }
         return $count;

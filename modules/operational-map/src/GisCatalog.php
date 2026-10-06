@@ -8,12 +8,19 @@ final class GisCatalog
         'roads'=>['name'=>'Auglaize road centerlines','url'=>'https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Roads/MapServer/1'],
         'parcels'=>['name'=>'Auglaize parcels','url'=>'https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Parcels/MapServer/0'],
     ];
+    public static function normalizeDiscoveryUrl(string $url):string
+    {
+        $parts=parse_url(trim($url));$host=strtolower((string)($parts['host']??''));
+        if(!is_array($parts)||($parts['scheme']??'')!=='https'||!preg_match('/^[a-z0-9.-]+$/',$host)||!str_contains($host,'.')||$host==='localhost'||filter_var($host,FILTER_VALIDATE_IP)!==false||isset($parts['user'])||isset($parts['pass'])||isset($parts['port'])||isset($parts['query'])||isset($parts['fragment']))throw new \InvalidArgumentException('Use a public HTTPS ArcGIS services URL without query parameters or credentials.');
+        $path='/'.trim((string)($parts['path']??''),'/');
+        if(!preg_match('#^(?:/[A-Za-z0-9_-]+)+/rest/services(?:/[A-Za-z0-9_.%~-]+)*$#i',$path))throw new \InvalidArgumentException('Enter an ArcGIS services directory, folder, service, or layer URL.');
+        foreach(explode('/',$path) as $segment){$decoded=rawurldecode($segment);if(in_array($decoded,['.','..'],true)||str_contains($decoded,'/')||str_contains($decoded,chr(92))||preg_match('/[\x00-\x1f]/',$decoded))throw new \InvalidArgumentException('Invalid ArcGIS URL path.');}
+        return 'https://'.$host.$path;
+    }
     public static function normalizeServiceUrl(string $url):string
     {
-        $url=trim($url);$parts=parse_url($url);
-        if(!is_array($parts)||($parts['scheme']??'')!=='https'||strtolower((string)($parts['host']??''))!=='gis.auglaizecounty.org'||isset($parts['user'])||isset($parts['pass'])||isset($parts['port'])||isset($parts['query'])||isset($parts['fragment']))throw new \InvalidArgumentException('Use an HTTPS layer URL from gis.auglaizecounty.org.');
-        $path='/'.trim((string)($parts['path']??''),'/');
-        if(!preg_match('#^/arcgis/rest/services/(?:[A-Za-z0-9_.-]+/)*(?:MapServer|FeatureServer)/[0-9]+$#',$path))throw new \InvalidArgumentException('Use a specific public ArcGIS MapServer or FeatureServer layer URL.');
-        return 'https://gis.auglaizecounty.org'.$path;
+        $url=self::normalizeDiscoveryUrl($url);
+        if(!preg_match('#/(?:MapServer|FeatureServer)/[0-9]+$#',$url))throw new \InvalidArgumentException('Use a specific public ArcGIS MapServer or FeatureServer layer URL.');
+        return $url;
     }
 }

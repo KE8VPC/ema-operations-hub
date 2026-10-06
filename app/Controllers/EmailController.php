@@ -21,7 +21,12 @@ use App\Core\View;
 
 final class EmailController
 {
-    private const CATEGORIES=['incident'=>'Incident activity','pager'=>'Pager audio','eoc'=>'EOC activity','weather'=>'Weather and alerts','reminder'=>'Agency reminders'];
+    private const CATEGORIES=[
+        'incident_created'=>['label'=>'New incident created','description'=>'Email me when an incident I am authorized to view is created.'],
+        'pager_detected'=>['label'=>'Pager audio detected','description'=>'Email me when a pager recording is detected for an agency I can view.'],
+        'failed_sign_in'=>['label'=>'Failed sign-in attempts','description'=>'Email me when this account has a failed sign-in attempt.'],
+        'incident_shared'=>['label'=>'Incident shared with me','description'=>'Email me when I am added to an incident as a participant.'],
+    ];
 
     public function settings():void
     {
@@ -84,7 +89,7 @@ final class EmailController
     {
         Auth::requireLogin();$user=Auth::user();$preferences=[];$stmt=Database::connection()->prepare('SELECT category,is_enabled FROM email_notification_preferences WHERE user_id=?');$stmt->execute([$user['id']]);foreach($stmt->fetchAll() as $row)$preferences[$row['category']]=(bool)$row['is_enabled'];$categories=self::CATEGORIES;View::render('account/email',compact('user','preferences','categories'));
     }
-    public function savePreferences():void{Auth::requireLogin();Csrf::verify();$pdo=Database::connection();$stmt=$pdo->prepare('INSERT INTO email_notification_preferences(user_id,category,is_enabled,updated_at) VALUES(?,?,?,NOW()) ON DUPLICATE KEY UPDATE is_enabled=VALUES(is_enabled),updated_at=NOW()');foreach(self::CATEGORIES as $category=>$label)$stmt->execute([Auth::user()['id'],$category,Request::input('category_'.$category)?1:0]);Audit::log('account.email_preferences_updated','user',(int)Auth::user()['id']);Session::flash('success','Email notification preferences saved.');Url::redirect('account/email');}
+    public function savePreferences():void{Auth::requireLogin();Csrf::verify();$pdo=Database::connection();$stmt=$pdo->prepare('INSERT INTO email_notification_preferences(user_id,category,is_enabled,updated_at) VALUES(?,?,?,NOW()) ON DUPLICATE KEY UPDATE is_enabled=VALUES(is_enabled),updated_at=NOW()');foreach(self::CATEGORIES as $category=>$definition)$stmt->execute([Auth::user()['id'],$category,Request::input('category_'.$category)?1:0]);Audit::log('account.email_preferences_updated','user',(int)Auth::user()['id']);Session::flash('success','Email notification preferences saved.');Url::redirect('account/email');}
     public function sendVerification():void{Auth::requireLogin();Csrf::verify();$user=Auth::user();if($user['email_verified_at']){Session::flash('success','Your email address is already verified.');Url::redirect('account/email');}if(!EmailManager::enabled())throw new HttpException(503,'Email delivery is not available.');if(!$this->tokenAllowed((int)$user['id'],'verification'))throw new HttpException(429,'Please wait before requesting another verification message.');$token=EmailTokens::issue((int)$user['id'],'verification',1440,(int)$user['id']);$url=Url::to('verify-email?token='.rawurlencode($token));$this->queueLink($user,'Verify your email address',$url,'Use this link within 24 hours to verify your email address.','security','verify-'.hash('sha256',$token));Audit::log('account.email_verification_requested','user',(int)$user['id']);Session::flash('success','Verification message queued.');Url::redirect('account/email');}
     public function verify():void{$token=(string)Request::input('token');$record=EmailTokens::find($token,'verification');if(!$record)throw new HttpException(422,'This verification link is invalid or expired.');Database::connection()->beginTransaction();try{Database::connection()->prepare('UPDATE users SET email_verified_at=NOW(),updated_at=NOW() WHERE id=?')->execute([$record['user_id']]);EmailTokens::consume((int)$record['id']);Database::connection()->commit();}catch(\Throwable $e){if(Database::connection()->inTransaction())Database::connection()->rollBack();throw $e;}Audit::log('account.email_verified','user',(int)$record['user_id']);Session::flash('success','Email address verified.');Url::redirect(Auth::check()?'account/email':'login');}
 

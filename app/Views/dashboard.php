@@ -5,7 +5,7 @@ use App\Core\View;
 ?>
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div><h1 class="h2 mb-1">Operations Hub</h1><p class="text-secondary mb-0">Current operational picture</p></div>
-    <div><?php if(Auth::can('incidents.create')):?><a class="btn btn-danger" href="<?=Url::to('incidents/create')?>">Create incident</a><?php endif;?></div>
+    <div class="d-flex gap-2"><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Home dashboard and latest activity'))?>">Help</a><?php endif;?><?php if(Auth::can('incidents.create')):?><a class="btn btn-danger" href="<?=Url::to('incidents/create')?>">Create incident</a><?php endif;?></div>
 </div>
 <?php if($updateRequired&&!Auth::isSystemAdmin()):?><div class="alert alert-warning"><strong>Database update required.</strong> A System Administrator must apply the pending migration before operational modules become available.</div><?php endif;?>
 <div class="row g-3 mb-4">

@@ -15,9 +15,10 @@ $situationalEnabled = (bool) (ModuleRegistry::get('situational-awareness')['enab
         <h1 class="h2 mb-1">Agency administration</h1>
         <p class="text-secondary mb-0">Manage <?= View::e($organization['name']) ?> without site-wide or cross-agency access.</p>
     </div>
-    <span class="badge text-bg-primary align-self-start">Agency scoped</span>
+    <div class="d-flex gap-2 align-self-start"><?php if(isset(ModuleRegistry::enabled()['help-center'])&&Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Agency Administration'))?>">Help</a><?php endif;?><span class="badge text-bg-primary align-self-center">Agency scoped</span></div>
 </div>
 
+<div class="card card-body mb-4"><div class="d-flex flex-column flex-sm-row justify-content-between gap-3"><div><h2 class="h5">Themes and branding</h2><p class="text-secondary mb-0">Choose your agency style, navigation layout and logo, or follow the site defaults.</p></div><a class="btn btn-outline-primary align-self-start" href="<?=Url::to('agency-admin/appearance')?>">Choose appearance</a></div></div>
 <div class="row g-4 mb-4">
     <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body">
         <h2 class="h5">Agency maps</h2>
@@ -64,6 +65,7 @@ $situationalEnabled = (bool) (ModuleRegistry::get('situational-awareness')['enab
         <div class="col-md-3"><label class="form-label">State</label><input class="form-control" name="state" maxlength="40" value="<?= View::e($organization['state'] ?? '') ?>"></div>
         <div class="col-md-6"><label class="form-label">Mailing address</label><textarea class="form-control" name="mailing_address" rows="2" maxlength="500"><?= View::e($organization['mailing_address'] ?? '') ?></textarea></div>
         <div class="col-md-6"><label class="form-label">Physical address</label><textarea class="form-control" name="physical_address" rows="2" maxlength="500"><?= View::e($organization['physical_address'] ?? '') ?></textarea></div>
+        <?php if($cadEnabled): ?><div class="col-12"><div class="border rounded p-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="allow_shared_dispatch_incident_creation" value="1" id="shared-dispatch-create" <?=!empty($organization['allow_shared_dispatch_incident_creation'])?'checked':''?>><label class="form-check-label" for="shared-dispatch-create">Allow a shared dispatch connection to create incidents for this agency</label></div><div class="form-text">Off by default. Shared calls can still be reviewed, but another agency’s Active911 connection cannot create an incident owned by this agency unless this is enabled.</div></div></div><?php endif; ?>
     </div>
     <div class="card-footer"><button class="btn btn-primary">Save agency details</button></div>
 </form>

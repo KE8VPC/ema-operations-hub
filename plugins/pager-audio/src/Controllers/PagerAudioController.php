@@ -11,6 +11,7 @@ use App\Core\Database;
 use App\Core\EventBus;
 use App\Core\HttpException;
 use App\Core\IncidentSharing;
+use App\Core\OperationalNotifications;
 use App\Core\Request;
 use App\Core\Scheduler;
 use App\Core\Session;
@@ -96,6 +97,8 @@ final class PagerAudioController
         if (!password_verify((string) Request::input('current_password'), $user['password_hash'])) $this->settingsFail('Your current password was not accepted.');
         $enabled = Request::input('enabled') ? 1 : 0;
         $path = trim((string) Request::input('audio_path'));
+        $sourcePublicUrl = rtrim(trim((string) Request::input('source_public_url')), '/');
+        if ($sourcePublicUrl !== '' && !filter_var($sourcePublicUrl, FILTER_VALIDATE_URL)) $this->settingsFail('Enter a complete public recorder URL, including https://, or leave it blank.');
         $age = min(3600, max(10, (int) Request::input('minimum_file_age_seconds', 60)));
         $limit = min(1000, max(1, (int) Request::input('scan_limit', 100)));
         $service = (int) Request::input('service_user_id') ?: null;
@@ -135,7 +138,7 @@ final class PagerAudioController
         $pdo = Database::connection();
         $pdo->beginTransaction();
         try {
-            $pdo->prepare('UPDATE pager_audio_settings SET enabled=?,audio_path=?,minimum_file_age_seconds=?,scan_limit=?,service_user_id=?,source_display_name=?,source_location=?,source_coverage=?,source_identifier=?,source_timezone=?,stale_warning_hours=?,retention_policy=?,retention_days=?,retention_limit=?,reconcile_limit=?,updated_by=?,updated_at=NOW() WHERE id=1')->execute([$enabled, $path, $age, $limit, $service, $sourceName, $sourceLocation, $sourceCoverage, $sourceIdentifier, $sourceTimezone, $staleHours, $retentionPolicy, $retentionDays, $retentionLimit, $reconcileLimit, $user['id']]);
+            $pdo->prepare('UPDATE pager_audio_settings SET enabled=?,audio_path=?,source_public_url=?,minimum_file_age_seconds=?,scan_limit=?,service_user_id=?,source_display_name=?,source_location=?,source_coverage=?,source_identifier=?,source_timezone=?,stale_warning_hours=?,retention_policy=?,retention_days=?,retention_limit=?,reconcile_limit=?,updated_by=?,updated_at=NOW() WHERE id=1')->execute([$enabled, $path, $sourcePublicUrl ?: null, $age, $limit, $service, $sourceName, $sourceLocation, $sourceCoverage, $sourceIdentifier, $sourceTimezone, $staleHours, $retentionPolicy, $retentionDays, $retentionLimit, $reconcileLimit, $user['id']]);
             $pdo->prepare("UPDATE scheduled_jobs SET interval_seconds=?,next_run_at=CASE WHEN ?=1 AND allow_pseudo_cron=0 THEN DATE_ADD(NOW(),INTERVAL ? SECOND) ELSE next_run_at END,allow_pseudo_cron=?,updated_at=NOW() WHERE job_key='pager_audio_reconcile'")->execute([$reconcileIntervalHours * 3600, $reconcileAllowPseudoCron, $reconcileIntervalHours * 3600, $reconcileAllowPseudoCron]);
             if (Config::get('app.clock_policy') === \App\Core\Clock::POLICY) {
                 // Fresh installs start disabled; an explicit settings save enables only configured jobs.
@@ -302,6 +305,7 @@ final class PagerAudioController
         }
         Audit::log('pager_audio.incident_created', 'pager_audio', $record['id'], ['incident_id' => $incidentId, 'source_paged_at' => $record['source_paged_at'] ?? null, 'source_timezone' => $record['source_timezone'] ?? null, 'operational_paged_at' => $operationalTime]);
         EventBus::publish('incident.created', 'incident', $incidentId, (int) $record['organization_id'], ['incident_number' => $number, 'source' => 'pager_audio', 'pager_audio_id' => $record['id']]);
+        OperationalNotifications::incidentCreated($incidentId, (int) $record['organization_id'], $number, (string) $rule['display_name'] . ' Pager Dispatch', false, $userId);
         Session::flash('success', 'Incident ' . $number . ' created.');
         Url::redirect('incidents/view?id=' . $incidentId);
     }

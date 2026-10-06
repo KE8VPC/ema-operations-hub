@@ -6,6 +6,12 @@ EMA Operations Hub is intended to become a broad, practical EOC-style dashboard 
 
 The system is not represented as an official platform of any government, emergency-management authority, or standards body. Optional jurisdiction-specific integrations, reference material, terminology, and acceptance exercises do not imply ownership, approval, endorsement, certification, or regulatory authority. Core ownership, access, workflow, mapping, reporting, and organization structures must remain jurisdiction-neutral.
 
+## Affordability, expansion and integration
+
+Ops Hub is intended to provide a lower-cost alternative to commercially available emergency-management and public-safety solutions, including ESO, Emergency Networking / Tyler, WebEOC and Station Boss, for the workflows each installation needs. This is a project goal, not a claim of equivalent features, certifications, support or proven cost savings. Cost should be assessed across hosting, setup, maintenance, integrations, training and support as well as software fees.
+
+The platform should remain flexible enough to expand through optional modules and integrate with other applications using documented interfaces, supported APIs and portable import/export formats. Agencies should be able to adopt useful capabilities incrementally, connect existing tools and retain access to their data. Expansion should preserve agency ownership, permissions, source history and clear responsibility for synchronized records.
+
 ## Operating model
 
 The platform should work as a catch-all operational hub while preserving clear boundaries between records, organizations, authorities, and external systems. It should support:
@@ -26,6 +32,9 @@ The platform should work as a catch-all operational hub while preserving clear b
 7. **Privacy and minimum necessary data.** Sensitive operational, facility, personnel, medical, and location information should be collected only when required, protected throughout its lifecycle, and excluded from public or client-only access controls.
 8. **Traceable change.** Material actions, external imports, document revisions, lifecycle changes, permission changes, and integration decisions should be auditable and recoverable where practical.
 
+9. **Affordable adoption.** Favor practical hosting requirements, reusable shared services and optional capabilities so smaller agencies can adopt the platform and grow without unnecessary cost or complexity.
+10. **Extensible and interoperable.** Keep module boundaries and integration contracts clear; support documented APIs and portable data exchange so the hub can expand and work with other applications.
+
 ## Product boundary
 
 The hub may coordinate information from many systems, but it should not silently replace authoritative CAD, records-management, medical, financial, GIS, state-reporting, or federal-reporting systems. Integrations should make ownership and synchronization direction explicit. When authoritative specifications, credentials, licensing, or approval are unavailable, the feature must remain clearly marked as local planning or readiness support.
@@ -33,3 +42,5 @@ The hub may coordinate information from many systems, but it should not silently
 ## Success measure
 
 The project succeeds when authorized users in a configured jurisdiction can open one secure dashboard and understand what is happening, what is planned, who is involved, what resources and hazards matter, which records require action, and what must be communicated or documented—while every participating organization retains appropriate control over its data and responsibilities.
+
+Success also includes affordable adoption and sustainable operation, with the ability to add capabilities and connect other applications as agency needs grow.

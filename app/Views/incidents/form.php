@@ -5,7 +5,7 @@ use App\Core\Url;
 use App\Core\View;
 $editing = (bool) $incident;
 ?>
-<div class="mb-4"><h1 class="h2"><?=$editing ? 'Edit incident' : 'Create incident'?></h1></div>
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-4"><h1 class="h2 mb-0"><?=$editing ? 'Edit incident' : 'Create incident'?></h1><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&Auth::can('help-center.view')):?><a class="btn btn-outline-secondary align-self-start" href="<?=Url::to('help?q='.rawurlencode('Incident workflow'))?>">Help</a><?php endif;?></div>
 <form method="post" action="<?=Url::to($editing ? 'incidents/edit' : 'incidents/create')?>" class="card shadow-sm"><div class="card-body"><?=Csrf::field()?><?php if ($editing): ?><input type="hidden" name="id" value="<?=$incident['id']?>"><?php endif; ?><div class="row g-3">
     <div class="col-md-8"><label class="form-label">Incident name</label><input class="form-control" name="name" maxlength="190" value="<?=View::e($incident['name'] ?? '')?>" required></div>
     <div class="col-md-4"><label class="form-label">Owning organization</label><select class="form-select" name="organization_id" required><?php foreach ($organizations as $organization): ?><option value="<?=$organization['id']?>" <?=(int)($incident['organization_id'] ?? Auth::user()['organization_id']) === (int)$organization['id'] ? 'selected' : ''?>><?=View::e($organization['name'])?></option><?php endforeach; ?></select></div>

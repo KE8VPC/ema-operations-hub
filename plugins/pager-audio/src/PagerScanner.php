@@ -6,7 +6,11 @@ use App\Core\Audit;
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\EventBus;
+use App\Core\EmailManager;
+use App\Core\ErrorHandler;
 use App\Core\IncidentSharing;
+use App\Core\OperationalNotifications;
+use App\Core\Url;
 
 final class PagerScanner
 {
@@ -131,7 +135,7 @@ final class PagerScanner
                     $reason = 'No active filename rule matches the agency key; apply the pending Pager Audio plugin migration to enable agency review.';
                 }
             } else {
-                $schedule = $this->schedule((int) $rule['id'], $parsed['paged_at']);
+                $schedule = $this->schedule((int) $rule['id'], (new \DateTimeImmutable('@'.$file->getMTime()))->setTimezone(new \DateTimeZone((string)($settings['source_timezone'] ?? Config::get('app.timezone', 'America/New_York')))));
                 if ($schedule) {
                     $status = $schedule['schedule_action'] === 'ignore' ? 'ignored' : 'review';
                     $reason = 'Recurring schedule: ' . $schedule['name'];
@@ -169,6 +173,27 @@ final class PagerScanner
         if (!$same && $rule && $parsed && in_array($status, ['pending_match', 'pending_create'], true)) $status = $this->resolve($id, $rule, $parsed['paged_at'], $status);
         Audit::log('pager_audio.detected', 'pager_audio', $id, ['agency_key' => $parsed['agency_key'] ?? null, 'status' => $status, 'source_paged_at' => isset($parsed['source_paged_at']) ? $parsed['source_paged_at']->format(DATE_ATOM) : null, 'operational_paged_at' => isset($parsed['paged_at']) ? $parsed['paged_at']->format(DATE_ATOM) : null]);
         EventBus::publish('pager.audio_detected', 'pager_audio', $id, $rule ? (int) $rule['organization_id'] : null, ['file_name' => $file->getFilename(), 'agency_key' => $parsed['agency_key'] ?? null, 'paged_at' => isset($parsed['paged_at']) ? $parsed['paged_at']->format(DATE_ATOM) : null, 'status' => $status]);
+        if ($rule) $this->queueDetectionNotices($id, (int) $rule['organization_id'], (string) $rule['display_name'], $file->getFilename(), $status, (string)($settings['source_public_url'] ?? ''));
+    }
+
+    private function queueDetectionNotices(int $audioId, int $organizationId, string $ruleName, string $fileName, string $status, string $sourcePublicUrl): void
+    {
+        try {
+            $sql = "SELECT DISTINCT u.id,u.name,u.email FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN role_permissions rp ON rp.role_id=ur.role_id JOIN permissions p ON p.id=rp.permission_id AND p.slug='pager_audio.view' WHERE u.is_active=1 AND u.email_verified_at IS NOT NULL AND (EXISTS(SELECT 1 FROM user_organizations uo WHERE uo.user_id=u.id AND uo.organization_id=? AND uo.is_active=1) OR EXISTS(SELECT 1 FROM user_roles sur JOIN roles sr ON sr.id=sur.role_id WHERE sur.user_id=u.id AND sr.slug='system-admin'))";
+            $stmt = Database::connection()->prepare($sql);
+            $stmt->execute([$organizationId]);
+            $agencyQuery = Database::connection()->prepare('SELECT name FROM organizations WHERE id=?');
+            $agencyQuery->execute([$organizationId]);
+            $agencyName = trim((string)($agencyQuery->fetchColumn() ?: $ruleName));
+            $sourcePublicUrl = rtrim(trim($sourcePublicUrl), '/');$url = $sourcePublicUrl !== '' ? $sourcePublicUrl . '/' . rawurlencode($fileName) : Url::to('pager-audio');
+            foreach ($stmt->fetchAll() as $recipient) {
+                $text = "New pager audio was detected for {$ruleName}.\n\nFile: {$fileName}\nReview status: {$status}\n\n{$url}";
+                $html = '<p>New pager audio was detected for <strong>' . htmlspecialchars($ruleName, ENT_QUOTES, 'UTF-8') . '.</strong></p><p>File: ' . htmlspecialchars($fileName, ENT_QUOTES, 'UTF-8') . '<br>Review status: ' . htmlspecialchars($status, ENT_QUOTES, 'UTF-8') . '</p><p><a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">Open Pager Audio</a></p>';
+                EmailManager::queue((int) $recipient['id'], (string) $recipient['email'], (string) $recipient['name'], $agencyName . ' paged', $text, $html, 'pager_detected', 'pager-detected-' . $audioId . '-' . (int) $recipient['id']);
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e, 'pager-audio-email');
+        }
     }
 
     private function candidate(string $key, \DateTimeImmutable $pagedAt): array
@@ -238,6 +263,8 @@ final class PagerScanner
             throw $e;
         }
         EventBus::publish('incident.created', 'incident', $incidentId, (int) $rule['organization_id'], ['incident_number' => $number, 'source' => 'pager_audio', 'pager_audio_id' => $audioId]);
+        // The recording sends its own pager notification once; do not send a second
+        // incident-created email for the same automatic pager action.
         return 'created';
     }
 

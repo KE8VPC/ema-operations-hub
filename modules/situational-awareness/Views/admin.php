@@ -5,7 +5,7 @@ $d=$selected??null;
 <div class="situational-admin">
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
 <div>
-<h1 class="h2 mb-1">Situation Dashboard Settings</h1>
+<h1 class="h2 mb-1">Situation Dashboard Settings</h1><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&\App\Core\Auth::can('help-center.view')):?><a class="btn btn-sm btn-outline-secondary ms-2" href="<?=\App\Core\Url::to('help?q='.rawurlencode('Situational dashboards'))?>">Help</a><?php endif;?>
 <p class="text-secondary mb-0">Audited dashboard profiles, layouts, and HTTPS sources. Changes do not alter the standalone dashboard.</p>
 </div>
 <a class="btn btn-outline-secondary align-self-start" href="<?=Url::to('situational-awareness')?>">View dashboard</a>
@@ -115,6 +115,13 @@ $d=$selected??null;
 <label class="form-check-label" for="dashboard-auto-refresh">Automatically refresh tile content</label>
 <div class="form-text">Turn this off for live iframe/video streams. Rotation and background source checks are separate.</div>
 </div>
+</div>
+</div>
+<div class="card-body pt-0">
+<div class="form-check">
+<input class="form-check-input" type="checkbox" name="fill_screen" value="1" id="dashboard-fill-screen" <?=\App\Core\Settings::get('situational_awareness.dashboard.'.(int)($d['id']??0).'.fill_screen','0')==='1'?'checked':''?>>
+<label class="form-check-label" for="dashboard-fill-screen">Fill screen with a single tile</label>
+<div class="form-text">When this dashboard has one enabled tile, it fills the available screen height on desktop, mobile and the wallboard. Several tiles keep the regular grid.</div>
 </div>
 </div>
 <div class="card-footer d-flex justify-content-between">

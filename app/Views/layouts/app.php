@@ -1,5 +1,6 @@
 <?php
 use App\Core\Auth;
+use App\Core\Appearance;
 use App\Core\Config;
 use App\Core\Csrf;
 use App\Core\Migrations;
@@ -13,6 +14,7 @@ use App\Core\Url;
 use App\Core\View;
 
 $user=Auth::user();
+$appearance=Appearance::current();
 $currentPath=Request::path();
 $footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.copyright','© {year}'));
 $allModuleNavigation=ModuleRegistry::navigation();
@@ -39,7 +41,7 @@ $pathActive=static function(array $paths)use($currentPath):bool{
 };
 $organizationsActive=$pathActive(['/admin/organizations','/admin/organization-capabilities','/admin/agency-relationships','/admin/users','/admin/roles']);
 $agencyAdminActive=$pathActive(['/agency-admin']);
-$administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings','/admin/public-home','/admin/situational-awareness']);
+$administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings','/admin/appearance','/admin/public-home','/admin/situational-awareness']);
 $systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates','/admin/email']);
 $administrationActive=$administrationActive||$pathActive(['/admin/eoc-status'])||$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$moduleSettingsNavigation));
 $accountActive=$pathActive(['/account']);
@@ -73,12 +75,14 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
     <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-admin-menu-1'))?>" rel="stylesheet">
+<link href="<?=View::e(Url::to('public/assets/appearance.css?v=7'))?>" rel="stylesheet">
 <?php require __DIR__.'/app-icons.php'; ?></head>
-<body class="bg-body-tertiary app-shell">
+<body class="bg-body-tertiary app-shell" data-hub-theme="<?=View::e($appearance['theme'])?>" data-hub-layout="<?=View::e($appearance['layout'])?>">
 <a class="visually-hidden-focusable app-skip-link" href="#main-content">Skip to main content</a>
+<div class="app-top-dock">
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary app-navigation" aria-label="Primary navigation">
     <div class="container-fluid">
-        <a class="navbar-brand fw-semibold" href="<?=Url::to('dashboard')?>"><?=View::e(Config::get('app.name'))?></a>
+        <a class="navbar-brand fw-semibold app-brand" href="<?=Url::to('dashboard')?>"><?php if($appearance['logo_url']):?><img class="app-brand-logo" src="<?=View::e($appearance['logo_url'])?>" alt=""><?php endif;?><span class="app-brand-text"><?=View::e($appearance['brand_name'])?><?php if($appearance['agency_name']!==''):?><span class="app-brand-agency"><?=View::e($appearance['agency_name'])?></span><?php endif;?></span></a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#primary-navigation" aria-controls="primary-navigation" aria-expanded="false" aria-label="Toggle main pages"><span class="navbar-toggler-icon"></span></button>
         <div id="primary-navigation" class="collapse navbar-collapse">
             <ul class="navbar-nav me-auto">
@@ -140,7 +144,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle <?=$allAdministrationActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administration<?php if($totalUpdateCount):?> <span class="badge text-bg-warning"><?=$totalUpdateCount?></span><?php endif;?></a>
                     <ul class="dropdown-menu app-administration-menu">
-                        <?php if($showAgencyAdmin): ?><li><h2 class="dropdown-header">My agency</h2></li><li><a class="dropdown-item <?=$agencyAdminActive?'active':''?>" <?=$agencyAdminActive?'aria-current="page"':''?> href="<?=Url::to('agency-admin')?>">Agency administration</a></li><?php endif; ?>
+                        <?php if($showAgencyAdmin): ?><li><h2 class="dropdown-header">My agency</h2></li><li><a class="dropdown-item <?=$agencyAdminActive?'active':''?>" <?=$agencyAdminActive?'aria-current="page"':''?> href="<?=Url::to('agency-admin')?>">Agency administration</a></li><li><a class="dropdown-item <?=$pathActive(['/agency-admin/appearance'])?'active':''?>" href="<?=Url::to('agency-admin/appearance')?>">Agency themes and branding</a></li><?php endif; ?>
                         <?php if($showOrganizations): ?><li><hr class="dropdown-divider"></li><li><h2 class="dropdown-header">Organizations and people</h2></li>
                         <?php if(Auth::can('organizations.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/organizations'])?'active':''?>" href="<?=Url::to('admin/organizations')?>">Organizations and agencies</a></li><li><a class="dropdown-item <?=$pathActive(['/admin/organization-capabilities'])?'active':''?>" href="<?=Url::to('admin/organization-capabilities')?>">Capabilities</a></li><?php endif; ?>
                         <?php if(Auth::can('agency_relationships.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/agency-relationships'])?'active':''?>" href="<?=Url::to('admin/agency-relationships')?>">Sharing relationships</a></li><?php endif; ?>
@@ -154,6 +158,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                         <?php if(Auth::can('modules.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/modules'])?'active':''?>" href="<?=Url::to('admin/modules')?>">Modules</a></li><?php endif; ?>
                         <?php if(Auth::can('changelog.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/changelog'])?'active':''?>" href="<?=Url::to('admin/changelog')?>">Changelog</a></li><?php endif; ?>
                         <?php if(Auth::can('audit.view')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/audit'])?'active':''?>" href="<?=Url::to('admin/audit')?>">Audit log</a></li><?php endif; ?>
+                        <?php if(Auth::isSystemAdmin()):?><li><a class="dropdown-item <?=$pathActive(['/admin/appearance'])?'active':''?>" href="<?=Url::to('admin/appearance')?>">Themes and branding</a></li><?php endif;?>
                         <?php if(Auth::can('settings.footer')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/footer-settings'])?'active':''?>" href="<?=Url::to('admin/footer-settings')?>">Footer settings</a></li><?php endif; ?>
                         <?php if(Auth::can('settings.public_home')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/public-home'])?'active':''?>" href="<?=Url::to('admin/public-home')?>">Public home page</a></li><?php endif; ?>
                         <?php if(Auth::can('eoc_status.manage')):?><li><a class="dropdown-item <?=$pathActive(['/admin/eoc-status'])?'active':''?>" href="<?=Url::to('admin/eoc-status')?>">Operational status</a></li><?php endif;?>
@@ -188,6 +193,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     </div>
 </nav>
 
+</div>
+
 <main id="main-content" tabindex="-1" class="container py-4 app-main">
     <?php if($m=Session::pullFlash('success')): ?><div class="alert alert-success"><?=View::e($m)?></div><?php endif; ?>
     <?php if($m=Session::pullFlash('error')): ?><div class="alert alert-danger"><?=View::e($m)?></div><?php endif; ?>
@@ -202,5 +209,6 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<script src="<?=View::e(Url::to('public/assets/appearance.js?v=4'))?>" defer></script>
 </body>
 </html>

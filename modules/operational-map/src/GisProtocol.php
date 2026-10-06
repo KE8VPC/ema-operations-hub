@@ -17,7 +17,7 @@ final class GisProtocol
         $oid=$data['objectIdField']??'';
         if($oid==='')foreach($data['fields']??[] as $field)if(($field['type']??'')==='esriFieldTypeOID')$oid=$field['name'];
         if(!is_string($oid)||!preg_match('/\A[A-Za-z_][A-Za-z0-9_]{0,99}\z/',$oid)||!str_contains(strtolower((string)($data['supportedQueryFormats']??'')),'geojson'))throw new \RuntimeException('Layer does not support required object IDs and GeoJSON.');
-        return ['oid'=>$oid,'limit'=>max(1,min(50,(int)($data['maxRecordCount']??1))),'edit'=>$data['editingInfo']['lastEditDate']??null,'geometry'=>$data['geometryType']??null];
+        return ['oid'=>$oid,'limit'=>max(1,min(500,(int)($data['maxRecordCount']??1))),'edit'=>$data['editingInfo']['lastEditDate']??null,'geometry'=>$data['geometryType']??null];
     }
     public static function batch(array $data,array $expected,string $oid):array
     {
@@ -30,7 +30,8 @@ final class GisProtocol
             if(!is_array($g)||!in_array($g['type']??'',['Point','MultiPoint','LineString','MultiLineString','Polygon','MultiPolygon'],true))throw new \RuntimeException('Unsupported geometry.');
             $depth=match($g['type']){'Point'=>0,'MultiPoint','LineString'=>1,'MultiLineString','Polygon'=>2,'MultiPolygon'=>3};$vertices=0;
             self::coordinates($g['coordinates']??null,$depth,$vertices);
-            $safe=['type'=>'Feature','id'=>$id,'properties'=>['source_id'=>$id],'geometry'=>['type'=>$g['type'],'coordinates'=>$g['coordinates']]];
+            $properties=$feature['properties']??[];if(!is_array($properties)||count($properties)>150)throw new \RuntimeException('Feature has too many or invalid source fields.');$retained=[];foreach($properties as $key=>$value){if(is_string($key)&&(is_scalar($value)||$value===null))$retained[$key]=$value;}$retained['source_id']=$id;
+            $safe=['type'=>'Feature','id'=>$id,'properties'=>$retained,'geometry'=>['type'=>$g['type'],'coordinates'=>$g['coordinates']]];
             $json=json_encode($safe,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
             if(strlen($json)>2*1024*1024)throw new \RuntimeException('Feature exceeds storage limit.');
             $found[$id]=true;$result[$id]=$json;

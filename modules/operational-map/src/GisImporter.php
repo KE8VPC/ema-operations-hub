@@ -4,6 +4,18 @@ namespace Modules\OperationalMap;
 use App\Core\{Audit,Database};
 final class GisImporter
 {
+    public static function batchSize():int{return max(50,min(500,(int)\App\Core\Settings::get('gis.snapshot_batch_size','250')));}
+    private static function sameSourceMetadata(array $left,array $right):bool
+    {
+        unset($left['limit'],$right['limit'],$left['batch_policy'],$right['batch_policy'],$left['adaptive_limit'],$right['adaptive_limit']);
+        return $left===$right;
+    }
+    public static function upgradedMetadata(array $saved,array $provider):array
+    {
+        $fresh=GisProtocol::metadata($provider);
+        if(!self::sameSourceMetadata($fresh,$saved))throw new \RuntimeException('Source metadata changed during import. Cancel and restart.');
+        $fresh['batch_policy']=2;return $fresh;
+    }
     public function __construct(private ?\Closure $transport=null){}
     private function fetch(string $serviceUrl,bool $query,array $parameters):array{return $this->transport?($this->transport)($serviceUrl,$query,$parameters):(new GisClient())->get($serviceUrl,$query,$parameters);}
     public static function locked(callable $work):mixed
@@ -36,21 +48,26 @@ final class GisImporter
             if(!$run)return ['message'=>'No eligible GIS batch. Completed snapshots await review.','waiting'=>0];
             $pdo->prepare('UPDATE gis_snapshot_sources SET last_request_at=NOW() WHERE id=?')->execute([$run['source_id']]);
             try{
-                $meta=json_decode($run['metadata_json']??'null',true);$ids=json_decode($run['ids_json']??'[]',true);$state=$run['state'];$batch=[];$cursor=(int)$run['cursor_position'];$bytes=0;
-                if($state==='metadata'){$meta=GisProtocol::metadata($this->fetch($run['service_url'],false,['f'=>'json']));$state='ids';}
+                $meta=json_decode($run['metadata_json']??'null',true);$ids=json_decode($run['ids_json']??'[]',true);$state=$run['state'];$batch=[];$wanted=[];$cursor=(int)$run['cursor_position'];$bytes=0;
+                if($state==='metadata'){$meta=GisProtocol::metadata($this->fetch($run['service_url'],false,['f'=>'json']));$meta['batch_policy']=2;$state='ids';}
                 elseif($state==='ids'||$state==='verify_ids'){
                     $inventory=GisProtocol::ids($this->fetch($run['service_url'],true,['f'=>'json','where'=>'1=1','returnIdsOnly'=>'true']));
                     if($state==='verify_ids'&&$inventory!==$ids)throw new \RuntimeException('Source inventory changed during import. Cancel and restart.');
                     $ids=$inventory;$state=$state==='verify_ids'?'verify_metadata':($ids?'features':'verify_ids');
                 }elseif($state==='features'){
-                    $wanted=array_slice($ids,$cursor,$meta['limit']);
-                    $batch=GisProtocol::batch($this->fetch($run['service_url'],true,['f'=>'geojson','objectIds'=>implode(',',$wanted),'outFields'=>$meta['oid'],'returnGeometry'=>'true','outSR'=>4326,'returnZ'=>'false','returnM'=>'false']),$wanted,$meta['oid']);
+                    if(($meta['batch_policy']??0)<2){
+                        // Upgrade the old 50-feature cap using one metadata request; retain all saved progress.
+                        $meta=self::upgradedMetadata($meta,$this->fetch($run['service_url'],false,['f'=>'json']));
+                    }else{
+                    $wanted=array_slice($ids,$cursor,min(self::batchSize(),$meta['limit'],$meta['adaptive_limit']??500));
+                    $batch=GisProtocol::batch($this->fetch($run['service_url'],true,['f'=>'geojson','objectIds'=>implode(',',$wanted),'outFields'=>'*','returnGeometry'=>'true','outSR'=>4326,'returnZ'=>'false','returnM'=>'false']),$wanted,$meta['oid']);
                     $bytes=array_sum(array_map('strlen',$batch));
                     if((int)$run['stored_bytes']+$bytes>100*1024*1024)throw new \RuntimeException('Snapshot exceeds 100 MiB.');
                     if((int)$pdo->query('SELECT COALESCE(SUM(stored_bytes),0) FROM gis_snapshot_runs')->fetchColumn()+$bytes>500*1024*1024)throw new \RuntimeException('GIS staging storage budget reached.');
                     $cursor+=count($batch);if($cursor===count($ids))$state='verify_ids';
+                    }
                 }else{
-                    if(GisProtocol::metadata($this->fetch($run['service_url'],false,['f'=>'json']))!==$meta)throw new \RuntimeException('Source metadata changed during import. Cancel and restart.');
+                    $verified=GisProtocol::metadata($this->fetch($run['service_url'],false,['f'=>'json']));if(!self::sameSourceMetadata($verified,$meta))throw new \RuntimeException('Source metadata changed during import. Cancel and restart.');
                     $state='review';
                 }
                 $pdo->beginTransaction();
@@ -63,6 +80,12 @@ final class GisImporter
                 return ['message'=>'GIS run '.$run['id'].': '.$state.' ('.$cursor.'/'.count($ids).' features).','imported'=>count($batch),'errors'=>0];
             }catch(\Throwable $e){
                 \App\Core\ErrorHandler::log($e,'gis-snapshot');
+                if($e instanceof \RuntimeException&&in_array($e->getCode(),[408,413],true)&&count($wanted)>1){
+                    $meta['adaptive_limit']=max(1,intdiv(count($wanted),2));
+                    $message=$e->getMessage().' Retrying with up to '.$meta['adaptive_limit'].' features; saved progress retained.';
+                    $pdo->prepare('UPDATE gis_snapshot_runs SET metadata_json=?,attempts=0,last_error=?,next_attempt_at=DATE_ADD(NOW(),INTERVAL 60 SECOND) WHERE id=?')->execute([json_encode($meta,JSON_THROW_ON_ERROR),substr($message,0,900),$run['id']]);
+                    return ['message'=>$message,'errors'=>1];
+                }
                 $delay=min(3600,60*(2**(int)$run['attempts']));
                 $pdo->prepare('UPDATE gis_snapshot_runs SET attempts=attempts+1,last_error=?,next_attempt_at=DATE_ADD(NOW(),INTERVAL ? SECOND) WHERE id=?')->execute([substr($e->getMessage(),0,900),$delay,$run['id']]);
                 return ['message'=>'GIS batch failed; saved progress retained. Review status for retry details.','errors'=>1];
@@ -131,7 +154,7 @@ final class GisImporter
         return ['features'=>$features,'bytes'=>(int)$run['stored_bytes'],'source_id'=>(int)$run['source_id'],'message'=>'Deleted obsolete GIS snapshot '.$runId.' and '.$features.' stored feature(s).'];
     }
 
-    private static function featureBounds(string $json):array
+    public static function featureBounds(string $json):array
     {
         $feature=json_decode($json,true,64,JSON_THROW_ON_ERROR);$geometry=$feature['geometry']??null;if(!is_array($geometry))throw new \RuntimeException('GIS feature geometry is missing.');
         $minX=INF;$minY=INF;$maxX=-INF;$maxY=-INF;$points=0;

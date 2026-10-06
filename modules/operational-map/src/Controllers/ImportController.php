@@ -126,7 +126,8 @@ final class ImportController
         $categories = MapData::categories();
         $visibilities = MapData::visibilities();
         $organizations = MapData::manageableOrganizations();
-        View::renderModule('operational-map', 'import-review', compact('import', 'rows', 'categories', 'visibilities', 'organizations'));
+        $labelFields = $this->labelFields($rows);
+        View::renderModule('operational-map', 'import-review', compact('import', 'rows', 'categories', 'visibilities', 'organizations', 'labelFields'));
     }
 
     public function commit(): void
@@ -166,11 +167,23 @@ final class ImportController
             $category = MapData::validateCategory(trim((string) Request::input('category', $import['default_category'])));
             $visibility = MapData::validateVisibility(trim((string) Request::input('visibility', $import['visibility'])), $import['incident_id'] === null ? null : (int) $import['incident_id']);
 
-            $reviewLabels=(array)Request::input('row_labels',[]);$reviewDetails=(array)Request::input('row_details',[]);
+            $reviewLabels=(array)Request::input('row_labels',[]);$reviewDetails=(array)Request::input('row_details',[]);$reviewCustomFields=(array)Request::input('row_custom_fields',[]);
 
             $rowStatement = $pdo->prepare('SELECT * FROM operational_map_import_rows WHERE import_id=? ORDER BY source_row_number FOR UPDATE');
             $rowStatement->execute([$importId]);
             $rows = $rowStatement->fetchAll();
+            $labelFields = $this->labelFields($rows);
+            $primaryLabelField = trim((string) Request::input('primary_label_field', '__source_name'));
+            $secondaryLabelField = trim((string) Request::input('secondary_label_field'));
+            if (!in_array($primaryLabelField, $labelFields, true)) {
+                throw new HttpException(422, 'Choose a primary label source from the imported fields.');
+            }
+            if ($secondaryLabelField !== '' && !in_array($secondaryLabelField, $labelFields, true)) {
+                throw new HttpException(422, 'Choose a secondary label source from the imported fields.');
+            }
+            if ($secondaryLabelField !== '' && $secondaryLabelField === $primaryLabelField) {
+                throw new HttpException(422, 'Choose a different secondary label source or leave it blank.');
+            }
             $validSelected = array_values(array_filter($rows, static fn (array $row): bool => in_array((int) $row['id'], $selectedIds, true) && $row['status'] === 'pending' && $row['geometry_json'] !== null));
             if (!$validSelected) {
                 throw new HttpException(422, 'None of the selected rows are valid pending features.');
@@ -188,7 +201,7 @@ final class ImportController
                 foreach ($validSelected as $row) {
                     $geometry = json_decode((string) $row['geometry_json'], true, 512, JSON_THROW_ON_ERROR);
                     MapData::validateGeometry($geometry);
-                    $reviewLabel=trim((string)($reviewLabels[(string)$row['id']]??$reviewLabels[(int)$row['id']]??''));$reviewDetail=trim((string)($reviewDetails[(string)$row['id']]??$reviewDetails[(int)$row['id']]??''));if(mb_strlen($reviewLabel)>190||mb_strlen($reviewDetail)>190)throw new HttpException(422,'Reviewer-supplied map labels and details must be 190 characters or fewer.');$properties=json_decode((string)$row['properties_json'],true,64,JSON_THROW_ON_ERROR);if(!is_array($properties))$properties=[];$properties['ema_import_source_name']=(string)$row['name'];if($reviewLabel!=='')$properties['ema_reviewer_label']=$reviewLabel;if($reviewDetail!=='')$properties['ema_reviewer_detail']=$reviewDetail;$featureName=$reviewLabel!==''?$reviewLabel:(string)$row['name'];
+                    $reviewLabel=trim((string)($reviewLabels[(string)$row['id']]??$reviewLabels[(int)$row['id']]??''));$reviewDetail=trim((string)($reviewDetails[(string)$row['id']]??$reviewDetails[(int)$row['id']]??''));if(mb_strlen($reviewLabel)>190||mb_strlen($reviewDetail)>190)throw new HttpException(422,'Reviewer-supplied map labels and details must be 190 characters or fewer.');$customFields=$this->reviewerFields($reviewCustomFields[(string)$row['id']]??$reviewCustomFields[(int)$row['id']]??[]);$properties=json_decode((string)$row['properties_json'],true,64,JSON_THROW_ON_ERROR);if(!is_array($properties))$properties=[];$selectedLabel=$this->labelValue($row,$primaryLabelField);$selectedDetail=$secondaryLabelField!==''?$this->labelValue($row,$secondaryLabelField):'';$properties['ema_import_source_name']=(string)$row['name'];$properties['ema_import_primary_label_field']=$primaryLabelField;$properties['ema_import_secondary_label_field']=$secondaryLabelField?:null;if($reviewLabel!=='')$properties['ema_reviewer_label']=$reviewLabel;if($reviewDetail!=='')$properties['ema_reviewer_detail']=$reviewDetail;if($customFields)$properties['ema_reviewer_fields']=$customFields;if($selectedDetail!=='')$properties['ema_import_secondary_label']=$selectedDetail;$featureName=$reviewLabel!==''?$reviewLabel:($selectedLabel!==''?$selectedLabel:(string)$row['name']);
                     $featureStatement->execute([MapData::uuid(), $collectionId, $import['organization_id'], $import['incident_id'], $featureName, $category, $row['geometry_type'], $row['geometry_json'], json_encode($properties,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR), $userId, $userId]);
                     $featureId = (int) $pdo->lastInsertId();
                     $rowImported->execute([$featureId, $row['id']]);
@@ -299,5 +312,58 @@ final class ImportController
     private function length(string $value): int
     {
         return function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
+    }
+
+    /** Validate up to two additional field/value pairs supplied during review. */
+    private function reviewerFields(mixed $submitted): array
+    {
+        if (!is_array($submitted)) return [];
+        $fields = [];
+        foreach (array_slice($submitted, 0, 2) as $entry) {
+            if (!is_array($entry)) continue;
+            $key = trim((string) ($entry['key'] ?? ''));
+            $value = trim((string) ($entry['value'] ?? ''));
+            if ($key === '' && $value === '') continue;
+            if ($key === '' || $value === '') throw new HttpException(422, 'Enter both a field name and value for each reviewer-supplied map value.');
+            if ($this->length($key) > 60 || !preg_match('/^[A-Za-z0-9][A-Za-z0-9 _.-]*$/', $key) || $this->length($value) > 500) throw new HttpException(422, 'Reviewer-supplied field names may use letters, numbers, spaces, dots, dashes, or underscores and values must be 500 characters or fewer.');
+            $fields[$key] = $value;
+        }
+        return $fields;
+    }
+
+    /** Return the available scalar source fields plus the KML placemark name. */
+    private function labelFields(array $rows): array
+    {
+        $fields = ['__source_name'];
+        foreach ($rows as $row) {
+            try {
+                $properties = json_decode((string) ($row['properties_json'] ?? ''), true, 64, JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                $properties = [];
+            }
+            if (!is_array($properties)) continue;
+            foreach ($properties as $key => $value) {
+                if (is_string($key) && $key !== '' && is_scalar($value)) $fields[] = $key;
+            }
+        }
+        $fields = array_values(array_unique($fields));
+        sort($fields, SORT_NATURAL | SORT_FLAG_CASE);
+        if (($key = array_search('__source_name', $fields, true)) !== false) {
+            unset($fields[$key]);
+            array_unshift($fields, '__source_name');
+        }
+        return $fields;
+    }
+
+    private function labelValue(array $row, string $field): string
+    {
+        if ($field === '__source_name') return $this->truncate(trim((string) ($row['name'] ?? '')), 190);
+        try {
+            $properties = json_decode((string) ($row['properties_json'] ?? ''), true, 64, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            return '';
+        }
+        $value = is_array($properties) ? ($properties[$field] ?? null) : null;
+        return is_scalar($value) ? $this->truncate(trim((string) $value), 190) : '';
     }
 }

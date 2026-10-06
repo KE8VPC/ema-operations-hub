@@ -9,9 +9,17 @@ final class Auth
  public static function attempt(string $email,string $password):bool
  {
   $pdo=Database::connection();$stmt=$pdo->prepare('SELECT u.*,o.name organization_name,r.name role_name FROM users u LEFT JOIN organizations o ON o.id=u.organization_id LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id WHERE LOWER(u.email)=LOWER(?) LIMIT 1');$stmt->execute([trim($email)]);$user=$stmt->fetch();
-  if(!$user||!$user['is_active']||($user['locked_until']&&strtotime($user['locked_until'])>time())||!password_verify($password,$user['password_hash'])){if($user){$attempts=(int)$user['failed_login_attempts']+1;$lock=$attempts>=(int)Config::get('security.max_login_attempts',5)?date('Y-m-d H:i:s',time()+(int)Config::get('security.lockout_seconds',900)):null;$pdo->prepare('UPDATE users SET failed_login_attempts=?,locked_until=? WHERE id=?')->execute([$attempts,$lock,$user['id']]);}Audit::log('auth.login_failed','user',$user['id']??null,['email'=>$email]);return false;}
+  if(!$user||!$user['is_active']||($user['locked_until']&&strtotime($user['locked_until'])>time())||!password_verify($password,$user['password_hash'])){if($user){$attempts=(int)$user['failed_login_attempts']+1;$lock=$attempts>=(int)Config::get('security.max_login_attempts',5)?date('Y-m-d H:i:s',time()+(int)Config::get('security.lockout_seconds',900)):null;$pdo->prepare('UPDATE users SET failed_login_attempts=?,locked_until=? WHERE id=?')->execute([$attempts,$lock,$user['id']]);}Audit::log('auth.login_failed','user',$user['id']??null,['email'=>$email]);self::queueFailedSignInNotice($user);return false;}
   if(!empty($user['two_factor_enabled'])){TwoFactor::begin($user);Audit::log('auth.two_factor_challenge_started','user',(int)$user['id']);return true;}
   session_regenerate_id(true);Session::put('user_id',(int)$user['id']);if(!SessionRegistry::register((int)$user['id'])){Session::forget('user_id');Audit::log('auth.session_registration_failed','user',(int)$user['id']);return false;}self::$user=null;$pdo->prepare('UPDATE users SET failed_login_attempts=0,locked_until=NULL,last_login_at=NOW() WHERE id=?')->execute([$user['id']]);Audit::log('auth.login','user',(int)$user['id']);return true;
+ }
+ private static function queueFailedSignInNotice(?array $user):void
+ {
+  if(!$user||empty($user['email_verified_at']))return;
+  try{
+   $window=date('YmdHi',time()-(time()%900));
+   EmailManager::queue((int)$user['id'],(string)$user['email'],(string)$user['name'],'Sign-in attempt blocked','A password sign-in attempt for your EMA Operations Hub account was not accepted. If this was not you, change your password and contact your organization administrator.','<p>A password sign-in attempt for your EMA Operations Hub account was not accepted.</p><p>If this was not you, change your password and contact your organization administrator.</p>','failed_sign_in','failed-sign-in-'.(int)$user['id'].'-'.$window);
+  }catch(\Throwable $e){ErrorHandler::log($e,'failed-sign-in-email');}
  }
  public static function user():?array
  {

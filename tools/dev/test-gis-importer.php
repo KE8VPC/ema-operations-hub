@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Core {
  class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
+ class Settings {public static function get(string $key,mixed $default=null):mixed{return $default;}}
  class Audit {public static array $events=[];public static function log(...$args):void{self::$events[]=$args;}}
  class ErrorHandler {public static function log(...$args):void{}}
  class HttpException extends \RuntimeException {public function __construct(public int $status,string $message){parent::__construct($message);}}
@@ -21,10 +22,10 @@ namespace {
  check(GisProtocol::nextDue(new \DateTimeImmutable(),'manual')===null,'Manual schedule has no due date');
  reject(fn()=>GisProtocol::nextDue(new \DateTimeImmutable(),'daily'),'Reject unknown schedule');
  $meta=['objectIdField'=>'OBJECTID','supportedQueryFormats'=>'JSON, geoJSON','maxRecordCount'=>50,'geometryType'=>'esriGeometryPoint'];
- $mode='ok';$requests=0;$feature=static fn(int $id)=>['type'=>'Feature','properties'=>['OBJECTID'=>$id,'secret'=>'must not retain'],'geometry'=>['type'=>'Point','coordinates'=>[-84.2,40.5]]];
+ $mode='ok';$requests=0;$feature=static fn(int $id)=>['type'=>'Feature','properties'=>['OBJECTID'=>$id,'ROAD'=>'Main Street'],'geometry'=>['type'=>'Point','coordinates'=>[-84.2,40.5]]];
  $transport=static function($key,$query,$params)use(&$mode,&$requests,$meta,$feature){++$requests;if(!$query)return $meta;if(isset($params['returnIdsOnly']))return ['objectIds'=>[1,2]];if($mode==='fail')throw new \RuntimeException('Synthetic provider failure');$ids=array_map('intval',explode(',',$params['objectIds']));return ['type'=>'FeatureCollection','features'=>array_map($feature,$mode==='missing'?[1]:$ids)];};
  $batch=GisProtocol::batch(['type'=>'FeatureCollection','features'=>[$feature(1)]],[1],'OBJECTID');
- check(!str_contains($batch[1],'secret'),'Only approved minimal attributes retained');
+ check(str_contains($batch[1],'Main Street'),'Source fields retained for label review');
  reject(fn()=>GisProtocol::batch(['type'=>'FeatureCollection','features'=>[$feature(1)]],[1,2],'OBJECTID'),'Missing batch does not advance cursor');
  $bad=$feature(1);$bad['geometry']['coordinates']=[500,40];reject(fn()=>GisProtocol::batch(['type'=>'FeatureCollection','features'=>[$bad]],[1],'OBJECTID'),'Reject non-WGS84 coordinates');
  $pdo=new \PDO('mysql:host=127.0.0.1;port=33317;charset=utf8mb4','root','',[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,\PDO::ATTR_DEFAULT_FETCH_MODE=>\PDO::FETCH_ASSOC,\PDO::ATTR_EMULATE_PREPARES=>false]);

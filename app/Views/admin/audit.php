@@ -1,6 +1,6 @@
 <?php use App\Core\Url;use App\Core\View;$windowStart=max(1,$page-2);$windowEnd=min($lastPage,$page+2);?>
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
- <div><h1 class="h2">Audit log</h1><p class="text-secondary mb-0">Authentication, installation, security, and administrative events.</p></div>
+ <div><h1 class="h2">Audit log</h1><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&\App\Core\Auth::can('help-center.view')):?><a class="btn btn-sm btn-outline-secondary ms-2" href="<?=\App\Core\Url::to('help?q='.rawurlencode('Roles, audit history, and public settings'))?>">Help</a><?php endif;?><p class="text-secondary mb-0">Authentication, installation, security, and administrative events.</p></div>
  <div class="text-secondary small" aria-live="polite">Showing <?=View::e($from)?>–<?=View::e($to)?> of <?=View::e($total)?> events</div>
 </div>
 <div class="card shadow-sm">

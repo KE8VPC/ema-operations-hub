@@ -5,7 +5,7 @@ use App\Core\Url;
 use App\Core\View;
 ?>
 <div class="d-flex justify-content-between mb-4">
-    <div><div class="text-secondary"><?=View::e($activation['activation_number'])?> · <?=View::e($activation['organization_name'])?></div><h1 class="h2"><?=View::e($activation['name'])?></h1><span class="badge text-bg-danger"><?=View::e($activation['status'])?></span> <?=View::e($activation['activation_level'])?></div>
+    <div><div class="text-secondary"><?=View::e($activation['activation_number'])?> · <?=View::e($activation['organization_name'])?></div><h1 class="h2"><?=View::e($activation['name'])?></h1><span class="badge text-bg-danger"><?=View::e($activation['status'])?></span> <?=View::e($activation['activation_level'])?></div><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&Auth::can('help-center.view')):?><a class="btn btn-outline-secondary align-self-start" href="<?=Url::to('help?q='.rawurlencode('EOC operational-period handoffs'))?>">Help</a><?php endif;?>
     <div class="d-flex flex-wrap gap-2 align-self-start"><?php if(\App\Core\Auth::can('eoc.print')): ?><a class="btn btn-outline-primary" href="<?=Url::to('eoc/report?id='.$activation['id'])?>" target="_blank" rel="noopener">Printable activation</a><?php endif; ?><?php if(Auth::can('sitreps.view')):?><a class="btn btn-outline-primary" href="<?=Url::to('sitreps')?>">Situation reports</a><?php endif;?><?php if (Auth::can('eoc.manage')): ?><a class="btn btn-primary" href="<?=Url::to('eoc/edit?id='.$activation['id'])?>">Edit activation</a><?php endif; ?></div>
 </div>
 <div class="row g-3">

@@ -29,7 +29,7 @@ final class EmailManager
     }
     public static function preference(int $userId,string $category):bool
     {
-        $stmt=Database::connection()->prepare('SELECT is_enabled FROM email_notification_preferences WHERE user_id=? AND category=?');$stmt->execute([$userId,$category]);$value=$stmt->fetchColumn();return $value===false||$value===null||(int)$value===1;
+        $stmt=Database::connection()->prepare('SELECT is_enabled FROM email_notification_preferences WHERE user_id=? AND category=?');$stmt->execute([$userId,$category]);$value=$stmt->fetchColumn();if($value!==false&&$value!==null)return (int)$value===1;return !in_array($category,['incident_created','pager_detected','failed_sign_in','incident_shared'],true);
     }
     public static function deliver(int $limit=5):array
     {

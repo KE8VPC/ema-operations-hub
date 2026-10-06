@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Modules\OperationalMap\Controllers;
 
 use App\Core\{Auth,Audit,Csrf,Database,HttpException,Request,Session,Url,View};
-use Modules\OperationalMap\{GisCatalog,GisImporter,GisProtocol};
+use Modules\OperationalMap\{GisCatalog,GisImporter,GisProtocol,GisClient,GisDiscovery,GisSnapshotArchive};
 
 final class GisController
 {
@@ -14,19 +14,21 @@ final class GisController
     }
     public function index(): void
     {
-        $this->guard();$pdo=Database::connection();
+        $this->guard();$pdo=Database::connection();$discovery=[];$discoveryUrl=trim((string)Request::input('discover_url'));$discoveryError=null;if($discoveryUrl!==''){try{$discoveryUrl=GisCatalog::normalizeDiscoveryUrl($discoveryUrl);$discovery=GisDiscovery::entries($discoveryUrl,(new GisClient())->discover($discoveryUrl));}catch(\Throwable $error){$discoveryError=$error->getMessage();}}$batchSize=GisImporter::batchSize();
         $sources=$pdo->query('SELECT * FROM gis_snapshot_sources ORDER BY display_name,id')->fetchAll();
         $runs=$pdo->query('SELECT r.*,s.catalog_key,s.display_name,s.service_url,s.active_run_id,s.previous_run_id,(SELECT COUNT(*) FROM gis_snapshot_features f WHERE f.run_id=r.id AND f.min_longitude IS NULL) bounds_remaining FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id ORDER BY r.id DESC LIMIT 30')->fetchAll();
         foreach($runs as &$run)$run['changes']=$run['state']==='review'?GisImporter::changes($pdo,(int)$run['id'],$run['active_run_id']===null?null:(int)$run['active_run_id']):null;unset($run);
         $labelFields=[];$labelPreviews=[];$labelOverrides=[];
         foreach($runs as $run)if($run['state']==='review'){$id=(int)$run['id'];$labelFields[$id]=GisImporter::labelFields($pdo,$id);$source=array_values(array_filter($sources,static fn(array $item):bool=>(int)$item['id']===(int)$run['source_id']))[0]??null;if($source)$labelPreviews[$id]=GisImporter::labelPreview($pdo,$id,$source['primary_label_field']??null,$source['secondary_label_field']??null);$q=$pdo->prepare('SELECT object_id,primary_label,secondary_label FROM gis_snapshot_feature_label_overrides WHERE run_id=?');$q->execute([$id]);$labelOverrides[$id]=[];foreach($q->fetchAll() as $override)$labelOverrides[$id][(int)$override['object_id']]=$override;}
-        View::renderModule('operational-map','gis',compact('sources','runs','labelFields','labelPreviews','labelOverrides'));
+        View::renderModule('operational-map','gis',compact('sources','runs','labelFields','labelPreviews','labelOverrides','discovery','discoveryUrl','discoveryError','batchSize'));
     }
     public function action(): void
     {
         $this->guard();Csrf::verify();if(Request::input('confirm')!=='1')throw new HttpException(422,'Confirm the selected action.');
         $action=(string)Request::input('action');$user=(int)Auth::user()['id'];$id=(int)Request::input('id');
         try{
+            if($action==='save-batch-size'){$size=(int)Request::input('batch_size');if(!in_array($size,[50,100,250,500],true))throw new \InvalidArgumentException('Choose 50, 100, 250 or 500 features per batch.');\App\Core\Settings::set('gis.snapshot_batch_size',(string)$size,$user);Audit::log('gis.batch_size_saved','settings',null,['batch_size'=>$size]);Session::flash('success','GIS batch size saved. Running imports will use the selected size after checking their saved provider limit.');Url::redirect('admin/operational-map/gis');}
+            if($action==='restore-backup'){$upload=$_FILES['gis_backup']??null;if(!is_array($upload)||($upload['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_uploaded_file((string)($upload['tmp_name']??'')))throw new \InvalidArgumentException('The GIS backup could not be uploaded. Check the server upload size limit and select the backup file again.');$rights=$this->rightsNote();$run=GisImporter::locked(static fn(\PDO $pdo):int=>GisSnapshotArchive::restore($pdo,(string)$upload['tmp_name'],$user,$rights));Session::flash('success','GIS backup restored as run '.$run.'. Review labels and approve it to display on maps. No provider download was needed.');Url::redirect('admin/operational-map/gis');}
             if($action==='step'){$result=(new GisImporter())->tick();Session::flash('success',$result['message']);Url::redirect('admin/operational-map/gis');}
             if($action==='index'){$result=GisImporter::locked(static fn(\PDO $pdo):array=>GisImporter::indexBounds($pdo,$id));Audit::log('gis.index','gis_snapshot',$id,['indexed'=>$result['indexed'],'remaining'=>$result['remaining'],'operational_records_modified'=>false]);Session::flash('success',$result['message']);Url::redirect('admin/operational-map/gis');}
             if($action==='delete-run'){$result=GisImporter::locked(static function(\PDO $pdo)use($id):array{$pdo->beginTransaction();try{$result=GisImporter::deleteObsoleteRun($pdo,$id);Audit::log('gis.snapshot_deleted','gis_snapshot',$id,['source_id'=>$result['source_id'],'features_deleted'=>$result['features'],'stored_bytes_deleted'=>$result['bytes'],'operational_records_modified'=>false]);$pdo->commit();return $result;}catch(\Throwable $e){$pdo->rollBack();throw $e;}});Session::flash('success',$result['message']);Url::redirect('admin/operational-map/gis');}
@@ -51,11 +53,27 @@ final class GisController
     }
     public function download(): void
     {
-        $this->guard();$id=(int)Request::input('id');$pdo=Database::connection();$s=$pdo->prepare("SELECT id FROM gis_snapshot_runs WHERE id=? AND state IN ('review','approved')");$s->execute([$id]);if(!$s->fetch())throw new HttpException(404,'Completed snapshot not found.');
-        header('Content-Type: application/geo+json');header('Cache-Control: no-store, private');header('Content-Disposition: attachment; filename="gis-snapshot-'.$id.'.geojson"');
+        $this->guard();$id=(int)Request::input('id');$pdo=Database::connection();$s=$pdo->prepare("SELECT r.id,s.display_name FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id WHERE r.id=? AND r.state IN ('review','approved')");$s->execute([$id]);$snapshot=$s->fetch();if(!$snapshot)throw new HttpException(404,'Completed snapshot not found.');
+        header('Content-Type: application/geo+json');header('Cache-Control: no-store, private');$this->downloadFilename((string)$snapshot['display_name'],'geojson');
         echo '{"type":"FeatureCollection","features":[';$last=-1;$first=true;
         do{$s=$pdo->prepare('SELECT object_id,feature_json FROM gis_snapshot_features WHERE run_id=? AND object_id>? ORDER BY object_id LIMIT 50');$s->execute([$id,$last]);$rows=$s->fetchAll();foreach($rows as $r){if(!$first)echo ',';echo $r['feature_json'];$first=false;$last=(int)$r['object_id'];}}while(count($rows)===50);
         echo ']}';
+    }
+    public function backup():void
+    {
+        $this->guard();$id=(int)Request::input('id');$pdo=Database::connection();$q=$pdo->prepare("SELECT r.id,s.display_name FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id WHERE r.id=? AND r.state IN ('review','approved')");$q->execute([$id]);$snapshot=$q->fetch();if(!$snapshot)throw new HttpException(404,'Completed snapshot not found.');
+        header('Content-Type: application/x-ndjson');$this->downloadFilename((string)$snapshot['display_name'],'ndjson',true);
+        GisImporter::locked(static fn(\PDO $pdo)=>GisSnapshotArchive::export($pdo,$id,static function(string $line):void{echo $line;}));
+    }
+    private function downloadFilename(string $title,string $extension,bool $backup=false):void
+    {
+        $title=trim((string)preg_replace('/[^\p{L}\p{N}_-]+/u','-',trim($title)),'-');
+        $title=implode('',array_slice(preg_split('//u',$title,-1,PREG_SPLIT_NO_EMPTY)?:[],0,100));
+        if($title==='')$title='GIS-layer';
+        $suffix=($backup?'-backup':'').'.'.$extension;
+        $fallback=trim((string)preg_replace('/[^A-Za-z0-9_-]+/','-',$title),'-');
+        if($fallback==='')$fallback='GIS-layer';
+        header('Content-Disposition: attachment; filename="'.$fallback.$suffix.'"; filename*=UTF-8\'\''.rawurlencode($title.$suffix));
     }
     private function createSource(\PDO $pdo,int $user): void
     {
