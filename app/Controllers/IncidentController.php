@@ -51,23 +51,35 @@ final class IncidentController
     public function index(): void
     {
         Auth::requirePermission('incidents.view');
-        [$where, $args] = AgencyScope::incidentSql('i');
-        [$restriction, $restrictionArgs] = AgencyScope::restrictionSql('i');
-        $where .= ' AND i.voided_at IS NULL AND '.$restriction;
+        $pdo=Database::connection();
+        [$where,$args]=AgencyScope::incidentSql('i');
+        [$restriction,$restrictionArgs]=AgencyScope::restrictionSql('i');
+        $where.=' AND i.voided_at IS NULL AND '.$restriction;
         array_push($args,...$restrictionArgs);
-        $status = (int) Request::input('status');
-        $search = trim((string) Request::input('q'));
-        if ($status) { $where .= ' AND i.status_id=?'; $args[] = $status; }
-        if ($search !== '') {
-            $where .= ' AND (i.incident_number LIKE ? OR i.name LIKE ? OR i.address LIKE ?)';
-            $term = '%' . $search . '%';
-            array_push($args, $term, $term, $term);
+        $status=(int)Request::input('status');$search=trim((string)Request::input('q'));
+        $source=(string)Request::input('source','');if(!in_array($source,['','audio','active911'],true))$source='';
+        $perPage=(int)Request::input('per_page',10);if(!in_array($perPage,[10,25,50,100],true))$perPage=10;
+        [$audioSql,$activeSql]=\App\Core\IncidentSources::expressions($pdo);
+        $where.=' AND '.\App\Core\IncidentSources::filter($source,$audioSql,$activeSql);
+        if($status){$where.=' AND i.status_id=?';$args[]=$status;}
+        if($search!==''){$where.=' AND (i.incident_number LIKE ? OR i.name LIKE ? OR i.address LIKE ? OR o.name LIKE ?)';$term='%'.$search.'%';array_push($args,$term,$term,$term,$term);}
+        $joins='FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id JOIN organizations o ON o.id=i.organization_id';
+        $count=$pdo->prepare("SELECT COUNT(*) $joins WHERE $where");$count->execute($args);$total=(int)$count->fetchColumn();
+        $lastPage=max(1,(int)ceil($total/$perPage));$page=min($lastPage,max(1,(int)Request::input('page',1)));$offset=($page-1)*$perPage;
+        $stmt=$pdo->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,i.address,i.location_description,i.is_restricted,i.record_classification,i.opened_at,t.name type_name,s.name status_name,s.color status_color,p.name priority_name,p.color priority_color,o.name organization_name,($audioSql) has_audio,($activeSql) has_active911 $joins WHERE $where ORDER BY i.opened_at DESC,i.id DESC LIMIT $perPage OFFSET $offset");
+        $stmt->execute($args);$incidents=$stmt->fetchAll();
+        $linkedLocations = [];
+        if (Auth::can('active911.view') && isset(\App\Core\ModuleRegistry::enabled()['active911-cad'])) {
+            $missingAddressIds = array_map(static fn(array $row): int => (int) $row['id'], array_filter($incidents, static fn(array $row): bool => trim((string) ($row['address'] ?? '')) === ''));
+            $linkedLocations = \App\Core\IncidentLocation::linkedCadMany($pdo, $missingAddressIds);
         }
-        $stmt = Database::connection()->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,i.is_restricted,i.record_classification,i.opened_at,t.name type_name,s.name status_name,s.color status_color,p.name priority_name,p.color priority_color,o.name organization_name FROM incidents i JOIN incident_types t ON t.id=i.type_id JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id JOIN organizations o ON o.id=i.organization_id WHERE $where ORDER BY i.opened_at DESC LIMIT 250");
-        $stmt->execute($args);
-        $incidents = $stmt->fetchAll();
-        $statuses = Database::connection()->query('SELECT id,name FROM incident_statuses WHERE is_active=1 ORDER BY sort_order')->fetchAll();
-        View::render('incidents/index', compact('incidents', 'statuses', 'status', 'search'));
+        foreach ($incidents as &$row) {
+            $row['display_location'] = $linkedLocations[(int) $row['id']] ?? \App\Core\IncidentLocation::saved($row);
+        }
+        unset($row);
+        $statuses=$pdo->query('SELECT id,name FROM incident_statuses WHERE is_active=1 ORDER BY sort_order')->fetchAll();
+        $from=$total?$offset+1:0;$to=min($offset+count($incidents),$total);
+        View::render('incidents/index',compact('incidents','statuses','status','search','source','perPage','page','lastPage','total','from','to'));
     }
 
     public function create(): void { Auth::requirePermission('incidents.create'); $this->form(); }
@@ -235,6 +247,10 @@ final class IncidentController
         $stmt = $pdo->prepare("SELECT i.id,i.organization_id,i.incident_number,i.name,i.is_restricted FROM incidents i WHERE i.id<>? AND i.voided_at IS NULL AND $relatedScope AND NOT EXISTS(SELECT 1 FROM incident_relationships ir WHERE (ir.incident_id=? AND ir.related_incident_id=i.id) OR (ir.related_incident_id=? AND ir.incident_id=i.id)) ORDER BY i.opened_at DESC LIMIT 100");
         $stmt->execute([$incident['id'], ...$relatedArgs, $incident['id'], $incident['id']]);
         $availableRelated = array_values(array_filter($stmt->fetchAll(), fn($related) => !$related['is_restricted'] || AgencyScope::canViewRestricted((int) $related['organization_id'])));
+        $incidentLocation = \App\Core\IncidentLocation::saved($incident);
+        if (trim((string) ($incident['address'] ?? '')) === '' && Auth::can('active911.view') && isset(\App\Core\ModuleRegistry::enabled()['active911-cad'])) {
+            $incidentLocation = \App\Core\IncidentLocation::linkedCad($pdo, (int) $incident['id']) ?: $incidentLocation;
+        }
         View::render('incidents/show', compact('incident', 'incidentAccess', 'activity', 'participants', 'shares', 'assignments', 'uploads', 'narratives', 'organizations', 'users', 'relatedIncidents', 'availableRelated'));
     }
 

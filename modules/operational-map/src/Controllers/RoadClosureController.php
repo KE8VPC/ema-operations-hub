@@ -13,6 +13,7 @@ use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
 use Modules\OperationalMap\MapData;
+use Modules\OperationalMap\RoadClosurePublication;
 
 final class RoadClosureController
 {
@@ -35,8 +36,8 @@ final class RoadClosureController
         $closure=$id>0?$this->closure($id):($ohgoId>0?$this->closureFromOhgo($ohgoId):$this->blankClosure());
         $organizations=$this->organizations();
         $incidents=$this->incidents();
-        $settings=MapData::displaySettings();
-        View::renderModule('operational-map','road-closure-form',compact('closure','organizations','incidents','settings'));
+        $settings=MapData::displaySettings();$publicAvailable=$this->publicationTableAvailable();$publication=$publicAvailable&&$id>0?$this->publication($id):null;
+        View::renderModule('operational-map','road-closure-form',compact('closure','organizations','incidents','settings','publicAvailable','publication'));
     }
 
     public function save(): void
@@ -56,10 +57,13 @@ final class RoadClosureController
         $effectiveAt=$this->dateTime(Request::input('effective_at'),'effective time');$expectedReopenAt=$this->dateTime(Request::input('expected_reopen_at'),'expected reopening time',true);
         if($expectedReopenAt!==null&&$effectiveAt!==null&&$expectedReopenAt<$effectiveAt)throw new HttpException(422,'Expected reopening cannot be before the effective time.');
         $active=Request::input('is_active')?1:0;$userId=(int)Auth::user()['id'];
+        $publicRequested=Request::input('make_public')==='1';$publicDescription=trim((string)Request::input('public_description'));
+        if(mb_strlen($publicDescription)>1000)throw new HttpException(422,'The public note must be 1000 characters or fewer.');
+        if($publicRequested&&!$this->publicationTableAvailable())throw new HttpException(409,'Apply the pending Operational Mapping database update before making a closure public.');
         $properties=$existing?$this->properties($existing):[];$properties=array_merge($properties,['description'=>$description,'reason'=>$reason,'effective_at'=>$effectiveAt?->format('Y-m-d H:i:s'),'expected_reopen_at'=>$expectedReopenAt?->format('Y-m-d H:i:s'),'entry_method'=>$ohgo?'ohgo_review':'manual']);
         if($ohgo){$properties['source_provider']='OHGO';$properties['source_record_id']=(int)$ohgo['id'];$properties['source_provider_id']=(string)$ohgo['provider_id'];$properties['source_resource_type']=(string)$ohgo['resource_type'];$properties['source_last_seen_at']=(string)$ohgo['last_seen_at'];}
         $geometryJson=json_encode($geometry,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$propertiesJson=json_encode($properties,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-        $pdo=Database::connection();$autoWithdrawn=false;$pdo->beginTransaction();
+        $pdo=Database::connection();$autoWithdrawn=false;$publicChange=null;$pdo->beginTransaction();
         try{
             if($existing){
                 $statement=$pdo->prepare("UPDATE operational_map_features SET incident_id=?,name=?,geometry_type=?,geometry_json=?,properties_json=?,is_active=?,updated_by=?,updated_at=NOW() WHERE id=? AND category='road_closure'");
@@ -71,11 +75,13 @@ final class RoadClosureController
                 $statement->execute([MapData::uuid(),$collectionId,$organizationId,$incidentId?:null,$name,$geometry['type'],$geometryJson,$propertiesJson,$active,$userId,$userId]);$id=(int)$pdo->lastInsertId();
                 if($ohgo){$action=$pdo->prepare("INSERT INTO ohgo_provider_actions(provider_record_id,action_type,feature_id,acted_by,acted_at,notes) VALUES(?,'created_local_closure',?,?,NOW(),'Created through explicit OHGO review.')");$action->execute([$ohgoId,$id,$userId]);}
             }
+            if($this->publicationTableAvailable()&&(Request::input('publication_settings_present')==='1'||$publicRequested||!$active))$publicChange=RoadClosurePublication::save($pdo,$id,$publicRequested&&(bool)$active,['name'=>$name,'public_description'=>$publicDescription,'reason_category'=>$this->publicReason($reason),'effective_at'=>$effectiveAt?->format('Y-m-d H:i:s'),'expected_reopen_at'=>$expectedReopenAt?->format('Y-m-d H:i:s'),'geometry_json'=>$geometryJson],$userId);
             $pdo->commit();
         }catch(\Throwable $exception){if($pdo->inTransaction())$pdo->rollBack();throw $exception;}
         Audit::log($existing?'mapping.road_closure_updated':'mapping.road_closure_created','operational_map_feature',$id,['organization_id'=>$organizationId,'incident_id'=>$incidentId?:null,'active'=>(bool)$active,'geometry_type'=>$geometry['type'],'source'=>$ohgo?'ohgo_review':'manual','ohgo_record_id'=>$ohgoId?:null]);
+        if($publicChange!==null)Audit::log('mapping.public_closure_'.$publicChange,'operational_map_feature',$id,['organization_id'=>$organizationId,'source'=>'closure_save_checkbox']);
         if($autoWithdrawn)Audit::log('mapping.public_closure_withdrawn','operational_map_feature',$id,['organization_id'=>$organizationId,'reason'=>'operational_closure_cleared']);
-        Session::flash('success',$autoWithdrawn?'Road closure cleared and its public notice withdrawn.':($existing?'Road closure updated.':'Road closure added to the authorized maps.'));Url::redirect('operational-map/road-closures');
+        Session::flash('success',in_array($publicChange,['published','updated'],true)?'Road closure saved and published on the public conditions map.':($publicChange==='withdrawn'?'Road closure saved and its public notice withdrawn.':($autoWithdrawn?'Road closure cleared and its public notice withdrawn.':($existing?'Road closure updated.':'Road closure added to the authorized maps.'))));Url::redirect('operational-map/road-closures');
     }
 
     public function publicationForm(): void

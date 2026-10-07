@@ -50,7 +50,7 @@ final class App
         if(Auth::check()&&!empty(Auth::user()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
         if(Auth::check()&&TwoFactor::required(Auth::user())&&empty(Auth::user()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
         $routes = [
-            'GET /' => [HomeController::class,'publicHome'], 'GET /dashboard' => [HomeController::class,'dashboard'], 'GET /health' => [HomeController::class,'health'],
+            'GET /' => [HomeController::class,'publicHome'], 'GET /dashboard' => [HomeController::class,'dashboard'], 'GET /about' => [\App\Controllers\AboutController::class,'index'], 'GET /health' => [HomeController::class,'health'],
             'GET /changelog' => [ChangelogController::class,'publicIndex'],
             'GET /login' => [AuthController::class,'login'], 'POST /login' => [AuthController::class,'authenticate'], 'POST /logout' => [AuthController::class,'logout'],
             'GET /forgot-password' => [EmailController::class,'forgot'], 'POST /forgot-password' => [EmailController::class,'requestRecovery'],

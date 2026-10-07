@@ -125,6 +125,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                     <li class="nav-item"><a class="nav-link <?=$pathActive([$modulePath])?'active':''?>" <?=$pathActive([$modulePath])?'aria-current="page"':''?> href="<?=Url::to($item['url'])?>"><?=View::e($item['label'])?></a></li>
                     <?php endif; ?>
                 <?php endforeach; ?>
+                <li class="nav-item"><a class="nav-link <?=$pathActive(['/about'])?'active':''?>" <?=$pathActive(['/about'])?'aria-current="page"':''?> href="<?=Url::to('about')?>">About</a></li>
 
                 </ul>
         </div>

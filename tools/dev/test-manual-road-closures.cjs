@@ -6,7 +6,7 @@ has('modules/operational-map/src/Controllers/RoadClosureController.php',/AgencyS
 has('modules/operational-map/src/Controllers/RoadClosureController.php',/AgencyScope::incidentCan\(\$incidentId,'collaborate'\)/,'incident collaboration scope');
 has('modules/operational-map/src/Controllers/RoadClosureController.php',/entry_method'.*'manual'/,'manual provenance');
 has('modules/operational-map/src/Controllers/RoadClosureController.php',/beginTransaction\(\)/,'atomic creation');
-has('modules/operational-map/Views/road-closure-form.php',/Not a public notice/,'public boundary warning');
+has('modules/operational-map/Views/road-closure-form.php',/name="make_public"/,'explicit public visibility checkbox');
 has('modules/operational-map/Views/road-closure-form.php',/closure-location-map[\s\S]*map\.on\('click'/,'interactive map picker');
 has('modules/operational-map/migrations/021_manual_road_closures.sql',/Manual road-closure entry/,'changelog migration');
 has('modules/operational-map/src/Controllers/MapController.php',/'incidents'=>MapData::features\(\['road_closure'\]\)/,'standalone closures included on incident map');

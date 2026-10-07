@@ -1,0 +1,17 @@
+# Third-party software and source notices
+
+Inventory reviewed October 6, 2026 for the current browser libraries used by Ops Hub. Full upstream notices are retained in app/Resources/licenses and displayed on the authenticated About page. Do not remove them from distributions that include these integrations. This inventory does not set a license for Ops Hub itself or grant third-party data reuse rights.
+
+| Component | Used version | Notice source | Local notice |
+| --- | --- | --- | --- |
+| Bootstrap | 5.3.3 | https://raw.githubusercontent.com/twbs/bootstrap/v5.3.3/LICENSE | app/Resources/licenses/bootstrap-5.3.3.txt |
+| MapLibre GL JS | 5.12.0 | https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v5.12.0/LICENSE.txt | app/Resources/licenses/maplibre-gl-5.12.0.txt |
+| QR Code Generator by Kazuhiko Arase | 2.0.4 | https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE ; copyright/license declaration in the configured qrcode-generator script | app/Resources/licenses/qrcode-generator-2.0.4.txt |
+
+MapLibre's upstream notice includes Mapbox, glfx.js/Evan Wallace and d3-color/Mike Bostock notices. The QR generator notice identifies its MIT license and Kazuhiko Arase copyright; its script also identifies QR Code as a registered trademark of DENSO WAVE INCORPORATED.
+
+OpenFreeMap attribution guidance: https://openfreemap.org/quick_start/ and https://github.com/hyperknot/openfreemap . Credit OpenFreeMap, OpenMapTiles and OpenStreetMap contributors as applicable. OpenStreetMap license/attribution reference: https://www.openstreetmap.org/copyright . Keep map-specific attribution visible; the About page is additional acknowledgment, not its replacement.
+
+The page also acknowledges NOAA/NWS, Ohio DOT/OHGO, GIS publishers, CDC/NIOSH, DOT/PHMSA ERG, Ohio EMA, FEMA, Active911 and Google for reference data or optional integrations. Each publisher's actual terms, edition and reuse authorization still govern its material. Agency-uploaded documents, camera feeds, media and additional GIS layers require their own source records and attribution. No endorsement or certification is claimed.
+
+When changing library versions or adding dependencies, retrieve the corresponding notices and update the inventory/page. Locally copied or modified third-party source must retain its own required notices. This direct-component inventory is not a legal certification or a complete audit of every upstream transitive dependency or agency-supplied asset.

@@ -93,9 +93,14 @@ final class HomeController
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM eoc_activations e WHERE e.status<>'Deactivated' AND e.voided_at IS NULL AND e.record_classification='Operational' AND $eocScope");
             $stmt->execute($eocArgs);
             $metrics['Active EOC'] = (int) $stmt->fetchColumn();
-            $stmt = $pdo->prepare("SELECT * FROM (SELECT a.content,a.activity_type,a.created_at,u.name author_name,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incident_activity a JOIN users u ON u.id=a.created_by JOIN incidents i ON i.id=a.incident_id WHERE $visible UNION ALL SELECT 'Incident created.' content,'Incident created' activity_type,i.created_at,u.name author_name,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incidents i JOIN users u ON u.id=i.created_by WHERE $visible) latest_activity ORDER BY created_at DESC LIMIT 3");
+            $stmt = $pdo->prepare("SELECT * FROM (SELECT a.content,a.activity_type,a.created_at,u.name author_name,NULL creation_payload,NULL creation_description,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incident_activity a JOIN users u ON u.id=a.created_by JOIN incidents i ON i.id=a.incident_id WHERE $visible UNION ALL SELECT 'Incident created.' content,'Incident created' activity_type,i.created_at,u.name author_name,(SELECT origin.payload FROM event_outbox origin WHERE origin.event_type='incident.created' AND origin.entity_type='incident' AND origin.entity_id=i.id ORDER BY origin.id ASC LIMIT 1) creation_payload,i.description creation_description,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incidents i JOIN users u ON u.id=i.created_by WHERE $visible) latest_activity ORDER BY created_at DESC LIMIT 3");
             $stmt->execute([...$incidentArgs,...$restrictionArgs,...$incidentArgs,...$restrictionArgs]);
             $recent = $stmt->fetchAll();
+            foreach ($recent as &$entry) {
+                $entry['author_name'] = \App\Core\IncidentActivityOrigin::label($entry);
+                unset($entry['creation_payload'], $entry['creation_description']);
+            }
+            unset($entry);
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM incident_activity a JOIN incidents i ON i.id=a.incident_id WHERE a.is_significant=1 AND a.created_at>=DATE_SUB(NOW(),INTERVAL 1 DAY) AND $visible");
             $stmt->execute([...$incidentArgs,...$restrictionArgs]);
             $metrics['Significant events (24h)'] = (int)$stmt->fetchColumn();

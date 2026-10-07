@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Modules\OperationalMap\Controllers;
 
 use App\Core\{Auth,Audit,Csrf,Database,HttpException,Request,Session,Url,View};
-use Modules\OperationalMap\{GisCatalog,GisImporter,GisProtocol,GisClient,GisDiscovery,GisSnapshotArchive};
+use Modules\OperationalMap\{GisCatalog,GisImporter,GisProtocol,GisClient,GisDiscovery,GisSnapshotArchive,GisReview};
 
 final class GisController
 {
@@ -36,7 +36,7 @@ final class GisController
                 if($action==='create-source'){$this->createSource($pdo,$user);return;}
                 if($action==='save-source'){$this->saveSource($pdo,$user,$id);return;}
                 if($action==='save-labels'){$this->saveLabels($pdo,$user,$id);return;}
-                if($action==='save-label-override'){$this->saveLabelOverride($pdo,$user,$id);return;}
+                if($action==='save-label-override'){$pdo->beginTransaction();try{$this->saveLabelOverride($pdo,$user,$id);if(Request::input('return_review')==='1')$this->saveLabels($pdo,$user,$id);$pdo->commit();}catch(\Throwable $e){$pdo->rollBack();throw $e;}return;}
                 if($action==='remove-source'){$this->removeSource($pdo,$id);return;}
                 if($action==='start'){GisImporter::start($pdo,$id);}
                 elseif($action==='approve'){GisImporter::approve($pdo,$id,$user);return;}
@@ -49,7 +49,22 @@ final class GisController
             Session::flash('success','GIS action saved. Existing operational records were not modified.');
         }catch(\PDOException $e){\App\Core\ErrorHandler::log($e,'gis-snapshot');Session::flash('error','The GIS database operation failed. Check the protected system log.');}
         catch(\InvalidArgumentException|\RuntimeException $e){Session::flash('error',$e->getMessage());}
+        if(in_array($action,['save-labels','save-label-override'],true)&&Request::input('return_review')==='1')Url::redirect('admin/operational-map/gis/review?id='.(int)Request::input('run_id').'&object_id='.(int)Request::input('object_id'));
         Url::redirect('admin/operational-map/gis');
+    }
+    public function review():void
+    {
+        $this->guard();$pdo=Database::connection();$run=GisReview::snapshot($pdo,(int)Request::input('id'));
+        $fields=GisImporter::labelFields($pdo,(int)$run['id']);
+        View::renderModule('operational-map','gis-review',compact('run','fields'));
+    }
+    public function reviewData():void
+    {
+        $this->guard();header('Content-Type: application/json');header('X-Content-Type-Options: nosniff');
+        try{
+            $viewport=[];foreach(['west','south','east','north'] as $key){$value=Request::input($key);if(!is_numeric($value))throw new HttpException(422,'Choose a valid map area.');$viewport[]=(float)$value;}
+            echo json_encode(GisReview::data(Database::connection(),(int)Request::input('id'),$viewport,(int)Request::input('object_id')),JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+        }catch(HttpException $e){http_response_code($e->status);echo json_encode(['error'=>$e->getMessage()]);}
     }
     public function download(): void
     {
@@ -97,17 +112,18 @@ final class GisController
     }
     private function saveLabels(\PDO $pdo,int $user,int $sourceId):void
     {
-        $runId=(int)Request::input('run_id');$source=$pdo->prepare('SELECT s.* FROM gis_snapshot_sources s JOIN gis_snapshot_runs r ON r.source_id=s.id WHERE s.id=? AND r.id=? AND r.state=\'review\'');$source->execute([$sourceId,$runId]);$row=$source->fetch();if(!$row)throw new \InvalidArgumentException('Choose labels only for a GIS snapshot awaiting review.');
+        $runId=(int)Request::input('run_id');$source=$pdo->prepare('SELECT s.* FROM gis_snapshot_sources s JOIN gis_snapshot_runs r ON r.source_id=s.id WHERE s.id=? AND r.id=? AND (r.state=\'review\' OR (r.state=\'approved\' AND s.active_run_id=r.id))');$source->execute([$sourceId,$runId]);$row=$source->fetch();if(!$row)throw new \InvalidArgumentException('Choose a snapshot awaiting review or the currently active approved snapshot.');
         $fields=GisImporter::labelFields($pdo,$runId);$primary=trim((string)Request::input('primary_label_field'));$secondary=trim((string)Request::input('secondary_label_field'));
         if($primary!==''&&!in_array($primary,$fields,true))throw new \InvalidArgumentException('Choose a primary label field from the imported snapshot.');if($secondary!==''&&!in_array($secondary,$fields,true))throw new \InvalidArgumentException('Choose a secondary label field from the imported snapshot.');if($primary!==''&&$primary===$secondary)throw new \InvalidArgumentException('Choose a different secondary label field or leave it blank.');
         $pdo->prepare('UPDATE gis_snapshot_sources SET primary_label_field=?,secondary_label_field=? WHERE id=?')->execute([$primary?:null,$secondary?:null,$sourceId]);Audit::log('gis.snapshot_labels_saved','gis_snapshot',$runId,['source_id'=>$sourceId,'primary_label_field'=>$primary?:null,'secondary_label_field'=>$secondary?:null,'updated_by'=>$user]);
     }
     private function saveLabelOverride(\PDO $pdo,int $user,int $sourceId):void
     {
-        $runId=(int)Request::input('run_id');$objectId=(int)Request::input('object_id');$q=$pdo->prepare("SELECT f.object_id FROM gis_snapshot_features f JOIN gis_snapshot_runs r ON r.id=f.run_id WHERE r.id=? AND r.source_id=? AND r.state='review' AND f.object_id=?");$q->execute([$runId,$sourceId,$objectId]);if(!$q->fetch())throw new \InvalidArgumentException('Choose a feature from the snapshot awaiting review.');
+        $runId=(int)Request::input('run_id');$objectId=(int)Request::input('object_id');$q=$pdo->prepare("SELECT f.object_id FROM gis_snapshot_features f JOIN gis_snapshot_runs r ON r.id=f.run_id WHERE r.id=? AND r.source_id=? AND (r.state='review' OR (r.state='approved' AND r.id=(SELECT active_run_id FROM gis_snapshot_sources WHERE id=r.source_id))) AND f.object_id=?");$q->execute([$runId,$sourceId,$objectId]);if(!$q->fetch())throw new \InvalidArgumentException('Choose a feature from the snapshot awaiting review or the currently active approved snapshot.');
         $primary=trim((string)Request::input('manual_primary_label'));$secondary=trim((string)Request::input('manual_secondary_label'));if(mb_strlen($primary)>190||mb_strlen($secondary)>190)throw new \InvalidArgumentException('Manual labels must be 190 characters or fewer.');
-        if($primary===''&&$secondary===''){$pdo->prepare('DELETE FROM gis_snapshot_feature_label_overrides WHERE run_id=? AND object_id=?')->execute([$runId,$objectId]);Audit::log('gis.snapshot_label_override_removed','gis_snapshot',$runId,['source_id'=>$sourceId,'object_id'=>$objectId]);return;}
-        $pdo->prepare('INSERT INTO gis_snapshot_feature_label_overrides(run_id,object_id,primary_label,secondary_label,updated_by,updated_at) VALUES(?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE primary_label=VALUES(primary_label),secondary_label=VALUES(secondary_label),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([$runId,$objectId,$primary?:null,$secondary?:null,$user]);Audit::log('gis.snapshot_label_override_saved','gis_snapshot',$runId,['source_id'=>$sourceId,'object_id'=>$objectId,'has_primary'=>$primary!=='' ,'has_secondary'=>$secondary!=='']);
+        $previous=$pdo->prepare('SELECT primary_label,secondary_label FROM gis_snapshot_feature_label_overrides WHERE run_id=? AND object_id=?');$previous->execute([$runId,$objectId]);$before=$previous->fetch()?:null;
+        if($primary===''&&$secondary===''){$pdo->prepare('DELETE FROM gis_snapshot_feature_label_overrides WHERE run_id=? AND object_id=?')->execute([$runId,$objectId]);Audit::log('gis.snapshot_label_override_removed','gis_snapshot',$runId,['source_id'=>$sourceId,'object_id'=>$objectId,'before'=>$before,'after'=>null]);return;}
+        $pdo->prepare('INSERT INTO gis_snapshot_feature_label_overrides(run_id,object_id,primary_label,secondary_label,updated_by,updated_at) VALUES(?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE primary_label=VALUES(primary_label),secondary_label=VALUES(secondary_label),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([$runId,$objectId,$primary?:null,$secondary?:null,$user]);Audit::log('gis.snapshot_label_override_saved','gis_snapshot',$runId,['source_id'=>$sourceId,'object_id'=>$objectId,'has_primary'=>$primary!=='' ,'has_secondary'=>$secondary!=='','before'=>$before,'after'=>['primary_label'=>$primary?:null,'secondary_label'=>$secondary?:null]]);
     }
     private function name(): string{$name=trim((string)Request::input('display_name'));if($name===''||mb_strlen($name)>190)throw new \InvalidArgumentException('Enter a source name of up to 190 characters.');return $name;}
     private function rightsNote(): string{$note=trim((string)Request::input('rights_note'));if($note===''||mb_strlen($note)>1000)throw new \InvalidArgumentException('Record the county permission or applicable reuse terms (maximum 1000 characters).');return $note;}

@@ -16,9 +16,9 @@ namespace {
  $controller=new \Modules\OperationalMap\Controllers\GisController();$count=0;
  function check(bool $ok,string $name):void{global $count;if(!$ok)throw new \RuntimeException($name);++$count;}
  function denied(callable $call,int $status):void{try{$call();}catch(\App\Core\HttpException $e){check($e->status===$status,'Expected access status');return;}throw new \RuntimeException('Guard did not deny');}
- foreach(['index','action','download','backup'] as $method)denied(fn()=>$controller->$method(),403);
+ foreach(['index','action','download','backup','review','reviewData'] as $method)denied(fn()=>$controller->$method(),403);
  \App\Core\Auth::$admin=true;
- foreach(['index','action','download','backup'] as $method)denied(fn()=>$controller->$method(),403);
+ foreach(['index','action','download','backup','review','reviewData'] as $method)denied(fn()=>$controller->$method(),403);
  \App\Core\Auth::$allowed=true;denied(fn()=>$controller->action(),419);
  \App\Core\Csrf::$valid=true;denied(fn()=>$controller->action(),422);
  \App\Core\Auth::$admin=false;$nav=require $root.'/modules/operational-map/navigation.php';

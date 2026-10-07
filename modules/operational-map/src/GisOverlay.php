@@ -19,7 +19,7 @@ final class GisOverlay
         $features=[];$bytes=0;$truncated=false;
         while($row=$s->fetch()){
             $bytes+=strlen($row['feature_json']);
-            if(count($features)>=1500||$bytes>5*1024*1024){$truncated=true;break;}
+            if(count($features)>=1500||$bytes>10*1024*1024){$truncated=true;break;}
             $feature=json_decode($row['feature_json'],true,64,JSON_THROW_ON_ERROR);$properties=is_array($feature['properties']??null)?$feature['properties']:[];$feature['properties']=$properties;
             $feature['properties']['ema_attribution']=(string)parse_url($run['service_url'],PHP_URL_HOST);$feature['properties']['ema_label']=self::override($row['primary_label']??null)??self::label($properties,$run['primary_label_field']??null);$feature['properties']['ema_secondary_label']=self::override($row['secondary_label']??null)??self::label($properties,$run['secondary_label_field']??null);
             $features[]=$feature;

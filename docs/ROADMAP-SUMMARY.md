@@ -18,6 +18,8 @@ Updated September 26, 2026. Core checkpoint: **1.3.55**. This is the short worki
 
 ## Built, but more work or verification remains
 
+- **Planned SITREP completeness improvements (2026-10-06):** add preparer name/title/agency, jurisdiction declaration status/date and reporting-time EOC level, structured utility/transportation/human-services impacts and counts, outstanding resource requests/shortfalls, and next-period priorities with a timeframe. Carry the same information through forms, saved revisions, review and print. Support Unknown / Not reported; retain explicit author review of linked sources.
+
 - **Situational Awareness / Home:** finish hosted checks of incident summaries, dashboard profiles, refresh/stale-display preferences, and condensed Home. Older pending notes need reconciliation with the deployed behavior.
 - **Agency situational dashboards:** let an authorized agency create and manage dashboards owned by that agency, while Site Administrators can create shared dashboards and assign permitted agencies. Preserve ownership, explicit sharing/revocation, source-level permissions, mobile layouts, and a clear distinction between agency-owned and site-shared dashboards.
 - **Weather monitoring-area selector:** hosted verification completed for the Ohio county and forecast-zone catalogs and adding selected areas. Later, add the remaining states and territories, then filter the county and forecast-zone choices to the currently selected state or territory. Retain the actual codes as configuration data and show the human-readable place/zone label alongside each code.
@@ -48,8 +50,11 @@ Updated September 26, 2026. Core checkpoint: **1.3.55**. This is the short worki
 
 This is a proposed order, not a new implementation authorization. Items 1 and 4 can proceed while external CAD prerequisites are unavailable.
 
+- **GIS map label review - built, hosted acceptance pending (2026-10-06):** click the actual feature to highlight its area, preview names immediately, inspect original fields, find a source record and save local names. System Administrators can also correct names on the active approved GIS snapshot without reimporting. Local geometry, edit/access, backup and desktop/mobile UI checks passed. Hosted save/reload remains to verify; KML/GeoJSON file-import map review remains separate follow-up. See [GIS label review](GIS-LABEL-REVIEW.md).
+
 ## Later in the project
 
+- **Ohio preparedness and reporting workflows - future development (2026-10-06):** optional Ohio package with plain-English agency checklists and contextual Next Steps. Start with EOP revision reviews, annual preparedness/exercises and applicable submissions; later add incident/damage reporting, LEPC and grant-specific workflows. Each task needs applicability, owner, verified deadline basis, evidence and dated official sources. Distinguish law, guidance, grant conditions and local procedures; compare the May 2021 checklist with Revised 2026 guidance. No automatic compliance claims or invented reporting deadlines. See the detailed roadmap for scope.
 - **Themes and branding — ready for hosted testing (2026-10-06):** Classic Blue, Slate & Teal, Field Green, High Contrast, Midnight, Modern Indigo and Crimson; left/top navigation; Site Admin defaults and agency overrides; sample previews at phone/tablet/desktop widths; optional site logo and existing agency logo upload. Signed-in members use their primary agency settings; Site Administrators also follow their primary agency appearance. Hosted theme saving was verified; broader mobile acceptance remains pending. Hosted saves, logo upload and real mobile workflows remain acceptance requirements.
 - Additional notifications, public-information polish, reports, contacts, NIOSH/document/map integration, and route-impact planning.
 - Damage Assessment Street Sheet output from the supplied Individual Assistance template: field mapping, reviewable omissions, printable five-record pages, and an authorized Google Sheets destination with a durable export/audit record.
@@ -57,3 +62,5 @@ This is a proposed order, not a new implementation authorization. Items 1 and 4 
 - Optional licensing/activation, Cloudflare/IP/country controls, and audio transcription through separately designed and approved workflows.
 
 **Outside this project:** Inventory Management, Building Inspections, and Rig Checks belong to a separate project.
+
+- **Active911 keyword classification — built, hosted acceptance pending:** agency-owned phrase rules, exclusions, ordering, saved-call previews, suggestion-only or automatic type selection, and retained creation explanations. Apply migration 014 and test authorized saved calls before enabling automatic keyword use.

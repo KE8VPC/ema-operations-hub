@@ -22,11 +22,18 @@ final class HelpController
         Auth::requirePermission('help-center.view');
         $input = Request::input('q', '');
         $query = is_string($input) ? mb_substr(trim($input), 0, 200) : '';
-        $guides = require dirname(__DIR__, 2).'/guides.php';
-        $guides = array_values(array_filter($guides, static function(array $guide) use ($query): bool {
-            if ($guide['permission'] !== '' && !Auth::can($guide['permission'])) return false;
-            return $query === '' || mb_stripos($guide['title'].' '.implode(' ', $guide['steps']), $query) !== false;
-        }));
-        View::renderModule('help-center', $print ? 'report' : 'index', compact('guides', 'query'), $print ? 'print' : 'app');
+        $sectionInput = Request::input('section', 'operations');
+        $section = is_string($sectionInput) && in_array($sectionInput, ['all','operations','integration'], true) ? $sectionInput : 'operations';
+        $sections = ['operations'=>'Using the Hub', 'integration'=>'Creating modules and plugins'];
+        $guides = array_merge(require dirname(__DIR__, 2).'/guides.php', require dirname(__DIR__, 2).'/integration-guides.php');
+        $available = array_values(array_filter($guides, static fn(array $guide):bool => $guide['permission'] === '' || Auth::can($guide['permission'])));
+        $matches = static function(array $guide) use ($query): bool {
+            $examples = array_map(static fn(array $example):string => ($example['title'] ?? '').' '.($example['content'] ?? ''), $guide['examples'] ?? []);
+            return $query === '' || mb_stripos($guide['title'].' '.implode(' ', $guide['steps']).' '.implode(' ', $examples), $query) !== false;
+        };
+        $sectionCounts = $matchingCounts = array_fill_keys(array_keys($sections), 0);
+        foreach($available as $guide){$key=$guide['section']??'operations';if(isset($sectionCounts[$key])){$sectionCounts[$key]++;if($matches($guide))$matchingCounts[$key]++;}}
+        $guides = array_values(array_filter($available, static fn(array $guide):bool => ($section === 'all' || ($guide['section'] ?? 'operations') === $section) && $matches($guide)));
+        View::renderModule('help-center', $print ? 'report' : 'index', compact('guides', 'query', 'section', 'sections', 'sectionCounts', 'matchingCounts'), $print ? 'print' : 'app');
     }
 }

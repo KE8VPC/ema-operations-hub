@@ -1,9 +1,15 @@
 <?php
 return [
+ ['GET','/procedures/change-requests',Modules\AgencyProcedures\Controllers\ChangeRequestController::class,'index','procedures.view'],
+ ['POST','/procedures/change-requests/create',Modules\AgencyProcedures\Controllers\ChangeRequestController::class,'create','procedures.manage'],
+ ['POST','/procedures/change-requests/decide',Modules\AgencyProcedures\Controllers\ChangeRequestController::class,'decide','procedures.approve'],
+ ['POST','/procedures/change-requests/cancel',Modules\AgencyProcedures\Controllers\ChangeRequestController::class,'cancel','procedures.manage'],
  ['GET','/procedures',Modules\AgencyProcedures\Controllers\ReaderController::class,'index','procedures.view'],
  ['GET','/procedures/agreements',Modules\AgencyProcedures\Controllers\AgreementController::class,'index','procedures.view'],
  ['GET','/procedures/view',Modules\AgencyProcedures\Controllers\ReaderController::class,'show','procedures.view'],
  ['GET','/procedures/report',Modules\AgencyProcedures\Controllers\ReaderController::class,'report','procedures.print'],
+ ['GET','/procedures/preview',Modules\AgencyProcedures\Controllers\ReaderController::class,'preview','procedures.view'],
+ ['GET','/procedures/file',Modules\AgencyProcedures\Controllers\ReaderController::class,'inlineFile','procedures.view'],
  ['GET','/procedures/download',Modules\AgencyProcedures\Controllers\ReaderController::class,'download','procedures.view'],
  ['POST','/procedures/acknowledge',Modules\AgencyProcedures\Controllers\ReaderController::class,'acknowledge','procedures.acknowledge'],
  ['GET','/procedures/manage',Modules\AgencyProcedures\Controllers\ProcedureController::class,'index','procedures.view'],

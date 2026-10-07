@@ -262,7 +262,7 @@ final class PagerScanner
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $e;
         }
-        EventBus::publish('incident.created', 'incident', $incidentId, (int) $rule['organization_id'], ['incident_number' => $number, 'source' => 'pager_audio', 'pager_audio_id' => $audioId]);
+        EventBus::publish('incident.created', 'incident', $incidentId, (int) $rule['organization_id'], ['incident_number' => $number, 'source' => 'pager_audio', 'creation_mode' => 'automatic', 'pager_audio_id' => $audioId]);
         // The recording sends its own pager notification once; do not send a second
         // incident-created email for the same automatic pager action.
         return 'created';

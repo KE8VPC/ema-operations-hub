@@ -1,5 +1,9 @@
 <?php
 return [
+ ['GET','/cad-intake/keyword-rules',Modules\Active911Cad\Controllers\KeywordRuleController::class,'index',null],
+ ['POST','/cad-intake/keyword-rules/save',Modules\Active911Cad\Controllers\KeywordRuleController::class,'save',null],
+ ['POST','/cad-intake/keyword-rules/delete',Modules\Active911Cad\Controllers\KeywordRuleController::class,'delete',null],
+ ['POST','/cad-intake/keyword-rules/preview',Modules\Active911Cad\Controllers\KeywordRuleController::class,'preview',null],
  ['GET','/cad-intake',Modules\Active911Cad\Controllers\CadController::class,'index','active911.view'],
  ['GET','/cad-intake/view',Modules\Active911Cad\Controllers\CadController::class,'show','active911.view'],
  ['GET','/cad-intake/incident-links',Modules\Active911Cad\Controllers\CadController::class,'incidentLinks','active911.view'],
@@ -9,6 +13,8 @@ return [
  ['POST','/cad-intake/apply-update',Modules\Active911Cad\Controllers\CadController::class,'applyUpdate','active911.review'],
  ['POST','/cad-intake/reprocess',Modules\Active911Cad\Controllers\CadController::class,'reprocess','active911.manage'],
  ['POST','/cad-intake/dismiss',Modules\Active911Cad\Controllers\CadController::class,'dismiss','active911.review'],
+ ['GET','/admin/cad-intake/api-inspector',Modules\Active911Cad\Controllers\ApiInspectorController::class,'index','active911.manage'],
+ ['POST','/admin/cad-intake/api-inspector',Modules\Active911Cad\Controllers\ApiInspectorController::class,'inspect','active911.manage'],
  ['GET','/admin/cad-intake',Modules\Active911Cad\Controllers\CadAdminController::class,'settings','active911.manage'],
  ['POST','/admin/cad-intake/settings',Modules\Active911Cad\Controllers\CadAdminController::class,'saveSettings','active911.manage'],
  ['POST','/admin/cad-intake/mapping',Modules\Active911Cad\Controllers\CadAdminController::class,'saveMapping','active911.manage'],

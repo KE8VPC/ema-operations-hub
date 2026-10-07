@@ -79,7 +79,7 @@ return [
   [
     'title' => 'Operational maps and local closures',
     'permission' => 'mapping.view',
-    'steps' => ['Use map filters to narrow authorized information. A mapped point is useful context, but verify the record before using it operationally.','Create a road closure only when you can confirm its location, reason, timing, ownership, and visibility. Clearing or publishing a closure is a separate action.','External sources such as OHGO remain provider information until a person deliberately creates a local record. Do not assume a provider item is an approved local closure.']
+    'steps' => ['Use map filters to narrow authorized information. A mapped point is useful context, but verify the record before using it operationally.','Create a road closure only when you can confirm its location, reason, timing, ownership, and visibility. Use Add road closure on the Incident or Public Conditions map. Check Make this closure public when saved to publish it immediately; no separate approval is needed. Only the public note is released, not operational notes. Uncheck it or clear the closure to withdraw the public notice.','External sources such as OHGO remain provider information until a person deliberately creates a local record. Do not assume a provider item is an approved local closure.']
   ],
   [
     'title' => 'Reference lookup',
@@ -136,6 +136,8 @@ return [
     'title'=> "Incident workflow",
     'permission'=> "incidents.view",
     'steps'=> [
+      "The incident list starts with 10 records per page. Choose 25, 50, or 100 under Per page and press Apply to see more. Previous, Next, and page numbers keep your search and filters; applying new filters starts at page one.",
+      "Search by incident number, name, agency, or address. Use Source to show All, Audio, or Active911. All includes manually created incidents and every other incident you can access. The Source column identifies the origin or linked dispatch records; it does not grant permission to listen to audio or open CAD details.",
       "Choose the agency carefully when creating an incident. The owning agency controls the normal record scope; creating an incident does not automatically give every agency access.",
       "Use the correct classification. Operational records are for real events; Exercise, Training, and Test records keep practice work separate from real operations.",
       "Record the actual address, location description, coordinates, reported time, opened time, commander, and initial report when they are known. Leave an unknown value blank rather than guessing.",
@@ -221,6 +223,7 @@ return [
       'For a shared account, use Also share this call with when another agency needs to see the same call. The agency selected as the destination remains the primary owner. Use Edit or Delete beside a saved rule to correct it later.',
       'Choose an incident type such as EMS REQUEST or Fire when a matching rule should support development automatic incident creation. Without a rule and incident type, the call remains in the review queue for a person to decide.',
       'Open CAD intake to review imported calls. Check the agency, location, dispatch time, and details. An authorized reviewer can link an existing incident, create and link a new incident, or dismiss an invalid call. Older incidents keep their original titles and types.',
+      'Site Administrators can open API field inspector from Active911 settings to see live response fields, examples, and current importer uses. Read API sample uses the saved Access Token without importing or renewing tokens. Inspect stored call makes no API request and shows only the normalized fields already retained. Download inspection JSON saves credential-redacted data for authorized development reference.',
       'Site Administrators oversee the shared background service and can help an agency with its connection when asked. Delete setup is only for a duplicate or abandoned connection. It removes that setup and its connection-only calls, but keeps existing Hub incidents.'
     ]
   ],
@@ -286,7 +289,12 @@ return [
       'Use the Document Library to search approved agency policies, procedures, forms, plans, agreements, and references that your account is authorized to read.',
       'Use type and section filters to narrow results. A restricted document may be hidden even when you can see its agency name elsewhere in the Hub.',
       'Managers create or edit drafts for their own agency. Saving a draft does not replace the current approved document.',
-      'Submit a completed draft for review. An authorized approver approves the exact revision, returns it to draft with a reason, or later supersedes it. Readers continue to see the approved revision while a replacement is being prepared.',
+      'Submit a completed draft for review. An authorized approver approves the exact revision or returns it to draft with a reason. Once approved, use a change request before revising or deleting it. Readers continue to see the approved revision while a replacement is being prepared.',
+      'PDF and image attachments offer View to open a preview inside the Hub and Download to save a copy. Word, Excel, and CSV attachments offer Download. If a PDF does not display on your device, use the new-tab link or Download. Managers can preview authorized draft attachments; readers receive files available to the approved revision.',
+      'When approving a document under review, enter Approval authority in the approval section. This is the authorized official, role, or approving body, such as the agency chief or director. Your signed-in account is recorded separately as the approver. You can supply this required authority at approval without returning the document to draft.',
+      'To change an approved document, open Manage documents, select it, and queue a revision or deletion request with a reason. Choose Site Administrator or another agency to review. Open Change requests to follow the decision or cancel a pending request.',
+      'A revision authorization opens a replacement draft. Edit and submit it, then the assigned external agency or Site Administrator must approve the replacement. Members of the owning agency cannot approve their own request or replacement, even if they also belong to the reviewing agency. Site Administrators may review any agency request.',
+      'Approved deletion removes the document from the reader library and reader downloads while retaining its attachments, revisions, request, and approval history for authorized management. Rejected or cancelled requests leave the approved copy available.',
       'Add protected attachments only when they belong with the controlled document. Keep revision notes, effective dates, review dates, and approval authority accurate so staff know which version is current.'
     ]
   ],
@@ -298,6 +306,20 @@ return [
       'Enter the county, jurisdiction, assessor contact, structure, ownership, water depth, insurance, preliminary determination, and comments that were actually observed or confirmed.',
       'Use the print view to review the completed five-record form before distributing it. Blank values remain blank rather than being guessed.',
       'When the agency Google connection is available, Create Google Sheet exports the same reviewed street-sheet information to that agency destination.'
+    ]
+  ],
+  [
+    'title' => 'Active911 keyword rules and incident classification',
+    'permission' => 'active911.view',
+    'steps' => [
+      'Open Active911 settings and choose Keyword rules. Site Administrators choose the receiving agency; agency administrators manage their own agency. A shared account uses the rules of the agency receiving the call, not necessarily the account owner.',
+      'Name the rule, enter matching phrases one per line, and choose an incident type. Capitalization and punctuation do not matter; complete words are matched. Choose whether to search call details, provider call type, or both.',
+      'Add phrases that should skip the whole rule, such as no smoke showing or smoke detector test for a smoke rule. Exclusions are literal wording, not a guarantee that every possible negative phrase will be understood.',
+      'Lower Rule order numbers run first. The first matching enabled rule wins. Equal numbers use the older rule first. A winning Suggest only rule also stops later automatic rules, so put specific rules before broad ones.',
+      'Start with Suggest only, save, and use Preview classification with a saved call. Preview explains the matching phrase, exclusions, other matches and the type automatic creation would use. It does not call Active911, refresh tokens, change routing or create incidents.',
+      'After testing, choose automatic use if desired. A winning automatic keyword rule overrides the call routing default type, while a suggestion-only match or no match keeps that default. Existing automatic creation settings still need to be enabled separately.',
+      'The call review page shows the suggestion and allows a reviewer to choose another type. Existing automatically created calls show the saved creation explanation when available. Changing or deleting rules does not change existing incidents.',
+      'If no keyword rule or routing default supplies an active type, the call remains in review. Edit or Delete beside a saved rule corrects the configuration. The rule does not select an agency, publish data or send anything to Active911.'
     ]
   ]
 ];

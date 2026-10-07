@@ -12,7 +12,7 @@ $status = !$hasConnection ? 'Not set up' : (!$ready ? 'Refresh token needed' : (
 ?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
   <div><h1 class="h2 mb-1">Active911 call intake</h1><p class="text-secondary mb-0">Bring calls into <?= View::e($organization['name']) ?> for review.</p></div>
-  <div class="d-flex gap-2 align-self-start"><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&\App\Core\Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Active911 call intake: agency setup and review'))?>">Help</a><?php endif;?><a class="btn btn-outline-secondary" href="<?= Url::to('agency-admin') ?>">Back to Agency Admin</a></div>
+  <div class="d-flex flex-wrap gap-2 align-self-start"><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&\App\Core\Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Active911 call intake: agency setup and review'))?>">Help</a><?php endif;?><a class="btn btn-outline-primary" href="<?=Url::to('cad-intake/keyword-rules?organization_id='.$organization['id'])?>">Keyword rules</a><a class="btn btn-outline-secondary" href="<?= Url::to('agency-admin') ?>">Back to Agency Admin</a></div>
 </div>
 <div class="alert alert-info">This connection reads calls from Active911. It does not send pages or make changes in Active911. Calls appear in the review queue, where your team can review or create incidents.</div>
 <?php if (empty($pollService['is_enabled'])): ?><div class="alert alert-warning">The site-wide automatic check service is paused. You can still use <strong>Check Active911 now</strong> after this agency connection is ready.</div><?php endif; ?>

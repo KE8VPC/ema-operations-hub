@@ -21,10 +21,10 @@ final class GisSnapshotArchive
         if(!is_file($path)||filesize($path)>self::MAX_BYTES)throw new \RuntimeException('Choose a GIS backup no larger than 110 MiB.');
         $stream=fopen($path,'rb');if(!$stream)throw new \RuntimeException('Cannot read GIS backup.');$hash=hash_init('sha256');$count=0;$last=-1;$ended=false;
         try{
-            $line=fgets($stream,2*1024*1024+32768);if($line===false)throw new \RuntimeException('GIS backup is empty.');
+            $line=fgets($stream,GisProtocol::MAX_FEATURE_BYTES+32768);if($line===false)throw new \RuntimeException('GIS backup is empty.');
             $first=json_decode($line,true,64,JSON_THROW_ON_ERROR);if(($first['format']??'')!=='opshub-gis-snapshot'||($first['version']??0)!==1||!is_array($first['source']??null))throw new \RuntimeException('This file is not an Operations Hub GIS backup.');
             GisCatalog::normalizeServiceUrl((string)($first['source']['service_url']??''));$header($first);hash_update($hash,$line);
-            while(($line=fgets($stream,2*1024*1024+32768))!==false){
+            while(($line=fgets($stream,GisProtocol::MAX_FEATURE_BYTES+32768))!==false){
                 $record=json_decode($line,true,64,JSON_THROW_ON_ERROR);
                 if(($record['end']??false)===true){if(($record['count']??-1)!==$count||!hash_equals(hash_final($hash),(string)($record['sha256']??'')))throw new \RuntimeException('GIS backup integrity check failed.');if(fgetc($stream)!==false)throw new \RuntimeException('Unexpected data after backup footer.');$ended=true;break;}
                 $id=$record['object_id']??null;if(!is_int($id)||$id<0||$id<=$last||++$count>50000||!is_array($record['feature']??null))throw new \RuntimeException('Invalid, duplicate or oversized backup feature inventory.');
