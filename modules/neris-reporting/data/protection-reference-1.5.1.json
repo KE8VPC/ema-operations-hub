@@ -1,0 +1,888 @@
+{
+  "version": "1.5.1",
+  "source": "https://api.neris.fsri.org/v1/openapi.json",
+  "roots": {
+    "smoke_alarm": "SmokeAlarmPayload",
+    "fire_alarm": "FireAlarmPayload",
+    "other_alarm": "OtherAlarmPayload",
+    "fire_suppression": "FireSuppressionPayload",
+    "cooking_fire_suppression": "CookingFireSuppressionPayload"
+  },
+  "schemas": {
+    "SmokeAlarmPayload": {
+      "properties": {
+        "presence": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/SmokeAlarmPresentPayload"
+            },
+            {
+              "$ref": "#/components/schemas/SmokeAlarmNotPresentPayload"
+            }
+          ],
+          "title": "Presence",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/SmokeAlarmNotPresentPayload",
+              "NOT_PRESENT": "#/components/schemas/SmokeAlarmNotPresentPayload",
+              "PRESENT": "#/components/schemas/SmokeAlarmPresentPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "presence"
+      ],
+      "title": "SmokeAlarmPayload"
+    },
+    "SmokeAlarmPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "PRESENT",
+          "title": "Type",
+          "x-ui-label": "Describe whether there was at least one smoke alarm present.",
+          "x-ui-hint": "Select one."
+        },
+        "working": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Working",
+          "x-ui-label": "Describe whether smoke alarm was working or successfully tested.",
+          "x-ui-hint": "Select one."
+        },
+        "alarm_types": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeAlarmSmokeValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alarm Types",
+          "x-ui-label": "Describe the type(s) of smoke alarm(s) present.",
+          "x-ui-hint": "Select all that apply."
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SmokeAlarmOperationPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "SmokeAlarmPresentPayload"
+    },
+    "TypeAlarmSmokeValue": {
+      "type": "string",
+      "enum": [
+        "BED_SHAKER",
+        "COMBINATION",
+        "HARDWIRED",
+        "HARD_OF_HEARING_WITH_STROBE",
+        "INTERCONNECTED",
+        "LONG_LIFE_BATTERY_POWERED",
+        "REPLACEABLE_BATTERY_POWERED",
+        "UNKNOWN"
+      ],
+      "title": "TypeAlarmSmokeValue"
+    },
+    "SmokeAlarmOperationPayload": {
+      "properties": {
+        "alerted_failed_other": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/SmokeAlarmAlertedPayload"
+            },
+            {
+              "$ref": "#/components/schemas/SmokeAlarmFailedPayload"
+            },
+            {
+              "$ref": "#/components/schemas/SmokeAlarmOtherPayload"
+            }
+          ],
+          "title": "Alerted Failed Other",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "FAILED_TO_OPERATE": "#/components/schemas/SmokeAlarmFailedPayload",
+              "INSUFFICIENT_SOURCE": "#/components/schemas/SmokeAlarmOtherPayload",
+              "NO_OCCUPANT_TO_NOTIFY": "#/components/schemas/SmokeAlarmOtherPayload",
+              "OPERATED_ALERTED_OCCUPANT": "#/components/schemas/SmokeAlarmAlertedPayload",
+              "OPERATED_FAILED_TO_ALERT_OCCUPANT": "#/components/schemas/SmokeAlarmOtherPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "alerted_failed_other"
+      ],
+      "title": "SmokeAlarmOperationPayload"
+    },
+    "SmokeAlarmAlertedPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "OPERATED_ALERTED_OCCUPANT",
+          "title": "Type",
+          "x-ui-label": "Describe whether the smoke alarm operated as intended during the incident.",
+          "x-ui-hint": "Select one."
+        },
+        "occupant_action": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeOccupantResponseValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If the alarm operated, describes the occupant reaction or inaction that resulted from the alarm signal.",
+          "x-ui-label": "Describe the occupant reaction or inaction that resulted from the alarm signal.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "SmokeAlarmAlertedPayload"
+    },
+    "TypeOccupantResponseValue": {
+      "type": "string",
+      "enum": [
+        "ATTEMPTED_TO_EXTINGUISH",
+        "ATTEMPTED_TO_RESCUE_ANIMALS",
+        "ATTEMPTED_TO_RESCUE_OCCUPANTS",
+        "EVACUATED",
+        "IGNORED_ALARM",
+        "UNABLE_TO_RESPOND",
+        "UNKNOWN"
+      ],
+      "title": "TypeOccupantResponseValue"
+    },
+    "SmokeAlarmFailedPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "FAILED_TO_OPERATE",
+          "title": "Type",
+          "x-ui-label": "Describe whether the smoke alarm operated as intended during the incident.",
+          "x-ui-hint": "Select one."
+        },
+        "failure_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeAlarmFailureValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Reason for alarm failure.",
+          "x-ui-label": "Describe the reason for the failure.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "SmokeAlarmFailedPayload"
+    },
+    "TypeAlarmFailureValue": {
+      "type": "string",
+      "enum": [
+        "DEVICE_MALFUNCTION",
+        "EXPIRED",
+        "IMPROPER_INSTALLATION",
+        "NO_BATTERY",
+        "OTHER_NON_FUNCTIONAL_CAUSE",
+        "TAMPER",
+        "UNABLE_TO_DETERMINE"
+      ],
+      "title": "TypeAlarmFailureValue"
+    },
+    "SmokeAlarmOtherPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "OPERATED_FAILED_TO_ALERT_OCCUPANT",
+            "NO_OCCUPANT_TO_NOTIFY",
+            "INSUFFICIENT_SOURCE"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe whether the smoke alarm operated as intended during the incident.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "SmokeAlarmOtherPayload"
+    },
+    "SmokeAlarmNotPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOT_PRESENT",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe whether there was at least one smoke alarm present.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "SmokeAlarmNotPresentPayload"
+    },
+    "FireAlarmPayload": {
+      "properties": {
+        "presence": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/FireAlarmPresentPayload"
+            },
+            {
+              "$ref": "#/components/schemas/FireAlarmNotPresentPayload"
+            }
+          ],
+          "title": "Presence",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/FireAlarmNotPresentPayload",
+              "NOT_PRESENT": "#/components/schemas/FireAlarmNotPresentPayload",
+              "PRESENT": "#/components/schemas/FireAlarmPresentPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "presence"
+      ],
+      "title": "FireAlarmPayload"
+    },
+    "FireAlarmPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "PRESENT",
+          "title": "Type",
+          "x-ui-label": "Describe whether the building was fitted with a whole building fire alarm system that includes fire detection devices, alarm pull stations, and alarm notification devices.",
+          "x-ui-hint": "Select one."
+        },
+        "alarm_types": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeAlarmFireValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alarm Types",
+          "x-ui-label": "Describe the type of fire alarm system present.",
+          "x-ui-hint": "Select one."
+        },
+        "operation_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeAlarmOperationValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-ui-label": "Describe whether the fire alarm operated as intended during the incident.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "FireAlarmPresentPayload"
+    },
+    "TypeAlarmFireValue": {
+      "type": "string",
+      "enum": [
+        "AUTOMATIC",
+        "MANUAL",
+        "MANUAL_AND_AUTOMATIC"
+      ],
+      "title": "TypeAlarmFireValue"
+    },
+    "TypeAlarmOperationValue": {
+      "type": "string",
+      "enum": [
+        "FAILED_TO_OPERATE",
+        "INSUFFICIENT_SOURCE",
+        "NO_OCCUPANT_TO_NOTIFY",
+        "OPERATED_ALERTED_OCCUPANT",
+        "OPERATED_FAILED_TO_ALERT_OCCUPANT"
+      ],
+      "title": "TypeAlarmOperationValue"
+    },
+    "FireAlarmNotPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOT_PRESENT",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe whether the building was fitted with a whole building fire alarm system that includes fire detection devices, alarm pull stations, and alarm notification devices.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "FireAlarmNotPresentPayload"
+    },
+    "OtherAlarmPayload": {
+      "properties": {
+        "presence": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/OtherAlarmPresentPayload"
+            },
+            {
+              "$ref": "#/components/schemas/OtherAlarmNotPresentPayload"
+            }
+          ],
+          "title": "Presence",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/OtherAlarmNotPresentPayload",
+              "NOT_PRESENT": "#/components/schemas/OtherAlarmNotPresentPayload",
+              "PRESENT": "#/components/schemas/OtherAlarmPresentPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "presence"
+      ],
+      "title": "OtherAlarmPayload"
+    },
+    "OtherAlarmPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "PRESENT",
+          "title": "Type",
+          "x-ui-label": "Describe whether other alarm systems for detecting gases or other harmful conditions were installed within the building.",
+          "x-ui-hint": "Select one."
+        },
+        "alarm_types": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeAlarmOtherValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alarm Types",
+          "x-ui-label": "Describe the other alarm(s) present.",
+          "x-ui-hint": "Select all that apply."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "OtherAlarmPresentPayload"
+    },
+    "TypeAlarmOtherValue": {
+      "type": "string",
+      "enum": [
+        "CARBON_MONOXIDE",
+        "HEAT_DETECTOR",
+        "NATURAL_GAS",
+        "OTHER_CHEMICAL_DETECTOR"
+      ],
+      "title": "TypeAlarmOtherValue"
+    },
+    "OtherAlarmNotPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOT_PRESENT",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe whether other alarm systems for detecting gases or other harmful conditions were installed within the building.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "OtherAlarmNotPresentPayload"
+    },
+    "FireSuppressionPayload": {
+      "properties": {
+        "presence": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/FireSuppressionPresentPayload"
+            },
+            {
+              "$ref": "#/components/schemas/FireSuppressionNotPresentPayload"
+            }
+          ],
+          "title": "Presence",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/FireSuppressionNotPresentPayload",
+              "NOT_PRESENT": "#/components/schemas/FireSuppressionNotPresentPayload",
+              "PRESENT": "#/components/schemas/FireSuppressionPresentPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "presence"
+      ],
+      "title": "FireSuppressionPayload"
+    },
+    "FireSuppressionPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "PRESENT",
+          "title": "Type",
+          "x-ui-label": "Describe whether there was a fire suppression (sprinkler) system in the building.",
+          "x-ui-hint": "Select one."
+        },
+        "suppression_types": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/FireSuppressionTypePayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Suppression Types"
+        },
+        "operation_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FireSuppressionOperationPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "FireSuppressionPresentPayload"
+    },
+    "FireSuppressionTypePayload": {
+      "properties": {
+        "type": {
+          "$ref": "#/components/schemas/TypeSuppressFireValue",
+          "description": "Type of fire suppression system.",
+          "x-ui-label": "Describe the type of system present.",
+          "x-ui-hint": "Select one."
+        },
+        "full_partial": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeFullPartialValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the fire suppression system was full or partial.",
+          "x-ui-label": "Describe the coverage extent of the system.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "FireSuppressionTypePayload"
+    },
+    "TypeSuppressFireValue": {
+      "type": "string",
+      "enum": [
+        "CLEAN_AGENT_SYSTEM",
+        "DELUGE_SYSTEM",
+        "DRY_PIPE_SPRINKLER_SYSTEM",
+        "INDUSTRIAL_DRY_CHEM_SYSTEM",
+        "OTHER",
+        "PRE_ACTION_SYSTEM",
+        "UNKNOWN",
+        "WET_PIPE_SPRINKLER_SYSTEM"
+      ],
+      "title": "TypeSuppressFireValue"
+    },
+    "TypeFullPartialValue": {
+      "type": "string",
+      "enum": [
+        "EXTENT_UNKNOWN",
+        "FULL",
+        "PARTIAL"
+      ],
+      "title": "TypeFullPartialValue"
+    },
+    "FireSuppressionOperationPayload": {
+      "properties": {
+        "effectiveness": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/FireSuppressionEffectivePayload"
+            },
+            {
+              "$ref": "#/components/schemas/FireSuppressionIneffectivePayload"
+            },
+            {
+              "$ref": "#/components/schemas/FireSuppressionFailedPayload"
+            }
+          ],
+          "title": "Effectiveness",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NO_OPERATION": "#/components/schemas/FireSuppressionFailedPayload",
+              "OPERATED_EFFECTIVE": "#/components/schemas/FireSuppressionEffectivePayload",
+              "OPERATED_NOT_EFFECTIVE": "#/components/schemas/FireSuppressionIneffectivePayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "effectiveness"
+      ],
+      "title": "FireSuppressionOperationPayload"
+    },
+    "FireSuppressionEffectivePayload": {
+      "properties": {
+        "sprinklers_activated": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sprinklers Activated",
+          "description": "Number of sprinkler heads activated.",
+          "examples": [
+            1
+          ],
+          "x-ui-label": "Describe the number of sprinkler heads activated."
+        },
+        "type": {
+          "type": "string",
+          "const": "OPERATED_EFFECTIVE",
+          "title": "Type",
+          "x-ui-label": "Describe the operation of the fire suppression system.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "FireSuppressionEffectivePayload"
+    },
+    "FireSuppressionIneffectivePayload": {
+      "properties": {
+        "sprinklers_activated": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sprinklers Activated",
+          "description": "Number of sprinkler heads activated.",
+          "examples": [
+            1
+          ],
+          "x-ui-label": "Describe the number of sprinkler heads activated."
+        },
+        "type": {
+          "type": "string",
+          "const": "OPERATED_NOT_EFFECTIVE",
+          "title": "Type",
+          "x-ui-label": "Describe the operation of the fire suppression system.",
+          "x-ui-hint": "Select one."
+        },
+        "failure_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeSuppressNoOperationValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Reason for suppression system failure.",
+          "x-ui-label": "Describe the reason for the failure to operate effectively.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "FireSuppressionIneffectivePayload"
+    },
+    "TypeSuppressNoOperationValue": {
+      "type": "string",
+      "enum": [
+        "INSUFFICIENT_SOURCE",
+        "INSUFFICIENT_WATER_SUPPLY",
+        "SYSTEM_DAMAGED_COMPROMISED",
+        "SYSTEM_INOPERABLE",
+        "SYSTEM_NOT_SUITABLE",
+        "SYSTEM_SHUTOFF_DURING_INCIDENT",
+        "SYSTEM_SHUTOFF_PRIOR_TO_INCIDENT",
+        "UNABLE_TO_DETERMINE"
+      ],
+      "title": "TypeSuppressNoOperationValue"
+    },
+    "FireSuppressionFailedPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "NO_OPERATION",
+          "title": "Type",
+          "x-ui-label": "Describe the operation of the fire suppression system.",
+          "x-ui-hint": "Select one."
+        },
+        "failure_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeSuppressNoOperationValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Reason for suppression system failure.",
+          "x-ui-label": "Describe the reason for the failure to operate effectively.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "FireSuppressionFailedPayload"
+    },
+    "FireSuppressionNotPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOT_PRESENT",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe whether there was a fire suppression (sprinkler) system in the building.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "FireSuppressionNotPresentPayload"
+    },
+    "CookingFireSuppressionPayload": {
+      "properties": {
+        "presence": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/CookingFireSuppressionPresentPayload"
+            },
+            {
+              "$ref": "#/components/schemas/CookingFireSuppressionNotPresentPayload"
+            }
+          ],
+          "title": "Presence",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/CookingFireSuppressionNotPresentPayload",
+              "NOT_PRESENT": "#/components/schemas/CookingFireSuppressionNotPresentPayload",
+              "PRESENT": "#/components/schemas/CookingFireSuppressionPresentPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "presence"
+      ],
+      "title": "CookingFireSuppressionPayload"
+    },
+    "CookingFireSuppressionPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "PRESENT",
+          "title": "Type",
+          "x-ui-label": "Describe whether there was any type of fire protection system or fire prevention technology focused on reducing damage from cooking fires installed above or in proximity of the cooking appliance.",
+          "x-ui-hint": "Select one."
+        },
+        "suppression_types": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeSuppressCookingValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Suppression Types",
+          "x-ui-label": "Describe the type(s) of system present.",
+          "x-ui-hint": "Select all that apply."
+        },
+        "operation_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeSuppressOperationValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-ui-label": "Describe the operation of the suppression system.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "CookingFireSuppressionPresentPayload"
+    },
+    "TypeSuppressCookingValue": {
+      "type": "string",
+      "enum": [
+        "COMMERCIAL_HOOD_SUPPRESSION",
+        "ELECTRIC_POWER_CUTOFF_DEVICE",
+        "OTHER",
+        "RESIDENTIAL_HOOD_MOUNTED",
+        "TEMPERATURE_LIMITING_STOVE"
+      ],
+      "title": "TypeSuppressCookingValue"
+    },
+    "TypeSuppressOperationValue": {
+      "type": "string",
+      "enum": [
+        "NO_OPERATION",
+        "OPERATED_EFFECTIVE",
+        "OPERATED_NOT_EFFECTIVE"
+      ],
+      "title": "TypeSuppressOperationValue"
+    },
+    "CookingFireSuppressionNotPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOT_PRESENT",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Type"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "CookingFireSuppressionNotPresentPayload"
+    }
+  }
+}

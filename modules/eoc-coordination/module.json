@@ -1,0 +1,75 @@
+{
+  "id": "eoc-coordination",
+  "name": "EOC Coordination",
+  "version": "0.1.0-alpha",
+  "type": "module",
+  "description": "Optional EOC activations, operational periods, objectives, resources, staffing, activity logs, handoffs, operational status and situation reports with review and printing. Disabling preserves saved records.",
+  "minimum_core_version": "1.3.55",
+  "namespace": "Modules\\EocCoordination\\",
+  "dependencies": [],
+  "permissions": [
+    {
+      "slug": "eoc.manage",
+      "name": "Eoc Manage",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "eoc.print",
+      "name": "Eoc Print",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "eoc.restore",
+      "name": "Eoc Restore",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "eoc.view",
+      "name": "Eoc View",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "eoc.void",
+      "name": "Eoc Void",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "eoc_status.manage",
+      "name": "Eoc Status Manage",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "eoc_status.view",
+      "name": "Eoc Status View",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "sitreps.approve",
+      "name": "Sitreps Approve",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "sitreps.create",
+      "name": "Sitreps Create",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "sitreps.print",
+      "name": "Sitreps Print",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "sitreps.update",
+      "name": "Sitreps Update",
+      "description": "Authorized EOC coordination and situation reporting"
+    },
+    {
+      "slug": "sitreps.view",
+      "name": "Sitreps View",
+      "description": "Authorized EOC coordination and situation reporting"
+    }
+  ],
+  "routes": "routes.php",
+  "navigation": "navigation.php",
+  "health": "health.php"
+}

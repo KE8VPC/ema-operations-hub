@@ -112,11 +112,13 @@ final class AccessController
             $pdo->prepare('DELETE FROM organization_capability_assignments WHERE organization_id=?')->execute([$id]);
             $insert=$pdo->prepare('INSERT INTO organization_capability_assignments(organization_id,capability_id,is_primary,created_by,created_at) VALUES(?,?,?,?,NOW())');
             foreach($capabilityIds as $capabilityId)$insert->execute([$id,$capabilityId,$capabilityId===$primaryCapabilityId?1:0,(int)Auth::user()['id']]);
+            if (isset(\App\Core\ModuleRegistry::enabled()['neris-reporting'])) {
             if ($nerisId !== '' || $nerisType !== '' || $nerisEnrollment !== 'not_enrolled' || $headquartersFips !== '' || $stateReportingId !== '') {
                 $pdo->prepare("INSERT INTO reporting_system_entities(organization_id,reporting_system,external_entity_id,external_entity_type,reporting_enabled,enrollment_status,integration_status,headquarters_fips,state_reporting_id,created_by,updated_by,created_at,updated_at) VALUES(?,'neris',?,?,?,?,? ,?,?,?, ?,NOW(),NOW()) ON DUPLICATE KEY UPDATE external_entity_id=VALUES(external_entity_id),external_entity_type=VALUES(external_entity_type),reporting_enabled=VALUES(reporting_enabled),enrollment_status=VALUES(enrollment_status),headquarters_fips=VALUES(headquarters_fips),state_reporting_id=VALUES(state_reporting_id),updated_by=VALUES(updated_by),updated_at=NOW()")->execute([$id,$nerisId?:null,$nerisType?:null,$nerisEnabled,$nerisEnrollment,'not_configured',$headquartersFips?:null,$stateReportingId?:null,(int)Auth::user()['id'],(int)Auth::user()['id']]);
             } else {
                 $pdo->prepare("UPDATE reporting_system_entities SET external_entity_id=NULL,external_entity_type=NULL,reporting_enabled=0,enrollment_status='not_enrolled',headquarters_fips=NULL,state_reporting_id=NULL,updated_by=?,updated_at=NOW() WHERE organization_id=? AND reporting_system='neris'")->execute([(int)Auth::user()['id'],$id]);
             }
+            } // Disabled NERIS module preserves its stored reporting identity.
             $pdo->commit();
         } catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
         Audit::log('admin.organization_saved', 'organization', $id, ['fire_department_id_configured'=>$fireDepartmentId!=='']);

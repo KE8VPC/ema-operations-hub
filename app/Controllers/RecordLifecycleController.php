@@ -41,29 +41,6 @@ final class RecordLifecycleController
         Url::redirect($restore ? 'incidents/view?id=' . $id : 'incidents');
     }
 
-    public function voidEoc(): void { $this->eocAction(false); }
-    public function restoreEoc(): void { $this->eocAction(true); }
-
-    private function eocAction(bool $restore): void
-    {
-        Auth::requirePermission($restore ? 'eoc.restore' : 'eoc.void');
-        Csrf::verify();
-        $id = (int) Request::input('id');
-        $reason = trim((string) Request::input('reason'));
-        if (!$restore && (mb_strlen($reason) < 5 || mb_strlen($reason) > 500)) throw new HttpException(422, 'Provide a reason between 5 and 500 characters for voiding the activation.');
-        $stmt = Database::connection()->prepare('SELECT * FROM eoc_activations WHERE id=?');
-        $stmt->execute([$id]);
-        $activation = $stmt->fetch();
-        if (!$activation) throw new HttpException(404, 'EOC activation not found.');
-        if (!AgencyScope::canManageEoc((int) $activation['organization_id'])) throw new HttpException(403, 'Only an authorized member of the owning organization can change this activation.');
-        if ($restore && !$activation['voided_at']) throw new HttpException(409, 'This EOC activation is not currently voided.');
-        if (!$restore && $activation['voided_at']) throw new HttpException(409, 'This EOC activation is already voided.');
-        if ($restore) Database::connection()->prepare('UPDATE eoc_activations SET voided_at=NULL,voided_by=NULL,void_reason=NULL,restored_at=NOW(),restored_by=?,updated_at=NOW() WHERE id=? AND voided_at IS NOT NULL')->execute([Auth::user()['id'], $id]);
-        else Database::connection()->prepare('UPDATE eoc_activations SET voided_at=NOW(),voided_by=?,void_reason=?,updated_at=NOW() WHERE id=? AND voided_at IS NULL')->execute([Auth::user()['id'], $reason, $id]);
-        $event = $restore ? 'eoc.restored' : 'eoc.voided';
-        Audit::log($event, 'eoc_activation', $id, ['reason' => $reason]);
-        EventBus::publish($event, 'eoc_activation', $id, (int) $activation['organization_id'], ['activation_number' => $activation['activation_number'], 'reason' => $reason]);
-        Session::flash('success', $restore ? 'EOC activation restored.' : 'EOC activation voided.');
-        Url::redirect($restore ? 'eoc/view?id=' . $id : 'eoc');
-    }
+    public function voidEoc():void {require_once ROOT_PATH.'/modules/eoc-coordination/compatibility.php';(new \Modules\EocCoordination\Controllers\EocLifecycleController())->voidEoc();}
+    public function restoreEoc():void {require_once ROOT_PATH.'/modules/eoc-coordination/compatibility.php';(new \Modules\EocCoordination\Controllers\EocLifecycleController())->restoreEoc();}
 }

@@ -7,7 +7,7 @@ namespace App\Core {
  class Csrf {public static function field(){return '<input type="hidden" name="_csrf" value="fixture">';}}
  class Migrations {const APP_VERSION='fixture';public static function pending(){return [];}}
  class ModuleMigrator {public static function pending(...$args){return [];}}
- class ModuleRegistry {public static function navigation(){return [['module_id'=>'operational-map','url'=>'operational-map','label'=>'Maps','permission'=>'mapping.view']];}public static function all(){return [];}}
+ class ModuleRegistry {public static function enabled(){return ['eoc-coordination'=>['enabled'=>true],'help-center'=>['enabled'=>true]];}public static function navigation(){return [['module_id'=>'operational-map','url'=>'operational-map','label'=>'Maps','permission'=>'mapping.view']];}public static function all(){return [];}}
  class Request {public static function path(){return '/about';}}
  class SafeHtml {public static function footer($s){return $s;}}
  class Session {public static function pullFlash($s){return null;}}

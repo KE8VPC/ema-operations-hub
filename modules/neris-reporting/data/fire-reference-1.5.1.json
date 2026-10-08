@@ -1,0 +1,343 @@
+{
+  "source": "https://api.neris.fsri.org/v1/openapi.json",
+  "checked": "2026-10-07",
+  "version": "1.5.1",
+  "source_sha256": "71b839f8d4da7556cd753c72865230bb10b81bc016f69b8f1b495433c322cbb5",
+  "schemas": {
+    "FirePayload": {
+      "properties": {
+        "location_detail": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/StructureFireLocationDetailPayload"
+            },
+            {
+              "$ref": "#/components/schemas/OutsideFireLocationDetailPayload"
+            }
+          ],
+          "title": "Location Detail",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "OUTSIDE": "#/components/schemas/OutsideFireLocationDetailPayload",
+              "STRUCTURE": "#/components/schemas/StructureFireLocationDetailPayload"
+            }
+          }
+        },
+        "water_supply": {
+          "$ref": "#/components/schemas/TypeWaterSupplyValue",
+          "description": "Describes the type of water supply utilized for the incident.",
+          "x-ui-label": "Describes the type of water supply utilized for the incident.",
+          "x-ui-hint": "Select one."
+        },
+        "investigation_needed": {
+          "$ref": "#/components/schemas/TypeFireInvestNeedValue",
+          "description": "Assessment by incident commander and/or officer in charge of the incident as to whether the fire necessitated a formal fire investigation.",
+          "x-ui-label": "Assessment by incident commander and/or officer in charge of the incident as to whether the fire necessitated a formal fire investigation.",
+          "x-ui-hint": "Select one."
+        },
+        "investigation_types": {
+          "items": {
+            "$ref": "#/components/schemas/TypeFireInvestValue"
+          },
+          "type": "array",
+          "title": "Investigation Types",
+          "description": "Categorizes the general type of investigation completed at the structure fire incident.",
+          "x-ui-label": "Categorizes the general type of investigation completed at the structure fire incident.",
+          "x-ui-hint": "Select all that apply."
+        },
+        "suppression_appliances": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeSuppressApplianceValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Suppression Appliances",
+          "description": "Describes the appliances used for suppression.",
+          "x-ui-label": "Describe the extinguishment tools used for fire suppression.",
+          "x-ui-hint": "Select all that apply."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "location_detail",
+        "water_supply",
+        "investigation_needed",
+        "investigation_types"
+      ],
+      "title": "FirePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- If `NONE` is included in `suppression_appliances` it must be the only item in the array.\n- If `NONE` is included in `investigation_types` it must be the only item in the array.\n\n</details>"
+    },
+    "StructureFireLocationDetailPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "STRUCTURE",
+          "title": "Type",
+          "default": "STRUCTURE"
+        },
+        "progression_evident": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Progression Evident",
+          "description": "Whether the fire extended beyond the conditions found upon arrival.",
+          "x-ui-label": "Did the fire extend beyond the conditions found upon arrival?"
+        },
+        "floor_of_origin": {
+          "type": "integer",
+          "title": "Floor Of Origin",
+          "description": "Story above or below ground of fire origin. Negative integer is below ground, positive is above ground. 1 is ground floor.",
+          "examples": [
+            1,
+            2,
+            3
+          ],
+          "x-ui-label": "The presumed story above or below ground of fire origin.",
+          "x-ui-hint": "Negative values are below ground, positive values are above ground. 1 is ground floor. If unknown, enter zero."
+        },
+        "arrival_condition": {
+          "$ref": "#/components/schemas/TypeFireConditionArrivalValue",
+          "description": "Fire conditions upon arriving on the scene of the incident.",
+          "x-ui-label": "The fire conditions upon arriving on the scene of the incident",
+          "x-ui-hint": "Select one."
+        },
+        "damage_type": {
+          "$ref": "#/components/schemas/TypeFireBldgDamageValue",
+          "description": "Rating of damage to the fire building of origin as selected from a list of values.",
+          "x-ui-label": "Rating of damage to the fire building of origin.",
+          "x-ui-hint": "Select one."
+        },
+        "room_of_origin_type": {
+          "$ref": "#/components/schemas/TypeRoomValue",
+          "description": "Type of room of origin of the fire.",
+          "x-ui-label": "The presumed room of origin of the fire.",
+          "x-ui-hint": "Select one."
+        },
+        "cause": {
+          "$ref": "#/components/schemas/TypeFireCauseInValue",
+          "description": "General categorization of the cause (or likely cause) of the structure fire.",
+          "x-ui-label": "General categorization of the cause (or likely cause) of the structure fire.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "floor_of_origin",
+        "arrival_condition",
+        "damage_type",
+        "room_of_origin_type",
+        "cause"
+      ],
+      "title": "StructureFireLocationDetailPayload"
+    },
+    "OutsideFireLocationDetailPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "OUTSIDE",
+          "title": "Type",
+          "default": "OUTSIDE"
+        },
+        "acres_burned": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Acres Burned",
+          "description": "Estimated number of acres burned during the incident.",
+          "examples": [
+            "0.5"
+          ],
+          "x-ui-label": "Estimated number of acres burned during the incident."
+        },
+        "violated_local_ordinance": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Violated Local Ordinance",
+          "description": "",
+          "x-ui-label": "Did the presence of the fire violate a local ordinance, like a burn ban?"
+        },
+        "cause": {
+          "$ref": "#/components/schemas/TypeFireCauseOutValue",
+          "description": "General categorization of the cause (or likely cause) of the outdoor fire.",
+          "x-ui-label": "General categorization of the cause (or likely cause) of the structure fire.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "cause"
+      ],
+      "title": "OutsideFireLocationDetailPayload"
+    },
+    "TypeWaterSupplyValue": {
+      "type": "string",
+      "enum": [
+        "DRAFT_FROM_STATIC_SOURCE",
+        "FOAM_ADDITIVE",
+        "HYDRANT_GREATER_500",
+        "HYDRANT_LESS_500",
+        "NONE",
+        "NURSE_OTHER_APPARATUS",
+        "SUPPLY_FROM_FIRE_BOAT",
+        "TANK_WATER",
+        "WATER_TENDER_SHUTTLE"
+      ],
+      "title": "TypeWaterSupplyValue"
+    },
+    "TypeFireInvestNeedValue": {
+      "type": "string",
+      "enum": [
+        "NO",
+        "NOT_APPLICABLE",
+        "NOT_EVALUATED",
+        "NO_CAUSE_OBVIOUS",
+        "OTHER",
+        "YES"
+      ],
+      "title": "TypeFireInvestNeedValue"
+    },
+    "TypeFireInvestValue": {
+      "type": "string",
+      "enum": [
+        "INVESTIGATED_BY_ARSON_FIRE_INVESTIGATOR",
+        "INVESTIGATED_BY_FIRE_AND_EXPLOSION_INVESTIGATOR",
+        "INVESTIGATED_BY_INSURANCE",
+        "INVESTIGATED_BY_NONFIRE_LAW_ENFORCEMENT",
+        "INVESTIGATED_BY_OTHER",
+        "INVESTIGATED_BY_OUTSIDE_AGENCY",
+        "INVESTIGATED_BY_STATE_FIRE_MARSHAL",
+        "INVESTIGATED_ON_SCENE_RESOURCE",
+        "NONE"
+      ],
+      "title": "TypeFireInvestValue"
+    },
+    "TypeSuppressApplianceValue": {
+      "type": "string",
+      "enum": [
+        "AERIAL_MASTER_STREAM",
+        "AIRATTACK_HELITACK",
+        "BOOSTER_FIRE_HOSE",
+        "BUILDING_FDC",
+        "BUILDING_STANDPIPE",
+        "ELEVATED_MASTER_STREAM_STANDPIPE",
+        "FIRE_EXTINGUISHER",
+        "GROUND_MONITOR",
+        "MASTER_STREAM",
+        "MEDIUM_DIAMETER_FIRE_HOSE",
+        "NONE",
+        "OTHER",
+        "SMALL_DIAMETER_FIRE_HOSE"
+      ],
+      "title": "TypeSuppressApplianceValue"
+    },
+    "TypeFireCauseOutValue": {
+      "type": "string",
+      "enum": [
+        "BATTERY_POWER_STORAGE",
+        "DEBRIS_OPEN_BURNING",
+        "EQUIPMENT_VEHICLE_USE",
+        "FIREARMS_EXPLOSIVES",
+        "FIREWORKS",
+        "INCENDIARY",
+        "NATURAL",
+        "POWER_GEN_TRANS_DIST",
+        "RAILROAD_OPS_MAINTENANCE",
+        "RECREATION_CEREMONY",
+        "SMOKING_MATERIALS_ILLICIT_DRUGS",
+        "SPREAD_FROM_CONTROLLED_BURN",
+        "STRUCTURE",
+        "UNABLE_TO_BE_DETERMINED"
+      ],
+      "title": "TypeFireCauseOutValue"
+    },
+    "TypeFireConditionArrivalValue": {
+      "type": "string",
+      "enum": [
+        "FIRE_OUT_UPON_ARRIVAL",
+        "FIRE_SPREAD_BEYOND_STRUCTURE",
+        "NO_SMOKE_FIRE_SHOWING",
+        "SMOKE_FIRE_SHOWING",
+        "SMOKE_SHOWING",
+        "STRUCTURE_INVOLVED"
+      ],
+      "title": "TypeFireConditionArrivalValue"
+    },
+    "TypeFireBldgDamageValue": {
+      "type": "string",
+      "enum": [
+        "AFFECTED",
+        "INACCESSIBLE",
+        "MAJOR_DAMAGE",
+        "MINOR_DAMAGE",
+        "MODERATE_DAMAGE",
+        "NO_DAMAGE"
+      ],
+      "title": "TypeFireBldgDamageValue"
+    },
+    "TypeRoomValue": {
+      "type": "string",
+      "enum": [
+        "ASSEMBLY",
+        "ATTIC",
+        "BALCONY_PORCH_DECK",
+        "BASEMENT",
+        "BATHROOM",
+        "BEDROOM",
+        "GARAGE",
+        "HALLWAY_FOYER",
+        "KITCHEN",
+        "LIVING_SPACE",
+        "OFFICE",
+        "OTHER",
+        "UNKNOWN",
+        "UTILITY_ROOM"
+      ],
+      "title": "TypeRoomValue"
+    },
+    "TypeFireCauseInValue": {
+      "type": "string",
+      "enum": [
+        "ACT_OF_NATURE",
+        "BATTERY_POWER_STORAGE",
+        "CHEMICAL",
+        "COOKING",
+        "ELECTRICAL",
+        "EXPLOSIVES_FIREWORKS",
+        "HEAT_FROM_ANOTHER_OBJECT",
+        "INCENDIARY",
+        "OPEN_FLAME",
+        "OPERATING_EQUIPMENT",
+        "OTHER_HEAT_SOURCE",
+        "SMOKING_MATERIALS_ILLICIT_DRUGS",
+        "UNABLE_TO_BE_DETERMINED"
+      ],
+      "title": "TypeFireCauseInValue"
+    }
+  }
+}

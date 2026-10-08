@@ -1,0 +1,187 @@
+{
+  "version": "1.5.1",
+  "source": "https://api.neris.fsri.org/v1/openapi.json",
+  "checked": "2026-10-07",
+  "schemas": {
+    "IncidentBasePayload": {
+      "properties": {
+        "people_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "People Present",
+          "description": "Whether people were present at the time of the incident.",
+          "x-ui-label": "Describe whether there were people present."
+        },
+        "animals_rescued": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Animals Rescued",
+          "description": "Total number of animals rescued.",
+          "examples": [
+            1
+          ],
+          "x-ui-label": "Number of animals rescued during the incident."
+        },
+        "displacement_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Displacement Count",
+          "description": " Number of people/businesses displaced.",
+          "x-ui-label": "Total number of occupants/businesses that were displaced from the primary incident location."
+        },
+        "department_neris_id": {
+          "type": "string",
+          "pattern": "^FD\\d{8}$",
+          "title": "Department Neris Id",
+          "description": "NERIS ID of the reporting Fire Department.",
+          "examples": [
+            "FD24027000"
+          ],
+          "x-ui-label": "NERIS ID"
+        },
+        "incident_number": {
+          "type": "string",
+          "pattern": "[\\w\\-\\:]+",
+          "title": "Incident Number",
+          "description": "The department's internal ID for the incident.",
+          "examples": [
+            "IN20240703HAWV"
+          ]
+        },
+        "person_experiencing_homelessness": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Person Experiencing Homelessness",
+          "description": "Not all response interactions with the homeless are tied to a location use. This allows for the classification of the interaction regardless of the where the incident occured.",
+          "x-ui-label": "Did the incident response involve interactions with a person experiencing homelessness?"
+        },
+        "displacement_causes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeDisplaceCauseValueRelIncident"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Displacement Causes",
+          "description": "Causes of displacement.",
+          "x-ui-label": "Apparent cause of the displacement(s)."
+        },
+        "impediment_narrative": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Impediment Narrative",
+          "description": "Description of any obstacles that impacted the incident.",
+          "x-ui-label": "Please provide a description of any obstacles that impacted the incident.",
+          "x-ui-hint": "Please take care to avoid entering any personal identifying information."
+        },
+        "outcome_narrative": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome Narrative",
+          "description": "Description of the final disposition of the incident.",
+          "x-ui-label": "Please provide a description of the final disposition of the incident.",
+          "x-ui-hint": "Please take care to avoid entering any personal identifying information."
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "polygon": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HighPrecisionGeoMultipolygon"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location": {
+          "$ref": "#/components/schemas/LocationPayload"
+        },
+        "location_use": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LocationUsePayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "department_neris_id",
+        "incident_number",
+        "location"
+      ],
+      "title": "IncidentBasePayload"
+    },
+    "TypeDisplaceCauseValueRelIncident": {
+      "type": "string",
+      "enum": [
+        "COLLAPSE",
+        "FIRE",
+        "HAZARDOUS_SITUATION",
+        "OTHER",
+        "SMOKE",
+        "UTILITIES",
+        "WATER"
+      ],
+      "title": "TypeDisplaceCauseValueRelIncident"
+    }
+  }
+}

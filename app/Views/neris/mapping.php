@@ -1,13 +1,3 @@
-<?php use App\Core\{View,Url,NerisAgencyReports}; ?>
-<div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3"><div><h1 class="h2">NERIS field mapping preview</h1><p><?=View::e($agency['name'].' · '.$incident['name'])?></p></div><a class="btn btn-outline-secondary align-self-start" href="<?=View::e(Url::to(NerisAgencyReports::url((int)$incident['id'],(int)$agency['id'])))?>">Back to reporting draft</a></div>
-<div class="alert alert-info">Read-only development preview. This shows the currently mapped base, incident-type, dispatch, unit-response, agency action, aid and applicable fire/medical/hazardous-situation alarm/suppression, casualty/rescue, exposure and additional-hazard fields. It is incomplete, has not passed official-schema validation and cannot be submitted. Opening this page does not change the draft or its review status.</div>
-<?php if($mapping['attention']):?><div class="card mb-3"><div class="card-header">Details to review</div><ul class="list-group list-group-flush"><?php foreach($mapping['attention'] as $item):?><li class="list-group-item"><?=View::e($item)?></li><?php endforeach;?></ul></div><?php endif;?>
-<div class="card mb-3"><div class="card-header">Mapped NERIS fields · reference 1.5.1</div><div class="card-body"><pre class="mb-0" style="max-height:65vh;overflow:auto"><?=View::e(json_encode($mapping['mapped_sections'],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR))?></pre></div></div>
-<div class="card mb-3"><div class="card-header">Mapping still to complete</div><ul class="list-group list-group-flush"><?php foreach($mapping['remaining_sections'] as $item):?><li class="list-group-item"><?=View::e($item)?></li><?php endforeach;?></ul></div>
-<p class="text-secondary">Township and verification notes remain local information. They are not assigned to a different official address field. Unknown facts are not filled from the incident title, CAD description or shared incident number.</p>
-
-<p class="text-secondary">Dispatch unit responses are prepared from the saved agency unit entries. They are not a separate feed from a dispatch provider. Local unit tasks, notes and actions remain separate from the agency action summary.</p>
-
-<div class="card mb-3"><div class="card-header">Official-reference structural checks</div><div class="card-body"><p>Checked locally against the pinned NERIS 1.5.1 structure. These checks do not include all provider semantic rules, enrollment or submission acceptance.</p><?php if($mapping['structural_errors']):?><ul><?php foreach($mapping['structural_errors'] as $error):?><li><?=View::e($error)?></li><?php endforeach;?></ul><?php else:?><p class="mb-0">No structural errors found in the mapped fields. Complete reporting validation and provider acceptance are still pending.</p><?php endif;?></div></div>
-
-<p><a class="btn btn-primary" href="<?=View::e(Url::to('incidents/neris/prepare?incident_id='.$incident['id'].'&organization_id='.$agency['id']))?>">Prepare agency report and review all checks</a></p>
+<?php
+// Compatibility view; implementation belongs to the NERIS Reporting module.
+require dirname(__DIR__,3).'/modules/neris-reporting/Views/mapping.php';

@@ -1,28 +1,3 @@
-<?php use App\Core\Auth;use App\Core\Csrf;use App\Core\Url;use App\Core\View;
-$statusColors=['planned'=>'secondary','in_progress'=>'primary','completed'=>'success','deferred'=>'warning','cancelled'=>'dark'];
-$priorityColors=['high'=>'danger','medium'=>'warning','low'=>'secondary'];
-?>
-<section class="card shadow-sm mt-3" id="operational-objectives">
- <div class="card-header d-flex justify-content-between"><strong>Operational Objectives</strong><span class="badge text-bg-secondary"><?=count($objectives)?> tracked</span></div>
- <div class="card-body"><p class="text-secondary">Numbered, accountable objectives for this activation or a specific operational period. Completion requires an explicit status update; objectives are not automatically published in a SITREP.</p>
- <?php if($objectives):?><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Objective</th><th>Priority / status</th><th>Owner / period</th><th>Target / completion</th><th></th></tr></thead><tbody><?php foreach($objectives as $item):?><tr>
-  <td><strong>#<?=$item['objective_number']?> · <?=View::e($item['title'])?></strong><br><small><?=nl2br(View::e($item['description']?:'No supporting detail recorded.'))?></small><?php if($item['sensitivity']==='restricted'):?> <span class="badge text-bg-dark">Restricted</span><?php endif;?></td>
-  <td><span class="badge text-bg-<?=$priorityColors[$item['priority']]??'secondary'?>"><?=View::e(ucfirst($item['priority']))?></span> <span class="badge text-bg-<?=$statusColors[$item['status']]??'secondary'?>"><?=View::e(ucwords(str_replace('_',' ',$item['status'])))?></span></td>
-  <td><?=View::e($item['assigned_to']?:'Unassigned')?><?php if($item['period_number']):?><br><small>Period <?=$item['period_number']?></small><?php else:?><br><small>Activation-wide</small><?php endif;?></td>
-  <td><?=View::e($item['target_at']?View::dateTime($item['target_at']):'No target set')?><?php if($item['completed_at']):?><br><small>Completed <?=View::e(View::dateTime($item['completed_at']))?></small><?php endif;?><?php if($item['completion_notes']):?><br><small><?=nl2br(View::e($item['completion_notes']))?></small><?php endif;?></td>
-  <td><?php if(Auth::can('eoc.manage')):?><a class="btn btn-sm btn-outline-primary" href="<?=Url::to('eoc/view?id='.$activation['id'].'&objective_id='.$item['id'].'#operational-objectives')?>">Edit</a><?php endif;?></td>
- </tr><?php endforeach;?></tbody></table></div><?php else:?><div class="alert alert-info">No structured operational objectives have been recorded for this activation.</div><?php endif;?>
- <?php if(Auth::can('eoc.manage')&&!$activation['voided_at']):$draft=$editingObjective??[];?><hr><h3 class="h5"><?=$editingObjective?'Edit':'Add'?> operational objective</h3><form method="post" action="<?=Url::to('eoc/objective')?>"><?=Csrf::field()?><input type="hidden" name="activation_id" value="<?=$activation['id']?>"><?php if($editingObjective):?><input type="hidden" name="id" value="<?=$editingObjective['id']?>"><?php endif;?><div class="row g-3">
-  <div class="col-lg-8"><label class="form-label">Objective</label><input class="form-control" name="title" maxlength="190" required value="<?=View::e($draft['title']??'')?>"></div>
-  <div class="col-md-4"><label class="form-label">Operational period</label><select class="form-select" name="operational_period_id"><option value="">Activation-wide</option><?php foreach($periods as $period):?><option value="<?=$period['id']?>" <?=($draft['operational_period_id']??'')==$period['id']?'selected':''?>>Period <?=$period['period_number']?> · <?=View::e(View::dateTime($period['start_at']))?></option><?php endforeach;?></select></div>
-  <div class="col-12"><label class="form-label">Supporting detail</label><textarea class="form-control" name="description" maxlength="10000" rows="3"><?=View::e($draft['description']??'')?></textarea></div>
-  <div class="col-md-3"><label class="form-label">Priority</label><select class="form-select" name="priority"><?php foreach(['high'=>'High','medium'=>'Medium','low'=>'Low'] as $value=>$label):?><option value="<?=$value?>" <?=($draft['priority']??'medium')===$value?'selected':''?>><?=$label?></option><?php endforeach;?></select></div>
-  <div class="col-md-3"><label class="form-label">Status</label><select class="form-select" name="status"><?php foreach(['planned'=>'Planned','in_progress'=>'In progress','completed'=>'Completed','deferred'=>'Deferred','cancelled'=>'Cancelled'] as $value=>$label):?><option value="<?=$value?>" <?=($draft['status']??'planned')===$value?'selected':''?>><?=$label?></option><?php endforeach;?></select></div>
-  <div class="col-md-3"><label class="form-label">Assigned owner</label><input class="form-control" name="assigned_to" maxlength="190" value="<?=View::e($draft['assigned_to']??'')?>"></div>
-  <div class="col-md-3"><label class="form-label">Target date and time</label><input class="form-control" type="datetime-local" name="target_at" value="<?=View::e(!empty($draft['target_at'])?date('Y-m-d\TH:i',strtotime($draft['target_at'])):'')?>"></div>
-  <div class="col-md-3"><label class="form-label">Sensitivity</label><select class="form-select" name="sensitivity"><option value="internal" <?=($draft['sensitivity']??'internal')==='internal'?'selected':''?>>Internal</option><option value="restricted" <?=($draft['sensitivity']??'')==='restricted'?'selected':''?>>Restricted</option></select></div>
-  <div class="col-md-9"><label class="form-label">Completion evidence or disposition</label><textarea class="form-control" name="completion_notes" maxlength="5000" rows="2"><?=View::e($draft['completion_notes']??'')?></textarea></div>
-  <div class="col-12 text-end"><?php if($editingObjective):?><a class="btn btn-outline-secondary" href="<?=Url::to('eoc/view?id='.$activation['id'].'#operational-objectives')?>">Cancel edit</a><?php endif;?> <button class="btn btn-primary"><?=$editingObjective?'Save objective':'Add objective'?></button></div>
- </div></form><?php endif;?>
- </div>
-</section>
+<?php
+// Compatibility view for existing integrations.
+require dirname(__DIR__,3).'/modules/eoc-coordination/Views/eoc/operational-objectives.php';

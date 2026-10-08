@@ -1,5 +1,21 @@
 <?php
 return [
+ ['title'=>'Configuration backup and preconfigured fresh installation','permission'=>'system.update','steps'=>[
+ 'Site Administrators open Administration, Configuration backup. Download the backup before replacing any installation files or database. This is a configuration backup, not a full copy of the site.',
+ 'Choose a passphrase of at least 16 characters and keep it separately. Check Include protected connection credentials if Active911, Google or SMTP/API credentials should survive the reset. Download the encrypted .opshub file and keep a second safe copy.',
+ 'Accounts, passwords, role assignments, incidents, CAD calls, audio recordings, reports, documents, imported GIS features, logos and uploaded files are excluded. Export approved GIS snapshots separately. Reinvite users and reupload logos afterward.',
+ 'Extract the fresh-install ZIP into an empty site root and use a new empty database. Keep the old installation as a recovery copy until the backup preview and restored settings have been checked. Do not unzip a fresh-install package over a live installation as a cleanup method.',
+ 'During setup, select the modules used by the backup. Sign in as the new setup administrator, open Configuration backup, choose the encrypted file and enter its passphrase. Preview the sections and resolve missing module or migration items.',
+ 'The source administrator agency replaces the setup agency. Other agencies and their configuration links are recreated. Type RESTORE to apply the preview. The passphrase is not retained. A preview expires after 10 minutes and a completed restore cannot be repeated on the same installation.',
+ 'Polling, pager scanning and email delivery remain off. Check saved credentials, file paths and connection settings, recreate agency users and permissions, and enable only the jobs you are ready to test. The tool does not contact Active911 or Google during restore.'
+ ]],
+ ['title'=>'Core features and optional reporting modules','permission'=>'modules.manage','steps'=>[
+ 'Help and How-To is a core component. It is included in setup and cannot be deactivated. Guides still follow your account permissions.',
+ 'NERIS Reporting and EOC Coordination are optional modules. EOC Coordination includes activations, staffing, objectives, resources, logs, handoffs and situation reports.',
+ 'Situational Awareness and Weather and Alerts are separate optional modules. Choose the capabilities needed during setup or use Administration, Modules afterward.',
+ 'Deactivating a module hides its pages and controls and preserves stored records. Reactivating makes those records available again. Existing agency permissions still apply.',
+ 'After uploading this conversion into the site root, apply System Updates 101 and 102. Historical database migrations are preserved; do not replay them manually.'
+ ]],
   [
     'title' => 'Primary location use',
     'permission' => 'neris_reports.view',

@@ -36,6 +36,8 @@ NERIS verification is deferred by the operator until the reporting implementatio
 
 ## Later work
 
+- **OpenWhispr pager-audio transcription:** evaluate OpenWhispr for turning audio pages into reviewable transcripts and suggested incident information. Confirm integration, deployment and licensing options first; preserve original audio and timestamps, agency access and reviewer corrections. Optional and disabled by default; reviewed suggestions must not silently replace CAD facts or create duplicate incidents.
+
 - Research OpenFEMA datasets and API access: useful Ohio/county datasets, access requirements, filtering, pagination, usage limits, caching and possible Hub integrations.
 
 - Road closures: **Automatically expire closure** on by default, with **Use expected reopening time** to use the entered estimate. Remove expired closures from active maps and withdraw public notices while retaining history; no expiration is scheduled without a time, and users can turn automatic expiration off.
@@ -72,3 +74,8 @@ NERIS unit medical and transport: Core update 099 uploaded and migrated by the o
 NERIS mapping and preparation: mapping updates and structural checking uploaded by the operator. Core update 100 installed and Site Administrator save/download/outdated-package paths verified in Chrome: optional dispatch codes/comments, non-fire-agency aid, operational times, alternate addresses/attributes, boundary files, unit staging/points, local reporting rules and immutable JSON packages. Local automated checks passed; hosted verification and authorized provider submission remain pending.
 
 NERIS suggestion provenance fix uploaded and verified in Chrome: local review metadata is excluded from official incident-type fields. Agency-only, complete locally-ready and provider acceptance remain pending.
+
+
+### Next: preconfigured fresh testing installation
+
+After core/module cleanup acceptance, build an administrative configuration backup and restore workflow, then commit/push and generate one fresh-install package. Preserve selected site settings, agencies, agency Active911 connections/call rules/sharing settings and other administrative configuration. Exclude imported incidents, CAD call history and pager-audio operational records. Protect credential backups and make restore agency-aware, versioned and reviewable. Keep external polling and delivery off until explicitly enabled after restore. Verify the backup before replacing or removing hosted files/data. Use a preconfigured fresh installation for the next test cycle.

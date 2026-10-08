@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+namespace Modules\NerisReporting\Controllers;
+use App\Core\{Auth,Csrf,Database,NerisAgencyReports,NerisUnitMedicalDetails,HttpException,Request,View,Audit,Session,Url};
+final class NerisUnitMedicalController
+{
+ private function unit(\PDO $pdo,int $reportId,bool $lock=false):array {$stmt=$pdo->prepare('SELECT * FROM neris_unit_responses WHERE id=? AND neris_report_id=?'.($lock?' FOR UPDATE':''));$stmt->execute([(int)Request::input('unit_id'),$reportId]);$unit=$stmt->fetch();if(!$unit)throw new HttpException(404,'Save the unit response before opening its medical and transport page.');return $unit;}
+ public function form():void {Auth::requirePermission('neris_reports.view');[$incident,$agency]=NerisAgencyReports::context((int)Request::input('incident_id'),(int)Request::input('organization_id'));$pdo=Database::connection();NerisUnitMedicalDetails::requireStorage($pdo);$report=NerisAgencyReports::report($pdo,(int)$incident['id'],(int)$agency['id']);$unit=$this->unit($pdo,(int)($report['id']??0));$unitData=json_decode($unit['data_json'],true,32,JSON_THROW_ON_ERROR);$unitMedicalDetails=NerisUnitMedicalDetails::saved($unit);View::render('neris/unit-medical',compact('incident','agency','report','unit','unitData','unitMedicalDetails'));}
+ public function save():void {
+  Auth::requirePermission('neris_reports.edit');Csrf::verify();[$incident,$agency]=NerisAgencyReports::context((int)Request::input('incident_id'),(int)Request::input('organization_id'),true);$pdo=Database::connection();NerisUnitMedicalDetails::requireStorage($pdo);if(Request::input('unit_medical_form_complete')!=='1')throw new HttpException(409,'The complete unit medical form was not received. No changes were saved. Reopen the page before continuing.');$details=NerisUnitMedicalDetails::normalize(Request::post());$pdo->beginTransaction();
+  try{$report=NerisAgencyReports::report($pdo,(int)$incident['id'],(int)$agency['id'],true);if(!$report)throw new HttpException(404,'Agency response not found.');$unit=$this->unit($pdo,(int)$report['id'],true);$revision=Request::input('unit_revision');if(!is_string($revision)||!ctype_digit($revision)||(int)$revision!==(int)$unit['revision'])throw new HttpException(409,'This unit changed after you opened it. Reopen the medical page before saving.');$unitData=json_decode($unit['data_json'],true,32,JSON_THROW_ON_ERROR);$errors=NerisUnitMedicalDetails::unitErrors($details,$unitData);if($errors)throw new HttpException(422,implode(' ',$errors));
+   $pdo->prepare('UPDATE neris_unit_responses SET med_transport_json=?,revision=revision+1,updated_by=?,updated_at=NOW() WHERE id=? AND neris_report_id=?')->execute([json_encode($details,JSON_THROW_ON_ERROR),Auth::user()['id'],$unit['id'],$report['id']]);NerisAgencyReports::invalidate($pdo,(int)$report['id']);$pdo->commit();
+  }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+  Audit::log('neris.unit_medical_saved','neris_unit_response',(int)$unit['id'],['organization_id'=>(int)$agency['id'],'entry_count'=>count($details['entries'])]);Session::flash('success','Unit medical and transport details saved.');Url::redirect('incidents/neris/unit-medical?incident_id='.$incident['id'].'&organization_id='.$agency['id'].'&unit_id='.$unit['id']);
+ }
+}

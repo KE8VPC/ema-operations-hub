@@ -9,7 +9,6 @@ use App\Controllers\AccessController;
 use App\Controllers\SystemController;
 use App\Controllers\AccountController;
 use App\Controllers\IncidentController;
-use App\Controllers\EocController;
 use App\Controllers\IncidentConfigController;
 use App\Controllers\PagerConfigController;
 use App\Controllers\SettingsController;
@@ -20,25 +19,6 @@ use App\Controllers\TwoFactorController;
 use App\Controllers\SecurityController;
 use App\Controllers\ModuleController;
 use App\Controllers\ChangelogController;
-use App\Controllers\NerisReportController;
-use App\Controllers\NerisUnitController;
-use App\Controllers\NerisLocationController;
-use App\Controllers\NerisFireController;
-use App\Controllers\NerisProtectionController;
-use App\Controllers\NerisMedicalController;
-use App\Controllers\NerisHazsitController;
-use App\Controllers\NerisReviewController;
-use App\Controllers\NerisBaseController;
-use App\Controllers\NerisCasualtyController;
-use App\Controllers\NerisExposureController;
-use App\Controllers\NerisHazardsController;
-use App\Controllers\NerisLocationUseController;
-use App\Controllers\NerisUnitMedicalController;
-use App\Controllers\NerisMappingController;
-use App\Controllers\NerisAdditionalController;
-use App\Controllers\NerisPreparationController;
-use App\Controllers\SitrepController;
-use App\Controllers\EocStatusController;
 use App\Controllers\EmailController;
 use App\Controllers\AgencyAdminController;
 use App\Controllers\AgencyActive911Controller;
@@ -116,57 +96,23 @@ final class App
             'POST /incidents/relationship' => [IncidentController::class,'addRelationship'],
             'POST /incidents/activity/correct' => [IncidentController::class,'correctActivity'], 'POST /incidents/assignment/complete' => [IncidentController::class,'completeAssignment'],
             'POST /incidents/classify' => [IncidentController::class,'classify'],
-            'GET /incidents/neris/prepare' => [NerisPreparationController::class,'form'], 'POST /incidents/neris/prepare' => [NerisPreparationController::class,'prepare'], 'GET /incidents/neris/package' => [NerisPreparationController::class,'download'],
-            'GET /incidents/neris/additional' => [NerisAdditionalController::class,'form'], 'POST /incidents/neris/additional' => [NerisAdditionalController::class,'save'],
-            'GET /incidents/neris/mapping' => [NerisMappingController::class,'preview'],
-            'GET /incidents/neris/unit-medical' => [NerisUnitMedicalController::class,'form'], 'POST /incidents/neris/unit-medical' => [NerisUnitMedicalController::class,'save'],
-            'GET /incidents/neris/location-use' => [NerisLocationUseController::class,'form'], 'POST /incidents/neris/location-use' => [NerisLocationUseController::class,'save'],
-            'GET /incidents/neris/hazards' => [NerisHazardsController::class,'form'], 'POST /incidents/neris/hazards' => [NerisHazardsController::class,'save'],
-            'GET /incidents/neris/exposure' => [NerisExposureController::class,'form'], 'POST /incidents/neris/exposure' => [NerisExposureController::class,'save'],
-            'GET /incidents/neris/casualty' => [NerisCasualtyController::class,'form'], 'POST /incidents/neris/casualty' => [NerisCasualtyController::class,'save'],
-            'GET /incidents/neris/base' => [NerisBaseController::class,'form'], 'POST /incidents/neris/base' => [NerisBaseController::class,'save'],
-            'POST /incidents/neris/review' => [NerisReviewController::class,'save'],
-            'GET /incidents/neris/hazsit' => [NerisHazsitController::class,'form'], 'POST /incidents/neris/hazsit' => [NerisHazsitController::class,'save'],
-            'GET /incidents/neris/medical' => [NerisMedicalController::class,'form'], 'POST /incidents/neris/medical' => [NerisMedicalController::class,'save'],
-            'GET /incidents/neris/protection' => [NerisProtectionController::class,'form'], 'POST /incidents/neris/protection' => [NerisProtectionController::class,'save'],
-            'GET /incidents/neris/fire' => [NerisFireController::class,'form'], 'POST /incidents/neris/fire' => [NerisFireController::class,'save'],
-            'GET /incidents/neris/location' => [NerisLocationController::class,'form'], 'POST /incidents/neris/location' => [NerisLocationController::class,'save'],
-            'GET /incidents/neris/unit' => [NerisUnitController::class,'form'], 'POST /incidents/neris/unit' => [NerisUnitController::class,'save'], 'POST /incidents/neris/move-units' => [NerisUnitController::class,'importPrevious'], 'GET /incidents/neris/unit-actions' => [NerisUnitController::class,'reviewActions'], 'POST /incidents/neris/unit-actions' => [NerisUnitController::class,'applyActions'], 'GET /incidents/neris' => [NerisReportController::class,'form'], 'POST /incidents/neris' => [NerisReportController::class,'save'], 'POST /incidents/neris/validate' => [NerisReportController::class,'validateAndSnapshot'],
             'POST /incidents/upload' => [IncidentController::class,'upload'], 'GET /incidents/download' => [IncidentController::class,'download'],
-            'GET /eoc' => [EocController::class,'index'], 'GET /eoc/create' => [EocController::class,'create'], 'POST /eoc/create' => [EocController::class,'store'], 'GET /eoc/edit' => [EocController::class,'edit'], 'POST /eoc/edit' => [EocController::class,'update'], 'GET /eoc/view' => [EocController::class,'show'],
-            'POST /eoc/link-incident' => [EocController::class,'linkIncident'], 'POST /eoc/period' => [EocController::class,'addPeriod'], 'POST /eoc/eei' => [EocController::class,'saveEei'], 'POST /eoc/objective' => [EocController::class,'saveObjective'], 'POST /eoc/resource' => [EocController::class,'saveResourceRequest'],
-            'POST /eoc/log-entry' => [EocController::class,'saveLogEntry'], 'GET /eoc/log-report' => [EocController::class,'logReport'], 'GET /eoc/log-export' => [EocController::class,'logExport'],
-            'POST /eoc/staffing' => [EocController::class,'saveStaffingAssignment'], 'GET /eoc/staffing-report' => [EocController::class,'staffingReport'],
-            'POST /eoc/handoff' => [EocController::class,'saveHandoff'],
-            'POST /eoc/handoff/acknowledge' => [EocController::class,'acknowledgeHandoff'],
-            'POST /eoc/handoff/supersede' => [EocController::class,'supersedeHandoff'],
-            'GET /eoc/handoff-report' => [EocController::class,'handoffReport'],
-            'GET /admin/eoc-status' => [EocStatusController::class,'index'], 'POST /admin/eoc-status' => [EocStatusController::class,'save'], 'POST /admin/eoc-status/level' => [EocStatusController::class,'saveLevel'],
-            'GET /sitreps' => [SitrepController::class,'index'], 'GET /sitreps/create' => [SitrepController::class,'create'], 'POST /sitreps/create' => [SitrepController::class,'store'],
-            'GET /sitreps/edit' => [SitrepController::class,'edit'], 'POST /sitreps/edit' => [SitrepController::class,'update'], 'GET /sitreps/view' => [SitrepController::class,'show'],
-            'POST /sitreps/workflow' => [SitrepController::class,'workflow'], 'GET /sitreps/report' => [SitrepController::class,'print'],
             'GET /admin/incident-config' => [IncidentConfigController::class,'index'], 'POST /admin/incident-config' => [IncidentConfigController::class,'save'],
             'GET /admin/pager-rules' => [PagerConfigController::class,'index'], 'POST /admin/pager-rules/save' => [PagerConfigController::class,'saveRule'], 'POST /admin/pager-schedules/save' => [PagerConfigController::class,'saveSchedule'],
             'GET /admin/footer-settings' => [SettingsController::class,'footer'], 'POST /admin/footer-settings' => [SettingsController::class,'saveFooter'],
             'GET /admin/public-home' => [SettingsController::class,'publicHome'], 'POST /admin/public-home' => [SettingsController::class,'savePublicHome'],
             'GET /admin/security' => [SecurityController::class,'index'], 'POST /admin/security' => [SecurityController::class,'savePolicy'], 'POST /admin/security/reset' => [SecurityController::class,'resetUser'], 'POST /admin/security/clear-required' => [SecurityController::class,'clearUserRequirement'],
+            'GET /admin/configuration-backup' => [\App\Controllers\ConfigurationBackupController::class,'index'], 'POST /admin/configuration-backup/download' => [\App\Controllers\ConfigurationBackupController::class,'download'], 'POST /admin/configuration-backup/preview' => [\App\Controllers\ConfigurationBackupController::class,'preview'], 'POST /admin/configuration-backup/restore' => [\App\Controllers\ConfigurationBackupController::class,'restore'], 'POST /admin/configuration-backup/cancel' => [\App\Controllers\ConfigurationBackupController::class,'cancel'],
             'GET /admin/modules' => [ModuleController::class,'index'], 'POST /admin/modules/activate' => [ModuleController::class,'activate'], 'POST /admin/modules/deactivate' => [ModuleController::class,'deactivate'], 'POST /admin/modules/migrate' => [ModuleController::class,'migrate'],
             'GET /incidents/narrative' => [NarrativeController::class,'form'], 'POST /incidents/narrative/save' => [NarrativeController::class,'save'],
             'POST /incidents/void' => [RecordLifecycleController::class,'voidIncident'], 'POST /incidents/restore' => [RecordLifecycleController::class,'restoreIncident'],
-            'POST /eoc/void' => [RecordLifecycleController::class,'voidEoc'], 'POST /eoc/restore' => [RecordLifecycleController::class,'restoreEoc'],
             'GET /incidents/report' => [ReportController::class,'incident'],
-            'GET /eoc/report' => [ReportController::class,'eoc'],
         ];
         $routes += ModuleRegistry::routes($routes);
         $key = Request::method() . ' ' . $path;
         if (!isset($routes[$key])) throw new HttpException(404, 'The requested page was not found.');
         $printPermissions = [
             'GET /incidents/report' => 'incidents.print',
-            'GET /eoc/report' => 'eoc.print',
-            'GET /eoc/log-report' => 'eoc.print',
-            'GET /eoc/staffing-report' => 'eoc.print',
-            'GET /eoc/handoff-report' => 'eoc.print',
-            'GET /sitreps/report' => 'sitreps.print',
         ];
         if (isset($printPermissions[$key])) Auth::requirePermission($printPermissions[$key]);
         [$class,$method,$permission] = array_pad($routes[$key],3,null);if($permission)Auth::requirePermission((string)$permission);(new $class())->$method();

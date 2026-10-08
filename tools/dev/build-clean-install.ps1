@@ -1,7 +1,7 @@
 param([switch]$StageOnly)
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$label = 'ema-operations-hub-1.3.37-clean-candidate-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+$label = 'ema-operations-hub-1.3.55-fresh-install-20261008'
 $output = Join-Path $repo 'outputs'
 $stage = Join-Path $output ($label + '-files')
 if (Test-Path -LiteralPath $stage) { throw 'Output already exists; choose a new build timestamp.' }
@@ -12,12 +12,12 @@ foreach ($dir in @('app','database','modules','plugins','public','themes')) {
         $rel = [IO.Path]::GetRelativePath($repo,$f.FullName).Replace('\','/')
         if ($rel -like 'modules/developer-example/*') { continue }
         if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked file: $rel" }
-        if ($f.Name -ne '.htaccess' -and $f.Extension -notin @('.php','.sql','.json','.css','.md')) { throw "Unreviewed file type: $rel" }
+        if ($f.Name -ne '.htaccess' -and $f.Extension -notin @('.php','.sql','.json','.css','.md','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html')) { throw "Unreviewed file type: $rel" }
         if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$') { throw "Private/generated path: $rel" }
         $paths.Add($rel)
     }
 }
-foreach ($rel in @('index.php','.htaccess','robots.txt','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','docs/CLEAN-INSTALL-1.3.37.md','docs/RELEASE-1.3.37.md','docs/CLEAN-INSTALL-1.3.37-VERIFICATION.md','docs/ADMINISTRATION-USABILITY-PENDING.md')) { $paths.Add($rel) }
+foreach ($rel in @('index.php','.htaccess','robots.txt','site.webmanifest','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/import-gis-snapshots.php','tools/process-email-queue.php','tools/run-scheduled-jobs.php','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','INSTALL.md','README.md','docs/PRECONFIGURED-FRESH-INSTALL-20261008.md','docs/OPTIONAL-REPORTING-MODULES-20261008.md')) { $paths.Add($rel) }
 $manifest = @()
 foreach ($rel in ($paths | Sort-Object -Unique)) {
     $source = Join-Path $repo $rel

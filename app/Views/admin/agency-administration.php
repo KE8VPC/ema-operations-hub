@@ -70,6 +70,6 @@ $situationalEnabled = (bool) (ModuleRegistry::get('situational-awareness')['enab
     <div class="card-footer"><button class="btn btn-primary">Save agency details</button></div>
 </form>
 
-<?php require ROOT_PATH.'/app/Views/admin/agency-reporting-identity.php';?>
+<?php if(!empty($nerisModuleEnabled)):require ROOT_PATH.'/app/Views/admin/agency-reporting-identity.php';endif;?>
 
-<?php require ROOT_PATH.'/app/Views/admin/agency-neris-suggestions.php';?>
+<?php if(!empty($nerisModuleEnabled)):require ROOT_PATH.'/app/Views/admin/agency-neris-suggestions.php';endif;?>

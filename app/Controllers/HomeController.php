@@ -49,7 +49,7 @@ final class HomeController
             if ($values[$key] !== '' && (!filter_var($values[$key], FILTER_VALIDATE_URL) || !in_array($scheme, ['http','https'], true))) $values[$key] = '';
         }
         $branding=null;if($values['show_logo']==='1'&&(int)$values['organization_id']){$stmt=Database::connection()->prepare('SELECT id,name,logo_file FROM organizations WHERE id=? AND is_active=1');$stmt->execute([(int)$values['organization_id']]);$branding=$stmt->fetch()?:null;if(!$branding||!$branding['logo_file']||!is_file(ROOT_PATH.'/storage/uploads/organization-logos/'.basename((string)$branding['logo_file'])))$branding=null;}
-        $formalStatusConfigured=false;$formalPublicStatus=null;try{if((int)$values['organization_id']){$formalStatusConfigured=EocStatus::internalForOrganization((int)$values['organization_id'])!==null;$formalPublicStatus=EocStatus::publicForOrganization((int)$values['organization_id']);}}catch(\Throwable $error){\App\Core\ErrorHandler::log($error,'public-eoc-status');}
+        $formalStatusConfigured=false;$formalPublicStatus=null;if(!isset(ModuleRegistry::enabled()['eoc-coordination']))$values['show_eoc']='0';try{if(isset(ModuleRegistry::enabled()['eoc-coordination'])&&(int)$values['organization_id']){$formalStatusConfigured=EocStatus::internalForOrganization((int)$values['organization_id'])!==null;$formalPublicStatus=EocStatus::publicForOrganization((int)$values['organization_id']);}}catch(\Throwable $error){\App\Core\ErrorHandler::log($error,'public-eoc-status');}
         $weatherFeed=['enabled'=>false,'available'=>false,'stale'=>false,'message'=>'','alerts'=>[]];
         try{$weatherModule=ModuleRegistry::get('weather-alerts');if($weatherModule&&$weatherModule['enabled']&&class_exists(\Modules\WeatherAlerts\PublicAlertFeed::class))$weatherFeed=\Modules\WeatherAlerts\PublicAlertFeed::current();}catch(\Throwable $error){\App\Core\ErrorHandler::log($error,'public-weather-alerts');}
         View::render('public-home', compact('values','branding','weatherFeed','formalStatusConfigured','formalPublicStatus'), 'public');
@@ -89,10 +89,13 @@ final class HomeController
                 'Active incidents' => (int)$incidentCounts['active_count'],
                 'Critical incidents' => $criticalLevel>0?(int)$incidentCounts['critical_count']:0,
             ];
+            $eocModuleEnabled=isset(ModuleRegistry::enabled()['eoc-coordination']);
+            if($eocModuleEnabled){
             [$eocScope, $eocArgs] = AgencyScope::eocSql('e');
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM eoc_activations e WHERE e.status<>'Deactivated' AND e.voided_at IS NULL AND e.record_classification='Operational' AND $eocScope");
             $stmt->execute($eocArgs);
             $metrics['Active EOC'] = (int) $stmt->fetchColumn();
+            }
             $stmt = $pdo->prepare("SELECT * FROM (SELECT a.content,a.activity_type,a.created_at,u.name author_name,NULL creation_payload,NULL creation_description,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incident_activity a JOIN users u ON u.id=a.created_by JOIN incidents i ON i.id=a.incident_id WHERE $visible UNION ALL SELECT 'Incident created.' content,'Incident created' activity_type,i.created_at,u.name author_name,(SELECT origin.payload FROM event_outbox origin WHERE origin.event_type='incident.created' AND origin.entity_type='incident' AND origin.entity_id=i.id ORDER BY origin.id ASC LIMIT 1) creation_payload,i.description creation_description,i.id incident_id,i.organization_id,i.is_restricted,i.incident_number,i.name incident_name FROM incidents i JOIN users u ON u.id=i.created_by WHERE $visible) latest_activity ORDER BY created_at DESC LIMIT 3");
             $stmt->execute([...$incidentArgs,...$restrictionArgs,...$incidentArgs,...$restrictionArgs]);
             $recent = $stmt->fetchAll();
@@ -104,11 +107,13 @@ final class HomeController
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM incident_activity a JOIN incidents i ON i.id=a.incident_id WHERE a.is_significant=1 AND a.created_at>=DATE_SUB(NOW(),INTERVAL 1 DAY) AND $visible");
             $stmt->execute([...$incidentArgs,...$restrictionArgs]);
             $metrics['Significant events (24h)'] = (int)$stmt->fetchColumn();
+            if($eocModuleEnabled){
             $stmt = $pdo->prepare("SELECT e.* FROM eoc_activations e WHERE e.status<>'Deactivated' AND e.voided_at IS NULL AND e.record_classification='Operational' AND $eocScope ORDER BY e.activated_at DESC LIMIT 1");
             $stmt->execute($eocArgs);
             $activeEoc = $stmt->fetch() ?: null;
             if ($activeEoc && Auth::can('eoc_status.view')) {
                 $formalStatus = EocStatus::internalForOrganization((int) $activeEoc['organization_id']);
+            }
             }
             try {
                 $weatherModule=ModuleRegistry::get('weather-alerts');
@@ -122,7 +127,7 @@ final class HomeController
             }
             $enabledModules=ModuleRegistry::enabled();
             if(Auth::can('incidents.view')){$metricLinks['Active incidents']='incidents';$metricLinks['Critical incidents']='incidents';$metricLinks['Significant events (24h)']='incidents';}
-            if(Auth::can('eoc.view'))$metricLinks['Active EOC']='eoc';
+            if($eocModuleEnabled&&Auth::can('eoc.view'))$metricLinks['Active EOC']='eoc';
             if(($weatherFeed['state']??'')==='stale'&&!empty($weatherFeed['can_open']))$attention[]=['label'=>'Weather provider sync is delayed','detail'=>'No unexpired alerts are stored, but the provider poll is overdue. Review provider status.','url'=>'weather-alerts','level'=>'warning'];
             if(Auth::isSystemAdmin()){
                 try{

@@ -1,0 +1,420 @@
+{
+  "version": "1.5.1",
+  "source": "https://api.neris.fsri.org/v1/openapi.json",
+  "checked": "2026-10-07",
+  "schemas": {
+    "ElectricHazardPayload": {
+      "properties": {
+        "fire_details": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ElectricHazardFirePayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fire details for the electric emerging hazard."
+        },
+        "type": {
+          "$ref": "#/components/schemas/TypeEmerghazElecValue",
+          "description": "Additional specificity on the battery powered / stored energy emerging hazard.",
+          "x-ui-label": "The specific type of electrification hazard.",
+          "x-ui-hint": "Select one."
+        },
+        "source_or_target": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeSourceTargetValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the battery was the source or target.",
+          "x-ui-label": "Whether the battery/ESS was the source or target.",
+          "x-ui-hint": "Select one."
+        },
+        "involved_in_crash": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "type": "boolean",
+          "title": "Involved In Crash",
+          "description": "Whether the electric vehicle was involved in crash. Only applicable to `ELECTRIC_VEHICLE` types",
+          "x-ui-label": "Whether the electric vehicle was involved in crash.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "ElectricHazardPayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `involved_in_crash` only applicable to `ELECTRIC_VEHICLE` types.\n\n</details>"
+    },
+    "ElectricHazardFirePayload": {
+      "properties": {
+        "reignition": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reignition",
+          "description": "Whether there was a re-ignition.",
+          "x-ui-label": "Whether there was a re-ignition.",
+          "x-ui-hint": "Select one."
+        },
+        "suppression_types": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeEmerghazSuppressionValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Suppression Types",
+          "description": "Suppression methods used.",
+          "x-ui-label": "Describe suppression approach.",
+          "x-ui-hint": "Select all that apply."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "ElectricHazardFirePayload"
+    },
+    "TypeEmerghazSuppressionValue": {
+      "type": "string",
+      "enum": [
+        "BATTERY_PENETRATION",
+        "FIRE_BLANKET",
+        "RUN_COURSE",
+        "SUBMERGE_BURY",
+        "SUPPRESSION_WATER_ADDITIVE",
+        "SUPPRESSION_WATER_ONLY"
+      ],
+      "title": "TypeEmerghazSuppressionValue"
+    },
+    "TypeEmerghazElecValue": {
+      "type": "string",
+      "enum": [
+        "CONSUMER_PRODUCTS||APPLIANCE_TOOL",
+        "CONSUMER_PRODUCTS||CELL_PHONE",
+        "CONSUMER_PRODUCTS||COMPUTER_TABLET",
+        "CONSUMER_PRODUCTS||ELECTRONIC_CIGARETTE",
+        "CONSUMER_PRODUCTS||OTHER",
+        "CONSUMER_PRODUCTS||POWER_BANK",
+        "CONSUMER_PRODUCTS||TOY",
+        "ELECTRIC_VEHICLE||BOAT_COMMERCIAL||FUEL_CELL",
+        "ELECTRIC_VEHICLE||BOAT_COMMERCIAL||FULL_ELECTRIC",
+        "ELECTRIC_VEHICLE||BOAT_COMMERCIAL||HYBRID",
+        "ELECTRIC_VEHICLE||BOAT_COMMERCIAL||PLUG_IN_HYBRID",
+        "ELECTRIC_VEHICLE||BOAT_RECREATIONAL||FUEL_CELL",
+        "ELECTRIC_VEHICLE||BOAT_RECREATIONAL||FULL_ELECTRIC",
+        "ELECTRIC_VEHICLE||BOAT_RECREATIONAL||HYBRID",
+        "ELECTRIC_VEHICLE||BOAT_RECREATIONAL||PLUG_IN_HYBRID",
+        "ELECTRIC_VEHICLE||BUS_RR||FUEL_CELL",
+        "ELECTRIC_VEHICLE||BUS_RR||FULL_ELECTRIC",
+        "ELECTRIC_VEHICLE||BUS_RR||HYBRID",
+        "ELECTRIC_VEHICLE||BUS_RR||PLUG_IN_HYBRID",
+        "ELECTRIC_VEHICLE||CAR_RR||FUEL_CELL",
+        "ELECTRIC_VEHICLE||CAR_RR||FULL_ELECTRIC",
+        "ELECTRIC_VEHICLE||CAR_RR||HYBRID",
+        "ELECTRIC_VEHICLE||CAR_RR||PLUG_IN_HYBRID",
+        "ELECTRIC_VEHICLE||LIGHT_EV_NRR||FUEL_CELL",
+        "ELECTRIC_VEHICLE||LIGHT_EV_NRR||FULL_ELECTRIC",
+        "ELECTRIC_VEHICLE||LIGHT_EV_NRR||HYBRID",
+        "ELECTRIC_VEHICLE||LIGHT_EV_NRR||PLUG_IN_HYBRID",
+        "ELECTRIC_VEHICLE||OTHER||FUEL_CELL",
+        "ELECTRIC_VEHICLE||OTHER||FULL_ELECTRIC",
+        "ELECTRIC_VEHICLE||OTHER||HYBRID",
+        "ELECTRIC_VEHICLE||OTHER||PLUG_IN_HYBRID",
+        "ELECTRIC_VEHICLE||TRUCK_COMMERCIAL_RR||FUEL_CELL",
+        "ELECTRIC_VEHICLE||TRUCK_COMMERCIAL_RR||FULL_ELECTRIC",
+        "ELECTRIC_VEHICLE||TRUCK_COMMERCIAL_RR||HYBRID",
+        "ELECTRIC_VEHICLE||TRUCK_COMMERCIAL_RR||PLUG_IN_HYBRID",
+        "ELECTRIC_VEHICLE||TRUCK_PASSENGER_RR||FUEL_CELL",
+        "ELECTRIC_VEHICLE||TRUCK_PASSENGER_RR||FULL_ELECTRIC",
+        "ELECTRIC_VEHICLE||TRUCK_PASSENGER_RR||HYBRID",
+        "ELECTRIC_VEHICLE||TRUCK_PASSENGER_RR||PLUG_IN_HYBRID",
+        "ENERGY_STORAGE_SYSTEM||BATTERY",
+        "ENERGY_STORAGE_SYSTEM||COMPRESSED_AIR",
+        "ENERGY_STORAGE_SYSTEM||FLYWHEEL",
+        "ENERGY_STORAGE_SYSTEM||HYDROELECTRIC",
+        "ENERGY_STORAGE_SYSTEM||OTHER",
+        "E_MOBILITY||ELECTRIC_SCOOTER_MOPED",
+        "E_MOBILITY||OTHER",
+        "E_MOBILITY||PERSONAL_MOBILITY_ASSIST",
+        "E_MOBILITY||POWER_ASSISTED_BICYCLE"
+      ],
+      "title": "TypeEmerghazElecValue"
+    },
+    "TypeSourceTargetValue": {
+      "type": "string",
+      "enum": [
+        "SOURCE",
+        "TARGET",
+        "UNKNOWN"
+      ],
+      "title": "TypeSourceTargetValue"
+    },
+    "PowergenHazardPayload": {
+      "properties": {
+        "pv_other": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/PvPowergenHazardPayload"
+            },
+            {
+              "$ref": "#/components/schemas/OtherPowergenHazardPayload"
+            }
+          ],
+          "title": "Pv Other",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/OtherPowergenHazardPayload",
+              "OTHER": "#/components/schemas/OtherPowergenHazardPayload",
+              "PHOTOVOLTAICS": "#/components/schemas/PvPowergenHazardPayload",
+              "WIND_TURBINE": "#/components/schemas/OtherPowergenHazardPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "pv_other"
+      ],
+      "title": "PowergenHazardPayload"
+    },
+    "PvPowergenHazardPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "PHOTOVOLTAICS",
+          "title": "Type",
+          "x-ui-label": "Whether power generation hardware was involved in the incident.",
+          "x-ui-hint": "Select one."
+        },
+        "source_or_target": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeEmerghazPvIgnValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether photovoltaics were the source of ignition or target. Only applies to `PHOTOVOLTAICS` type.",
+          "x-ui-label": "Were photovoltaics the source of ignition or target?",
+          "x-ui-hint": "Select one."
+        },
+        "pv_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeEmerghazPvValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Type of photovoltaics were involved in the incident. Only applies to `PHOTOVOLTAICS` type.",
+          "x-ui-label": "What type of photovoltaics were involved in the incident?",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "PvPowergenHazardPayload"
+    },
+    "TypeEmerghazPvIgnValue": {
+      "type": "string",
+      "enum": [
+        "SOURCE",
+        "TARGET"
+      ],
+      "title": "TypeEmerghazPvIgnValue"
+    },
+    "TypeEmerghazPvValue": {
+      "type": "string",
+      "enum": [
+        "OTHER",
+        "PANEL_POWER_GENERATION",
+        "PANEL_WATER_HEATING",
+        "PLUG_IN_PHOTOVOLTAICS",
+        "THIN_FILM_POWER_GENERATION",
+        "TILE_POWER_GENERATION"
+      ],
+      "title": "TypeEmerghazPvValue"
+    },
+    "OtherPowergenHazardPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "WIND_TURBINE",
+            "OTHER",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Type",
+          "x-ui-label": "Whether power generation hardware was involved in the incident.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "OtherPowergenHazardPayload"
+    },
+    "CsstHazardPayload": {
+      "properties": {
+        "ignition_source": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ignition Source",
+          "description": "Whether corrugated stainless steel tubing was a suspected ignition source.",
+          "x-ui-label": "Whether corrugated stainless steel tubing was a suspected ignition source.",
+          "x-ui-hint": "Select one."
+        },
+        "lightning_suspected": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeYesNoUnknownValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether lightning was suspected as cause of ignition.",
+          "x-ui-label": "Whether the corrugated stainless steel tubing was grounded.",
+          "x-ui-hint": "Select one."
+        },
+        "grounded": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeYesNoUnknownValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The determination of whether the corrugated stainless steel tubing (CSST) was grounded.",
+          "x-ui-label": "Whether lightning was suspected as cause of ignition.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "CsstHazardPayload"
+    },
+    "TypeYesNoUnknownValue": {
+      "type": "string",
+      "enum": [
+        "NO",
+        "UNKNOWN",
+        "YES"
+      ],
+      "title": "TypeYesNoUnknownValue"
+    },
+    "MedicalOxygenHazardPayload": {
+      "properties": {
+        "presence": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/MedicalOxygenHazardPresentPayload"
+            },
+            {
+              "$ref": "#/components/schemas/MedicalOxygenHazardNotPresentPayload"
+            }
+          ],
+          "title": "Presence",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/MedicalOxygenHazardNotPresentPayload",
+              "NOT_PRESENT": "#/components/schemas/MedicalOxygenHazardNotPresentPayload",
+              "PRESENT": "#/components/schemas/MedicalOxygenHazardPresentPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "presence"
+      ],
+      "title": "MedicalOxygenHazardPayload"
+    },
+    "MedicalOxygenHazardPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "PRESENT",
+          "title": "Type"
+        },
+        "contributed_to_flame_spread": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Contributed To Flame Spread",
+          "description": "Whether the medical oxygen hazard contributed to flame spread."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "MedicalOxygenHazardPresentPayload"
+    },
+    "MedicalOxygenHazardNotPresentPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOT_PRESENT",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Type"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "MedicalOxygenHazardNotPresentPayload"
+    }
+  }
+}

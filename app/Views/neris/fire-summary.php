@@ -1,2 +1,3 @@
-<?php use App\Core\{NerisFireDetails,View,Url};$fireDetails=NerisFireDetails::saved($report);$fireApplicable=NerisFireDetails::applicable($report);?>
-<?php if($fireApplicable||$fireDetails):?><section class="card mb-4"><div class="card-body"><div class="d-flex flex-wrap justify-content-between gap-2"><h2 class="h5">Fire response details</h2><a class="btn btn-sm btn-outline-primary" href="<?=View::e(Url::to('incidents/neris/fire?incident_id='.$incident['id'].'&organization_id='.$agency['id']))?>"><?=$agency['can_edit']?'Edit fire details':'View fire details'?></a></div><p class="mb-0 small text-secondary"><?=$fireApplicable?(NerisFireDetails::errors($report)?'Fire details need information or review.':'Core fire details recorded and reviewed.'):'Earlier fire draft retained; no Fire reporting type is currently selected.'?></p></div></section><?php endif;?>
+<?php
+// Compatibility view; implementation belongs to the NERIS Reporting module.
+require dirname(__DIR__,3).'/modules/neris-reporting/Views/fire-summary.php';
