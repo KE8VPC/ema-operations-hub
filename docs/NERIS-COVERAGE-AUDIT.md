@@ -1,0 +1,28 @@
+# NERIS coverage audit — October 8, 2026
+
+This is an implementation inventory against the pinned official OpenAPI 1.5.1. It is not a compliance finding or provider acceptance result. Core 100 adds offline structural and local semantic checks plus a prepared report package. Source: https://api.neris.fsri.org/v1/openapi.json.
+
+| Area | Local implementation | Remaining work |
+| --- | --- | --- |
+| Agency ownership / identity | Separate agency drafts, official Entity ID and enrollment checks | Hosted official-identity acceptance and provider enrollment |
+| Incident types | Versioned catalog, primary type, reviewed suggestions | Mapped and locally checked; hosted/provider acceptance pending |
+| Dispatch | Reviewed call times, timezone and run number | Core 100 adds optional dispatch fields/comments/tactic times; hosted/provider time acceptance pending |
+| Locations | Structured incident/dispatch addresses, reviewed coordinate pairs, WGS84 GeoPoint preparation and primary location use (Core 098) | Core 100 adds address fields, aliases/attributes and WGS84 boundary entry; hosted geometry acceptance pending |
+| Unit responses | Separate unit entries, staffing, times, local tasks/actions and medical/transport timelines (Core 099) | Official IDs still require agency confirmation; staging/point mapping and local date/identity/time checks built in Core 100; hosted/provider acceptance pending |
+| Actions / aid | Agency actions and aid entries | Distinct IDs, self-aid exclusion, non-fire-agency aid entry and local rules built; hosted/provider acceptance pending |
+| Fire | Core fire location/origin, water and investigation facts | Offline nested structural checks and local rules built; hosted/provider acceptance pending |
+| Alarms / suppression | Five protection groups, conditional questions | Offline structural and applicability checks built; hosted/provider acceptance pending |
+| Medical | MedicalPayload care evaluation, status, transport, report reference | Mapped with local structure/time/applicability checks; hosted/provider acceptance pending |
+| Hazardous situations | HazsitPayload evacuation/outcome, ChemicalPayload and ReleasePayload | Mapped with local structure/release/applicability checks; hosted/provider acceptance pending |
+| Incident base | Agency incident number, people present, animals rescued, displacement counts/causes, narratives and homelessness response (Core 094); primary location use and point preparation (Core 098) | Mapped with optional boundary entry and local checks; hosted/provider acceptance pending |
+| Casualties / rescues | Structured person entries, casualty/rescue branches, firefighter-only details and explicit none decision (Core 095); old working text remains separate | Mapped with local structure/person-branch checks; hosted/provider acceptance pending |
+| Exposures | Agency entries with internal/external detail, reviewed locations, damage, displacement and location use (Core 096) | Mapped locations/points/optional boundaries; hosted/provider acceptance pending |
+| Additional hazards | Electrical/stored-energy and power-generation lists, CSST facts and medical-oxygen presence branches (Core 097) | Mapped with local conditional checks; hosted/provider acceptance pending |
+| Review | Snapshot-bound local request/review/return/reopen history | Hosted agency-role acceptance and any separately requested reviewer-separation policy |
+| Submission | No transmission; snapshots explicitly non-submittable | Read-only base/location/type/dispatch/unit/actions/aid/fire/medical/hazsit/protection/casualty/exposure/hazards preview built; remaining canonical IncidentPayload builder, offline official-reference structural checker built; remaining semantic validation, mapping coverage, submission/authentication, receipts, retry/idempotency and reconciliation |
+
+IncidentPayload requires base, incident_types and dispatch. The required base fields are department_neris_id, incident_number and location. Optional modules still have required nested fields when present, and conditional requirements apply. Local completeness does not establish whole-schema validity.
+
+Actual 1.5.1 properties include fire_detail and hazsit_detail (singular), while the embedded source prose calls them fire_details and hazsit_details. A future external builder must follow the actual property definitions. Current confirmed_* snapshot keys are local evidence, not a submission envelope.
+
+Next: install Core 100 and complete deferred hosted agency/site checks, then authorized provider submission lifecycle work. Immutable local packages include the canonical incident payload, structural/local-rule blockers, current review state and preparation fingerprints; submittable and schema_verified remain false. Local readiness does not establish official reporting compliance. IncidentAnalysisPayload and provider CRUD/entity management are outside this report-preparation increment.

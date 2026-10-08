@@ -12,9 +12,9 @@ Operational Mapping 1.27.0-alpha through 1.31.1-alpha completed hosted acceptanc
 
 - **Navigation polish verified in hosted Chrome (2026-09-26).** Agreements is a Document Library tile below the full-width search panel; Agency Maps is a Maps tile. Their standalone menu entries are removed. NIOSH opens Reference lookup directly; Weather and Alerts and Damage Assessments open directly when only one authorized destination exists. Existing permissions and routes are retained.
 
-### Planned: SITREP completeness and reporting consistency (2026-10-06)
+### Built: SITREP completeness and reporting consistency (2026-10-07)
 
-Requested planning addition; implementation has not started. Extend the accepted SITREP foundation without changing approved historical reports or treating live linked context as approved report content.
+Implementation is built; hosted acceptance remains pending. Apply Core migration 082. Local save/update, validation, history, scope and desktop/mobile checks passed. See docs/SITREP-REPORTING-DETAILS.md. Approved historical reports remain unchanged and live linked context is not approved report content.
 
 - **Header:** preserve incident name/event number and reporting-period start/end; add a complete Prepared by block with name, title and agency, including printable output. Retain creator identity separately from the named preparer.
 - **Situation overview:** retain executive summary/current situation and add an explicit threat-level or disaster-magnitude field using locally approved terminology.
@@ -28,6 +28,13 @@ Requested planning addition; implementation has not started. Extend the accepted
 ### GIS interactive label review - hosted acceptance pending (2026-10-06)
 
 Operational Mapping 1.34.1-alpha adds a dedicated administrator map preview for review candidates and the active approved snapshot. Click-to-highlight selection, live popup/name previews, imported-field examples, original attributes, source-record lookup, local name edits and removals are built. Existing source-wide label choices are explicitly identified; feature corrections remain snapshot-specific and do not change source geometry/attributes. Local viewport/state/budget, edit history, access, backup round-trip and real MapLibre desktop/mobile UI checks passed. Hosted save/reload and real provider basemap remain acceptance gates. No migration or changelog milestone is added. See [GIS label review](GIS-LABEL-REVIEW.md); interactive file-import review and cross-import correction matching remain follow-up work.
+
+### Future research: OpenFEMA datasets and API access (2026-10-07)
+
+- Review official OpenFEMA datasets and API documentation for useful Ohio/county disaster declarations, assistance, mitigation and flood-related information where available.
+- Verify endpoint versions, authentication/API-key requirements, geographic and date filters, pagination, usage limits, source attribution, data limitations and refresh frequency.
+- Evaluate read-only uses in situational dashboards, reference maps, incident context and reports, with caching and source dates. Distinguish historical published records from live operational information.
+- Recommend an initial dataset set and import/refresh approach. Research and implementation remain future work.
 
 ### Future development: Ohio preparedness and reporting workflows (2026-10-06)
 
@@ -586,6 +593,19 @@ Initial authoritative sources: [NIOSH Pocket Guide to Chemical Hazards](https://
 
 ## NERIS progression
 
+### Required future outcome: NERIS compliance and schema-led design (2026-10-07)
+
+NERIS compliance is a governing project requirement. Apply the authoritative NERIS structure to future incident workflows, record design, classification, reporting, and related integrations. Recheck current schemas before implementation and retain support for non-reportable operational events and organizations outside NERIS enrollment.
+
+- Add versioned official catalogs and searchable plain-English selectors. Preserve historical codes and schema versions; prevent deprecated codes in new selections.
+- Separate source dispatch labels, operational Hub types, suggested NERIS values, and confirmed final classifications. Support up to three final types and primary selection under the selected schema, agency review, and provenance.
+- Align base incident data, reporting owner, locations, dispatch, unit responses, timestamps, aid, actions/tactics, and type-specific details. Explain required and conditional fields in the workflow.
+- Validate complete payloads against the pinned authoritative schema and implement approval, submission, duplicate protection, acknowledgements, rejection/correction, amendments, and schema upgrades.
+- Verify enrollment, provider onboarding/conformance requirements, applicable state rules, sandbox lifecycle tests, and authorized production acceptance before claiming compliance. A code picker or sandbox submission alone does not establish full compliance.
+
+See [incident-type research and catalog](NERIS-INCIDENT-TYPE-RESEARCH.md) and [compatibility architecture](NERIS-COMPATIBILITY.md).
+
+
 Obtain official Entity IDs, current schemas, controlled values, reporting-owner rules, state requirements, and sandbox credentials. Then implement authoritative validation, approval, submission attempts, acknowledgements, corrections, and amendments. Do not claim full NERIS compatibility until an authorized sandbox submission succeeds.
 
 ## FEMA, NIMS, and Situation Reports
@@ -606,3 +626,28 @@ Core 1.3.45 begins site-wide performance stabilization with request-local author
 Mapping 1.5.1-alpha adds a fixed county layer catalog, throttled resumable host-side imports, manual/quarterly/semiannual refresh, review comparisons, explicit approval, rollback, protected GeoJSON download, and an optional approved map overlay. Mapping 1.8.0-alpha locally replaces the original whole-snapshot preview cap with indexed viewport queries limited to 1,500 visible features and 5 MiB per request, automatic reload after map movement, and a 500-feature administrative index backfill for existing snapshots. Mapping 1.9.0-alpha adds guarded permanent cleanup of obsolete snapshots while protecting active and rollback data. Sources, scheduled downloads, and map overlay selection default off; reuse permission must be recorded. See `docs/GIS-SNAPSHOT-IMPORTER.md` and `docs/VIEWPORT-GIS-OVERLAYS.md`. Next phases: hosted performance acceptance, reviewed additional attributes/layers, and separate device-offline/basemap planning. No hosted bulk import or live viewport acceptance claimed.
 
 Complete security, permission, session, upload, scheduled-job, backup/restore, retention, clean-install, upgrade, and extended offline acceptance testing. Produce verified clean-install and upgrade archives with checksums and provider-neutral deployment documentation.
+
+## Road closure automatic expiration — planned update (2026-10-07)
+
+- Add an optional **Automatically expire closure** setting on the road-closure form, on by default. Use the entered expected reopening time when available; if no expected reopening time is entered, no expiration is scheduled.
+- Provide **Use expected reopening time** so the expiration uses the estimated date/time already entered. Enabling this option requires a valid expected reopening time; show the selected expiration time and timezone clearly before saving.
+- Without automatic expiration enabled, the expected reopening time remains informational and the closure stays active until cleared manually.
+- At the selected time, remove the closure from active internal maps and withdraw its public notice, while retaining the closure record and an audit entry. Record this as automatic expiration, not confirmation that the road has reopened.
+- Changing the expected reopening time while this option is selected updates the planned expiration. Support manual clearing, disabling automatic expiration, and explicit reactivation with review of any expired schedule.
+- Verify internal/public map behavior, timezone boundaries, edits, delayed scheduled jobs and retained history before acceptance.
+
+
+## October 7, 2026: NERIS incident foundation built
+
+Versioned official type selection (up to three types and a primary), scoped agency reporting identifiers, separate local/final classifications, retained legacy values and local snapshot provenance are built. Core migration 083 and hosted acceptance remain. Complete schema validation, submission and NERIS compliance are future gates. See NERIS-INCIDENT-FOUNDATION.md. Operator confirmed parcel approval/map/backup, KML/GeoJSON review and saved results, and SITREP print layout. No final milestone declared.
+
+
+October 7 follow-up: agency-owned local-label-to-NERIS suggestions are built with edit/remove settings, explicit report-preparer use and retained review provenance. Core migration 084 and hosted acceptance remain. No automatic final classification or provider changes. See NERIS-TYPE-SUGGESTIONS.md.
+
+
+October 7: NERIS dispatch call facts and local readiness checklist built, with explicit timezone, strict dates/order, incomplete-draft handling and conditional module review prompts. Core migration 085 and hosted acceptance remain. No complete schema validation or submission claim. See NERIS-READINESS-CHECKLIST.md.
+
+
+### October 7, 2026 - NERIS reviewed unit, action and aid facts
+
+Built local unit timelines/timezone, official action selections, no-action reasons and explicit aid decisions with direction relative to the reporting owner. Core migration 086 and hosted account acceptance pending. Local checks and responsive form checks passed. No provider polling, automatic inference, enrollment change or external submission. See docs/NERIS-RESPONSE-DETAILS.md.

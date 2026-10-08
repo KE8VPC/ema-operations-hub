@@ -1,0 +1,141 @@
+﻿code,category,subcategory,specific_type,display_label,label_source,status,replacement,api_version
+FIRE||OUTSIDE_FIRE||CONSTRUCTION_WASTE,FIRE,OUTSIDE_FIRE,CONSTRUCTION_WASTE,Fire / Outside Fire / Construction Waste,official framework descriptions,current,,1.5.1
+FIRE||OUTSIDE_FIRE||DUMPSTER_OUTDOOR_CONTAINER_FIRE,FIRE,OUTSIDE_FIRE,DUMPSTER_OUTDOOR_CONTAINER_FIRE,Fire / Outside Fire / Dumpster / Other Outdoor Container Fire,official framework descriptions,current,,1.5.1
+FIRE||OUTSIDE_FIRE||OTHER_OUTSIDE_FIRE,FIRE,OUTSIDE_FIRE,OTHER_OUTSIDE_FIRE,Fire / Outside Fire / Other Outside Fire,official framework descriptions,current,,1.5.1
+FIRE||OUTSIDE_FIRE||OUTSIDE_TANK_FIRE,FIRE,OUTSIDE_FIRE,OUTSIDE_TANK_FIRE,Fire / Outside Fire / Outside Tank Fire,official framework descriptions,current,,1.5.1
+FIRE||OUTSIDE_FIRE||TRASH_RUBBISH_FIRE,FIRE,OUTSIDE_FIRE,TRASH_RUBBISH_FIRE,Fire / Outside Fire / Trash / Rubbish Fire,official framework descriptions,current,,1.5.1
+FIRE||OUTSIDE_FIRE||UTILITY_INFRASTRUCTURE_FIRE,FIRE,OUTSIDE_FIRE,UTILITY_INFRASTRUCTURE_FIRE,Fire / Outside Fire / Utility Infrastructure Fire,official framework descriptions,current,,1.5.1
+FIRE||OUTSIDE_FIRE||VEGETATION_GRASS_FIRE,FIRE,OUTSIDE_FIRE,VEGETATION_GRASS_FIRE,Fire / Outside Fire / Vegetation / Grass Fire,official framework descriptions,current,,1.5.1
+FIRE||OUTSIDE_FIRE||WILDFIRE_URBAN_INTERFACE,FIRE,OUTSIDE_FIRE,WILDFIRE_URBAN_INTERFACE,Fire / Outside Fire / Wildfire - Urban Interface,official framework descriptions,current,,1.5.1
+FIRE||OUTSIDE_FIRE||WILDFIRE_WILDLAND,FIRE,OUTSIDE_FIRE,WILDFIRE_WILDLAND,Fire / Outside Fire / Wildfire - Wildland,official framework descriptions,current,,1.5.1
+FIRE||SPECIAL_FIRE||ESS_FIRE,FIRE,SPECIAL_FIRE,ESS_FIRE,Fire / Special Fire / ESS Fire,official framework descriptions,current,,1.5.1
+FIRE||SPECIAL_FIRE||EXPLOSION,FIRE,SPECIAL_FIRE,EXPLOSION,Fire / Special Fire / Explosion,official framework descriptions,current,,1.5.1
+FIRE||SPECIAL_FIRE||INFRASTRUCTURE_FIRE,FIRE,SPECIAL_FIRE,INFRASTRUCTURE_FIRE,"Fire / Special Fire / Infrastructure Fire (Tunnel, Bridge)",official framework descriptions,current,,1.5.1
+FIRE||STRUCTURE_FIRE||CHIMNEY_FIRE,FIRE,STRUCTURE_FIRE,CHIMNEY_FIRE,Fire / Structure Fire / Chimney Fire,official framework descriptions,current,,1.5.1
+FIRE||STRUCTURE_FIRE||CONFINED_COOKING_APPLIANCE_FIRE,FIRE,STRUCTURE_FIRE,CONFINED_COOKING_APPLIANCE_FIRE,Fire / Structure Fire / Confined Cooking / Appliance Fire,official framework descriptions,current,,1.5.1
+FIRE||STRUCTURE_FIRE||ROOM_AND_CONTENTS_FIRE,FIRE,STRUCTURE_FIRE,ROOM_AND_CONTENTS_FIRE,Fire / Structure Fire / Room and Contents Fire,official framework descriptions,current,,1.5.1
+FIRE||STRUCTURE_FIRE||STRUCTURAL_INVOLVEMENT_FIRE,FIRE,STRUCTURE_FIRE,STRUCTURAL_INVOLVEMENT_FIRE,Fire / Structure Fire / Structural Involvement,official framework descriptions,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||AIRCRAFT_FIRE,FIRE,TRANSPORTATION_FIRE,AIRCRAFT_FIRE,Fire / Transportation Fire / Aircraft Emergency,official framework descriptions,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||BOAT_PERSONAL_WATERCRAFT_BARGE_FIRE,FIRE,TRANSPORTATION_FIRE,BOAT_PERSONAL_WATERCRAFT_BARGE_FIRE,Fire / Transportation Fire / Boat / Personal Watercraft / Barge Fire,official framework descriptions,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||POWERED_MOBILITY_DEVICE_FIRE,FIRE,TRANSPORTATION_FIRE,POWERED_MOBILITY_DEVICE_FIRE,Fire / Transportation Fire / Powered Mobility Device Fire,official framework descriptions,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||TRAIN_RAIL_FIRE,FIRE,TRANSPORTATION_FIRE,TRAIN_RAIL_FIRE,Fire / Transportation Fire / Train / Rail Fire,official framework descriptions,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||VEHICLE_FIRE_AGRICULTURAL,FIRE,TRANSPORTATION_FIRE,VEHICLE_FIRE_AGRICULTURAL,Fire / Transportation Fire / Vehicle Fire Agricultural,display label derived from API identifier; not an official definition,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||VEHICLE_FIRE_COMMERCIAL,FIRE,TRANSPORTATION_FIRE,VEHICLE_FIRE_COMMERCIAL,Fire / Transportation Fire / Vehicle Fire - Commercial,official framework descriptions,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||VEHICLE_FIRE_FOOD_TRUCK,FIRE,TRANSPORTATION_FIRE,VEHICLE_FIRE_FOOD_TRUCK,Fire / Transportation Fire / Vehicle Fire - Food Truck,official framework descriptions,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||VEHICLE_FIRE_PASSENGER,FIRE,TRANSPORTATION_FIRE,VEHICLE_FIRE_PASSENGER,Fire / Transportation Fire / Vehicle Fire - Passenger,official framework descriptions,current,,1.5.1
+FIRE||TRANSPORTATION_FIRE||VEHICLE_FIRE_RV,FIRE,TRANSPORTATION_FIRE,VEHICLE_FIRE_RV,Fire / Transportation Fire / Vehicle Fire - RV,official framework descriptions,current,,1.5.1
+HAZSIT||HAZARDOUS_MATERIALS||BIOLOGICAL_RELEASE_INCIDENT,HAZSIT,HAZARDOUS_MATERIALS,BIOLOGICAL_RELEASE_INCIDENT,Hazardous Situation / Hazardous Materials / Biological Release / Incident,official framework descriptions,current,,1.5.1
+HAZSIT||HAZARDOUS_MATERIALS||CARBON_MONOXIDE_RELEASE,HAZSIT,HAZARDOUS_MATERIALS,CARBON_MONOXIDE_RELEASE,Hazardous Situation / Hazardous Materials / Carbon Monoxide Release,official framework descriptions,current,,1.5.1
+HAZSIT||HAZARDOUS_MATERIALS||FUEL_SPILL_ODOR,HAZSIT,HAZARDOUS_MATERIALS,FUEL_SPILL_ODOR,Hazardous Situation / Hazardous Materials / Fuel Spill / Fuel Odor,official framework descriptions,current,,1.5.1
+HAZSIT||HAZARDOUS_MATERIALS||GAS_LEAK_ODOR,HAZSIT,HAZARDOUS_MATERIALS,GAS_LEAK_ODOR,Hazardous Situation / Hazardous Materials / Gas Leak / Gas Odor,official framework descriptions,current,,1.5.1
+HAZSIT||HAZARDOUS_MATERIALS||HAZMAT_RELEASE_FACILITY,HAZSIT,HAZARDOUS_MATERIALS,HAZMAT_RELEASE_FACILITY,Hazardous Situation / Hazardous Materials / Hazardous Material Release (Chemical from Fixed Facility),official framework descriptions,current,,1.5.1
+HAZSIT||HAZARDOUS_MATERIALS||HAZMAT_RELEASE_TRANSPORT,HAZSIT,HAZARDOUS_MATERIALS,HAZMAT_RELEASE_TRANSPORT,Hazardous Situation / Hazardous Materials / Hazardous Material Release (Chemical from Transportation),official framework descriptions,current,,1.5.1
+HAZSIT||HAZARDOUS_MATERIALS||RADIOACTIVE_RELEASE_INCIDENT,HAZSIT,HAZARDOUS_MATERIALS,RADIOACTIVE_RELEASE_INCIDENT,Hazardous Situation / Hazardous Materials / Radioactive Release / Incident,official framework descriptions,current,,1.5.1
+HAZSIT||HAZARD_NONCHEM||BOMB_THREAT_RESPONSE_SUSPICIOUS_PACKAGE,HAZSIT,HAZARD_NONCHEM,BOMB_THREAT_RESPONSE_SUSPICIOUS_PACKAGE,Hazardous Situation / Hazard Non-Chemical / Bomb Threat / Bomb Response / Suspicious Package,official framework descriptions,current,,1.5.1
+HAZSIT||HAZARD_NONCHEM||ELEC_HAZARD_SHORT_CIRCUIT,HAZSIT,HAZARD_NONCHEM,ELEC_HAZARD_SHORT_CIRCUIT,Hazardous Situation / Hazard Non-Chemical / Electrical Hazard / Short Circuit,official framework descriptions,current,,1.5.1
+HAZSIT||HAZARD_NONCHEM||ELEC_POWER_LINE_DOWN_ARCHING_MALFUNC,HAZSIT,HAZARD_NONCHEM,ELEC_POWER_LINE_DOWN_ARCHING_MALFUNC,Hazardous Situation / Hazard Non-Chemical / Electrical Power Line Down / Arching / Malfunction,official framework descriptions,deprecated,HAZSIT||HAZARD_NONCHEM||ELEC_POWER_LINE_DOWN_ARCING_MALFUNC,1.5.1
+HAZSIT||HAZARD_NONCHEM||ELEC_POWER_LINE_DOWN_ARCING_MALFUNC,HAZSIT,HAZARD_NONCHEM,ELEC_POWER_LINE_DOWN_ARCING_MALFUNC,Hazsit / Hazard Nonchem / Elec Power Line Down Arcing Malfunc,display label derived from API identifier; not an official definition,current,,1.5.1
+HAZSIT||HAZARD_NONCHEM||MOTOR_VEHICLE_COLLISION,HAZSIT,HAZARD_NONCHEM,MOTOR_VEHICLE_COLLISION,Hazardous Situation / Hazard Non-Chemical / Motor Vehicle Collision,official framework descriptions,current,,1.5.1
+HAZSIT||INVESTIGATION||ODOR,HAZSIT,INVESTIGATION,ODOR,Hazardous Situation / Investigation / Odor,official framework descriptions,current,,1.5.1
+HAZSIT||INVESTIGATION||SMOKE_INVESTIGATION,HAZSIT,INVESTIGATION,SMOKE_INVESTIGATION,Hazardous Situation / Investigation / Smoke Investigation,official framework descriptions,current,,1.5.1
+HAZSIT||OVERPRESSURE||NO_RUPTURE,HAZSIT,OVERPRESSURE,NO_RUPTURE,Hazardous Situation / Overpressure / No Rupture,official framework descriptions,current,,1.5.1
+HAZSIT||OVERPRESSURE||RUPTURE_WITHOUT_FIRE,HAZSIT,OVERPRESSURE,RUPTURE_WITHOUT_FIRE,Hazardous Situation / Overpressure / Rupture Without Fire,official framework descriptions,current,,1.5.1
+LAWENFORCE,LAWENFORCE,,,Law Enforcement Support,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS,MEDICAL,ILLNESS,,Medical / Illness,display label derived from API identifier; not an official definition,current,,1.5.1
+MEDICAL||ILLNESS||ABDOMINAL_PAIN,MEDICAL,ILLNESS,ABDOMINAL_PAIN,Medical / Illness / Abdominal Pain / Problems,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||ALLERGIC_REACTION_STINGS,MEDICAL,ILLNESS,ALLERGIC_REACTION_STINGS,Medical / Illness / Allergic Reaction / Stings,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||ALTERED_MENTAL_STATUS,MEDICAL,ILLNESS,ALTERED_MENTAL_STATUS,Medical / Illness / Altered Mental Status,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||BACK_PAIN_NON_TRAUMA,MEDICAL,ILLNESS,BACK_PAIN_NON_TRAUMA,Medical / Illness / Back Pain (Non-Trauma),official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||BREATHING_PROBLEMS,MEDICAL,ILLNESS,BREATHING_PROBLEMS,Medical / Illness / Breathing Problems,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||CARDIAC_ARREST,MEDICAL,ILLNESS,CARDIAC_ARREST,Medical / Illness / Cardiac Arrest,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||CHEST_PAIN_NON_TRAUMA,MEDICAL,ILLNESS,CHEST_PAIN_NON_TRAUMA,Medical / Illness / Chest Pain (Non-Trauma),official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||CONVULSIONS_SEIZURES,MEDICAL,ILLNESS,CONVULSIONS_SEIZURES,Medical / Illness / Convulsions / Seizures,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||DIABETIC_PROBLEMS,MEDICAL,ILLNESS,DIABETIC_PROBLEMS,Medical / Illness / Diabetic Problems,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||HEADACHE,MEDICAL,ILLNESS,HEADACHE,Medical / Illness / Headache,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||HEART_PROBLEMS,MEDICAL,ILLNESS,HEART_PROBLEMS,Medical / Illness / Heart Problems,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||NAUSEA_VOMITING,MEDICAL,ILLNESS,NAUSEA_VOMITING,Medical / Illness / Nausea / Vomiting,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||NO_APPROPRIATE_CHOICE,MEDICAL,ILLNESS,NO_APPROPRIATE_CHOICE,Medical / Illness / No Appropriate Choice,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||OVERDOSE,MEDICAL,ILLNESS,OVERDOSE,Medical / Illness / Overdose / Poisoning,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||PANDEMIC_EPIDEMIC_OUTBREAK,MEDICAL,ILLNESS,PANDEMIC_EPIDEMIC_OUTBREAK,Medical / Illness / Pandemic / Epidemic / Outbreak,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||PREGNANCY_CHILDBIRTH,MEDICAL,ILLNESS,PREGNANCY_CHILDBIRTH,Medical / Illness / Pregnancy / Childbirth,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||PSYCHOLOGICAL_BEHAVIOR_ISSUES,MEDICAL,ILLNESS,PSYCHOLOGICAL_BEHAVIOR_ISSUES,Medical / Illness / Psychological Behavior Issues,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||SICK_CASE,MEDICAL,ILLNESS,SICK_CASE,Medical / Illness / Sick Case,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||STROKE_CVA,MEDICAL,ILLNESS,STROKE_CVA,Medical / Illness / Stroke / CVA,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||UNCONSCIOUS_VICTIM,MEDICAL,ILLNESS,UNCONSCIOUS_VICTIM,Medical / Illness / Unconscious Victim,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||UNKNOWN_PROBLEM,MEDICAL,ILLNESS,UNKNOWN_PROBLEM,Medical / Illness / Unknown Problem,official framework descriptions,current,,1.5.1
+MEDICAL||ILLNESS||WELL_PERSON_CHECK,MEDICAL,ILLNESS,WELL_PERSON_CHECK,Medical / Illness / Well Person Check,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY,MEDICAL,INJURY,,Medical / Injury,display label derived from API identifier; not an official definition,current,,1.5.1
+MEDICAL||INJURY||ANIMAL_BITES,MEDICAL,INJURY,ANIMAL_BITES,Medical / Injury / Trauma / Animal Bites,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||ASSAULT,MEDICAL,INJURY,ASSAULT,Medical / Injury / Trauma / Assault,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||BURNS_EXPLOSION,MEDICAL,INJURY,BURNS_EXPLOSION,Medical / Injury / Trauma / Burns / Explosion,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||CARBON_MONOXIDE_OTHER_INHALATION_INJURY,MEDICAL,INJURY,CARBON_MONOXIDE_OTHER_INHALATION_INJURY,Medical / Injury / Trauma / Carbon Monoxide / Other Inhalation Injury,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||CHOKING,MEDICAL,INJURY,CHOKING,Medical / Injury / Trauma / Choking,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||DROWNING_DIVING_SCUBA_ACCIDENT,MEDICAL,INJURY,DROWNING_DIVING_SCUBA_ACCIDENT,Medical / Injury / Trauma / Drowning / Diving / SCUBA Accident,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||ELECTROCUTION,MEDICAL,INJURY,ELECTROCUTION,Medical / Injury / Trauma / Electrocution,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||EYE_TRAUMA,MEDICAL,INJURY,EYE_TRAUMA,Medical / Injury / Trauma / Eye Trauma,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||FALL,MEDICAL,INJURY,FALL,Medical / Injury / Trauma / Fall,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||GUNSHOT_WOUND,MEDICAL,INJURY,GUNSHOT_WOUND,Medical / Injury / Trauma / Gunshot Wound,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||HEAT_COLD_EXPOSURE,MEDICAL,INJURY,HEAT_COLD_EXPOSURE,Medical / Injury / Trauma / Heat / Cold Exposure,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||HEMORRHAGE_LACERATION,MEDICAL,INJURY,HEMORRHAGE_LACERATION,Medical / Injury / Trauma / Hemorrhage / Laceration,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||HUMAN_POWERED_VEHICLE_COLLISION,MEDICAL,INJURY,HUMAN_POWERED_VEHICLE_COLLISION,Medical / Injury / Human Powered Vehicle Collision,display label derived from API identifier; not an official definition,current,,1.5.1
+MEDICAL||INJURY||INDUSTRIAL_INACCESSIBLE_ENTRAPMENT,MEDICAL,INJURY,INDUSTRIAL_INACCESSIBLE_ENTRAPMENT,Medical / Injury / Trauma / Industrial Accident/Inaccessible Incident/Other Entrapment (Non-Vehicle),official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||MICRO_MOBILITY_VEHICLE_COLLISION,MEDICAL,INJURY,MICRO_MOBILITY_VEHICLE_COLLISION,Medical / Injury / Micro Mobility Vehicle Collision,display label derived from API identifier; not an official definition,current,,1.5.1
+MEDICAL||INJURY||MOTOR_VEHICLE_COLLISION,MEDICAL,INJURY,MOTOR_VEHICLE_COLLISION,Medical / Injury / Trauma / Motor Vehicle Collision,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||OTHER_TRAUMATIC_INJURY,MEDICAL,INJURY,OTHER_TRAUMATIC_INJURY,Medical / Injury / Trauma / Other Traumatic Injury,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||POISONING,MEDICAL,INJURY,POISONING,Medical / Injury / Trauma / Poisoning,official framework descriptions,current,,1.5.1
+MEDICAL||INJURY||STAB_PENETRATING_TRAUMA,MEDICAL,INJURY,STAB_PENETRATING_TRAUMA,Medical / Injury / Trauma / Stab / Penetrating Trauma,official framework descriptions,current,,1.5.1
+MEDICAL||OTHER||AIRMEDICAL_TRANSPORT,MEDICAL,OTHER,AIRMEDICAL_TRANSPORT,Medical / Other / Airmedical Transport,official framework descriptions,current,,1.5.1
+MEDICAL||OTHER||COMMUNITY_PUBLIC_HEALTH,MEDICAL,OTHER,COMMUNITY_PUBLIC_HEALTH,Medical / Other / Community Public Health,official framework descriptions,current,,1.5.1
+MEDICAL||OTHER||HEALTHCARE_PROFESSIONAL_ADMISSION,MEDICAL,OTHER,HEALTHCARE_PROFESSIONAL_ADMISSION,Medical / Other / Healthcare Professional Admission,official framework descriptions,current,,1.5.1
+MEDICAL||OTHER||INTERCEPT_OTHER_UNIT,MEDICAL,OTHER,INTERCEPT_OTHER_UNIT,Medical / Other / Intercept Other Unit,official framework descriptions,current,,1.5.1
+MEDICAL||OTHER||MEDICAL_ALARM,MEDICAL,OTHER,MEDICAL_ALARM,Medical / Other / Medical Alarm,official framework descriptions,current,,1.5.1
+MEDICAL||OTHER||STANDBY_REQUEST,MEDICAL,OTHER,STANDBY_REQUEST,Medical / Other / Standby Request,official framework descriptions,current,,1.5.1
+MEDICAL||OTHER||TRANSFER_INTERFACILITY,MEDICAL,OTHER,TRANSFER_INTERFACILITY,Medical / Other / Transfer / Interfacility,official framework descriptions,current,,1.5.1
+NOEMERG||CANCELLED,NOEMERG,CANCELLED,,No Emergency / Cancelled,official framework descriptions,current,,1.5.1
+NOEMERG||FALSE_ALARM||ACCIDENTAL_ALARM,NOEMERG,FALSE_ALARM,ACCIDENTAL_ALARM,No Emergency / False Alarm / Accidental Alarm,official framework descriptions,current,,1.5.1
+NOEMERG||FALSE_ALARM||BOMB_SCARE,NOEMERG,FALSE_ALARM,BOMB_SCARE,No Emergency / False Alarm / Bomb Scare,official framework descriptions,current,,1.5.1
+NOEMERG||FALSE_ALARM||INTENTIONAL_FALSE_ALARM,NOEMERG,FALSE_ALARM,INTENTIONAL_FALSE_ALARM,No Emergency / False Alarm / Intentional False Alarm,official framework descriptions,current,,1.5.1
+NOEMERG||FALSE_ALARM||MALFUNCTIONING_ALARM,NOEMERG,FALSE_ALARM,MALFUNCTIONING_ALARM,No Emergency / False Alarm / Malfunctioning Alarm,official framework descriptions,current,,1.5.1
+NOEMERG||FALSE_ALARM||OTHER_FALSE_CALL,NOEMERG,FALSE_ALARM,OTHER_FALSE_CALL,No Emergency / False Alarm / Other False Call,official framework descriptions,current,,1.5.1
+NOEMERG||GOOD_INTENT||CONTROLLED_BURNING_AUTHORIZED,NOEMERG,GOOD_INTENT,CONTROLLED_BURNING_AUTHORIZED,No Emergency / Good Intent / Controlled Burning (Authorized),official framework descriptions,current,,1.5.1
+NOEMERG||GOOD_INTENT||INVESTIGATE_HAZARDOUS_RELEASE,NOEMERG,GOOD_INTENT,INVESTIGATE_HAZARDOUS_RELEASE,No Emergency / Good Intent / Investigate Hazardous Release (Nothing Found),official framework descriptions,current,,1.5.1
+NOEMERG||GOOD_INTENT||NO_INCIDENT_FOUND_LOCATION_ERROR,NOEMERG,GOOD_INTENT,NO_INCIDENT_FOUND_LOCATION_ERROR,No Emergency / Good Intent / No Incident Found Upon Arrival / Location Error,official framework descriptions,current,,1.5.1
+NOEMERG||GOOD_INTENT||SMOKE_FROM_NONHOSTILE_SOURCE,NOEMERG,GOOD_INTENT,SMOKE_FROM_NONHOSTILE_SOURCE,No Emergency / Good Intent / Smoke From Nonhostile Source (Smoke Scare),official framework descriptions,current,,1.5.1
+PUBSERV||ALARMS_NONMED||CO_ALARM,PUBSERV,ALARMS_NONMED,CO_ALARM,Public Service / Alarms (Non Medical) / CO Alarm,official framework descriptions,current,,1.5.1
+PUBSERV||ALARMS_NONMED||FIRE_ALARM,PUBSERV,ALARMS_NONMED,FIRE_ALARM,Public Service / Alarms (Non Medical) / Fire / Smoke Alarm,official framework descriptions,current,,1.5.1
+PUBSERV||ALARMS_NONMED||GAS_ALARM,PUBSERV,ALARMS_NONMED,GAS_ALARM,Public Service / Alarms (Non Medical) / Gas Alarm,official framework descriptions,current,,1.5.1
+PUBSERV||ALARMS_NONMED||OTHER_ALARM,PUBSERV,ALARMS_NONMED,OTHER_ALARM,Public Service / Alarms (Non Medical) / Other Alarm,official framework descriptions,current,,1.5.1
+PUBSERV||CITIZEN_ASSIST||CITIZEN_ASSIST_SERVICE_CALL,PUBSERV,CITIZEN_ASSIST,CITIZEN_ASSIST_SERVICE_CALL,Public Service / Citizen Assist / Citizen Assist / Service Call,official framework descriptions,current,,1.5.1
+PUBSERV||CITIZEN_ASSIST||LEAK_FLOOD,PUBSERV,CITIZEN_ASSIST,LEAK_FLOOD,Pubserv / Citizen Assist / Leak Flood,display label derived from API identifier; not an official definition,current,,1.5.1
+PUBSERV||CITIZEN_ASSIST||LIFT_ASSIST,PUBSERV,CITIZEN_ASSIST,LIFT_ASSIST,Public Service / Citizen Assist / Lift Assist,official framework descriptions,current,,1.5.1
+PUBSERV||CITIZEN_ASSIST||LOST_PERSON,PUBSERV,CITIZEN_ASSIST,LOST_PERSON,Public Service / Citizen Assist / Lost Person,official framework descriptions,current,,1.5.1
+PUBSERV||CITIZEN_ASSIST||OBSTRUCTION_DEBRIS,PUBSERV,CITIZEN_ASSIST,OBSTRUCTION_DEBRIS,Pubserv / Citizen Assist / Obstruction Debris,display label derived from API identifier; not an official definition,current,,1.5.1
+PUBSERV||CITIZEN_ASSIST||PERSON_IN_DISTRESS,PUBSERV,CITIZEN_ASSIST,PERSON_IN_DISTRESS,Public Service / Citizen Assist / Person In Distress,official framework descriptions,current,,1.5.1
+PUBSERV||DISASTER_WEATHER||DAMAGE_ASSESSMENT,PUBSERV,DISASTER_WEATHER,DAMAGE_ASSESSMENT,Public Service / Disaster / Weather / Damage Assessment,official framework descriptions,current,,1.5.1
+PUBSERV||DISASTER_WEATHER||WEATHER_RESPONSE,PUBSERV,DISASTER_WEATHER,WEATHER_RESPONSE,Public Service / Disaster / Weather / Weather Response,official framework descriptions,current,,1.5.1
+PUBSERV||OTHER||DAMAGED_HYDRANT,PUBSERV,OTHER,DAMAGED_HYDRANT,Public Service / Other / Damaged Hydrant,official framework descriptions,current,,1.5.1
+PUBSERV||OTHER||MOVE_UP,PUBSERV,OTHER,MOVE_UP,Public Service / Other / Move-up ,official framework descriptions,current,,1.5.1
+PUBSERV||OTHER||STANDBY,PUBSERV,OTHER,STANDBY,Public Service / Other / Standby,official framework descriptions,current,,1.5.1
+RESCUE||OUTSIDE||BACKCOUNTRY_RESCUE,RESCUE,OUTSIDE,BACKCOUNTRY_RESCUE,Rescue / Outside / Backcountry Rescue,display label derived from API identifier; not an official definition,current,,1.5.1
+RESCUE||OUTSIDE||CONFINED_SPACE_RESCUE,RESCUE,OUTSIDE,CONFINED_SPACE_RESCUE,Rescue / Outside / Confined Space Rescue,official framework descriptions,current,,1.5.1
+RESCUE||OUTSIDE||EXTRICATION_ENTRAPPED,RESCUE,OUTSIDE,EXTRICATION_ENTRAPPED,Rescue / Outside / Extrication / Entrapped,official framework descriptions,current,,1.5.1
+RESCUE||OUTSIDE||HIGH_ANGLE_RESCUE,RESCUE,OUTSIDE,HIGH_ANGLE_RESCUE,Rescue / Outside / High Angle Rescue,official framework descriptions,current,,1.5.1
+RESCUE||OUTSIDE||LIMITED_NO_ACCESS,RESCUE,OUTSIDE,LIMITED_NO_ACCESS,Rescue / Outside / Limited/No Access,official framework descriptions,current,,1.5.1
+RESCUE||OUTSIDE||LOW_ANGLE_RESCUE,RESCUE,OUTSIDE,LOW_ANGLE_RESCUE,Rescue / Outside / Low Angle Rescue,official framework descriptions,current,,1.5.1
+RESCUE||OUTSIDE||STEEP_ANGLE_RESCUE,RESCUE,OUTSIDE,STEEP_ANGLE_RESCUE,Rescue / Outside / Steep Angle Rescue,official framework descriptions,current,,1.5.1
+RESCUE||OUTSIDE||TRENCH,RESCUE,OUTSIDE,TRENCH,Rescue / Outside / Trench,official framework descriptions,current,,1.5.1
+RESCUE||STRUCTURE||BUILDING_STRUCTURE_COLLAPSE,RESCUE,STRUCTURE,BUILDING_STRUCTURE_COLLAPSE,Rescue / Structure / Building Collapse / Structure Collapse,official framework descriptions,current,,1.5.1
+RESCUE||STRUCTURE||CONFINED_SPACE_RESCUE,RESCUE,STRUCTURE,CONFINED_SPACE_RESCUE,Rescue / Structure / Confined Space Rescue,official framework descriptions,current,,1.5.1
+RESCUE||STRUCTURE||ELEVATOR_ESCALATOR_RESCUE,RESCUE,STRUCTURE,ELEVATOR_ESCALATOR_RESCUE,Rescue / Structure / Elevator / Escalator Rescue,official framework descriptions,current,,1.5.1
+RESCUE||STRUCTURE||EXTRICATION_ENTRAPPED,RESCUE,STRUCTURE,EXTRICATION_ENTRAPPED,Rescue / Structure / Extrication / Entrapped,official framework descriptions,current,,1.5.1
+RESCUE||TRANSPORTATION||AVIATION_COLLISION_CRASH,RESCUE,TRANSPORTATION,AVIATION_COLLISION_CRASH,Rescue / Transportation (Land) / Aviation Collision / Crash,official framework descriptions,current,,1.5.1
+RESCUE||TRANSPORTATION||AVIATION_EMERGENCY,RESCUE,TRANSPORTATION,AVIATION_EMERGENCY,Rescue / Transportation / Aviation Emergency,display label derived from API identifier; not an official definition,current,,1.5.1
+RESCUE||TRANSPORTATION||AVIATION_STANDBY,RESCUE,TRANSPORTATION,AVIATION_STANDBY,Rescue / Transportation (Land) / Aviation Standby,official framework descriptions,current,,1.5.1
+RESCUE||TRANSPORTATION||MOTOR_VEHICLE_EXTRICATION_ENTRAPPED,RESCUE,TRANSPORTATION,MOTOR_VEHICLE_EXTRICATION_ENTRAPPED,Rescue / Transportation (Land) / Motor Vehicle Collision Extrication / Entrapment,official framework descriptions,current,,1.5.1
+RESCUE||TRANSPORTATION||TRAIN_RAIL_COLLISION_DERAILMENT,RESCUE,TRANSPORTATION,TRAIN_RAIL_COLLISION_DERAILMENT,Rescue / Transportation (Land) / Train and Rail Collision / Derailment,official framework descriptions,current,,1.5.1
+RESCUE||WATER||ICE_RESCUE,RESCUE,WATER,ICE_RESCUE,Rescue / Water / Ice Rescue,display label derived from API identifier; not an official definition,current,,1.5.1
+RESCUE||WATER||PERSON_IN_WATER_FLOOD,RESCUE,WATER,PERSON_IN_WATER_FLOOD,Rescue / Water / Person In Water Flood,display label derived from API identifier; not an official definition,current,,1.5.1
+RESCUE||WATER||PERSON_IN_WATER_STANDING,RESCUE,WATER,PERSON_IN_WATER_STANDING,Rescue / Water / Person in Water (Standing Water/Lake),official framework descriptions,current,,1.5.1
+RESCUE||WATER||PERSON_IN_WATER_SWIFTWATER,RESCUE,WATER,PERSON_IN_WATER_SWIFTWATER,Rescue / Water / Person in Water (Swiftwater/River),official framework descriptions,current,,1.5.1
+RESCUE||WATER||PERSON_IN_WATER_TIDAL_SURF,RESCUE,WATER,PERSON_IN_WATER_TIDAL_SURF,Rescue / Water / Person In Water Tidal Surf,display label derived from API identifier; not an official definition,current,,1.5.1
+RESCUE||WATER||WATERCRAFT_IN_DISTRESS,RESCUE,WATER,WATERCRAFT_IN_DISTRESS,Rescue / Water / Watercraft in Distress,official framework descriptions,current,,1.5.1

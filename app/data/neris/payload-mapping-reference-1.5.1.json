@@ -1,0 +1,3239 @@
+{
+  "version": "1.5.1",
+  "source": "https://api.neris.fsri.org/v1/openapi.json",
+  "schemas": {
+    "IncidentPayload": {
+      "properties": {
+        "base": {
+          "$ref": "#/components/schemas/IncidentBasePayload"
+        },
+        "incident_types": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/IncidentTypePayload"
+              },
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 1
+            },
+            {
+              "items": {
+                "$ref": "#/components/schemas/IncidentTypeCadPayload"
+              },
+              "type": "array",
+              "maxItems": 1,
+              "minItems": 1
+            }
+          ],
+          "title": "Incident Types"
+        },
+        "special_modifiers": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeSpecialModifierValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Special Modifiers"
+        },
+        "aids": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/AidPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Aids"
+        },
+        "nonfd_aids": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeAidNonfdValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nonfd Aids"
+        },
+        "actions_tactics": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ActionTacticPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dispatch": {
+          "$ref": "#/components/schemas/DispatchPayload"
+        },
+        "tactic_timestamps": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/IncidentTacticTimestampsPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit_responses": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/IncidentUnitResponsePayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Responses"
+        },
+        "exposures": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/ExposurePayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exposures"
+        },
+        "casualty_rescues": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/CasualtyRescuePayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Casualty Rescues"
+        },
+        "fire_detail": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FirePayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fire module."
+        },
+        "hazsit_detail": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HazsitPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hazsit module."
+        },
+        "medical_details": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/MedicalPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Medical Details",
+          "description": "Medical module(s)."
+        },
+        "smoke_alarm": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SmokeAlarmPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fire_alarm": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FireAlarmPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "other_alarm": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/OtherAlarmPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fire_suppression": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FireSuppressionPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cooking_fire_suppression": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CookingFireSuppressionPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "electric_hazards": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/ElectricHazardPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Electric Hazards"
+        },
+        "powergen_hazards": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/PowergenHazardPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Powergen Hazards"
+        },
+        "csst_hazard": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CsstHazardPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "medical_oxygen_hazard": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MedicalOxygenHazardPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "base",
+        "incident_types",
+        "dispatch"
+      ],
+      "title": "IncidentPayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `fire_details` only possible if at least one `FIRE` incident type is present.\n- `hazsit_details` only possible if at least one `HAZSIT` incident type is present.\n- `medical_details` only possible if at least one `MEDICAL` incident type is present.\n- Incidents with a `FIRE||STRUCTURE_FIRE` type require fire suppression and alarm modules: `smoke_alarm`, `fire_alarm`, `other_alarm`, `fire_suppression`, unless all aids are `SUPPORT_AID` that was `GIVEN` to another department.\n- Incidents with a `FIRE||STRUCTURE_FIRE||CONFINED_COOKING_APPLIANCE_FIRE` type require the `cooking_fire_suppression` module, unless all aids are `SUPPORT_AID` that was `GIVEN` to another department.\n- Only one `incident_type` can be marked with `primary` as `true`.\n- `aids.department_neris_id` cannot be the same as `base.department_neris_id`.\n- `aids.department_neris_id` values must be unique.\n- `incident_types.type` values must be unique.\n\n</details>",
+      "examples": [
+        {
+          "actions_tactics": {
+            "action_noaction": {
+              "actions": [
+                "EMERGENCY_MEDICAL_CARE||PATIENT_ASSESSMENT",
+                "EMERGENCY_MEDICAL_CARE||PROVIDE_ADVANCED_LIFE_SUPPORT",
+                "EMERGENCY_MEDICAL_CARE||PROVIDE_TRANSPORT",
+                "COMMAND_AND_CONTROL||ESTABLISH_INCIDENT_COMMAND",
+                "COMMAND_AND_CONTROL||INCIDENT_ASSESSMENT_COMPLETED",
+                "SUPPRESSION||STRUCTURAL_FIRE_SUPPRESSION||INTERIOR",
+                "VENTILATION||HORIZONTAL||DURING_SUPPRESSION",
+                "VENTILATION||HYDRAULIC||POST_SUPPRESSION",
+                "SEARCH_STRUCTURE||DOOR_INITIATED_SEARCH||PRIOR_TO_SUPPRESSION",
+                "SEARCH_STRUCTURE||WINDOW_INITIATED_SEARCH||DURING_SUPPRESSION",
+                "SALVAGE_AND_OVERHAUL",
+                "PERSONNEL_CONTAMINATION_REDUCTION||ON_SCENE_CONTAMINATION_REDUCTION"
+              ],
+              "type": "ACTION"
+            }
+          },
+          "aids": [
+            {
+              "aid_direction": "GIVEN",
+              "aid_type": "SUPPORT_AID",
+              "department_neris_id": "FD48085117"
+            }
+          ],
+          "base": {
+            "animals_rescued": 0,
+            "department_neris_id": "FD24027077",
+            "displacement_causes": [
+              "FIRE",
+              "SMOKE"
+            ],
+            "displacement_count": 4,
+            "impediment_narrative": "Enhance.",
+            "incident_number": "1725295157",
+            "location": {
+              "additional_attributes": {},
+              "country": "US",
+              "county": "Howard County",
+              "cross_streets": [],
+              "floor": "1",
+              "location_aliases": [
+                {
+                  "cross_streets": [],
+                  "location_aliases": []
+                }
+              ],
+              "number": 6200,
+              "place_type": "OFFICE",
+              "postal_code": "21045",
+              "postal_code_extension": "5856",
+              "postal_community": "Columbia",
+              "site": "Columbia Crossing",
+              "state": "MD",
+              "street": "Dobbin",
+              "street_postfix": "LANE",
+              "street_prefix_modifier": "Old",
+              "subsite": "Fire Safety Research Institute",
+              "unit_prefix": "Suite",
+              "unit_value": "150"
+            },
+            "location_use": {
+              "in_use": {
+                "in_use": true
+              },
+              "secondary_use": "RESIDENTIAL||UNHOUSED_TEMPORARY_SHELTER",
+              "use_type": "COMMERCIAL||OFFICE_OTHER_TECHNICAL_SERVICES",
+              "vacancy_cause": "NEW_CONSTRUCTION_REMODEL"
+            },
+            "outcome_narrative": "Final outcome narrative.",
+            "people_present": true,
+            "point": {
+              "crs": 4326,
+              "geometry": {
+                "coordinates": [
+                  -76.815616,
+                  39.201414
+                ],
+                "type": "Point"
+              }
+            }
+          },
+          "casualty_rescues": [
+            {
+              "birth_month_year": "06/1972",
+              "casualty": {
+                "injury_or_noninjury": {
+                  "cause": "STRUCK_CONTACT_WITH_OBJECT",
+                  "type": "INJURED_NONFATAL"
+                }
+              },
+              "gender": "MALE",
+              "race": "WHITE",
+              "rank": "Captain",
+              "rescue": {
+                "ffrescue_or_nonffrescue": {
+                  "impediments": [
+                    "HOARDING_CONDITIONS",
+                    "ACCESS_LIMITATIONS"
+                  ],
+                  "removal_or_nonremoval": {
+                    "gas_isolation": false,
+                    "rescue_path_type": "REMOVAL_ALONG_ALT_PATH",
+                    "room_type": "BEDROOM",
+                    "type": "REMOVAL_FROM_STRUCTURE"
+                  },
+                  "type": "RESCUED_BY_FIREFIGHTER"
+                },
+                "mayday": {
+                  "mayday": true,
+                  "relative_suppression_time": "PRE_SUPPRESSION",
+                  "rit_activated": true
+                }
+              },
+              "type": "FF",
+              "years_of_service": 12
+            },
+            {
+              "birth_month_year": "01/1995",
+              "casualty": {
+                "injury_or_noninjury": {
+                  "type": "UNINJURED"
+                }
+              },
+              "rescue": {
+                "ffrescue_or_nonffrescue": {
+                  "actions": [],
+                  "impediments": [
+                    "HOARDING_CONDITIONS",
+                    "ACCESS_LIMITATIONS"
+                  ],
+                  "removal_or_nonremoval": {
+                    "elevation_type": "ON_BED",
+                    "fire_removal": {
+                      "relative_suppression_time": "PRE_SUPPRESSION"
+                    },
+                    "gas_isolation": true,
+                    "room_type": "BEDROOM",
+                    "type": "REMOVAL_FROM_STRUCTURE"
+                  },
+                  "type": "RESCUED_BY_FIREFIGHTER"
+                }
+              },
+              "type": "NONFF"
+            }
+          ],
+          "cooking_fire_suppression": {
+            "presence": {
+              "type": "NOT_PRESENT"
+            }
+          },
+          "csst_hazard": {
+            "grounded": "UNKNOWN",
+            "ignition_source": true,
+            "lightning_suspected": "NO"
+          },
+          "dispatch": {
+            "automatic_alarm": false,
+            "call_answered": "2025-05-03T18:49:47+00:00",
+            "call_arrival": "2025-05-03T18:49:23+00:00",
+            "call_create": "2025-05-03T18:50:02+00:00",
+            "center_id": "1234",
+            "comments": [
+              {
+                "comment": "Dispatch for gas leak/CO with potential working fire.",
+                "timestamp": "2025-05-03T18:50:12Z"
+              }
+            ],
+            "disposition": "Structure fire suppressed on first alarm, 1 occupant rescued, occupant refused treatment.",
+            "incident_clear": "2025-05-03T19:36:33+00:00",
+            "incident_code": "STRF1",
+            "incident_number": "1725295157",
+            "location": {
+              "additional_attributes": {},
+              "country": "US",
+              "county": "Howard County",
+              "cross_streets": [],
+              "floor": "1",
+              "location_aliases": [
+                {
+                  "cross_streets": [],
+                  "location_aliases": []
+                }
+              ],
+              "number": 6200,
+              "place_type": "OFFICE",
+              "postal_code": "21045",
+              "postal_code_extension": "5856",
+              "postal_community": "Columbia",
+              "site": "Columbia Crossing",
+              "state": "MD",
+              "street": "Dobbin",
+              "street_postfix": "LANE",
+              "street_prefix_modifier": "Old",
+              "subsite": "Fire Safety Research Institute",
+              "unit_prefix": "Suite",
+              "unit_value": "150"
+            },
+            "tactic_timestamps": {
+              "extrication_complete": "2025-05-03T19:01:00+00:00",
+              "suppression_complete": "2025-05-03T19:01:00+00:00",
+              "water_on_fire": "2025-05-03T18:59:00+00:00"
+            },
+            "unit_responses": [
+              {
+                "dispatch": "2025-05-03T18:50:12+00:00",
+                "enroute_to_scene": "2025-05-03T18:51:13+00:00",
+                "med_responses": [
+                  {}
+                ],
+                "on_scene": "2025-05-03T18:53:54+00:00",
+                "point": {
+                  "crs": 4326,
+                  "geometry": {
+                    "coordinates": [
+                      -76.820114,
+                      39.186229
+                    ],
+                    "type": "Point"
+                  }
+                },
+                "reported_unit_id": "E84",
+                "response_mode": "EMERGENT",
+                "transport_mode": "NON_EMERGENT",
+                "unable_to_dispatch": false,
+                "unit_clear": "2025-05-03T19:36:33+00:00",
+                "unit_neris_id": "FD24027077S000U001"
+              },
+              {
+                "dispatch": "2025-05-03T18:50:12+00:00",
+                "enroute_to_scene": "2025-05-03T18:50:56+00:00",
+                "med_responses": [
+                  {}
+                ],
+                "on_scene": "2025-05-03T18:52:47+00:00",
+                "point": {
+                  "crs": 4326,
+                  "geometry": {
+                    "coordinates": [
+                      -76.820114,
+                      39.186229
+                    ],
+                    "type": "Point"
+                  }
+                },
+                "reported_unit_id": "MED2",
+                "response_mode": "EMERGENT",
+                "unable_to_dispatch": false,
+                "unit_clear": "2025-05-03T19:36:33+00:00",
+                "unit_neris_id": "FD24027077S000U011"
+              },
+              {
+                "dispatch": "2025-05-03T18:50:12+00:00",
+                "enroute_to_scene": "2025-05-03T18:51:31+00:00",
+                "med_responses": [
+                  {}
+                ],
+                "on_scene": "2025-05-03T18:54:12+00:00",
+                "point": {
+                  "crs": 4326,
+                  "geometry": {
+                    "coordinates": [
+                      -76.820114,
+                      39.186229
+                    ],
+                    "type": "Point"
+                  }
+                },
+                "reported_unit_id": "BC1",
+                "response_mode": "NON_EMERGENT",
+                "unable_to_dispatch": false,
+                "unit_clear": "2025-05-03T19:36:33+00:00",
+                "unit_neris_id": "FD24027077S000U022"
+              }
+            ]
+          },
+          "electric_hazards": [
+            {
+              "fire_details": {
+                "reignition": false,
+                "suppression_types": [
+                  "SUPPRESSION_WATER_ADDITIVE",
+                  "FIRE_BLANKET"
+                ]
+              },
+              "source_or_target": "SOURCE",
+              "type": "CONSUMER_PRODUCTS||TOY"
+            }
+          ],
+          "exposures": [
+            {
+              "damage_type": "MODERATE_DAMAGE",
+              "displacement_causes": [
+                "FIRE",
+                "SMOKE"
+              ],
+              "displacement_count": 2,
+              "location": {
+                "unit_prefix": "Suite",
+                "unit_value": "180"
+              },
+              "location_detail": {
+                "type": "INTERNAL_EXPOSURE"
+              },
+              "people_present": true,
+              "point": {
+                "crs": 4326,
+                "geometry": {
+                  "coordinates": [
+                    -76.820114,
+                    39.186229
+                  ],
+                  "type": "Point"
+                }
+              }
+            }
+          ],
+          "fire_alarm": {
+            "presence": {
+              "alarm_types": [
+                "MANUAL_AND_AUTOMATIC"
+              ],
+              "operation_type": "OPERATED_ALERTED_OCCUPANT",
+              "type": "PRESENT"
+            }
+          },
+          "fire_detail": {
+            "investigation_needed": "YES",
+            "investigation_types": [
+              "INVESTIGATED_ON_SCENE_RESOURCE"
+            ],
+            "location_detail": {
+              "arrival_condition": "SMOKE_SHOWING",
+              "cause": "OPERATING_EQUIPMENT",
+              "damage_type": "MODERATE_DAMAGE",
+              "floor_of_origin": 1,
+              "progression_evident": true,
+              "room_of_origin_type": "UTILITY_ROOM",
+              "type": "STRUCTURE"
+            },
+            "suppression_appliances": [
+              "MEDIUM_DIAMETER_FIRE_HOSE",
+              "BOOSTER_FIRE_HOSE"
+            ],
+            "water_supply": "TANK_WATER"
+          },
+          "fire_suppression": {
+            "presence": {
+              "operation_type": {
+                "effectiveness": {
+                  "sprinklers_activated": 33,
+                  "type": "OPERATED_EFFECTIVE"
+                }
+              },
+              "suppression_types": [
+                {
+                  "full_partial": "FULL",
+                  "type": "WET_PIPE_SPRINKLER_SYSTEM"
+                },
+                {
+                  "full_partial": "PARTIAL",
+                  "type": "DRY_PIPE_SPRINKLER_SYSTEM"
+                },
+                {
+                  "type": "PRE_ACTION_SYSTEM"
+                }
+              ],
+              "type": "PRESENT"
+            }
+          },
+          "hazsit_detail": {
+            "chemicals": [
+              {
+                "dot_class": "GASES",
+                "name": "Carbon Monoxide",
+                "release": {
+                  "cause": "UNINTENTIONAL",
+                  "physical_state": "GAS",
+                  "released_into": "AIR"
+                },
+                "release_occurred": true
+              },
+              {
+                "dot_class": "GASES",
+                "name": "HYDROGEN CYANIDE",
+                "release": {
+                  "cause": "UNINTENTIONAL",
+                  "physical_state": "GAS",
+                  "released_into": "AIR"
+                },
+                "release_occurred": true
+              }
+            ],
+            "disposition": "COMPLETED_WITH_FIRE_SERVICE_PRESENT",
+            "evacuated": 2
+          },
+          "incident_types": [
+            {
+              "primary": true,
+              "type": "FIRE||STRUCTURE_FIRE||ROOM_AND_CONTENTS_FIRE"
+            },
+            {
+              "primary": false,
+              "type": "HAZSIT||HAZARDOUS_MATERIALS||GAS_LEAK_ODOR"
+            },
+            {
+              "type": "MEDICAL||INJURY||CARBON_MONOXIDE_OTHER_INHALATION_INJURY"
+            }
+          ],
+          "medical_details": [
+            {
+              "patient_care_evaluation": "PATIENT_SUPPORT_SERVICES_PROVIDED",
+              "patient_care_report_id": "VAE456M1-02202025",
+              "patient_status": "IMPROVED",
+              "transport_disposition": "OTHER_AGENCY_TRANSPORT"
+            }
+          ],
+          "medical_oxygen_hazard": {
+            "presence": {
+              "contributed_to_flame_spread": true,
+              "type": "PRESENT"
+            }
+          },
+          "nonfd_aids": [
+            "UTILITIES_PUBLIC_WORKS",
+            "HOUSING_SERVICES"
+          ],
+          "other_alarm": {
+            "presence": {
+              "alarm_types": [
+                "HEAT_DETECTOR",
+                "CARBON_MONOXIDE"
+              ],
+              "type": "PRESENT"
+            }
+          },
+          "smoke_alarm": {
+            "presence": {
+              "alarm_types": [
+                "INTERCONNECTED",
+                "HARDWIRED"
+              ],
+              "operation": {
+                "alerted_failed_other": {
+                  "occupant_action": "EVACUATED",
+                  "type": "OPERATED_ALERTED_OCCUPANT"
+                }
+              },
+              "type": "PRESENT",
+              "working": true
+            }
+          },
+          "special_modifiers": [
+            "URBAN_CONFLAGRATION",
+            "VIOLENCE_AGAINST_RESPONDER"
+          ],
+          "tactic_timestamps": {
+            "command_established": "2025-05-03T18:53:59+00:00",
+            "completed_sizeup": "2025-05-03T18:55:08+00:00",
+            "extrication_complete": "2025-05-03T19:01:00+00:00"
+          },
+          "unit_responses": [
+            {
+              "med_responses": [
+                {}
+              ],
+              "reported_unit_id": "E84",
+              "response_mode": "EMERGENT",
+              "staffing": 4,
+              "transport_mode": "NON_EMERGENT",
+              "unable_to_dispatch": false,
+              "unit_neris_id": "FD24027077S000U001"
+            },
+            {
+              "med_responses": [
+                {}
+              ],
+              "reported_unit_id": "BC1",
+              "response_mode": "EMERGENT",
+              "staffing": 1,
+              "unable_to_dispatch": false,
+              "unit_neris_id": "FD24027077S000U022"
+            },
+            {
+              "med_responses": [
+                {
+                  "at_patient": "2025-05-03T18:53:01+00:00"
+                }
+              ],
+              "reported_unit_id": "MED2",
+              "response_mode": "NON_EMERGENT",
+              "staffing": 2,
+              "unable_to_dispatch": false,
+              "unit_neris_id": "FD24027077S000U011"
+            }
+          ]
+        }
+      ]
+    },
+    "IncidentBasePayload": {
+      "properties": {
+        "people_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "People Present",
+          "description": "Whether people were present at the time of the incident.",
+          "x-ui-label": "Describe whether there were people present."
+        },
+        "animals_rescued": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Animals Rescued",
+          "description": "Total number of animals rescued.",
+          "examples": [
+            1
+          ],
+          "x-ui-label": "Number of animals rescued during the incident."
+        },
+        "displacement_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Displacement Count",
+          "description": " Number of people/businesses displaced.",
+          "x-ui-label": "Total number of occupants/businesses that were displaced from the primary incident location."
+        },
+        "department_neris_id": {
+          "type": "string",
+          "pattern": "^FD\\d{8}$",
+          "title": "Department Neris Id",
+          "description": "NERIS ID of the reporting Fire Department.",
+          "examples": [
+            "FD24027000"
+          ],
+          "x-ui-label": "NERIS ID"
+        },
+        "incident_number": {
+          "type": "string",
+          "pattern": "[\\w\\-\\:]+",
+          "title": "Incident Number",
+          "description": "The department's internal ID for the incident.",
+          "examples": [
+            "IN20240703HAWV"
+          ]
+        },
+        "person_experiencing_homelessness": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Person Experiencing Homelessness",
+          "description": "Not all response interactions with the homeless are tied to a location use. This allows for the classification of the interaction regardless of the where the incident occured.",
+          "x-ui-label": "Did the incident response involve interactions with a person experiencing homelessness?"
+        },
+        "displacement_causes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeDisplaceCauseValueRelIncident"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Displacement Causes",
+          "description": "Causes of displacement.",
+          "x-ui-label": "Apparent cause of the displacement(s)."
+        },
+        "impediment_narrative": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Impediment Narrative",
+          "description": "Description of any obstacles that impacted the incident.",
+          "x-ui-label": "Please provide a description of any obstacles that impacted the incident.",
+          "x-ui-hint": "Please take care to avoid entering any personal identifying information."
+        },
+        "outcome_narrative": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome Narrative",
+          "description": "Description of the final disposition of the incident.",
+          "x-ui-label": "Please provide a description of the final disposition of the incident.",
+          "x-ui-hint": "Please take care to avoid entering any personal identifying information."
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "polygon": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HighPrecisionGeoMultipolygon"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location": {
+          "$ref": "#/components/schemas/LocationPayload"
+        },
+        "location_use": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LocationUsePayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "department_neris_id",
+        "incident_number",
+        "location"
+      ],
+      "title": "IncidentBasePayload"
+    },
+    "LocationPayload": {
+      "properties": {
+        "additional_attributes": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Additional Attributes",
+          "description": "JSON string of structure address elements which the transmitter wishes to include.",
+          "examples": [
+            {
+              "common_name": "Eastside Walmart"
+            }
+          ]
+        },
+        "place_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeLocPlaceValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Type of feature identified by the address.",
+          "examples": [
+            "AIRPORT"
+          ]
+        },
+        "postal_community": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Postal Community",
+          "description": "City name for the ZIP Code of an address, as given in the USPS City State file.",
+          "examples": [
+            "Stanton (a post office name in KY)"
+          ]
+        },
+        "neighborhood_community": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Neighborhood Community",
+          "description": "Name of an unincorporated neighborhood, subdivision or area, either within an incorporated municipality, or in an unincorporated portion of a county or both, where the address is located. ",
+          "examples": [
+            "Cypress Meadows Subdivision"
+          ],
+          "x-ui-label": "parcel_neighborhood"
+        },
+        "unincorporated_community": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unincorporated Community",
+          "description": "Name of an unincorporated community, either within an incorporated municipality or in an unincorporated portion of a county, or both, where the address is located. ",
+          "examples": [
+            "14th Ward (a ward in the incorporated municipality of Pittsburgh, PA) "
+          ]
+        },
+        "incorporated_municipality": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Incorporated Municipality",
+          "description": "Name of the incorporated municipality or other general-purpose local governmental unit (if any) where the address is located.",
+          "examples": [
+            "Haleyville"
+          ],
+          "x-ui-label": "parcel_address_city"
+        },
+        "county": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "County",
+          "description": "Name of the county or county-equivalent where the address is located. A county (or its equivalent) is the primary legal division of a state or territory.",
+          "examples": [
+            "Winston County"
+          ],
+          "x-ui-label": "parcel_address_county"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StatesTerrs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Name of a state or state equivalent, represented by the two- letter UPPER CASE abbreviation given in USPS Publication 28 [15], Appendix B. A state is a primary governmental division of the United States.",
+          "examples": [
+            "VA"
+          ],
+          "x-ui-label": "parcel_address_state"
+        },
+        "postal_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Postal Code",
+          "description": "System of 5-digit codes that identifies the individual USPS Post Office or metropolitan area delivery station associated with an address.",
+          "examples": [
+            "02109 (one of many ZIP Codes for Boston, MA)"
+          ],
+          "x-ui-label": "parcel_address_zip"
+        },
+        "postal_code_extension": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Postal Code Extension",
+          "description": "System of 4-digit codes that are used after the 5-digit ZIP Code to specify a range of USPS delivery addresses.",
+          "examples": [
+            "\"0001\" in \"02109-0001\" (portion of a 02109 ZIP Code)."
+          ],
+          "x-ui-label": "parcel_post_extension"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeLocCspCountryValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Name of a country represented by its two-letter ISO 3166-1[14] English country alpha-2 code elements in UPPER CASE letters.",
+          "examples": [
+            "US"
+          ]
+        },
+        "street_prefix_modifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Street Prefix Modifier",
+          "description": "Word or phrase that precedes and modifies the Street Name element but is separated from it by a Street Name Pre Type or a Street Name Pre Directional or both.",
+          "examples": [
+            "\"Old\" in \"Old North First Street\" (\"Old\" is a Street Name Pre Modifier because the Street Name Pre Directional \"North\" separates \"Old\" from the Street Name \"First\" and the Street Name Post Type \"Street\".)"
+          ]
+        },
+        "street_prefix_direction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Street Prefix Direction",
+          "description": "Word preceding the Street Name element that indicates the direction taken by the street from an arbitrary starting point or line, or the sector where it is located. ",
+          "examples": [
+            "\"North\" in \"North Fairfax Drive\""
+          ],
+          "x-ui-label": "exposure_StPreDir"
+        },
+        "street": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Street",
+          "description": "Element of the complete street name that identifies the particular street (as opposed to any street types, directionals, and modifiers).",
+          "examples": [
+            "\"Fairfax\" in \"North Fairfax Avenue\""
+          ],
+          "x-ui-label": "parcel_StName"
+        },
+        "street_postfix_direction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Street Postfix Direction",
+          "description": "Word following the Street Name element that indicates the direction taken by the street from an arbitrary starting point or line, or the sector where it is located. ",
+          "examples": [
+            "\"East\" in \"Seventh Street East\""
+          ],
+          "x-ui-label": "exposure_StDir"
+        },
+        "street_postfix_modifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Street Postfix Modifier",
+          "description": "Word or phrase that follows and modifies the Street Name element and is either separated from it by a Street Name Post Type and/or a Street Name Post Directional.",
+          "examples": [
+            "\"Extension\" in \"Market Street North Extension\" (because \"North\" separates \"Extension\" from the Street Name Post Type."
+          ]
+        },
+        "street_prefix": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeLocSnPrePostValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Word or phrase that precedes the Street Name element and identifies a type of thoroughfare in a complete street name.",
+          "examples": [
+            "\"Avenue\" in \"Avenue A\""
+          ],
+          "x-ui-label": "exposure_StPreType"
+        },
+        "street_preposition_type_separator": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeLocSnPreSepValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Preposition or prepositional phrase between the Street Name Pre Type and the Street Name.",
+          "examples": [
+            "\"of the\" in \"Avenue of the Americas\""
+          ]
+        },
+        "street_postfix": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeLocSnPrePostValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Word or phrase that follows the Street Name element and identifies a type of thoroughfare in a complete street name.",
+          "examples": [
+            "\"Avenue\" in \"North Fairfax Avenue\""
+          ],
+          "x-ui-label": "exposure_StType"
+        },
+        "direction_of_travel": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeLocSnDirectionValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Word which follows all other street name elements and is used only as needed to indicate direction of travel on a divided roadway and associated frontage roads.",
+          "examples": [
+            "\"northbound\" in \"Interstate Highway 5 North northbound\""
+          ]
+        },
+        "number_prefix": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Number Prefix",
+          "description": "Identifier in the portion of the complete address number that precedes the integer Address Number in order to further specify a location along a thoroughfare or within a defined area.",
+          "examples": [
+            "\"A\" in \"A19 Calle 117, Toa Alta, PR\""
+          ]
+        },
+        "number_suffix": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Number Suffix",
+          "description": "Identifier in the portion of the complete address number that follows the integer Address Number in order to further specify a location along a thoroughfare or within a defined area.",
+          "examples": [
+            "\"1\"2\" in \"194-03 1\"2 50th Avenue, New York, NY 11365\" "
+          ]
+        },
+        "complete_number": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Complete Number",
+          "description": "Address Number Complete includes the Address Number Prefix (if any), the Address Number, Address Number Suffix (if any), and any formatting or separator characters needed to display the official version of the complete address number. The Address Number Complete precedes the complete street name to identify a location along a thoroughfare or within a defined area. ",
+          "examples": [
+            "\"A19\" in \"A19 Calle 117, Toa Alta, PR\""
+          ],
+          "x-ui-label": "parcel_address_num"
+        },
+        "distance_marker": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Distance Marker",
+          "description": "Distance travelled along a route such as a road or highway, indicated by a distance marker sign, typically a post or other marker indicating the distance in miles/kilometers from or to a given point. ",
+          "examples": [
+            "\"Milepost 1303\" in \"Milepost 1303, Alaska Highway\""
+          ]
+        },
+        "number": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 1000000.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Number",
+          "description": "Integer identifier of a location along a thoroughfare or within a defined community.",
+          "examples": [
+            "\"123\" in \"123 Main Street\""
+          ]
+        },
+        "structure": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Structure",
+          "description": "A built feature which has a vertical dimension, including both conventional buildings which have walls, doors, and a roof, and other kinds of infrastructure such as cell towers, transformer stations, fuel tanks, and so on. ",
+          "examples": [
+            "\"Fuel Storage Shed\" in \"100 Cantwell Avenue, Fuel Storage Shed\""
+          ],
+          "x-ui-label": "parcel_structure"
+        },
+        "subsite": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Subsite",
+          "description": "Name of a sub-area within a larger area specified either by site name, by a thoroughfare address, or both.",
+          "examples": [
+            "\"Buckeye Village\" in \"The Ohio State University, Buckeye Village\""
+          ]
+        },
+        "site": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Site",
+          "description": "Name of an exterior area which is publicly known and unique within a given place. A site may contain one or more structures and/or sub-sites.",
+          "examples": [
+            "\"Winslow Park and Campground\" in \"Winslow Park and Campground, Freeport, ME\" "
+          ]
+        },
+        "wing": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wing",
+          "description": "Designated part of a structure which spans one or many floors, typically including more than one unit or room and representing a significant portion of the structure floor area. ",
+          "examples": [
+            "\"Concourse A\" in \"Pittsburgh International Airport, Airside Terminal, Concourse A\" "
+          ]
+        },
+        "floor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Floor",
+          "description": "Standardized identifier for a story or level within a structure, wing, or unit.",
+          "examples": [
+            "\"5\" in \"800 Jefferson Street, 5th Floor\" "
+          ]
+        },
+        "unit_prefix": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Prefix",
+          "description": "Part of the complete unit identifier that precedes the Unit Value and indicates the kind of unit.",
+          "examples": [
+            "\"Apartment\" in \"422 Via Casitas, Apartment 12\" "
+          ],
+          "x-ui-label": "Type of exposure unit."
+        },
+        "unit_value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Value",
+          "description": "Part of the complete unit identifier that uniquely identifies a particular unit.",
+          "examples": [
+            "\"12\" in \"422 Via Casitas, Apartment 12\" "
+          ],
+          "x-ui-label": "Unit alphanumeric value.",
+          "x-ui-hint": "e.g. 302E, 12"
+        },
+        "room": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Room",
+          "description": "Single, distinctly identified, enclosed space within a structure. ",
+          "examples": [
+            "\"E427\" in \"Gilman Memorial Hospital, Room E247\" "
+          ]
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Section",
+          "description": "Identified, unenclosed area within a structure, wing, unit, or room. ",
+          "examples": [
+            "\"Customer Seating\" in \"Coastland Mall, Food Court, Customer Seating\" "
+          ]
+        },
+        "row": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Row",
+          "description": "Identified linear feature, such as a linear arrangement of seats, workstations, equipment, or storage, within a structure, wing, unit, or room. ",
+          "examples": [
+            "\"Aisle 4\" in \"Warehouse 3, Aisle 4\""
+          ]
+        },
+        "seat": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seat",
+          "description": "Identified seat, desk, workstation, or similar precise location within a structure, wing, unit, room, section, or row.",
+          "examples": [
+            "\"Cubicle A-7\" in \"1 Ashburton Place, Room 819, Cubicle A-7\""
+          ]
+        },
+        "additional_info": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Additional Info",
+          "description": "Information that relates to location but does not meet the definition of any other named location elements.",
+          "examples": [
+            "Main Loading Dock"
+          ]
+        },
+        "marker": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Marker",
+          "description": "Uniquely identified and indivisible infrastructure component, smaller than a structure, which exists either within a structure or exterior to any structure, such as an alarm box, a utility pole, a callbox, or other similar feature. ",
+          "examples": [
+            "Call Box CC-680-118 (an emergency call box on Interstate 680 in Contra Costa County, CA)"
+          ]
+        },
+        "cross_streets": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/CrossStreetPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cross Streets",
+          "description": "Array of (Street name + optional address number) for the nearest intersection(s).",
+          "x-ui-label": "Cross Street Concat"
+        },
+        "location_aliases": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/LocationPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Location Aliases",
+          "description": "A location that is an alias for the for the top-level location"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "LocationPayload"
+    },
+    "IncidentTypePayload": {
+      "properties": {
+        "primary": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Primary",
+          "description": "Flag for the primary incident type. Only one type can be `True`."
+        },
+        "type": {
+          "$ref": "#/components/schemas/TypeIncidentValue",
+          "description": "Specific incident type that details the nature of the incident; levels up into incident_category.\n\nThe following values are considered deprecated from release schemaV1.5 and onwards.\n\n- `\"HAZSIT||HAZARD_NONCHEM||ELEC_POWER_LINE_DOWN_ARCHING_MALFUNC\"` is deprecated. Use `\"HAZSIT||HAZARD_NONCHEM||ELEC_POWER_LINE_DOWN_ARCING_MALFUNC\"` instead."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "IncidentTypePayload"
+    },
+    "DispatchPayload": {
+      "properties": {
+        "center_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Center Id",
+          "description": "This 4 digit ID is a unique identifier for each PSAP dispatch center.\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `center_id` must be exactly four digits.\n\n</details>",
+          "examples": [
+            "1234"
+          ]
+        },
+        "incident_number": {
+          "type": "string",
+          "pattern": "[\\w\\-\\:]+",
+          "title": "Incident Number",
+          "description": "Unique identifier for the event that requires dispatch of department resources.",
+          "examples": [
+            "FDID_20230814000001",
+            "FDID_20230814000002"
+          ],
+          "x-ui-label": "Incident Number",
+          "x-ui-hint": "This incident number is automatically generated by NERIS.  Please replace with local incident number if desired."
+        },
+        "determinant_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 8,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Determinant Code",
+          "description": "Output code from dispatch protocol based on the call specifics.",
+          "examples": [
+            "17-D-5"
+          ],
+          "x-ui-label": "Department-specific incident code derived from dispatch."
+        },
+        "incident_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Incident Code",
+          "description": "Department-specific incident code pulled from CAD; levels up into incident_type.",
+          "examples": [
+            "STRF1",
+            "ALS2"
+          ]
+        },
+        "automatic_alarm": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Automatic Alarm",
+          "description": "Identifies if the call is an automatic alarm."
+        },
+        "incident_clear": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Incident Clear",
+          "description": "Timestamp when dispatch closes incident.",
+          "x-ui-label": "Time at which dispatch closed incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "call_arrival": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Call Arrival",
+          "description": "Timestamp at which call arrives at PSAP or department dispatch center.",
+          "examples": [
+            "2025-06-13T21:14:02.162497-07:00",
+            "1749874442.162497",
+            1749874442.162497,
+            1749874442
+          ],
+          "x-ui-label": "Time at which call arrived at PSAP or dispatch center.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "call_answered": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Call Answered",
+          "description": "Timestamp at which call is answered at PSAP or department dispatch center.",
+          "examples": [
+            "2025-06-13T21:14:02.162497-07:00",
+            "1749874442.162497",
+            1749874442.162497,
+            1749874442
+          ],
+          "x-ui-label": "Time at which call was answered at PSAP or dispatch center.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "call_create": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Call Create",
+          "description": "Timestamp at which call processing begins.",
+          "examples": [
+            "2025-06-13T21:14:02.162497-07:00",
+            "1749874442.162497",
+            1749874442.162497,
+            1749874442
+          ],
+          "x-ui-label": "Time at which call was created.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "disposition": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Disposition",
+          "description": "Closing disposition of call set by dispatcher if call changes from initial dispatch.",
+          "examples": [
+            "No Patient Found",
+            "Building Secure"
+          ]
+        },
+        "location": {
+          "$ref": "#/components/schemas/LocationPayload"
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "comments": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/CommentPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Comments"
+        },
+        "unit_responses": {
+          "items": {
+            "$ref": "#/components/schemas/DispatchUnitResponsePayload"
+          },
+          "type": "array",
+          "title": "Unit Responses"
+        },
+        "tactic_timestamps": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/DispatchTacticTimestampsPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "incident_number",
+        "call_arrival",
+        "call_answered",
+        "call_create",
+        "location",
+        "unit_responses"
+      ],
+      "title": "DispatchPayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `call_arrival` must not be after `call_answered`.\n- `call_arrival` must not be after `call_create`.\n- `call_answered` must not be after `call_create`.\n\n</details>"
+    },
+    "DispatchUnitResponsePayload": {
+      "properties": {
+        "unit_neris_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^FD\\d{8}S[A-Z\\d]{3}U[A-Z\\d]{3}$",
+              "examples": [
+                "FD24027334S001U003",
+                "FD24160543S010U001"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Neris Id",
+          "description": "NERIS ID of the unit responding to the incident.",
+          "examples": [
+            "FD24027000S000U000"
+          ],
+          "x-ui-label": "Unit assigned to the incident."
+        },
+        "reported_unit_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reported Unit Id",
+          "description": "Name or ID of the unit responding to the incident if not yet in Entity Spec (or cannot be furnished).",
+          "examples": [
+            "A702"
+          ],
+          "x-ui-label": "If unit not in drop down, enter CAD designation here."
+        },
+        "staffing": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Staffing",
+          "description": "On-scene staffing of unit.",
+          "examples": [
+            4
+          ],
+          "x-ui-label": "Incident staffing of unit."
+        },
+        "unable_to_dispatch": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unable To Dispatch",
+          "description": "Set to TRUE if unit is unable to dispatch.",
+          "x-ui-label": "Unit was able to dispatch.",
+          "x-ui-hint": "Select <b>No</b> if unit could not dispatch to incident."
+        },
+        "dispatch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dispatch",
+          "description": "Timestamp that the unit is dispatched.",
+          "x-ui-label": "Time at which the unit was dispatched.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "enroute_to_scene": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Enroute To Scene",
+          "description": "Timestamp that the unit goes enroute to scene of the incident.",
+          "x-ui-label": "Time at which the unit went enroute to scene of the incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "on_scene": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "On Scene",
+          "description": "Timestamp that the unit arrived on scene.",
+          "x-ui-label": "Time at which the unit arrived on scene.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "canceled_enroute": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Canceled Enroute",
+          "description": "Timestamp that the unit was canceled prior to arrival.",
+          "x-ui-label": "Time at which unit response was canceled.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "staging": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Staging",
+          "description": "Timestamp that the unit stages on scene.",
+          "x-ui-label": "If applicable, time at which the unit staged on scene.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "unit_clear": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Clear",
+          "description": "Timestamp that the unit clears the incident.",
+          "x-ui-label": "Time at which the unit cleared the incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "med_responses": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/MedResponsePayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Med Responses"
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "response_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeResponseModeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Response mode of unit as part of the unit's response to an incident.",
+          "x-ui-label": "Response mode of unit as part of the unit's response to an incident."
+        },
+        "transport_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeResponseModeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Transport mode of unit as part of the unit's response to a hospital.",
+          "x-ui-label": "Response mode of unit as part of the unit's transport to a hospital."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "DispatchUnitResponsePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `neris_id_unit`, `reported_id_unit`, or both must be provided.\n\n</details>"
+    },
+    "IncidentUnitResponsePayload": {
+      "properties": {
+        "unit_neris_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^FD\\d{8}S[A-Z\\d]{3}U[A-Z\\d]{3}$",
+              "examples": [
+                "FD24027334S001U003",
+                "FD24160543S010U001"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Neris Id",
+          "description": "NERIS ID of the unit responding to the incident.",
+          "examples": [
+            "FD24027000S000U000"
+          ],
+          "x-ui-label": "Unit assigned to the incident."
+        },
+        "reported_unit_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reported Unit Id",
+          "description": "Name or ID of the unit responding to the incident if not yet in Entity Spec (or cannot be furnished).",
+          "examples": [
+            "A702"
+          ],
+          "x-ui-label": "If unit not in drop down, enter CAD designation here."
+        },
+        "staffing": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Staffing",
+          "description": "On-scene staffing of unit.",
+          "examples": [
+            4
+          ],
+          "x-ui-label": "Incident staffing of unit."
+        },
+        "unable_to_dispatch": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unable To Dispatch",
+          "description": "Set to TRUE if unit is unable to dispatch.",
+          "x-ui-label": "Unit was able to dispatch.",
+          "x-ui-hint": "Select <b>No</b> if unit could not dispatch to incident."
+        },
+        "dispatch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dispatch",
+          "description": "Timestamp that the unit is dispatched.",
+          "x-ui-label": "Time at which the unit was dispatched.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "enroute_to_scene": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Enroute To Scene",
+          "description": "Timestamp that the unit goes enroute to scene of the incident.",
+          "x-ui-label": "Time at which the unit went enroute to scene of the incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "on_scene": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "On Scene",
+          "description": "Timestamp that the unit arrived on scene.",
+          "x-ui-label": "Time at which the unit arrived on scene.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "canceled_enroute": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Canceled Enroute",
+          "description": "Timestamp that the unit was canceled prior to arrival.",
+          "x-ui-label": "Time at which unit response was canceled.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "staging": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Staging",
+          "description": "Timestamp that the unit stages on scene.",
+          "x-ui-label": "If applicable, time at which the unit staged on scene.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "unit_clear": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Clear",
+          "description": "Timestamp that the unit clears the incident.",
+          "x-ui-label": "Time at which the unit cleared the incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "med_responses": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/MedResponsePayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Med Responses"
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "response_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeResponseModeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Response mode of unit as part of the unit's response to an incident.",
+          "x-ui-label": "Response mode of unit as part of the unit's response to an incident."
+        },
+        "transport_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeResponseModeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Transport mode of unit as part of the unit's response to a hospital.",
+          "x-ui-label": "Response mode of unit as part of the unit's transport to a hospital."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "IncidentUnitResponsePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `neris_id_unit`, `reported_id_unit`, or both must be provided.\n\n</details>"
+    },
+    "MedResponsePayload": {
+      "properties": {
+        "hospital_destination": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hospital Destination",
+          "description": "Name of the hospital where the patient is transported.",
+          "examples": [
+            "University of Maryland Capital Regional Medical Center"
+          ],
+          "x-ui-label": "Name of the hospital where the patient is transported."
+        },
+        "at_patient": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "At Patient",
+          "description": "Timestamp that the provider reaches the patient's side.",
+          "x-ui-label": "Time that the provider reaches the patient's side.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "enroute_to_hospital": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Enroute To Hospital",
+          "description": "Timestamp that the unit statuses enroute to the hospital.",
+          "x-ui-label": "Time that the unit statuses enroute to the hospital.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "arrived_at_hospital": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Arrived At Hospital",
+          "description": "Timestamp that the unit arrives at the hospital.",
+          "x-ui-label": "Time that the unit arrives at the hospital.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "transferred_to_agency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Transferred To Agency",
+          "description": "Timestamp that the provider transfers care to a transporting agency.",
+          "x-ui-label": "Time that the provider transfers care to a transporting agency.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "transferred_to_facility": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Transferred To Facility",
+          "description": "Timestamp that the provider transfers care to a hospital or facility.",
+          "x-ui-label": "Time that the provider transferred care to a hospital or facility.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "hospital_cleared": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hospital Cleared",
+          "description": "Timestamp that the unit clears the hospital.",
+          "x-ui-label": "Time that the unit cleared the hospital.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "MedResponsePayload"
+    },
+    "ActionTacticPayload": {
+      "properties": {
+        "action_noaction": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/ActionPayload"
+            },
+            {
+              "$ref": "#/components/schemas/NoactionPayload"
+            }
+          ],
+          "title": "Action Noaction",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "ACTION": "#/components/schemas/ActionPayload",
+              "NOACTION": "#/components/schemas/NoactionPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "action_noaction"
+      ],
+      "title": "ActionTacticPayload"
+    },
+    "AidPayload": {
+      "properties": {
+        "department_neris_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^FD\\d{8}$",
+              "examples": [
+                "FD24027334",
+                "FD24160543"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^FM\\d{8}$",
+              "examples": [
+                "FM24000000",
+                "FM24001001"
+              ]
+            }
+          ],
+          "title": "Department Neris Id",
+          "description": "NERIS ID of the fire department or marshal to which aid was given/received.",
+          "examples": [
+            "FD24027000",
+            "FM24000000"
+          ],
+          "x-ui-label": "NERIS ID of fire department for which aid was provided.",
+          "x-ui-hint": "<a href=https://neris.fsri.org/departments?name=&sort_by=name&sort_direction=ASCENDING target=\"_blank\">Search for NERIS ID</a>"
+        },
+        "aid_type": {
+          "$ref": "#/components/schemas/TypeAidValue",
+          "description": "The type of aid provided",
+          "x-ui-label": "Describe the nature of the aid provided.",
+          "x-ui-hint": "Select one."
+        },
+        "aid_direction": {
+          "$ref": "#/components/schemas/TypeAidDirectionValue",
+          "description": "The direction aid was provided",
+          "x-ui-label": "Was aid provided by or given to another agency on the incident?",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "department_neris_id",
+        "aid_type",
+        "aid_direction"
+      ],
+      "title": "AidPayload"
+    },
+    "ActionPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "ACTION",
+          "title": "Type",
+          "description": "`ACTION` indicates action was taken",
+          "default": "ACTION"
+        },
+        "actions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeActionTacticValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actions",
+          "description": "Actions taken by the fire department on the scene of the incident.",
+          "x-ui-label": "Actions and Tactics Concat"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "ActionPayload"
+    },
+    "NoactionPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "NOACTION",
+          "title": "Type",
+          "description": "`NOACTION` indicates no action was taken",
+          "default": "NOACTION"
+        },
+        "noaction_type": {
+          "$ref": "#/components/schemas/TypeNoactionValue",
+          "description": "Reason no action taken by the fire department on the scene of the incident.",
+          "x-ui-label": "Actions that were taken as part of the incident response.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "noaction_type"
+      ],
+      "title": "NoactionPayload"
+    },
+    "FirePayload": {
+      "properties": {
+        "location_detail": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/StructureFireLocationDetailPayload"
+            },
+            {
+              "$ref": "#/components/schemas/OutsideFireLocationDetailPayload"
+            }
+          ],
+          "title": "Location Detail",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "OUTSIDE": "#/components/schemas/OutsideFireLocationDetailPayload",
+              "STRUCTURE": "#/components/schemas/StructureFireLocationDetailPayload"
+            }
+          }
+        },
+        "water_supply": {
+          "$ref": "#/components/schemas/TypeWaterSupplyValue",
+          "description": "Describes the type of water supply utilized for the incident.",
+          "x-ui-label": "Describes the type of water supply utilized for the incident.",
+          "x-ui-hint": "Select one."
+        },
+        "investigation_needed": {
+          "$ref": "#/components/schemas/TypeFireInvestNeedValue",
+          "description": "Assessment by incident commander and/or officer in charge of the incident as to whether the fire necessitated a formal fire investigation.",
+          "x-ui-label": "Assessment by incident commander and/or officer in charge of the incident as to whether the fire necessitated a formal fire investigation.",
+          "x-ui-hint": "Select one."
+        },
+        "investigation_types": {
+          "items": {
+            "$ref": "#/components/schemas/TypeFireInvestValue"
+          },
+          "type": "array",
+          "title": "Investigation Types",
+          "description": "Categorizes the general type of investigation completed at the structure fire incident.",
+          "x-ui-label": "Categorizes the general type of investigation completed at the structure fire incident.",
+          "x-ui-hint": "Select all that apply."
+        },
+        "suppression_appliances": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeSuppressApplianceValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Suppression Appliances",
+          "description": "Describes the appliances used for suppression.",
+          "x-ui-label": "Describe the extinguishment tools used for fire suppression.",
+          "x-ui-hint": "Select all that apply."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "location_detail",
+        "water_supply",
+        "investigation_needed",
+        "investigation_types"
+      ],
+      "title": "FirePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- If `NONE` is included in `suppression_appliances` it must be the only item in the array.\n- If `NONE` is included in `investigation_types` it must be the only item in the array.\n\n</details>"
+    },
+    "MedicalPayload": {
+      "properties": {
+        "patient_care_evaluation": {
+          "$ref": "#/components/schemas/TypeMedicalPatientCareValue",
+          "description": "Status of patient care needs based on evaluation.",
+          "x-ui-label": "Status of patient care needs based on evaluation."
+        },
+        "patient_status": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeMedicalPatientStatusValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Status of the patient after FD arrival and intervention.",
+          "x-ui-label": "Status of the patient after arrival and intervention."
+        },
+        "transport_disposition": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeMedicalTransportValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Transport outcome of the incident.",
+          "x-ui-label": "The transport outcome of the incident."
+        },
+        "patient_care_report_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Patient Care Report Id",
+          "description": "Patient care report identification number.",
+          "examples": [
+            "VAE456M1-02202024"
+          ],
+          "x-ui-label": "The patient care report identification number."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "patient_care_evaluation"
+      ],
+      "title": "MedicalPayload"
+    },
+    "HazsitPayload": {
+      "properties": {
+        "evacuated": {
+          "type": "integer",
+          "title": "Evacuated",
+          "description": "Number of occupants/businesses evacuated during the incident response.",
+          "examples": [
+            2
+          ],
+          "x-ui-label": "Estimated number of occupants/businesses evacuated as part of this incident response?"
+        },
+        "chemicals": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/ChemicalPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Chemicals"
+        },
+        "disposition": {
+          "$ref": "#/components/schemas/TypeHazardDispositionValue",
+          "description": "Outcome of the hazmat incident.",
+          "x-ui-label": "The outcome of the hazardous situation incident."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "evacuated",
+        "disposition"
+      ],
+      "title": "HazsitPayload"
+    },
+    "ExposurePayload": {
+      "properties": {
+        "people_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "People Present",
+          "description": "Whether people were present at the time of the incident."
+        },
+        "displacement_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Displacement Count",
+          "description": " Number of people/businesses displaced.",
+          "x-ui-label": "Total number of occupants/businesses that were displaced from the exposure."
+        },
+        "location_detail": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/ExternalExposurePayload"
+            },
+            {
+              "$ref": "#/components/schemas/InternalExposurePayload"
+            }
+          ],
+          "title": "Location Detail",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "EXTERNAL_EXPOSURE": "#/components/schemas/ExternalExposurePayload",
+              "INTERNAL_EXPOSURE": "#/components/schemas/InternalExposurePayload"
+            }
+          }
+        },
+        "location": {
+          "$ref": "#/components/schemas/LocationPayload"
+        },
+        "location_use": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LocationUsePayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "polygon": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HighPrecisionGeoMultipolygon"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "damage_type": {
+          "$ref": "#/components/schemas/TypeExposureDamageValue",
+          "description": "Rating of damage to the exposure.",
+          "x-ui-label": "Rating of damage to the exposure.",
+          "x-ui-hint": "Select one."
+        },
+        "displacement_causes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeDisplaceCauseValueRelExposure"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Displacement Causes",
+          "description": "Causes of displacement.",
+          "x-ui-label": "Apparent cause of the displacement(s)."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "location_detail",
+        "location",
+        "damage_type"
+      ],
+      "title": "ExposurePayload"
+    },
+    "CasualtyRescuePayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "FF",
+            "NONFF"
+          ],
+          "title": "Type",
+          "description": "Whether the person _rescued/sustaining a casualty_ is a firefighter or nonfirefighter."
+        },
+        "rank": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rank",
+          "description": "Rank of firefighter.",
+          "examples": [
+            "Captain"
+          ],
+          "x-ui-label": "Rank of firefighter."
+        },
+        "years_of_service": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Years Of Service",
+          "description": "Years of service of firefighter.",
+          "examples": [
+            "2"
+          ],
+          "x-ui-label": "Years of service."
+        },
+        "casualty": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CasualtyPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rescue": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/RescuePayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "birth_month_year": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 7,
+              "minLength": 7
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Birth Month Year",
+          "description": "Month and year of birth of the person(s) injured or rescued.\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `birth_month_year` must be in `MM/YYYY` format.\n\n</details>",
+          "examples": [
+            "06/1972"
+          ],
+          "x-ui-label": "The birth month and year of the person injured or rescued."
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeGenderValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Gender of the person(s) injured or rescued.",
+          "x-ui-label": "The gender of the person injured or rescued.",
+          "x-ui-hint": "Select one."
+        },
+        "race": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeRaceValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Race of the person(s) injured or rescued.",
+          "x-ui-label": "The race of the person injured or rescued.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "CasualtyRescuePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `rescue.presence_known` only possible if `type` is `NONFF`.\n- `mayday` only possible if `type` is `FF`.\n- `casualty.injury_or_noninjury.ff_injury_details` only possible if `type` is `FF`.\n- `rank` and `years_of_service` only possible if `type` is `FF`.\n\n</details>"
+    },
+    "ElectricHazardPayload": {
+      "properties": {
+        "fire_details": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ElectricHazardFirePayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fire details for the electric emerging hazard."
+        },
+        "type": {
+          "$ref": "#/components/schemas/TypeEmerghazElecValue",
+          "description": "Additional specificity on the battery powered / stored energy emerging hazard.",
+          "x-ui-label": "The specific type of electrification hazard.",
+          "x-ui-hint": "Select one."
+        },
+        "source_or_target": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeSourceTargetValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the battery was the source or target.",
+          "x-ui-label": "Whether the battery/ESS was the source or target.",
+          "x-ui-hint": "Select one."
+        },
+        "involved_in_crash": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "type": "boolean",
+          "title": "Involved In Crash",
+          "description": "Whether the electric vehicle was involved in crash. Only applicable to `ELECTRIC_VEHICLE` types",
+          "x-ui-label": "Whether the electric vehicle was involved in crash.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "ElectricHazardPayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `involved_in_crash` only applicable to `ELECTRIC_VEHICLE` types.\n\n</details>"
+    },
+    "PowergenHazardPayload": {
+      "properties": {
+        "pv_other": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/PvPowergenHazardPayload"
+            },
+            {
+              "$ref": "#/components/schemas/OtherPowergenHazardPayload"
+            }
+          ],
+          "title": "Pv Other",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/OtherPowergenHazardPayload",
+              "OTHER": "#/components/schemas/OtherPowergenHazardPayload",
+              "PHOTOVOLTAICS": "#/components/schemas/PvPowergenHazardPayload",
+              "WIND_TURBINE": "#/components/schemas/OtherPowergenHazardPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "pv_other"
+      ],
+      "title": "PowergenHazardPayload"
+    },
+    "CsstHazardPayload": {
+      "properties": {
+        "ignition_source": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ignition Source",
+          "description": "Whether corrugated stainless steel tubing was a suspected ignition source.",
+          "x-ui-label": "Whether corrugated stainless steel tubing was a suspected ignition source.",
+          "x-ui-hint": "Select one."
+        },
+        "lightning_suspected": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeYesNoUnknownValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether lightning was suspected as cause of ignition.",
+          "x-ui-label": "Whether the corrugated stainless steel tubing was grounded.",
+          "x-ui-hint": "Select one."
+        },
+        "grounded": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeYesNoUnknownValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The determination of whether the corrugated stainless steel tubing (CSST) was grounded.",
+          "x-ui-label": "Whether lightning was suspected as cause of ignition.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "CsstHazardPayload"
+    },
+    "MedicalOxygenHazardPayload": {
+      "properties": {
+        "presence": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/MedicalOxygenHazardPresentPayload"
+            },
+            {
+              "$ref": "#/components/schemas/MedicalOxygenHazardNotPresentPayload"
+            }
+          ],
+          "title": "Presence",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "NOT_APPLICABLE": "#/components/schemas/MedicalOxygenHazardNotPresentPayload",
+              "NOT_PRESENT": "#/components/schemas/MedicalOxygenHazardNotPresentPayload",
+              "PRESENT": "#/components/schemas/MedicalOxygenHazardPresentPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "presence"
+      ],
+      "title": "MedicalOxygenHazardPayload"
+    }
+  }
+}

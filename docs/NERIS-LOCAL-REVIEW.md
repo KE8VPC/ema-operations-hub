@@ -1,0 +1,19 @@
+# Agency report review
+
+Save the agency facts and unit responses. Run Local completeness validation. A current passing snapshot is needed before requesting review; the official agency identifier and enrollment checks still apply. The operator has deferred hosted verification, so this feature can be installed without changing those real account settings.
+
+Use the Agency review panel on the reporting page:
+
+1. Check the confirmation and Request agency review.
+2. A user with reporting validation permission and edit access for that agency can Mark reviewed locally or Return for changes.
+3. Returning requires a reason. Reopen draft review starts another review cycle.
+
+This uses existing permissions and permits an authorized agency reviewer to review their own request. It does not impose a separate-person approval policy. A stricter separation-of-duties policy would be additional work.
+
+Each action appends a review-history record referencing the exact snapshot, reviewer, timestamp, notes and content fingerprint. Earlier history is retained. A stale form is rejected. Changing agency facts, unit entries/revisions, relevant incident details, entity identity/enrollment/enablement, or creating a newer snapshot makes the earlier review out of date.
+
+Save operations reset local validation. Re-run validation and request review again. Old snapshots lacking a fingerprint remain readable but cannot be newly reviewed; validation creates a new snapshot.
+
+Snapshot validation and review operations now serialize on the agency report and incident while reading and writing, and snapshot creation is transactional. No external approval or submitted status is set. All snapshots remain schema_verified=false and submittable=false.
+
+Install Core migration 093 after extracting the update into the site root. Core 083–092 must already be installed. Full hosted verification remains deferred.

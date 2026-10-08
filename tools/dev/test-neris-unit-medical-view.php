@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/test-neris-unit-view.php';require ROOT_PATH.'/app/Core/NerisUnitMedicalDetails.php';
+$incident=['id'=>125,'name'=>'Fictional unit medical'];$agency=['id'=>1,'name'=>'Test agency','can_edit'=>true];$report=[];$unit=['id'=>1,'revision'=>3];$unitData=['timezone'=>'America/New_York','unit'=>['reported_unit_id'=>'TEST UNIT']];
+$unitMedicalDetails=App\Core\NerisUnitMedicalDetails::normalize(['medical_timezone'=>'America/New_York','medical_status'=>'entries','medical_responses'=>[['hospital_destination'=>'TEST <Hospital>','at_patient'=>'2026-10-07T12:05:12']],'medical_notes'=>'Saved <review>']);
+ob_start();App\Core\View::render('neris/unit-medical',compact('incident','agency','report','unit','unitData','unitMedicalDetails'),'embed');$html=ob_get_clean();
+check(str_contains($html,'TEST &lt;Hospital&gt;')&&str_contains($html,'Saved &lt;review&gt;'),'Saved text escaped');check(str_contains($html,'2026-10-07T12:05:12'),'Second precision rendered');check(str_contains($html,'unit_medical_form_complete'),'Complete form guard');check(str_contains($html,'name="unit_revision" value="3"'),'Revision guard');preg_match_all('/\bid="([^"]+)"/',$html,$ids);check(count($ids[1])===count(array_unique($ids[1])),'Unique row/template labels');file_put_contents(ROOT_PATH.'/outputs/neris-unit-medical-view-fixture.html',$html);echo "NERIS production unit medical view passed.\n";

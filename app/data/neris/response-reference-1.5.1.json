@@ -1,0 +1,781 @@
+{
+  "source": "https://api.neris.fsri.org/v1/openapi.json",
+  "checked": "2026-10-07",
+  "version": "1.5.1",
+  "source_sha256": "71b839f8d4da7556cd753c72865230bb10b81bc016f69b8f1b495433c322cbb5",
+  "schemas": {
+    "DispatchUnitResponsePayload": {
+      "properties": {
+        "unit_neris_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^FD\\d{8}S[A-Z\\d]{3}U[A-Z\\d]{3}$",
+              "examples": [
+                "FD24027334S001U003",
+                "FD24160543S010U001"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Neris Id",
+          "description": "NERIS ID of the unit responding to the incident.",
+          "examples": [
+            "FD24027000S000U000"
+          ],
+          "x-ui-label": "Unit assigned to the incident."
+        },
+        "reported_unit_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reported Unit Id",
+          "description": "Name or ID of the unit responding to the incident if not yet in Entity Spec (or cannot be furnished).",
+          "examples": [
+            "A702"
+          ],
+          "x-ui-label": "If unit not in drop down, enter CAD designation here."
+        },
+        "staffing": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Staffing",
+          "description": "On-scene staffing of unit.",
+          "examples": [
+            4
+          ],
+          "x-ui-label": "Incident staffing of unit."
+        },
+        "unable_to_dispatch": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unable To Dispatch",
+          "description": "Set to TRUE if unit is unable to dispatch.",
+          "x-ui-label": "Unit was able to dispatch.",
+          "x-ui-hint": "Select <b>No</b> if unit could not dispatch to incident."
+        },
+        "dispatch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dispatch",
+          "description": "Timestamp that the unit is dispatched.",
+          "x-ui-label": "Time at which the unit was dispatched.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "enroute_to_scene": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Enroute To Scene",
+          "description": "Timestamp that the unit goes enroute to scene of the incident.",
+          "x-ui-label": "Time at which the unit went enroute to scene of the incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "on_scene": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "On Scene",
+          "description": "Timestamp that the unit arrived on scene.",
+          "x-ui-label": "Time at which the unit arrived on scene.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "canceled_enroute": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Canceled Enroute",
+          "description": "Timestamp that the unit was canceled prior to arrival.",
+          "x-ui-label": "Time at which unit response was canceled.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "staging": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Staging",
+          "description": "Timestamp that the unit stages on scene.",
+          "x-ui-label": "If applicable, time at which the unit staged on scene.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "unit_clear": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Clear",
+          "description": "Timestamp that the unit clears the incident.",
+          "x-ui-label": "Time at which the unit cleared the incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "med_responses": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/MedResponsePayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Med Responses"
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "response_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeResponseModeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Response mode of unit as part of the unit's response to an incident.",
+          "x-ui-label": "Response mode of unit as part of the unit's response to an incident."
+        },
+        "transport_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeResponseModeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Transport mode of unit as part of the unit's response to a hospital.",
+          "x-ui-label": "Response mode of unit as part of the unit's transport to a hospital."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "DispatchUnitResponsePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `neris_id_unit`, `reported_id_unit`, or both must be provided.\n\n</details>"
+    },
+    "IncidentUnitResponsePayload": {
+      "properties": {
+        "unit_neris_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^FD\\d{8}S[A-Z\\d]{3}U[A-Z\\d]{3}$",
+              "examples": [
+                "FD24027334S001U003",
+                "FD24160543S010U001"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Neris Id",
+          "description": "NERIS ID of the unit responding to the incident.",
+          "examples": [
+            "FD24027000S000U000"
+          ],
+          "x-ui-label": "Unit assigned to the incident."
+        },
+        "reported_unit_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reported Unit Id",
+          "description": "Name or ID of the unit responding to the incident if not yet in Entity Spec (or cannot be furnished).",
+          "examples": [
+            "A702"
+          ],
+          "x-ui-label": "If unit not in drop down, enter CAD designation here."
+        },
+        "staffing": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Staffing",
+          "description": "On-scene staffing of unit.",
+          "examples": [
+            4
+          ],
+          "x-ui-label": "Incident staffing of unit."
+        },
+        "unable_to_dispatch": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unable To Dispatch",
+          "description": "Set to TRUE if unit is unable to dispatch.",
+          "x-ui-label": "Unit was able to dispatch.",
+          "x-ui-hint": "Select <b>No</b> if unit could not dispatch to incident."
+        },
+        "dispatch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dispatch",
+          "description": "Timestamp that the unit is dispatched.",
+          "x-ui-label": "Time at which the unit was dispatched.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "enroute_to_scene": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Enroute To Scene",
+          "description": "Timestamp that the unit goes enroute to scene of the incident.",
+          "x-ui-label": "Time at which the unit went enroute to scene of the incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "on_scene": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "On Scene",
+          "description": "Timestamp that the unit arrived on scene.",
+          "x-ui-label": "Time at which the unit arrived on scene.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "canceled_enroute": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Canceled Enroute",
+          "description": "Timestamp that the unit was canceled prior to arrival.",
+          "x-ui-label": "Time at which unit response was canceled.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "staging": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Staging",
+          "description": "Timestamp that the unit stages on scene.",
+          "x-ui-label": "If applicable, time at which the unit staged on scene.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "unit_clear": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "An ISO 8601 formatted datetime string or Unix time (seconds since 1 January 1970) as a float, integer, or string. Must be after Jan 1, 2025 EST and prior to the time of the request.",
+              "examples": [
+                "2025-06-13T21:14:02.162497-07:00",
+                "1749874442.162497",
+                1749874442.162497,
+                1749874442
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Clear",
+          "description": "Timestamp that the unit clears the incident.",
+          "x-ui-label": "Time at which the unit cleared the incident.",
+          "x-ui-hint": "Please complete day-time in the 24-hour format YYYY-MM-DD HH:MM:SS"
+        },
+        "med_responses": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/MedResponsePayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Med Responses"
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "response_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeResponseModeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Response mode of unit as part of the unit's response to an incident.",
+          "x-ui-label": "Response mode of unit as part of the unit's response to an incident."
+        },
+        "transport_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeResponseModeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Transport mode of unit as part of the unit's response to a hospital.",
+          "x-ui-label": "Response mode of unit as part of the unit's transport to a hospital."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "IncidentUnitResponsePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `neris_id_unit`, `reported_id_unit`, or both must be provided.\n\n</details>"
+    },
+    "ActionTacticPayload": {
+      "properties": {
+        "action_noaction": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/ActionPayload"
+            },
+            {
+              "$ref": "#/components/schemas/NoactionPayload"
+            }
+          ],
+          "title": "Action Noaction",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "ACTION": "#/components/schemas/ActionPayload",
+              "NOACTION": "#/components/schemas/NoactionPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "action_noaction"
+      ],
+      "title": "ActionTacticPayload"
+    },
+    "ActionPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "ACTION",
+          "title": "Type",
+          "description": "`ACTION` indicates action was taken",
+          "default": "ACTION"
+        },
+        "actions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeActionTacticValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actions",
+          "description": "Actions taken by the fire department on the scene of the incident.",
+          "x-ui-label": "Actions and Tactics Concat"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "ActionPayload"
+    },
+    "AidPayload": {
+      "properties": {
+        "department_neris_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^FD\\d{8}$",
+              "examples": [
+                "FD24027334",
+                "FD24160543"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^FM\\d{8}$",
+              "examples": [
+                "FM24000000",
+                "FM24001001"
+              ]
+            }
+          ],
+          "title": "Department Neris Id",
+          "description": "NERIS ID of the fire department or marshal to which aid was given/received.",
+          "examples": [
+            "FD24027000",
+            "FM24000000"
+          ],
+          "x-ui-label": "NERIS ID of fire department for which aid was provided.",
+          "x-ui-hint": "<a href=https://neris.fsri.org/departments?name=&sort_by=name&sort_direction=ASCENDING target=\"_blank\">Search for NERIS ID</a>"
+        },
+        "aid_type": {
+          "$ref": "#/components/schemas/TypeAidValue",
+          "description": "The type of aid provided",
+          "x-ui-label": "Describe the nature of the aid provided.",
+          "x-ui-hint": "Select one."
+        },
+        "aid_direction": {
+          "$ref": "#/components/schemas/TypeAidDirectionValue",
+          "description": "The direction aid was provided",
+          "x-ui-label": "Was aid provided by or given to another agency on the incident?",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "department_neris_id",
+        "aid_type",
+        "aid_direction"
+      ],
+      "title": "AidPayload"
+    },
+    "TypeAidValue": {
+      "type": "string",
+      "enum": [
+        "ACTING_AS_AID",
+        "IN_LIEU_AID",
+        "SUPPORT_AID"
+      ],
+      "title": "TypeAidValue"
+    },
+    "TypeAidDirectionValue": {
+      "type": "string",
+      "enum": [
+        "GIVEN",
+        "RECEIVED"
+      ],
+      "title": "TypeAidDirectionValue"
+    },
+    "TypeActionValue": {
+      "type": "string",
+      "enum": [
+        "CREATE",
+        "DELETE",
+        "READ",
+        "UPDATE"
+      ],
+      "title": "TypeActionValue"
+    },
+    "TypeActionTacticValue": {
+      "type": "string",
+      "enum": [
+        "COMMAND_AND_CONTROL||ACCOUNTABILITY_OFFICER_ASSIGNED",
+        "COMMAND_AND_CONTROL||ESTABLISH_INCIDENT_COMMAND",
+        "COMMAND_AND_CONTROL||INCIDENT_ASSESSMENT_COMPLETED",
+        "COMMAND_AND_CONTROL||NOTIFY_OTHER_AGENCIES",
+        "COMMAND_AND_CONTROL||PIO_ASSIGNED",
+        "COMMAND_AND_CONTROL||RAPID_INTERVENTION_ESTABLISHED",
+        "COMMAND_AND_CONTROL||SAFETY_OFFICER_ASSIGNED",
+        "CONTAINMENT||OUTSIDE_FIRE_SUPPRESSION||DOZER_FUEL_BREAK",
+        "CONTAINMENT||OUTSIDE_FIRE_SUPPRESSION||HAND_CREW_FUEL_BREAK",
+        "CONTROL_UTILITIES",
+        "EMERGENCY_MEDICAL_CARE||NO_PATIENT_EMS_SUPPORT",
+        "EMERGENCY_MEDICAL_CARE||PATIENT_ASSESSMENT",
+        "EMERGENCY_MEDICAL_CARE||PATIENT_REFERRAL",
+        "EMERGENCY_MEDICAL_CARE||PROVIDE_ADVANCED_LIFE_SUPPORT",
+        "EMERGENCY_MEDICAL_CARE||PROVIDE_BASIC_LIFE_SUPPORT",
+        "EMERGENCY_MEDICAL_CARE||PROVIDE_TRANSPORT",
+        "FORCIBLE_ENTRY",
+        "HAZARDOUS_SITUATION_MITIGATION||ATMOSPHERIC_MONITORING_EXTERIOR_FENCELINE",
+        "HAZARDOUS_SITUATION_MITIGATION||ATMOSPHERIC_MONITORING_INTERIOR",
+        "HAZARDOUS_SITUATION_MITIGATION||DECONTAMINATION",
+        "HAZARDOUS_SITUATION_MITIGATION||EARTH_STABILIZATION",
+        "HAZARDOUS_SITUATION_MITIGATION||LEAK_STOP",
+        "HAZARDOUS_SITUATION_MITIGATION||REMOVE_HAZARD",
+        "HAZARDOUS_SITUATION_MITIGATION||SPILL_CONTROL",
+        "HAZARDOUS_SITUATION_MITIGATION||STRUCTURE_STABILIZATION",
+        "HAZARDOUS_SITUATION_MITIGATION||TAKE_SAMPLES",
+        "HAZARDOUS_SITUATION_MITIGATION||VEHICLE_ELECTRICAL_DISCONNECTION",
+        "HAZARDOUS_SITUATION_MITIGATION||VEHICLE_STABILIZATION",
+        "INFORMATION_ENFORCEMENT||ENFORCE_CODE_OR_LAW",
+        "INFORMATION_ENFORCEMENT||PROVIDE_PUBLIC_INFORMATION",
+        "INFORMATION_ENFORCEMENT||REFER_TO_PROPER_AHJ",
+        "INVESTIGATION",
+        "LADDERS||AERIAL_LADDER_USE",
+        "LADDERS||GROUND_LADDER_USE",
+        "NON_STRUCTURE_SEARCH||BODY_RECOVERY",
+        "NON_STRUCTURE_SEARCH||SEARCH_AREA_OF_COLLAPSE",
+        "NON_STRUCTURE_SEARCH||SEARCH_UNDERGROUND_INFRASTRUCTURE",
+        "NON_STRUCTURE_SEARCH||SEARCH_WATERWAY",
+        "NON_STRUCTURE_SEARCH||USAR_K9_SEARCH",
+        "NON_STRUCTURE_SEARCH||WIDE_AREA_OUTDOOR_SEARCH",
+        "PERSONNEL_CONTAMINATION_REDUCTION||CLEAN_CAB_TRANSPORT",
+        "PERSONNEL_CONTAMINATION_REDUCTION||ON_SCENE_CONTAMINATION_REDUCTION",
+        "PERSONNEL_CONTAMINATION_REDUCTION||PPE_WASHED_POST_INCIDENT",
+        "PROVIDE_EQUIPMENT||PROVIDE_DRONE_VIDEO_EQUIPMENT",
+        "PROVIDE_EQUIPMENT||PROVIDE_ELECTRICAL_POWER",
+        "PROVIDE_EQUIPMENT||PROVIDE_LIGHT",
+        "PROVIDE_EQUIPMENT||PROVIDE_SPECIAL_EQUIPMENT",
+        "PROVIDE_EVACUATION_SUPPORT||CONNECTED_INTERIOR_SPACES",
+        "PROVIDE_EVACUATION_SUPPORT||LARGE_AREA",
+        "PROVIDE_EVACUATION_SUPPORT||NEARBY_BUILDINGS",
+        "PROVIDE_EVACUATION_SUPPORT||REMOTE_INTERIOR_SPACES",
+        "PROVIDE_SERVICES||ASSIST_ANIMAL",
+        "PROVIDE_SERVICES||ASSIST_UNINJURED_PERSON",
+        "PROVIDE_SERVICES||CONTROL_CROWD",
+        "PROVIDE_SERVICES||CONTROL_TRAFFIC",
+        "PROVIDE_SERVICES||DAMAGE_ASSESSMENT",
+        "PROVIDE_SERVICES||ESTABLISH_LANDING_ZONE",
+        "PROVIDE_SERVICES||PROVIDE_APPARATUS_WATER",
+        "PROVIDE_SERVICES||REMOVE_WATER",
+        "PROVIDE_SERVICES||RESTORE_RESET_ALARM_SYSTEM",
+        "PROVIDE_SERVICES||RESTORE_SPRINKLER_SYSTEM",
+        "PROVIDE_SERVICES||SECURE_PROPERTY",
+        "PROVIDE_SERVICES||SHUT_DOWN_ALARM",
+        "PROVIDE_SERVICES||SHUT_DOWN_SPRINKLER_SYSTEM",
+        "SALVAGE_AND_OVERHAUL",
+        "SEARCH_STRUCTURE||DOOR_INITIATED_SEARCH",
+        "SEARCH_STRUCTURE||DOOR_INITIATED_SEARCH||DURING_SUPPRESSION",
+        "SEARCH_STRUCTURE||DOOR_INITIATED_SEARCH||POST_SUPPRESSION",
+        "SEARCH_STRUCTURE||DOOR_INITIATED_SEARCH||PRIOR_TO_SUPPRESSION",
+        "SEARCH_STRUCTURE||WINDOW_INITIATED_SEARCH",
+        "SEARCH_STRUCTURE||WINDOW_INITIATED_SEARCH||DURING_SUPPRESSION",
+        "SEARCH_STRUCTURE||WINDOW_INITIATED_SEARCH||POST_SUPPRESSION",
+        "SEARCH_STRUCTURE||WINDOW_INITIATED_SEARCH||PRIOR_TO_SUPPRESSION",
+        "SUPPRESSION||OUTSIDE_FIRE_SUPPRESSION||BACKBURN",
+        "SUPPRESSION||OUTSIDE_FIRE_SUPPRESSION||CONFINEMENT",
+        "SUPPRESSION||OUTSIDE_FIRE_SUPPRESSION||ESTABLISH_FIRE_LINES",
+        "SUPPRESSION||OUTSIDE_FIRE_SUPPRESSION||FIRE_CONTROL_EXTINGUISHMENT",
+        "SUPPRESSION||OUTSIDE_FIRE_SUPPRESSION||FIRE_RETARDANT_DROP",
+        "SUPPRESSION||OUTSIDE_FIRE_SUPPRESSION||STRUCTURE_PROTECTION",
+        "SUPPRESSION||OUTSIDE_FIRE_SUPPRESSION||WATER_DROP",
+        "SUPPRESSION||STRUCTURAL_FIRE_SUPPRESSION||EXTERIOR",
+        "SUPPRESSION||STRUCTURAL_FIRE_SUPPRESSION||EXTERIOR_AND_INTERIOR",
+        "SUPPRESSION||STRUCTURAL_FIRE_SUPPRESSION||INTERIOR",
+        "VENTILATION||HORIZONTAL",
+        "VENTILATION||HORIZONTAL||DURING_SUPPRESSION",
+        "VENTILATION||HORIZONTAL||POST_SUPPRESSION",
+        "VENTILATION||HORIZONTAL||PRIOR_TO_SUPPRESSION",
+        "VENTILATION||HYDRAULIC",
+        "VENTILATION||HYDRAULIC||DURING_SUPPRESSION",
+        "VENTILATION||HYDRAULIC||POST_SUPPRESSION",
+        "VENTILATION||HYDRAULIC||PRIOR_TO_SUPPRESSION",
+        "VENTILATION||POSITIVE_PRESSURE",
+        "VENTILATION||POSITIVE_PRESSURE||DURING_SUPPRESSION",
+        "VENTILATION||POSITIVE_PRESSURE||POST_SUPPRESSION",
+        "VENTILATION||POSITIVE_PRESSURE||PRIOR_TO_SUPPRESSION",
+        "VENTILATION||VERTICAL",
+        "VENTILATION||VERTICAL||DURING_SUPPRESSION",
+        "VENTILATION||VERTICAL||POST_SUPPRESSION",
+        "VENTILATION||VERTICAL||PRIOR_TO_SUPPRESSION"
+      ],
+      "title": "TypeActionTacticValue"
+    },
+    "TypeNoactionValue": {
+      "type": "string",
+      "enum": [
+        "CANCELLED",
+        "NO_INCIDENT_FOUND",
+        "STAGED_STANDBY"
+      ],
+      "title": "TypeNoactionValue"
+    },
+    "TypeResponseModeValue": {
+      "type": "string",
+      "enum": [
+        "EMERGENT",
+        "NON_EMERGENT"
+      ],
+      "title": "TypeResponseModeValue"
+    }
+  }
+}

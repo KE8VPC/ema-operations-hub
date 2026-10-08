@@ -1,0 +1,24 @@
+const {chromium}=require('C:/Users/wapak/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');const fs=require('fs'),assert=require('assert');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+ for(const template of ['workspace-import-review','import-review']){
+  const page=await browser.newPage({viewport:{width:1366,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('http://file-review.test/**',async route=>{const path=route.request().url();await route.fulfill({contentType:path.includes('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8',body:path.includes('file-review-map.js')?fs.readFileSync('public/assets/file-review-map.js','utf8'):fs.readFileSync('outputs/'+template+'-fixture.html','utf8')});});
+  await page.route('https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js',async route=>{const response=await route.fetch();const text=await response.text();await route.fulfill({response,body:text+'\nconst OriginalMap=maplibregl.Map;maplibregl.Map=class extends OriginalMap{constructor(options){super({...options,style:{version:8,glyphs:options.style.glyphs,sources:{},layers:[{id:"background",type:"background",paint:{"background-color":"#eef3f6"}}]}});window.fileReviewTestMap=this;}};'});});
+  await page.goto('http://file-review.test/review');try{await page.waitForFunction(()=>window.fileReviewTestMap?.getLayer('names')&&window.fileReviewTestMap?.getSource('file-review'));}catch(e){console.log(errors);console.log(await page.locator('#file-review-status').innerText());throw e;}await page.waitForTimeout(500);
+  const p=await page.evaluate(()=>{const p=fileReviewTestMap.project([-84.45,40.55]);return {x:p.x,y:p.y};});await page.locator('#file-review-map').click({position:p});await page.waitForFunction(()=>document.querySelector('#file-review-select').value==='34');
+  await page.locator('#primary-label-field').selectOption('NAME');assert((await page.locator('#file-review-card').innerText()).includes('Township A'));
+  await page.locator('#secondary-label-field').selectOption('ZERO');assert((await page.locator('#file-review-card').innerText()).includes('0'));
+  await page.locator('#file-review-main').fill('Actual township name');assert.equal(await page.locator('[name="row_labels[34]"]').inputValue(),'Actual township name');
+  await page.locator('#file-review-row').click();await page.locator('[name="row_custom_fields[34][0][key]"]').fill('Entrance');await page.locator('[name="row_custom_fields[34][0][value]"]').fill('North side');assert((await page.locator('#file-review-card').innerText()).includes('Entrance: North side'));
+  await page.locator('#file-review-select').selectOption('35');await page.locator('#file-review-main').fill('Second name');await page.locator('#file-review-select').selectOption('34');assert.equal(await page.locator('#file-review-main').inputValue(),'Actual township name');
+  await page.locator('#file-review-select').selectOption('36');assert((await page.locator('#file-review-card').innerText()).includes('Source row 3'));await page.locator('#file-review-select').selectOption('34');await page.locator('#file-review-main').fill('');assert((await page.locator('#file-review-card').innerText()).includes('Township A'));
+  await page.locator('#file-review-main').fill('<img src=x onerror=alert(1)>');assert.equal(await page.locator('#file-review-card img').count(),0);assert.equal(await page.locator('#file-review-fields script').count(),0);
+  await page.locator('input[name="rows[]"][value="34"]').uncheck();assert((await page.locator('#file-review-card').innerText()).includes('will be skipped'));await page.locator('#file-review-row').click();assert.equal(await page.evaluate(()=>document.activeElement.value),'34');
+  await page.locator('#file-review-names').uncheck();assert.equal(await page.evaluate(()=>fileReviewTestMap.getLayoutProperty('names','visibility')),'none');
+  await page.locator('#file-review-main').fill('Township A - reviewed');await page.locator('#file-review').scrollIntoViewIfNeeded();await page.locator('#file-review').screenshot({path:'outputs/'+template+'-map-desktop.png'});
+  await page.setViewportSize({width:390,height:844});await page.locator('#file-review-select').scrollIntoViewIfNeeded();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const box=await page.locator('#file-review-select').boundingBox();assert(box.x>=0&&box.x+box.width<=390);
+  assert.deepEqual(errors,[]);await page.close();console.log(template+': real map selection, live field/manual/extra previews, retained row edits, safe text, skip state and mobile layout passed.');
+ }
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});

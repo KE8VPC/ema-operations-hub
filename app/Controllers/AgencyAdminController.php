@@ -11,11 +11,22 @@ final class AgencyAdminController
         Auth::requirePermission('agency_admin.manage');$organization=$this->organization();$pdo=Database::connection();
         $counts=['maps'=>0,'documents'=>0,'connections'=>0];
         foreach(['operational_map_workspaces'=>['maps','owner_organization_id'],'help_local_procedures'=>['documents','organization_id'],'cad_provider_connections'=>['connections','organization_id']] as $table=>[$key,$organizationColumn]){try{$q=$pdo->prepare("SELECT COUNT(*) FROM $table WHERE $organizationColumn=?");$q->execute([(int)$organization['id']]);$counts[$key]=(int)$q->fetchColumn();}catch(\Throwable){}}
-        View::render('admin/agency-administration',compact('organization','counts'));
+        $q=$pdo->prepare("SELECT external_entity_id,enrollment_status,reporting_enabled FROM reporting_system_entities WHERE organization_id=? AND reporting_system='neris'");$q->execute([(int)$organization['id']]);$nerisIdentity=$q->fetch()?:null;
+        $suggestionsAvailable=\App\Core\NerisTypeSuggestions::available($pdo);$nerisSuggestions=[];$localTypes=[];
+        if($suggestionsAvailable){$q=$pdo->prepare('SELECT m.*,t.name local_type_name,t.is_active FROM neris_type_suggestions m JOIN incident_types t ON t.id=m.local_type_id WHERE m.organization_id=? ORDER BY t.name');$q->execute([(int)$organization['id']]);$nerisSuggestions=$q->fetchAll();$localTypes=$pdo->query('SELECT id,name FROM incident_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();}
+        View::render('admin/agency-administration',compact('organization','counts','nerisIdentity','suggestionsAvailable','nerisSuggestions','localTypes'));
     }
     public function save():void
     {
         Auth::requirePermission('agency_admin.manage');Csrf::verify();$organization=$this->organization();
+        if(Request::input('action')==='save-neris-suggestion'){
+            \App\Core\NerisTypeSuggestions::save(Database::connection(),(int)$organization['id'],(int)Auth::user()['id'],(int)Request::input('local_type_id'),trim((string)Request::input('neris_suggested_type')));
+            Session::flash('success','Reporting suggestion saved. Existing incidents and dispatch settings are unchanged.');Url::redirect('agency-admin');
+        }
+        if(Request::input('action')==='save-reporting-identity'){
+            \App\Core\NerisAgencyIdentity::save(Database::connection(),$organization,(int)Auth::user()['id'],Request::post());
+            Session::flash('success','Agency reporting identifiers saved. No information was sent to NERIS.');Url::redirect('agency-admin');
+        }
         $abbreviation=trim((string)Request::input('abbreviation'));$contact=trim((string)Request::input('contact_name'));$phone=trim((string)Request::input('non_emergency_phone'));$dispatch=trim((string)Request::input('dispatch_phone'));$email=trim((string)Request::input('contact_email'));$website=trim((string)Request::input('website'));$mailing=trim((string)Request::input('mailing_address'));$physical=trim((string)Request::input('physical_address'));$county=trim((string)Request::input('county'));$state=trim((string)Request::input('state'));
         if(mb_strlen($abbreviation)>40||mb_strlen($contact)>150||mb_strlen($phone)>50||mb_strlen($dispatch)>50||mb_strlen($email)>190||mb_strlen($website)>255||mb_strlen($mailing)>500||mb_strlen($physical)>500||mb_strlen($county)>100||mb_strlen($state)>40)throw new HttpException(422,'Keep agency details within the displayed field limits.');if($email!==''&&!filter_var($email,FILTER_VALIDATE_EMAIL))throw new HttpException(422,'Enter a valid agency contact email.');if($website!==''&&!filter_var($website,FILTER_VALIDATE_URL))throw new HttpException(422,'Enter a complete website URL, including https://.');
         Database::connection()->prepare('UPDATE organizations SET abbreviation=?,contact_name=?,non_emergency_phone=?,dispatch_phone=?,contact_email=?,website=?,mailing_address=?,physical_address=?,county=?,state=?,allow_shared_dispatch_incident_creation=?,updated_at=NOW() WHERE id=?')->execute([$abbreviation?:null,$contact?:null,$phone?:null,$dispatch?:null,$email?:null,$website?:null,$mailing?:null,$physical?:null,$county?:null,$state?:null,Request::input('allow_shared_dispatch_incident_creation')==='1'?1:0,(int)$organization['id']]);

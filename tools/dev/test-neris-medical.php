@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/test-neris-foundation.php';
+use App\Core\{NerisMedicalDetails,Request,Csrf,Auth};
+$start=$checks;$pdo->exec('ALTER TABLE neris_reports RENAME COLUMN missing_types TO incident_types_json');
+$type=[['type'=>'MEDICAL||ILLNESS||BREATHING_PROBLEMS','primary'=>true]];
+$pdo->prepare('UPDATE neris_reports SET incident_types_json=?')->execute([json_encode($type)]);
+$input=['incident_id'=>1,'organization_id'=>1,'medical_details_present'=>'1','medical_version'=>hash('sha256',(string)$pdo->query('SELECT medical_details_json FROM neris_reports')->fetchColumn()),'patient_care_evaluation'=>'PATIENT_SUPPORT_SERVICES_PROVIDED','patient_status'=>'UNCHANGED','transport_disposition'=>'NO_TRANSPORT','patient_care_report_id'=>'TEST-PCR-001','medical_reviewed'=>'1','medical_notes'=>'Fictional medical review'];
+$v=NerisMedicalDetails::normalize($input);$r=['incident_types_json'=>json_encode($type),'medical_details_json'=>json_encode($v)];
+check(NerisMedicalDetails::errors($r)===[],'Reviewed medical facts complete');check(NerisMedicalDetails::applicable($r),'Medical type applicable');check(NerisMedicalDetails::snapshot($r)['active_details']['transport_disposition']==='NO_TRANSPORT','Explicit no transport retained');
+$blank=NerisMedicalDetails::normalize([]);check($blank['details']['patient_status']===null,'Unknown remains null');check(count(NerisMedicalDetails::errors(['incident_types_json'=>json_encode($type),'medical_details_json'=>json_encode($blank)]))===2,'Unknown draft needs review and evaluation');
+foreach([['patient_status'=>'invented'],['patient_care_evaluation'=>[]],['patient_care_report_id'=>str_repeat('x',256)],['medical_notes'=>str_repeat('x',1001)],['medical_reviewed'=>'x']] as $change)denied(fn()=>NerisMedicalDetails::normalize(array_replace($input,$change)),422);
+$before=$pdo->query('SELECT data_json FROM neris_unit_responses')->fetchAll();$snapshots=$pdo->query('SELECT payload_json FROM neris_report_snapshots')->fetchAll();
+$medicalController=new App\Controllers\NerisMedicalController();Request::$values=$input;saved(fn()=>$medicalController->save());$savedReport=$pdo->query('SELECT * FROM neris_reports')->fetch();check(NerisMedicalDetails::saved($savedReport)===$v,'Actual save/reopen');check($savedReport['workflow_status']==='draft','Save invalidates prior validation');check($pdo->query('SELECT data_json FROM neris_unit_responses')->fetchAll()===$before,'Unit entries unchanged');check($pdo->query('SELECT payload_json FROM neris_report_snapshots')->fetchAll()===$snapshots,'Earlier snapshots unchanged');
+Request::$values=$input;denied(fn()=>$medicalController->save(),409);check($pdo->query('SELECT * FROM neris_reports')->fetch()===$savedReport,'Stale edit preserves current draft');
+Request::$values=array_replace($input,['organization_id'=>2]);denied(fn()=>$medicalController->save(),404);
+Request::$values=$input;Csrf::$ok=false;denied(fn()=>$medicalController->save(),419);Csrf::$ok=true;Auth::$permissions=[];denied(fn()=>$medicalController->save(),403);Auth::$permissions=['neris_reports.view','neris_reports.edit','neris_reports.validate'];
+Request::$values=['incident_id'=>1,'organization_id'=>1];ob_start();$medicalController->form();$html=ob_get_clean();check(str_contains($html,'Fictional medical review')&&str_contains($html,'value="UNCHANGED" selected'),'Read renders saved medical fields');
+$inactive=NerisMedicalDetails::snapshot(['medical_details_json'=>json_encode($v)]);check($inactive['active_details']===null&&$inactive['retained_draft']===$v,'Removing Medical type retains inactive draft');
+$pdo->exec('ALTER TABLE neris_reports RENAME COLUMN medical_details_json TO missing_medical');denied(fn()=>$medicalController->form(),409);
+echo 'NERIS medical: '.($checks-$start)." additional checks passed.\n";

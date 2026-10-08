@@ -23,6 +23,8 @@ The platform should work as a catch-all operational hub while preserving clear b
 
 ## Design principles
 
+**Required reporting goal: NERIS compliance.** Future incident, workflow, and data-model design must follow the applicable authoritative NERIS structure, controlled values, field relationships, and validation requirements. Build toward verified reporting compliance through agency review, authorized integration, and production acceptance. Preserve source dispatch information and local operational labels separately from final reporting classifications, and continue supporting agencies and events outside NERIS reporting scope. Current readiness remains distinct from achieved compliance; see [NERIS compatibility architecture](NERIS-COMPATIBILITY.md).
+
 1. **Jurisdiction-neutral core.** Core terminology, workflows, identity, access, mapping, and data structures must work without assuming a particular state, province, county, or country. Regional providers and regulatory references belong in optional modules or configurable integrations.
 2. **One operational picture, bounded authority.** The dashboard may aggregate many operational domains, but access must be enforced by the server according to organization membership, incident sharing, classification, role, facility visibility, and record ownership.
 3. **Modular breadth.** New operational capabilities should normally be isolated as modules or controlled integrations so the core remains maintainable and installations can enable only what they need.

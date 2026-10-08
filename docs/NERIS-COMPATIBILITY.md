@@ -2,9 +2,15 @@
 
 ## Current claim
 
+**Governing target added October 7, 2026:** NERIS compliance is a required future project outcome. Use the authoritative NERIS structure to guide incident data, workflows, field relationships, controlled classifications, and related module design. Preserve original dispatch information, local operational call types, and confirmed NERIS classifications separately, with agency review, provenance, and schema versions. Keep organizations and events outside NERIS reporting scope supported.
+
+Progress through official catalogs and plain-English selectors, schema-aligned data and conditional fields, complete payload validation, enrolled sandbox lifecycle testing, then authorized production acceptance. Verify provider onboarding/conformance requirements and applicable state reporting rules before claiming compliance. Sandbox success alone is an integration gate, not proof of complete production compliance. See [incident-type research](NERIS-INCIDENT-TYPE-RESEARCH.md). This target does not change the current readiness claim below.
+
 Version 1.3.3 provides a **Level 1 NERIS-readiness foundation**. Version 1.3.4 adds a **Level 2 local reporting workflow foundation**: reportability, reporting ownership, version-labelled working fields, local completeness checks, and immutable non-submittable snapshots.
 
-It does **not** yet validate against an authoritative NERIS schema artifact, generate a proven schema-compliant incident payload, authenticate to the NERIS API, transmit data, reconcile responses, or establish production compatibility. Product pages, release notes, and demonstrations must not describe this release as NERIS certified, approved, compliant, or production-integrated.
+Core update 100 adds canonical report preparation, offline structural checking against the pinned official 1.5.1 reference, local reporting-rule checks and immutable packages with explicit blockers. Optional dispatch, non-fire aid, operational times, address aliases/attributes and geometry entry are available. Local automated checks do not establish provider conformance. The report remains non-submittable until the separate hosted verification and authorized provider lifecycle work is accepted.
+
+It does not authenticate to the NERIS API, transmit information, reconcile receipts or establish production compatibility. Product pages must not describe the Hub as NERIS certified, approved, compliant or production-integrated.
 
 Official references:
 

@@ -1,66 +1,74 @@
-# EMA Operations Hub — progress and next steps
+# Operations Hub — progress and next steps
 
-Updated September 26, 2026. Core checkpoint: **1.3.55**. This is the short working overview; [the detailed roadmap](ROADMAP.md) retains history and acceptance limits. Newer accepted milestones supersede older planned entries. Progress is described by capability, not an artificial overall percentage.
+Updated October 8, 2026. This is the condensed working roadmap. The [detailed roadmap](ROADMAP.md) retains the full backlog and history. Built features may still need hosted or live-data testing.
 
-## Completed and accepted foundations
+## Current progress
 
-| Area | Progress |
+| Area | Current status |
 | --- | --- |
-| Incidents and EOC | Operational records, activity, objectives, resources, staffing, handoffs, and formal status workflows established. |
-| SITREP | Latest accepted milestone: linked damage, closures, weather, controlled review/approval, revision history, and incident-reference access filtering. |
-| Maps | Focused maps, agency workspaces, drawing, controlled sharing, source references/imports, weather/traffic context, and local closure workflows accepted. |
-| Damage Assessment | Stable online/offline field workflow with evidence, review, recovery, printing, and export boundaries. |
-| Document Library | Controlled documents, revisions, approvals, and agreement lifecycle management accepted. |
-| Reports | Accepted incident/response-time and agency/unit activity reporting foundation, charts, printing, and CSV. Further report types remain planned. |
-| Accounts and email | Organization/role access and accepted SMTP, invitations, recovery, verification, preferences, and queue foundation. |
-| Pager Audio | Stable fallback recording/import/playback workflow; additional decoding and transcription are later enhancements. |
-| Navigation | Nested Agreements and Agency Maps tiles, search-first library, and direct NIOSH/weather/damage links verified on host. |
+| Core operations | Incidents, EOC coordination, agency access, documents, agreements, reports and field damage assessments are established. |
+| Bootstrap and print footer | Bootstrap 5.3.8 installed and operator confirmed. Standard print footer confirmed; dates and times remain. |
+| Expanded SITREP | Built. Site Admin create/revise/review/approve and agency create/revise/print checks passed on the host. Cross-agency access was denied correctly. Operator confirmed print layout is acceptable. |
+| Active911 | Read-only intake, routing and keyword classification built. Waiting for more live calls to finish keyword acceptance. Devices/responses need additional authorized API access. |
+| GIS imports | Discovery and backups confirmed by operator. County imports and large-layer acceptance remain in progress. |
+| Visual map review | GIS label editing and staged KML/GeoJSON map review built. GIS parcel labels and KML/GeoJSON label/missing-data approval and saved-result checks confirmed by operator. |
+| Themes | Seven themes, site defaults, agency overrides and branding built. Theme saving confirmed; broader mobile testing remains. |
+| NERIS incident foundation | Built: official versioned type selectors, up to three final types/primary, agency reporting identifiers and local snapshot provenance. Agency-reviewed local-label suggestions also built. Hosted Site Admin/EMA draft saves, primary selection, suggestion isolation and cross-agency denial passed; enrolled-entity/identifier and full submission checks remain. Complete reporting compliance/submission is later work. |
+| NERIS readiness checklist | Built: confirmed call times/timezone/run number, saved-draft next steps and applicable module prompts. Hosted Site Admin/EMA save/reopen, rejected-save preservation and agency isolation passed after migration 085. |
+| NERIS reporting location | Core update 088 uploaded and migrated per operator. Separate incident and dispatch location review, structured addresses/cross streets, township detail and coordinate pairs are built. Full hosted verification remains deferred until NERIS is complete. |
+| NERIS core fire details | Built in Core update 089: water supply, investigation, suppression tools and separate structure/outside origin details, with retained drafts and agency review. Uploaded and migrated by the operator. |
+| NERIS units, actions and aid | Agency-owned reporting drafts and separate per-unit pages are prepared in Core update 087. Each unit has its own dispatch times, staffing, task, actions and notes; agency actions and aid stay at agency level. Legacy unit entries are copied only by an explicit action and existing summaries are not assigned to units. Uploaded and migrated per operator; hosted acceptance remains deferred. No provider device/response calls or external submission. |
+| About page | Updated for current capabilities, project intent, credits, Bootstrap 5.3.8 and the planned NERIS requirement. Refresh during release preparation and when capabilities change. |
 
-## Built, but more work or verification remains
+## Next checks
 
-- **Planned SITREP completeness improvements (2026-10-06):** add preparer name/title/agency, jurisdiction declaration status/date and reporting-time EOC level, structured utility/transportation/human-services impacts and counts, outstanding resource requests/shortfalls, and next-period priorities with a timeframe. Carry the same information through forms, saved revisions, review and print. Support Unknown / Not reported; retain explicit author review of linked sources.
+NERIS verification is deferred by the operator until the reporting implementation is complete. The fictional Site Admin draft's ownership, unit confirmation/actions and local location were saved and checked in Chrome. Official reporting identity/enrollment and a passing reporting snapshot remain pending; validation rules have not been bypassed.
 
-- **Situational Awareness / Home:** finish hosted checks of incident summaries, dashboard profiles, refresh/stale-display preferences, and condensed Home. Older pending notes need reconciliation with the deployed behavior.
-- **Agency situational dashboards:** let an authorized agency create and manage dashboards owned by that agency, while Site Administrators can create shared dashboards and assign permitted agencies. Preserve ownership, explicit sharing/revocation, source-level permissions, mobile layouts, and a clear distinction between agency-owned and site-shared dashboards.
-- **Weather monitoring-area selector:** hosted verification completed for the Ohio county and forecast-zone catalogs and adding selected areas. Later, add the remaining states and territories, then filter the county and forecast-zone choices to the currently selected state or territory. Retain the actual codes as configuration data and show the human-readable place/zone label alongside each code.
-- **County GIS:** verify bulk snapshot imports, viewport loading, performance, rollback, and hosted operating limits.
-- **Map import review and labels:** redesign GIS-service and KML/GeoJSON import previews so an administrator can inspect candidate fields, choose the map label and optional secondary label, preview the resulting feature cards, and confirm the choices before the imported snapshot is published. During review, allow an administrator to add a missing value for an imported feature when the source fields do not contain it; retain the original source fields, the reviewer-supplied value, and the chosen label mapping as provenance. Do not silently use opaque provider field names or overwrite the source value.
-- **Contextual help and how-to guides:** add a page-level Help link to settings and operational workflow screens. Each guide should explain the controls on that page, safe defaults, required permissions, data ownership/scope, what saving or running an action does, and the next practical step. Keep the link close to the page heading and make guides usable on phones.
-- **User notification settings:** the opt-in controls and queue-backed event producers for incident creation, pager-audio detection, failed sign-ins, and incident sharing are built. Confirm hosted delivery and role/scope behavior before acceptance. Later add EOC, weather, and reminder events.
-- **Site Administrator messages to agencies:** add an auditable, queue-backed administrator message tool for selected agencies. It needs subject/body composition, recipient-count preview, active verified membership filtering, per-user eligibility/opt-out handling, delivery results, and no attachments or unrestricted external recipient lists in the first version.
-- **Agency Administrator group email:** let an authorized agency administrator send queued, auditable messages to selected or all eligible members of their own agency. Enforce agency scope on recipient previews, delivery, and message history; exclude external and cross-agency addresses; respect opt-outs for nonessential notices; and reuse the Site Administrator delivery foundation.
-- **Mobile two-factor sign-in recovery:** when valid credentials lead to the two-factor challenge, provide a clear mobile-friendly way to cancel that pending sign-in and return to the standard login screen. Clearing the pending two-factor session must let the user choose different account credentials without waiting for the original challenge to expire.
-- **Shared-dispatch agency opt-out:** let an agency administrator decide whether another agency's shared-dispatch connection may create an event or incident owned by that agency. Default to no cross-agency creation until the agency explicitly opts in; allow review-only routing proposals, show the connection and rule that requested the creation, enforce the choice server-side for automatic and manual paths, retain audit history, and let System Administrators assist without silently bypassing the agency choice.
-- **Active911/CAD:** offline routing, review, deduplication, and normalized adapter milestones accepted. Read-only OAuth alert ingestion is now being exercised with authorized agency credentials; retain review-only intake and complete hosted provider acceptance before treating it as operational.
-- **Pager Audio / incident time alignment:** the new-record path preserves the original recorder filename time and timezone alongside the application-local operational time used for matching and incident creation. Complete a real hosted example across the recorder, import queue, and resulting incident before treating the correction as accepted; historical records remain unchanged because their source timezone was not captured.
-- **Browser updater:** local validation foundation exists; safe staging, preview, backup/recovery, and installation remain unfinished.
-- **Release readiness:** broader role/access, restore, retention, offline, mobile, performance, and clean-install/upgrade exercises remain. Accepted modules do not imply every permutation has been tested.
-- **Drop-in installation:** keep the shared-host root layout, build an allowlisted release ZIP with checksum, and redesign first-run setup so Core is installed first and each trusted module/plugin can be selected, deferred, or reported unavailable. External integrations and scheduled jobs remain disabled by default.
-- **Damage Assessment street sheets:** add an incident-scoped, permission-controlled export that groups up to five assessments per Individual Assistance Street Sheet and can create a corresponding Google Sheet. Include a separately captured jurisdiction field for city or township. Approved GIS boundary layers may suggest the jurisdiction from a captured coordinate, with visible source/version and assessor confirmation or override. Map only captured or confirmed values; expose unavailable structure, occupancy, water-depth, insurance, and local-preliminary-determination fields for review rather than guessing them.
-- **Agency Google connection:** replace the routine per-agency client-ID, secret, and refresh-token form with an Agency Administrator **Connect Google account** flow. A Site Administrator configures the shared Hub OAuth application once; each agency administrator signs in, authorizes the agency destination, and chooses or creates its own Drive folder. Store the agency connection encrypted, keep connection health and disconnect controls, use the narrowest practical Google Drive/Sheets permissions, and retain manual credentials only as an advanced IT-managed option.
-- **Agency administration:** create a clearly scoped Agency Administration area for authorized agency administrators. It should allow editing their agency details and controlled branding, administering that agency’s maps, Active911 connection/routing settings, Document Library content, and future agency-specific settings without exposing global site configuration, other agencies’ records, provider credentials, or scheduled-job control. Each administration area needs its own permission, organization membership/scope checks, audit trail, and explicit System Administrator override. Surface direct **NIOSH** and **ERG** reference links in the main navigation when the corresponding module and permission are available.
+1. NERIS Core updates through 099 are uploaded and migrated per operator. Core 100 combines remaining optional fields, reporting rules and local report-package preparation into one upload. Next: install Core 100, then the deferred hosted agency/site verification. Provider onboarding and submission acceptance follow separately.
+2. Continue county GIS scale testing for any layers still importing. Parcel approval/map/backup and file-import review checks are complete per operator.
+3. Resume Active911 keyword acceptance when suitable live calls arrive. Device/response work still requires additional authorized access.
 
-## Recommended next sequence
+## Next development priorities
 
-1. **Close verification gaps:** confirm the final Core 1.3.55 changelog migration, reconcile older pending notes, then run the outstanding Home/Situational Awareness checks. Fix findings before adding another large feature.
-2. **Continue operational integration:** choose a focused slice, such as referencing OHGO events on incidents or improving reviewed cross-module information flow. Preserve ownership, source history, and explicit review.
-3. **Advance CAD when prerequisites are available:** prepare provider-backed acceptance after the approved contract/test path exists. Keep live traffic disabled meanwhile.
-4. **Harden for routine field use:** GIS scale checks, restore/recovery, deployment/updater safety, permissions, and longer mobile/offline exercises.
-5. **Make deployment repeatable:** build and accept the drop-in installation package and installer capability-selection flow described in [Drop-in installation design](DROP-IN-INSTALLATION-DESIGN.md).
+- **Field and mobile reliability:** broader phone/tablet workflows, recovery, restore, permissions and performance checks.
+- **Repeatable deployment:** finish clean-install and upgrade acceptance, module selection during setup, safe update staging and recovery.
+- **NERIS structure and compliance:** extend the built type/identity foundation with required/conditional reporting information and agency approval, then validate authorized sandbox and production submissions. Compliance is a future required outcome, not a current claim. See [NERIS research](NERIS-INCIDENT-TYPE-RESEARCH.md).
 
-This is a proposed order, not a new implementation authorization. Items 1 and 4 can proceed while external CAD prerequisites are unavailable.
+## Later work
 
-- **GIS map label review - built, hosted acceptance pending (2026-10-06):** click the actual feature to highlight its area, preview names immediately, inspect original fields, find a source record and save local names. System Administrators can also correct names on the active approved GIS snapshot without reimporting. Local geometry, edit/access, backup and desktop/mobile UI checks passed. Hosted save/reload remains to verify; KML/GeoJSON file-import map review remains separate follow-up. See [GIS label review](GIS-LABEL-REVIEW.md).
+- Research OpenFEMA datasets and API access: useful Ohio/county datasets, access requirements, filtering, pagination, usage limits, caching and possible Hub integrations.
 
-## Later in the project
+- Road closures: **Automatically expire closure** on by default, with **Use expected reopening time** to use the entered estimate. Remove expired closures from active maps and withdraw public notices while retaining history; no expiration is scheduled without a time, and users can turn automatic expiration off.
+- Site Administrator messages to agencies and Agency Administrator group email, using scoped recipients and the existing delivery queue.
+- Site Administrator email announcements to all site users for system updates, planned outages, maintenance and other service notices.
+- Agency opt-out from incident creation through another agency's shared dispatch account.
+- Remaining weather states/territories and state-filtered county/zone choices.
+- Ohio EOP reviews, preparedness/reporting checklists and sourced suggested next steps.
+- MARPLOT/CAMEO mapping research, additional reports/integrations and broader notifications.
+- Site-wide help maintenance and plain-English guidance as workflows change.
 
-- **Ohio preparedness and reporting workflows - future development (2026-10-06):** optional Ohio package with plain-English agency checklists and contextual Next Steps. Start with EOP revision reviews, annual preparedness/exercises and applicable submissions; later add incident/damage reporting, LEPC and grant-specific workflows. Each task needs applicability, owner, verified deadline basis, evidence and dated official sources. Distinguish law, guidance, grant conditions and local procedures; compare the May 2021 checklist with Revised 2026 guidance. No automatic compliance claims or invented reporting deadlines. See the detailed roadmap for scope.
-- **Themes and branding — ready for hosted testing (2026-10-06):** Classic Blue, Slate & Teal, Field Green, High Contrast, Midnight, Modern Indigo and Crimson; left/top navigation; Site Admin defaults and agency overrides; sample previews at phone/tablet/desktop widths; optional site logo and existing agency logo upload. Signed-in members use their primary agency settings; Site Administrators also follow their primary agency appearance. Hosted theme saving was verified; broader mobile acceptance remains pending. Hosted saves, logo upload and real mobile workflows remain acceptance requirements.
-- Additional notifications, public-information polish, reports, contacts, NIOSH/document/map integration, and route-impact planning.
-- Damage Assessment Street Sheet output from the supplied Individual Assistance template: field mapping, reviewable omissions, printable five-record pages, and an authorized Google Sheets destination with a durable export/audit record.
-- NERIS submission only after authoritative schemas, reporting rules, credentials, and successful authorized sandbox testing.
-- Optional licensing/activation, Cloudflare/IP/country controls, and audio transcription through separately designed and approved workflows.
+Inventory Management, Building Inspections and Rig Checks remain outside this project. Detailed plans and older acceptance notes remain in the full roadmap; this summary supersedes stale progress descriptions there without deleting their history.
 
-**Outside this project:** Inventory Management, Building Inspections, and Rig Checks belong to a separate project.
+NERIS protection details: Core update 090 uploaded and migrated by the operator; hosted verification remains deferred. See [Alarm and suppression guide](NERIS-PROTECTION-DETAILS.md).
 
-- **Active911 keyword classification — built, hosted acceptance pending:** agency-owned phrase rules, exclusions, ordering, saved-call previews, suggestion-only or automatic type selection, and retained creation explanations. Apply migration 014 and test authorized saved calls before enabling automatic keyword use.
+NERIS medical response: Core update 091 uploaded and migrated by the operator, with care evaluation, patient status, transport outcome and patient-care report reference. Full hosted verification remains deferred.
+
+NERIS hazardous-situation details: Core update 092 uploaded and migrated by the operator; evacuation count, outcome, optional materials and release facts. Full hosted verification remains deferred.
+
+NERIS local review: Core update 093 uploaded and migrated by the operator. Request, return, local review and reopen are tied to a current snapshot. The [coverage audit](NERIS-COVERAGE-AUDIT.md) identifies remaining structured base, casualty/rescue, exposure, hazard and mapping work.
+
+NERIS incident-base facts: Core update 094 uploaded and migrated by the operator. Agency incident number, people present, animals rescued, displacement causes/counts and narratives. Full hosted verification remains deferred.
+
+NERIS casualty and rescue entries: Core update 095 uploaded and migrated by the operator. One entry per person, conditional firefighter/rescue facts and explicit no-entry review. Full hosted verification remains deferred.
+
+NERIS exposure entries: Core update 096 uploaded and migrated by the operator. Separate affected locations, internal/external details, damage, displacement and optional location use. Full hosted verification remains deferred.
+
+NERIS additional hazards: Core update 097 uploaded and migrated by the operator. Electrical/stored-energy equipment, power generation, CSST gas tubing and medical oxygen decisions. Full hosted verification remains deferred.
+
+NERIS primary location use: Core update 098 uploaded and migrated by the operator. Primary/secondary use, vacancy and intended-use facts, plus reviewed WGS84 point preparation. Full hosted verification remains deferred.
+
+NERIS unit medical and transport: Core update 099 uploaded and migrated by the operator. Per-unit destinations, transport mode and reviewed timelines preserve existing unit actions. Full hosted verification remains deferred.
+
+NERIS mapping and preparation: mapping updates and structural checking uploaded by the operator. Core update 100 installed and Site Administrator save/download/outdated-package paths verified in Chrome: optional dispatch codes/comments, non-fire-agency aid, operational times, alternate addresses/attributes, boundary files, unit staging/points, local reporting rules and immutable JSON packages. Local automated checks passed; hosted verification and authorized provider submission remain pending.
+
+NERIS suggestion provenance fix uploaded and verified in Chrome: local review metadata is excluded from official incident-type fields. Agency-only, complete locally-ready and provider acceptance remain pending.

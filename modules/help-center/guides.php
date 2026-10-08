@@ -1,6 +1,187 @@
 <?php
 return [
   [
+    'title' => 'Primary location use',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open Primary location use from the agency NERIS response. The reporting location appears for reference. Use Reporting location to change or review its address and coordinates; this page describes how that site was used.',
+      'Choose Not applicable for this report or Record known location-use facts. Unknown optional answers may stay blank. Choose the primary use and any secondary use affecting the response. The old free-text Location use code working note is not automatically converted into these structured choices.',
+      'Record the reason for vacancy when applicable and whether the location was in use. Vacant does not automatically mean unoccupied or not in use. If it was in use, record whether it was used as intended when known.',
+      'Select any known modifiers, such as short-term rental, excessive fuel or hoarding. Exposure locations keep their own use details; these facts describe the primary incident location.',
+      'Review the decision, check the agency review box and save. Hidden answers remain in the draft but inapplicable ones stay out of the active snapshot. Saving resets local validation and makes earlier agency review out of date.',
+      'Confirmed coordinate pairs are prepared as WGS84 NERIS points with longitude before latitude. Unreviewed, missing or invalid coordinate pairs are omitted. This does not move map features or create polygons. Full external mapping, verification and submission remain pending.'
+    ]
+  ],
+  [
+    'title' => 'Additional hazard facts',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open Additional hazard facts from the agency NERIS response. Review the electrical/stored-energy, power-generation, CSST and medical oxygen decisions separately. Not yet reviewed stays unknown; it is not automatically treated as none.',
+      'For electrical hazards, confirm no entries or add each known equipment type, such as an electric vehicle, battery-powered item or energy-storage system. Record whether it was the source or affected equipment. Crash involvement applies only to Electric vehicle types. Reignition and suppression methods are optional facts when fire was involved.',
+      'For power generation, confirm no entries or add the known equipment. Solar/photovoltaic equipment has its own source/target and equipment-type questions. Wind turbines and other equipment do not use solar-only answers.',
+      'CSST means corrugated stainless steel tubing used for gas piping. Record no CSST hazard, Not applicable or the known hazard facts. The questions separately ask suspected ignition source, suspected lightning and grounding. Do not infer grounding from whether lightning was suspected.',
+      'For medical oxygen, choose Present, Not present or Not applicable. If present, record whether it contributed to flame spread when known. This does not replace medical patient-care documentation or change the incident type.',
+      'Review the decisions, check the agency review box and save. Unknown optional follow-up facts can remain blank. Hidden draft answers are retained but excluded from active reporting when inapplicable. Removing a list row removes it from the current draft when saved. Saving resets validation and makes earlier agency review out of date. Full official validation and external submission remain pending.'
+    ]
+  ],
+  [
+    'title' => 'Exposure entries',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open Exposure entries from the agency NERIS response. Confirm No exposure entries when none are needed, or select Record exposure entries and Add exposure. Make a separate entry for each additional affected location; do not copy the primary incident into every entry.',
+      'Choose Internal or External exposure. External exposure also needs the type of property affected, such as a structure, vehicle, outdoor environment or other object. Select the damage rating for each exposure.',
+      'Enter and review the exposure location. Use its street, named site or a complete latitude/longitude pair. City or village and township are separate fields. Check the location review box. Unknown optional address details may stay blank.',
+      'Record people present and the displacement count for this exposure if known. No and 0 are recorded answers; blank is unknown. Select apparent displacement causes. Exposure displacement is separate from primary-incident displacement and evacuation counts.',
+      'Optionally record primary/secondary location use, vacancy reason and modifiers. Vacant does not automatically mean unoccupied or not in use. Intended-use questions apply only when the location was in use. Hidden draft answers are retained but inapplicable ones are excluded from the active snapshot.',
+      'Review the entries, check the agency review box and Save exposure entries. Remove entry removes that exposure from the current draft when saved. Saving resets local validation and makes earlier agency review out of date. Old snapshots and unit/shared incident records remain unchanged. Full official mapping and external submission remain pending.'
+    ]
+  ],
+  [
+    'title' => 'Casualty and rescue entries',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open Casualty and rescue entries from the agency NERIS response. Confirm No casualty or rescue entries when none are needed, or choose Record person entries and Add person entry. Do not invent a person entry to complete a checklist.',
+      'Make one entry per person. Choose Firefighter or Non-firefighter for the person injured or rescued. This is separate from who performed the rescue. Record the casualty outcome, rescue details, or both.',
+      'Casualty choices distinguish uninjured, nonfatal injury and fatal injury. Injury cause and firefighter injury details are optional when applicable. Firefighter entries can include rank, years of service and mayday information; occupant presence-known details apply to non-firefighters.',
+      'Choose the rescue method. A rescue or assisted evacuation performed by firefighters also needs its primary rescue action. Removal from a structure allows room, elevation, rescue path, isolation and suppression-relative details. Check only known rescue actions or impediments. None must be selected alone.',
+      'Birth month/year, gender and race are optional schema fields. Use MM/YYYY for birth month/year and leave unknown facts blank. Do not put names or personal identifiers into review notes. These entries do not replace the agency patient-care records.',
+      'Review the entries, check the agency review box and save. Remove entry removes that person from the current draft when saved. Earlier snapshots stay unchanged. Changing the person type or casualty/rescue choices saves only applicable follow-up answers. Saving resets local validation and makes previous review out of date. Full official validation and external submission remain pending.'
+    ]
+  ],
+  [
+    'title' => 'Incident-base facts',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open Incident-base facts from the agency NERIS response. Confirm the agency internal incident number. The shared Hub number is shown initially; change it if the agency uses a different number. This does not rename the shared incident.',
+      'Choose Yes or No for people present and whether the response involved a person experiencing homelessness. Leave the answer blank if unknown. Enter whole counts for animals rescued and occupants or businesses displaced; 0 means none and blank means unknown.',
+      'Check any known displacement causes. Displacement describes loss of use of the primary incident location; it is not automatically copied from hazardous-situation evacuation counts.',
+      'Describe obstacles that affected the response and the final outcome, if known. Avoid personal identifying information. Leave optional facts blank while drafting; do not invent answers to fill the page.',
+      'Review the incident number and facts, check the agency review box and save. Saving resets validation and makes an earlier agency review out of date. Reporting identity and reporting location are reviewed on their existing pages. Full official payload mapping and submission remain pending.'
+    ]
+  ],
+  [
+    'title' => 'Agency report review',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Save the reporting agency facts and each responding unit entry. Use Local completeness validation and resolve its findings. A passing check creates a local draft snapshot; it does not mean the report meets every external NERIS requirement.',
+      'In Agency review, check the confirmation box and choose Request agency review. This records the request against the current snapshot. The reviewer needs reporting validation permission and permission to edit this agency response.',
+      'The reviewer can Mark reviewed locally after confirming the facts, or Return for changes. Returning requires notes explaining what needs changing. Review history records the person, time, action, notes and snapshot.',
+      'Reopen draft review allows another local review cycle. Editing any agency section or unit, or changing relevant incident facts or agency reporting settings, makes the earlier review out of date. Validate again and request review for the new snapshot.',
+      'Older snapshots without a review fingerprint need a new local validation before review. No enrollment or identity checks are bypassed. Reviewed locally is an internal agency status, not external submission or NERIS acceptance.'
+    ]
+  ],
+  [
+    'title' => 'Hazardous-situation details',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Save a Hazardous situation reporting type for the reporting agency. Open Hazardous-situation details from its response page.',
+      'Enter the estimated number of occupants or businesses evacuated. Enter 0 if none were evacuated; leave it blank if unknown. Select the incident outcome, including completed by fire service or handed over to another agency or property owner.',
+      'Use Add material only for known materials involved. Enter the material name, DOT hazard class and whether a release occurred. Material rows are optional; an entered row needs those facts before local validation can complete.',
+      'Yes reveals release questions for quantity, unit, physical state, affected environment and cause. Unknown release facts may stay blank. If you switch to No or unknown, the release draft is retained but excluded from the active snapshot.',
+      'Remove material deletes that row when you save. Check the agency review box and Save hazardous-situation details. Saving returns the report to Draft. Each unit tasks remain on its own response page. Full official validation and external submission remain pending.'
+    ]
+  ],
+  [
+    'title' => 'Medical response details',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Choose the reporting agency on the incident. Save a Medical reporting type, then open Medical response details from the agency response.',
+      'Choose the patient-care evaluation outcome confirmed by your agency. Examples include evaluated and care provided, no care required, declined care, or patient support services provided. Leave the choice blank while it is unknown.',
+      'Record the patient status after arrival and intervention if known. Choose the transport outcome, including no transport, declined transport, another agency transport, EMS transport, or transport without a patient.',
+      'Enter a patient-care report number only when available. This is a reference to your separate reporting system. Do not enter patient names or clinical narratives into the review notes.',
+      'Check the agency review box and Save medical details. Saving returns the agency report to Draft. Unit tasks and actions stay on each unit page. Full official validation and external submission are still pending.'
+    ]
+  ],
+  [
+    'title' => 'Alarm and suppression details',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Save a structure-fire reporting type for the agency, then open Alarms and installed suppression on the agency response. Each agency reviews its own facts.',
+      'Choose Present, Not present, or Not applicable for smoke alarms, building fire alarms, other alarms and installed suppression. Leave unknown choices blank while preparing a draft. Present shows the follow-up questions.',
+      'For smoke alarms, record testing, operation, occupant response or failure reasons when known. For building and other alarms, select the installed types. For suppression, enter each known system and its coverage, operation, failure reason and number of sprinkler heads activated. Leave unused system rows blank.',
+      'Cooking-fire protection applies to the confined cooking-appliance fire reporting type. Portable tools and each unit actions are recorded on their separate response pages.',
+      'Review the facts, check the review box, and save. Saving returns the agency report to Draft. Reopen the page if another user saved while you were editing. The full NERIS verification and submission work is still pending.'
+    ]
+  ],
+  [
+    'title' => 'NERIS fire response details',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Select and save the applicable Fire reporting type on the agency response. Then open Edit fire details. These are agency-wide facts; record each unit task and action on its own unit page.',
+      'Record water supply, the formal investigation decision, who investigated and suppression tools used. Leave unknown information blank. None is an explicit decision and cannot be combined with other choices in that list.',
+      'Choose Structure fire or Outside fire after checking the actual location detail. For a structure, record the floor, arrival conditions, building damage, origin room and presumed cause. Ground floor is 1, negative numbers are below ground, and 0 means the floor is unknown.',
+      'For an outside fire, record its presumed cause and any known acreage or ordinance decision. Zero acreage and No answers are kept. Switching the location choice preserves the other draft values.',
+      'Review the agency facts, check the review box and Save fire details. Reopen to confirm the entries. An older fire draft is kept if Fire reporting types are removed, but stays inactive for reporting until a Fire type is selected again.',
+      'Alarms and installed suppression systems have a separate page on the agency response. This page saves core fire details and does not submit an external report. Earlier snapshots remain unchanged.'
+    ]
+  ],
+  [
+    'title' => 'NERIS reporting location and dispatch address',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open an incident, choose NERIS report readiness, then Edit reporting location. The shared incident address appears for reference. Enter the reporting address parts yourself; the Hub does not guess how to split dispatch text.',
+      'Enter the street number as written, street name, road type, city or village, township, county, state, country and ZIP or postal code. Leave unknown fields blank. Township is a separate local jurisdiction field. More building, room, rural marker and cross-street fields are available when needed.',
+      'Enter both latitude and longitude or leave both blank. Use existing incident coordinates copies the map values only when you click it. Review the location and check its confirmation box.',
+      'Choose whether dispatch used this same location, a different location, or whether that is still unknown. A different dispatch address has its own fields and confirmation. Its previous entries are kept if you switch to Same.',
+      'Save reporting locations and reopen to check your entries. Saving resets local validation. The shared incident address and earlier snapshots remain as they were. Official mapping and full verification are completed in a later NERIS integration pass.'
+    ]
+  ],
+  [
+    'title' => 'NERIS units, actions taken and aid',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open an incident and choose NERIS report readiness. Shared facts such as incident name and location stay on the incident page. Choose the reporting agency whose response you are recording; each agency keeps a separate draft.',
+      'Add a separate page for every unit that responded for that agency. Enter the unit local name or number, then record its staffing, response times, assigned task, actions and notes. The official NERIS Unit ID is separate from a department Entity ID and FDID. Leave an unknown official ID or staffing number blank.',
+      'Enter known dispatch, en route, on scene, canceled en route and unit clear times on that unit page. Leave unknown times blank. Times must follow the response sequence. A canceled-en-route unit cannot also have an on-scene time, and a unit unable to dispatch should not have response times.',
+      'Choose whether this unit took action. Actions taken shows a search box, suggested shortcuts and this unit’s selected actions. Search by name or click a suggestion to add an action. Remove corrects a choice. All actions opens the complete searchable picker, full-screen on phones. Done returns to the form; Save unit response keeps the changes.',
+      'Suggested actions follow the final reporting types currently selected above, including changes not yet saved. Multiple types combine suggestions without duplicates; no selected type gives general shortcuts. Nothing is selected automatically. Record only what was actually done, regardless of what is suggested.',
+      'No action taken shows reason choices. Not yet confirmed leaves the decision open. Switching away from Actions taken keeps its selections temporarily on this page; saving that new decision clears them from the draft. A no-action reason is saved only when No action taken is chosen.',
+      'Confirm whether aid was given or received. Hub incident sharing alone is not aid. For each aid entry, enter the other agency, its official NERIS Entity ID when known, the direction relative to the selected reporting agency, and the official nature of aid agreed by the agency.',
+      'Unknown agency IDs can stay blank in a draft. Local completeness requires official IDs, type and direction for recorded aid. No aid given or received is an explicit decision; Not yet confirmed remains incomplete.',
+      'Agency-wide actions and aid stay in the agency response. Review confirmed unit actions before adding them to the agency summary; this does not happen automatically. Hub incident sharing alone is not aid. Record what the agencies actually agreed happened.',
+      'Reopen a saved unit page to correct its entry, then save again. Previous snapshots keep earlier values. Each agency can keep up to 50 unit pages and 25 aid entries.',
+      'Save before reviewing Next steps or validating. Local completeness checks that the reporting owner, unit pages, agency actions and aid have been reviewed. Full official-schema mapping, conditional validation, agency approval and external submission remain future work.'
+    ]
+  ],
+  [
+    'title' => 'NERIS readiness checklist and dispatch times',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open NERIS report readiness from an incident. Next steps describes the saved draft, so save your edits before using the checklist. Recorded means information is present locally; it does not mean a complete report can be submitted.',
+      'If the agency marks the incident Not reportable, keep the operational record and revisit that decision if circumstances change. The page does not require a final reporting snapshot for that draft.',
+      'Under Confirmed dispatch information, enter the dispatch run or call-for-service number separately from the provider event ID. Keep leading zeros. Record call received, call answered and dispatch-record creation times from a confirmed source.',
+      'Choose the timezone used by dispatch for those three call times. Received must be no later than answered, and answered no later than dispatch-record creation. Do not substitute the Hub incident opening time or a unit dispatch time. Leave unknown times blank.',
+      'Save source notes explaining where the times came from. Drafts can be incomplete. A local completeness snapshot needs the three call times and the existing reporting owner, type, location and response-time checks. Invalid dates or reversed times are rejected before saving.',
+      'Use Edit incident to correct a missing location. A local address or complete valid coordinate pair passes the local check, but structured NERIS location mapping remains a later reporting requirement.',
+      'Expand Additional reporting sections to review for applicable fire, alarm/suppression, medical or hazardous-situation topics. Requirements depend on saved final types and verified circumstances, including aid exceptions. These prompts do not replace full official-schema validation or a patient-care report.'
+    ]
+  ],
+  [
+    'title' => 'Agency NERIS reporting suggestions',
+    'permission' => 'agency_admin.manage',
+    'steps' => [
+      'Open Agency administration and find Suggested reporting types. These settings belong only to your signed-in agency. Apply Core update 084 if the page asks for it.',
+      'Choose a local call label, search for a NERIS type and save. Start with specific labels such as Lift assist. Broad labels such as Fire or EMS request may not describe the confirmed response; leave them without a suggestion when unsure.',
+      'Use Edit to change a saved suggestion, or Remove to delete a bad setting. These changes do not update existing incidents, dispatch rules or provider connections. No example mappings are installed automatically.',
+      'On an incident, open NERIS report readiness. A suggestion from the incident-owning agency is shown for review. Check the actual response, then choose Review and use this suggestion if appropriate. It fills an empty type choice and preserves existing choices. If all three are filled, choose manually.',
+      'Save the reporting draft to record the final choice and its reviewed suggestion source. The local incident type and original CAD or audio information remain separate. A suggestion does not establish a diagnosis, reporting compliance or an approved submission.'
+    ]
+  ],
+  [
+    'title' => 'NERIS report readiness and reporting identifiers',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open an incident and choose NERIS report readiness. The incident must be accessible to your account. Viewing a shared incident does not automatically give you permission to edit its report.',
+      'Decide whether this incident needs a NERIS report. Leave Not evaluated or Undetermined while checking. EMA events, exercises and other coordination records do not automatically require fire-service reporting.',
+      'Select the reporting agency associated with this incident. Its NERIS Entity ID identifies the reporting owner. A state-issued FDID is a separate identifier and must not be entered in the NERIS Entity ID field.',
+      'Agency Administrators can enter their own officially assigned identifiers in Agency administration, under Agency reporting identifiers. Preserve all five FDID digits, including zeros. Enter the ten-character NERIS Entity ID only if it has been assigned. A changed Entity ID resets local enrollment and reporting enablement; a Site Administrator confirms enrollment separately.',
+      'Search Final reporting types using words such as lift assist, breathing or smoke. Choose up to three different types based on the confirmed response outcome and mark one as primary. Leave all three blank if the outcome is not known yet. Saving a draft does not require a complete final report.',
+      'Your local call type and original Active911 or pager information remain separate. Selecting a NERIS type does not reroute the call or rename its operational type. The catalog version and selected identifiers are saved with the reporting draft.',
+      'Older free-text classifications are retained for inspection. Replace unknown or retired values with current selections before local validation. Saving resets earlier local validation; existing snapshots remain unchanged.',
+      'Save draft, then reopen it to check your selections. Local completeness validation checks the reporting owner, types, location and basic times. A passing check creates a local snapshot only. It does not validate the complete official schema, submit data or establish NERIS compliance.'
+    ]
+  ],
+  [
     'title' => 'Pager Audio and incident links',
     'permission' => 'pager_audio.view',
     'steps' => [
@@ -119,6 +300,11 @@ return [
       'Link an EOC activation, operational period, or primary incident only when it belongs to the same agency and is the right source context. Linked records are not copied automatically; review them before writing the report.',
       'Write only information that has been observed, confirmed, or approved for distribution. Use Internal or Restricted distribution deliberately, then review each section, map link, and distribution note before saving.',
       'Saving creates or updates a draft. Submit for review when it is ready; an authorized approver approves the exact revision or returns it to draft. A change reason preserves why a later revision differs.',
+      'In Reporting details and next steps, name the person who prepared the report, their title and agency. This is separate from the account that created the draft. Record the jurisdiction, threat level and EOC level using your locally approved names.',
+      'Choose Yes, No, Unknown or Not reported for the local emergency declaration. Yes requires its date. For the other choices, leave the date blank. A declaration entry documents a decision; saving a report does not declare an emergency.',
+      'Record water, communications, roads, bridges and transit impacts, plus human-service notes. Include the sources and when the information was current. For power outages, fatalities, injuries and shelter counts, select Estimated or Confirmed and enter a whole number. Zero is valid. Unknown, Not reported and Not applicable require an empty count.',
+      'Record critical resource shortfalls, outstanding State EOC or regional coordinator requests, and allocation or fulfillment status. Write next-period priorities and their intended timeframe. Review linked information before incorporating it; it is never copied automatically.',
+      'The expanded details appear in saved reports, review and printing. Older reports show Not recorded until someone deliberately updates a draft. Approved reports remain locked; returning to draft and editing retains the prior revision. If saving asks for System Updates, an administrator must apply the pending SITREP reporting-details migration first.',
       'Use the printable report as a final review copy before distribution. Approval does not itself send the report externally.'
     ]
   ],
@@ -219,6 +405,7 @@ return [
       'For normal setup, an Agency Administrator opens Agency Admin, then Active911 call intake. Save the refresh token once for the agency account, select how often to check for calls, and save the setup. The token is protected and is never displayed again.',
       'If one Active911 account carries calls for more than one local agency, check This is a shared dispatch account. Save that account only once. Do not copy the same refresh token into a separate setup for every receiving agency.',
       'After saving a token, choose Test connection. This confirms that the saved account can be read and does not import calls. Then choose Check Active911 now for a one-time read-only import, or leave automatic checks on for scheduled checks.',
+      'In dispatch details, WS: identifies the page group that was paged. It is a routing group, not the incident type or an official agency identifier. For example, WS: TEAM_A means the page group value is TEAM_A; choose Page group and enter TEAM_A in the call rule. Group names and meanings depend on the dispatch account.',
       'Create a call rule for each group that needs a different destination. Choose Page group, Provider agency, Unit, Call code, or All other calls. Enter the exact value shown in a real call, then choose the local agency that should own matching calls.',
       'For a shared account, use Also share this call with when another agency needs to see the same call. The agency selected as the destination remains the primary owner. Use Edit or Delete beside a saved rule to correct it later.',
       'Choose an incident type such as EMS REQUEST or Fire when a matching rule should support development automatic incident creation. Without a rule and incident type, the call remains in the review queue for a person to decide.',
@@ -232,8 +419,9 @@ return [
     'permission' => 'active911.manage',
     'steps' => [
       'Use a shared dispatch account only once, under the agency that owns the Active911 credentials. Do not paste the same refresh token into a second connection.',
+      'WS: in the call details means page group. A single page group can include more than one agency. Confirm its membership with the dispatch account owner; do not assume the letters describe only one department or that they identify Fire versus EMS.',
       'Create one call rule for each page group, provider agency, unit, or call code that should go to a different local agency. Copy the matching value exactly from a saved call.',
-      'Choose the agency that owns the call and optionally choose agencies that should also be able to review it. The owner remains the primary agency for any local incident.',
+      'For a page group covering multiple agencies, choose one primary receiving agency and add the others under Also share this call with. If a receiving agency is missing, create its agency record first. The owner remains the primary agency for the local incident. Use call details and classification rules to decide the call type separately from its page group.',
       'If a saved call was routed incorrectly, correct the rule first. A Site Administrator can then use Recheck routing on that saved call. This is a local operation and does not contact Active911.',
       'Use Delete setup only for a duplicate or abandoned connection. It removes connection-only call records and protected credentials, while existing Hub incidents remain.'
     ]
@@ -256,6 +444,7 @@ return [
       'Stage a KML file first. Staging parses the features for review; it does not publish the layer or keep the original file as a public download.',
       'Set the owning agency, intended visibility, and optional incident carefully. An incident layer is visible only to people who already have access to that incident.',
       'On the review page, inspect valid rows and leave parsing-error rows out. Choose the primary map label and an optional secondary label from the imported fields. The feature-card preview shows what map users will see.',
+      'Use Preview locations and labels on the map to click the actual area, line or point. Orange highlights identify the selected feature. Change its manual names and watch the card update, or use Find a feature and Go to this row to inspect missing source data. The same visual review is available for staged KML and GeoJSON in agency map workspaces.',
       'Use the Add missing source data area when the import has no necessary value. Those values are kept as reviewer-supplied data and do not overwrite the original source properties.',
       'Use a manual primary or secondary label only for that one feature. Uncheck records that should not be published, then approve the selected features. The chosen access rules remain in effect after import.'
     ]
@@ -307,7 +496,8 @@ return [
       'Use the print view to review the completed five-record form before distributing it. Blank values remain blank rather than being guessed.',
       'When the agency Google connection is available, Create Google Sheet exports the same reviewed street-sheet information to that agency destination.'
     ]
-  ],
+  ]
+,
   [
     'title' => 'Active911 keyword rules and incident classification',
     'permission' => 'active911.view',
@@ -320,6 +510,64 @@ return [
       'After testing, choose automatic use if desired. A winning automatic keyword rule overrides the call routing default type, while a suggestion-only match or no match keeps that default. Existing automatic creation settings still need to be enabled separately.',
       'The call review page shows the suggestion and allows a reviewer to choose another type. Existing automatically created calls show the saved creation explanation when available. Changing or deleting rules does not change existing incidents.',
       'If no keyword rule or routing default supplies an active type, the call remains in review. Edit or Delete beside a saved rule corrects the configuration. The rule does not select an agency, publish data or send anything to Active911.'
+    ]
+  ]
+,
+  [
+    'title' => 'Unit medical response and transport',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Save the unit response first, then open Medical response and transport details on that unit page. Each unit has its own entries; these do not replace agency medical outcomes or unit tasks and actions.',
+      'Choose No medical response entries when that is confirmed, or Entries to record known events. Leave an unknown decision unconfirmed rather than guessing.',
+      'Transport mode describes the trip to the destination and is separate from the unit response mode. Enter a hospital destination and known patient-side, departure, hospital arrival, handoff and hospital-clear times. Leave unavailable times blank. Do not enter patient names or clinical narratives here.',
+      'Choose the timezone that applies to the times you enter. Changing the timezone does not convert existing values. For a time that occurs twice when clocks move back, choose UTC and enter the corresponding UTC times. Invalid dates and times during the spring clock change are rejected.',
+      'Confirm that you reviewed the medical entries and save. If another person changed the unit, reload it before saving again. Saving preserves the unit tasks and actions, but returns the agency reporting draft to draft and makes previous local review outdated.',
+      'These are manual local reporting details. They do not fetch Active911 devices or responses and do not send a NERIS report. Full hosted and official-schema verification remains pending.'
+    ]
+  ]
+,
+  [
+    'title' => 'NERIS field mapping preview',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Save an agency reporting draft, then choose Preview NERIS field mapping at the bottom of the reporting page. The preview belongs to the selected agency and does not change the draft or its review status.',
+      'Mapped fields currently cover incident-base facts, confirmed primary addresses and coordinate points, location use, selected incident types, dispatch call times and individual unit responses with reviewed medical/transport details, agency actions or a no-action reason, aid given or received, and reviewed fire, medical and hazardous-situation details where the selected incident types apply, plus reviewed structure-fire alarms and suppression systems, casualty/rescue people, exposures and additional hazards. The agency incident number is used; the shared incident number is not substituted.',
+      'Review Details to review for missing identity or unconfirmed information. Unknown facts stay absent. Coordinates use longitude first, latitude second, as required by the official point structure.',
+      'Dispatch uses the saved call-for-service number and dispatch timezone. Units use their own saved response timezone. Medical times use their separately reviewed medical timezone. Missing numbers and times are not invented. Ambiguous clock-change times need review. Dispatch unit entries come from agency records, not a separate provider feed.',
+      'Agency actions use the saved agency summary, not unit tasks. Aid requires the other agency official ID, aid type and direction. The other ID cannot match the reporting agency and cannot appear twice. If any aid entry needs correction, the aid list is omitted from the preview until corrected.',
+      'Fire, medical and hazardous-situation sections appear only when the selected reporting types make them applicable and their local review checks pass. Incomplete sections are omitted with details to review. Removing a reporting type keeps its saved draft but removes its active mapping.',
+      'Structure-fire protection mapping includes smoke, building and other alarms, installed suppression, and cooking-fire suppression for the cooking-fire reporting type. Review presence and any required follow-up questions. Support aid given only to other agencies can exempt required protection entry; any optional reviewed protection details still undergo local checks.',
+      'Reviewed casualty and rescue entries map as one entry per person. Exposures map their own address, point, damage and location-use facts. Local exposure labels and township notes stay outside official fields. Additional hazards map reviewed electrical, power-generation, CSST and medical-oxygen facts. Confirmed no entries leaves optional lists absent; an unknown decision produces review concerns.',
+      'Official-reference structural checks compare prepared fields with the included NERIS 1.5.1 schema. They identify missing required fields, wrong data types, invalid choices, unexpected fields, format problems and list limits. A clean result is not full reporting approval: provider semantic rules, enrollment and submission acceptance remain separate.',
+      'Township and verification notes remain local information; the preview does not guess which official address field they represent. Mapping still to complete lists the other reporting sections.',
+      'This development preview is incomplete and cannot be submitted. It is not a passing official-schema check or a NERIS compliance claim.'
+    ]
+  ]
+,
+  [
+    'title' => 'Additional NERIS reporting details',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Open an agency reporting draft and choose Additional reporting details. This page holds optional dispatch codes, automatic-alarm information, dispatch comments, agency and dispatch operational times, non-fire-agency aid and special circumstances.',
+      'Choose the timezone for every time entered on this page. Leave unknown times blank. Changing timezone does not convert values. During the repeated fall clock-change hour, choose UTC and enter the corresponding UTC times.',
+      'Confirm whether non-fire-agency aid was involved. Select the actual services, such as EMS, law enforcement or utilities. This is separate from fire-agency aid with official department IDs.',
+      'Add alternate addresses or extra named address attributes only when confirmed. Choose whether each belongs to the primary incident, dispatch location or an exposure. Primary addresses remain on Reporting location and Exposure entries.',
+      'A boundary is optional. Export one Polygon or MultiPolygon feature in WGS84 from a GIS tool and upload its GeoJSON file. The file limit is 256 KiB and 10,000 vertices. Rings must close. Existing boundaries remain until replaced or explicitly removed. If exposure entries change, review their address and boundary assignments again.',
+      'Review this page and save even when no optional details apply. Saving resets earlier local validation. Reopen if another person changed these details before you saved.',
+      'Each unit page now also supports staging time and a confirmed latitude/longitude pair. Unit details stay with that unit and agency. They are not fetched from Active911 devices or responses.'
+    ]
+  ],
+  [
+    'title' => 'Prepare an agency NERIS report package',
+    'permission' => 'neris_reports.view',
+    'steps' => [
+      'Save the agency reporting draft and its individual unit entries, then choose Prepare agency report. The page groups check results into Details to complete, Official-reference structure, Reporting rules and Agency review.',
+      'Work through Details to complete first. Confirm reportability, agency enrollment and official identifiers, dispatch numbers and times, locations, unit ownership and applicable reporting sections. Unknown facts stay unknown and may prevent readiness.',
+      'Structural checks use the bundled official NERIS 1.5.1 reference. Reporting rules check incident-type applicability, structure-fire protection, aid identity, unit identity, response and medical time relationships, reporting date bounds and conflicting answers.',
+      'Complete local validation, request agency review and have the current draft marked Reviewed locally. Changes to reporting facts or units make prior review outdated. Reopening or returning review also makes earlier preparation outdated.',
+      'Choose Save local report package to retain the exact prepared report and its checks. A blocked package can be saved for inspection; it is clearly marked Blocked. Locally ready means the implemented local checks and current agency review passed.',
+      'Saved packages appear with their local result and whether they match the current draft and review. Download local JSON package saves the report plus check results and preparation metadata. Old packages are preserved. They are protected by agency and incident access.',
+      'This workflow does not send information to NERIS. Locally ready is not provider acceptance or a compliance claim. Hosted verification, provider onboarding, authorized submission and receipts remain separate work.'
     ]
   ]
 ];

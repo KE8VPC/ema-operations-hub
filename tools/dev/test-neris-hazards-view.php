@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/test-neris-unit-view.php';require ROOT_PATH.'/app/Core/NerisHazardsDetails.php';
+$incident=['id'=>125,'name'=>'Fictional additional hazards'];$agency=['id'=>1,'name'=>'Test agency','can_edit'=>true];$report=[];
+$hazardsDetails=App\Core\NerisHazardsDetails::normalize(['electric_status'=>'entries','electric'=>[['type'=>'ENERGY_STORAGE_SYSTEM||BATTERY','reignition'=>'no']],'powergen_status'=>'none','csst_status'=>'present','csst_lightning_suspected'=>'YES','csst_grounded'=>'NO','oxygen_presence'=>'NOT_APPLICABLE','hazards_notes'=>'Saved <review>']);
+ob_start();App\Core\View::render('neris/hazards',compact('incident','agency','report','hazardsDetails'),'embed');$html=ob_get_clean();
+check(str_contains($html,'Saved &lt;review&gt;'),'Notes escaped');check(str_contains($html,'value="ENERGY_STORAGE_SYSTEM||BATTERY" selected'),'Battery type selection retained');check(str_contains($html,'name="csst_lightning_suspected"'),'Lightning field present');check(str_contains($html,'Was lightning a suspected cause of ignition?'),'Lightning label correct');check(str_contains($html,'Was the CSST grounded?'),'Grounding label correct');check(str_contains($html,'hazards_form_complete'),'Complete form safeguard');preg_match_all('/\bid="([^"]+)"/',$html,$ids);check(count($ids[1])===count(array_unique($ids[1])),'Unique field/template labels');file_put_contents(ROOT_PATH.'/outputs/neris-hazards-view-fixture.html',$html);echo "NERIS production additional-hazards view passed.\n";

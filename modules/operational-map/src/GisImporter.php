@@ -98,13 +98,18 @@ final class GisImporter
         $s=$pdo->prepare('SELECT COUNT(*) FROM gis_snapshot_features old LEFT JOIN gis_snapshot_features new ON new.run_id=? AND new.object_id=old.object_id WHERE old.run_id=? AND new.object_id IS NULL');$s->execute([$runId,$activeId??0]);
         return ['added'=>(int)$r['added'],'changed'=>(int)$r['changed'],'removed'=>(int)$s->fetchColumn()];
     }
-    /** Candidate property keys from a bounded sample of a staged snapshot. */
+    /** All scalar/null property keys, read in bounded pages without loading geometry. */
     public static function labelFields(\PDO $pdo,int $runId):array
     {
-        $statement=$pdo->prepare('SELECT feature_json FROM gis_snapshot_features WHERE run_id=? ORDER BY object_id LIMIT 250');$statement->execute([$runId]);$fields=[];
-        while($row=$statement->fetch()){
-            try{$feature=json_decode((string)$row['feature_json'],true,64,JSON_THROW_ON_ERROR);$properties=$feature['properties']??[];if(!is_array($properties))continue;foreach($properties as $key=>$value){$key=trim((string)$key);if($key!==''&&mb_strlen($key)<=100&&is_scalar($value))$fields[$key]=true;}}catch(\Throwable){}
-        }
+        $statement=$pdo->prepare("SELECT object_id,CASE WHEN JSON_VALID(feature_json) THEN JSON_EXTRACT(feature_json,'$.properties') ELSE NULL END properties_json FROM gis_snapshot_features WHERE run_id=? AND object_id>? ORDER BY object_id LIMIT 250");$fields=[];$lastId=-1;
+        do{
+            $statement->execute([$runId,$lastId]);$count=0;
+            while($row=$statement->fetch(\PDO::FETCH_ASSOC)){
+                $count++;$lastId=(int)$row['object_id'];
+                try{$properties=json_decode((string)($row['properties_json']??''),true,64,JSON_THROW_ON_ERROR);if(!is_array($properties))continue;foreach($properties as $key=>$value){$key=(string)$key;if(trim($key)!==''&&mb_strlen($key)<=100&&(is_scalar($value)||$value===null))$fields[$key]=true;}}catch(\JsonException){}
+            }
+            $statement->closeCursor();
+        }while($count===250);
         $fields=array_keys($fields);natcasesort($fields);return array_values($fields);
     }
     /** A compact, escaped-by-the-view sample that confirms the selected source fields contain usable values. */

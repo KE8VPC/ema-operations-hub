@@ -22,7 +22,7 @@ namespace {
     use App\Core\Settings;
     use App\Core\SitrepOperationalContext;
     $root=dirname(__DIR__,2);
-    foreach (['AgencyScope','HttpException','View','SitrepOperationalContext'] as $class) require $root.'/app/Core/'.$class.'.php';
+    foreach (['AgencyScope','HttpException','View','SitrepOperationalContext','SitrepDetails'] as $class) require $root.'/app/Core/'.$class.'.php';
     require $root.'/modules/operational-map/src/MapData.php';
     require $root.'/app/Controllers/SitrepController.php';
     $count=0;

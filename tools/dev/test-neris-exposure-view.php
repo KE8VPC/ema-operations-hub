@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/test-neris-unit-view.php';require ROOT_PATH.'/app/Core/NerisLocationDetails.php';require ROOT_PATH.'/app/Core/NerisExposureDetails.php';
+$incident=['id'=>125,'name'=>'Fictional exposure'];$agency=['id'=>1,'name'=>'Test agency','can_edit'=>true];$report=[];
+$exposureDetails=App\Core\NerisExposureDetails::normalize(['exposure_status'=>'entries','exposures'=>[['label'=>'Test <exposure>','type'=>'INTERNAL_EXPOSURE','damage_type'=>'NO_DAMAGE','people_present'=>'no','displacement_count'=>'0','location'=>['street'=>'Test street','confirmed'=>'1']]],'exposure_notes'=>'Saved <review>']);
+ob_start();App\Core\View::render('neris/exposure',compact('incident','agency','report','exposureDetails'),'embed');$html=ob_get_clean();
+check(str_contains($html,'Test &lt;exposure&gt;')&&str_contains($html,'Saved &lt;review&gt;'),'Text escaped');check(str_contains($html,'value="INTERNAL_EXPOSURE" selected'),'Internal detail selected');check(str_contains($html,'name="exposures[0][displacement_count]" value="0"'),'Zero displacement renders');check(str_contains($html,'exposure_form_complete'),'Truncated form safeguard');preg_match_all('/\bid="([^"]+)"/',$html,$ids);check(count($ids[1])===count(array_unique($ids[1])),'Unique row/template labels');file_put_contents(ROOT_PATH.'/outputs/neris-exposure-view-fixture.html',$html);echo "NERIS production exposure view passed.\n";

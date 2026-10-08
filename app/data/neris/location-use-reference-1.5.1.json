@@ -1,0 +1,289 @@
+{
+  "version": "1.5.1",
+  "source": "https://api.neris.fsri.org/v1/openapi.json",
+  "checked": "2026-10-07",
+  "schemas": {
+    "LocationUsePayload": {
+      "properties": {
+        "in_use": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/InusePayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If the location is being used, whether it is being used as intended."
+        },
+        "use_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeLocationUseValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Location use type.\n\nThe following values are considered deprecated from release schemaV1.5 and onwards.\n\n- `\"RESIDENTIAL||DETATCHED_SINGLE_FAMILY_DWELLING\"` is deprecated. Use `\"RESIDENTIAL||DETACHED_SINGLE_FAMILY_DWELLING\"` instead.\n- `\"RESIDENTIAL||DETATCHED_GARAGE\"` is deprecated. Use `\"RESIDENTIAL||DETACHED_GARAGE\"` instead.",
+          "x-ui-label": "Please select the specific use of the location type selected."
+        },
+        "vacancy_cause": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeVacancyValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Apparent reason the location is vacant.",
+          "x-ui-label": "If vacant, apparent reason for vacancy.",
+          "x-ui-hint": "Note: vacant locations can still be \"in use.\""
+        },
+        "secondary_use": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeLocationUseValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Secondary location use type, if there was one that impacted the incident response.\n\nThe following values are considered deprecated from release schemaV1.5 and onwards.\n\n- `\"RESIDENTIAL||DETATCHED_SINGLE_FAMILY_DWELLING\"` is deprecated. Use `\"RESIDENTIAL||DETACHED_SINGLE_FAMILY_DWELLING\"` instead.\n- `\"RESIDENTIAL||DETATCHED_GARAGE\"` is deprecated. Use `\"RESIDENTIAL||DETACHED_GARAGE\"` instead.",
+          "x-ui-label": "Please select the specific use of the secondary location type selected."
+        },
+        "location_modifiers": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeLocationModifierValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Location Modifiers",
+          "description": "Modifiers of the location, such as 'short term rental' or 'excessive fuel'.",
+          "x-ui-label": "Do any of the following qaulifiers apply to the structure?",
+          "x-ui-hint": "Select all that apply."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "LocationUsePayload"
+    },
+    "InusePayload": {
+      "properties": {
+        "in_use": {
+          "type": "boolean",
+          "title": "In Use",
+          "description": "Whether the location is in use.",
+          "x-ui-label": "Describe whether the location was in use.",
+          "x-ui-hint": "This could be a \"vacant\" structure, but that does not mean that the structure was unoccupied."
+        },
+        "intended": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Intended",
+          "description": "Whether the location is being used as intended.",
+          "x-ui-label": "Describe whether the location was being used as intended."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "in_use"
+      ],
+      "title": "InusePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `intended` can only be set if `in_use` is `true`.\n\n</details>"
+    },
+    "TypeLocationUseValue": {
+      "type": "string",
+      "enum": [
+        "AGRICULTURE_STRUCT||ANIMAL_PROCESSING",
+        "AGRICULTURE_STRUCT||AUCTION_FEEDLOT",
+        "AGRICULTURE_STRUCT||FARM_BUILDING",
+        "AGRICULTURE_STRUCT||STORAGE_SILO",
+        "AGRICULTURE_STRUCT||VETERINARY_LIVESTOCK",
+        "ASSEMBLY||COMMUNITY_CENTER",
+        "ASSEMBLY||CONVENTION_CENTER",
+        "ASSEMBLY||INDOOR_ARENA",
+        "ASSEMBLY||MUSEUM_EXHIBIT_HALL_LIBRARY",
+        "ASSEMBLY||OUTDOOR_ARENA_AMPHITHEATER_PARK",
+        "ASSEMBLY||POOL_AQUATIC_FACILITY",
+        "ASSEMBLY||RELIGIOUS",
+        "ASSEMBLY||TEMP_OUTDOOR_STRUCT_EVENT",
+        "COMMERCIAL||BAR_NIGHTCLUB",
+        "COMMERCIAL||DATA_CENTER",
+        "COMMERCIAL||ENTERTAINMENT_RECREATION",
+        "COMMERCIAL||FITNESS_GYMNASIUM",
+        "COMMERCIAL||MEGA_WAREHOUSE",
+        "COMMERCIAL||OFFICE_OTHER_TECHNICAL_SERVICES",
+        "COMMERCIAL||RESTAURANT_CAFE",
+        "COMMERCIAL||RETAIL_WHOLESALE_TRADE",
+        "COMMERCIAL||THEATERS_STUDIO",
+        "COMMERCIAL||VEHICLE_FUELING_CHARGING_STATION",
+        "COMMERCIAL||VEHICLE_REPAIR_SERVICES",
+        "COMMERCIAL||VETERINARY_PET",
+        "EDUCATION||COLLEGES_UNIVERSITIES",
+        "EDUCATION||DORMITORY_HOUSING",
+        "EDUCATION||K_12_SCHOOLS",
+        "EDUCATION||OTHER_EDUCATIONAL_BUILDINGS",
+        "EDUCATION||PREK_DAYCARE",
+        "GOVERNMENT||FIRE_MEDICAL_STATION",
+        "GOVERNMENT||GENERAL_SERVICES",
+        "GOVERNMENT||JAIL_PRISON_REFORMATORY",
+        "GOVERNMENT||NON_CIVILIAN_STRUCTURES",
+        "GOVERNMENT||POLICE_EMERGENCY_STATION",
+        "HEALTH_CARE||ALCOHOL_DRUG_REHABILITATION_CENTER",
+        "HEALTH_CARE||HOSPITAL_24_HOUR_MEDICAL_FACILITIES",
+        "HEALTH_CARE||MEDICAL_OFFICE_CLINIC",
+        "HEALTH_CARE||NURSING_HOME_ASSISTED_LIVING_RESIDENCE_ONSITE",
+        "INDUSTRIAL||AGRICULTURE_GREENHOUSE",
+        "INDUSTRIAL||AUTOMATED_STORAGE_RETRIEVAL",
+        "INDUSTRIAL||CHEMICAL",
+        "INDUSTRIAL||COLD_STORAGE",
+        "INDUSTRIAL||FOOD_DRUGS",
+        "INDUSTRIAL||HEAVY",
+        "INDUSTRIAL||LIGHT",
+        "INDUSTRIAL||METALS_MINERALS_PROCESSING",
+        "OUTDOOR_INDUSTRIAL||CONSTRUCTION_SITE",
+        "OUTDOOR_INDUSTRIAL||DUMP_LANDFILL",
+        "OUTDOOR_INDUSTRIAL||INDUSTRIAL_YARD",
+        "OUTDOOR_INDUSTRIAL||MINE",
+        "OUTDOOR||CAMP_SITE",
+        "OUTDOOR||FOREST_GRASSLANDS_WOODLAND_WILDLAND_AREAS",
+        "OUTDOOR||GROUND_VACANT_LAND",
+        "OUTDOOR||HIKING_TRAIL",
+        "OUTDOOR||OPEN_WATER",
+        "OUTDOOR||ORCHARD_CROPS_FARMLAND",
+        "OUTDOOR||PLAYGROUND_PARK_RECREATIONAL_AREA",
+        "OUTDOOR||TIDAL_WATER",
+        "OUTDOOR||WATERFRONT",
+        "RESIDENTIAL||ATTACHED_SINGLE_FAMILY_DWELLING",
+        "RESIDENTIAL||CONGREGATE_HOUSING",
+        "RESIDENTIAL||DETACHED_GARAGE",
+        "RESIDENTIAL||DETACHED_SINGLE_FAMILY_DWELLING",
+        "RESIDENTIAL||DETATCHED_GARAGE",
+        "RESIDENTIAL||DETATCHED_SINGLE_FAMILY_DWELLING",
+        "RESIDENTIAL||MANUFACTURED_MOBILE_HOME",
+        "RESIDENTIAL||MULTI_FAMILY_HIGHRISE_DWELLING",
+        "RESIDENTIAL||MULTI_FAMILY_LOWRISE_DWELLING",
+        "RESIDENTIAL||MULTI_FAMILY_MIDRISE_DWELLING",
+        "RESIDENTIAL||TEMPORARY_LODGING_HOTEL_MOTEL",
+        "RESIDENTIAL||UNHOUSED_TEMPORARY_SHELTER",
+        "ROADWAY_ACCESS||BRIDGE",
+        "ROADWAY_ACCESS||HIGHWAY_INTERSTATE",
+        "ROADWAY_ACCESS||LIMITED_ACCESS_HIGHWAY_INTERSTATE",
+        "ROADWAY_ACCESS||PARKING_LOT_GARAGE",
+        "ROADWAY_ACCESS||RAILROAD_RAILYARD",
+        "ROADWAY_ACCESS||SIDEWALK",
+        "ROADWAY_ACCESS||STREET",
+        "ROADWAY_ACCESS||TUNNEL",
+        "STORAGE||STORAGE_MULTI_TENANT",
+        "STORAGE||STORAGE_PORTABLE_BUILDING",
+        "STORAGE||STORAGE_SINGLE_TENANT",
+        "UNCLASSIFIED||UNCLASSIFIED",
+        "UTILITY_MISC||ENERGY_FACILITY_INFRASTRUCTURE",
+        "UTILITY_MISC||TRANSPORTATION_STATION_HUB_AREA",
+        "UTILITY_MISC||TRASH_RECYCLING_FACILITY",
+        "UTILITY_MISC||WATER_SANITATION_FACILITY_INFRASTRUCTURE"
+      ],
+      "title": "TypeLocationUseValue",
+      "x-deprecated-enum-values": {
+        "RESIDENTIAL||DETATCHED_SINGLE_FAMILY_DWELLING": {
+          "replaced_by": "RESIDENTIAL||DETACHED_SINGLE_FAMILY_DWELLING"
+        },
+        "RESIDENTIAL||DETATCHED_GARAGE": {
+          "replaced_by": "RESIDENTIAL||DETACHED_GARAGE"
+        }
+      },
+      "description": "The following values are considered deprecated from release schemaV1.5 and onwards.\n\n- `\"RESIDENTIAL||DETATCHED_SINGLE_FAMILY_DWELLING\"` is deprecated. Use `\"RESIDENTIAL||DETACHED_SINGLE_FAMILY_DWELLING\"` instead.\n- `\"RESIDENTIAL||DETATCHED_GARAGE\"` is deprecated. Use `\"RESIDENTIAL||DETACHED_GARAGE\"` instead."
+    },
+    "TypeVacancyValue": {
+      "type": "string",
+      "enum": [
+        "ABANDONED",
+        "DAMAGE_DECAY",
+        "FORECLOSURE",
+        "FOR_SALE_LEASE",
+        "NEW_CONSTRUCTION_REMODEL",
+        "SEASONAL_OCCASIONALLY_OCCUPIED",
+        "UNKNOWN"
+      ],
+      "title": "TypeVacancyValue"
+    },
+    "TypeLocationModifierValue": {
+      "type": "string",
+      "enum": [
+        "EXCESSIVE_FUEL",
+        "HOARDING",
+        "SHORT_TERM_RENTAL"
+      ],
+      "title": "TypeLocationModifierValue"
+    },
+    "GeoPoint": {
+      "properties": {
+        "crs": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Crs",
+          "description": "EPSG code for the coordinate reference system",
+          "default": 4326
+        },
+        "geometry": {
+          "$ref": "#/components/schemas/GeoJsonPoint"
+        }
+      },
+      "type": "object",
+      "required": [
+        "geometry"
+      ],
+      "title": "GeoPoint"
+    },
+    "GeoJsonPoint": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "Point",
+          "title": "Type",
+          "description": "A literal type indicating the GeoJSON object type. Always \"Point\" for this class.",
+          "default": "Point",
+          "examples": [
+            "Point"
+          ]
+        },
+        "coordinates": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array",
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Coordinates"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "coordinates"
+      ],
+      "title": "GeoJsonPoint"
+    }
+  }
+}

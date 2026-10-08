@@ -21,6 +21,22 @@ use App\Controllers\SecurityController;
 use App\Controllers\ModuleController;
 use App\Controllers\ChangelogController;
 use App\Controllers\NerisReportController;
+use App\Controllers\NerisUnitController;
+use App\Controllers\NerisLocationController;
+use App\Controllers\NerisFireController;
+use App\Controllers\NerisProtectionController;
+use App\Controllers\NerisMedicalController;
+use App\Controllers\NerisHazsitController;
+use App\Controllers\NerisReviewController;
+use App\Controllers\NerisBaseController;
+use App\Controllers\NerisCasualtyController;
+use App\Controllers\NerisExposureController;
+use App\Controllers\NerisHazardsController;
+use App\Controllers\NerisLocationUseController;
+use App\Controllers\NerisUnitMedicalController;
+use App\Controllers\NerisMappingController;
+use App\Controllers\NerisAdditionalController;
+use App\Controllers\NerisPreparationController;
 use App\Controllers\SitrepController;
 use App\Controllers\EocStatusController;
 use App\Controllers\EmailController;
@@ -100,7 +116,22 @@ final class App
             'POST /incidents/relationship' => [IncidentController::class,'addRelationship'],
             'POST /incidents/activity/correct' => [IncidentController::class,'correctActivity'], 'POST /incidents/assignment/complete' => [IncidentController::class,'completeAssignment'],
             'POST /incidents/classify' => [IncidentController::class,'classify'],
-            'GET /incidents/neris' => [NerisReportController::class,'form'], 'POST /incidents/neris' => [NerisReportController::class,'save'], 'POST /incidents/neris/validate' => [NerisReportController::class,'validateAndSnapshot'],
+            'GET /incidents/neris/prepare' => [NerisPreparationController::class,'form'], 'POST /incidents/neris/prepare' => [NerisPreparationController::class,'prepare'], 'GET /incidents/neris/package' => [NerisPreparationController::class,'download'],
+            'GET /incidents/neris/additional' => [NerisAdditionalController::class,'form'], 'POST /incidents/neris/additional' => [NerisAdditionalController::class,'save'],
+            'GET /incidents/neris/mapping' => [NerisMappingController::class,'preview'],
+            'GET /incidents/neris/unit-medical' => [NerisUnitMedicalController::class,'form'], 'POST /incidents/neris/unit-medical' => [NerisUnitMedicalController::class,'save'],
+            'GET /incidents/neris/location-use' => [NerisLocationUseController::class,'form'], 'POST /incidents/neris/location-use' => [NerisLocationUseController::class,'save'],
+            'GET /incidents/neris/hazards' => [NerisHazardsController::class,'form'], 'POST /incidents/neris/hazards' => [NerisHazardsController::class,'save'],
+            'GET /incidents/neris/exposure' => [NerisExposureController::class,'form'], 'POST /incidents/neris/exposure' => [NerisExposureController::class,'save'],
+            'GET /incidents/neris/casualty' => [NerisCasualtyController::class,'form'], 'POST /incidents/neris/casualty' => [NerisCasualtyController::class,'save'],
+            'GET /incidents/neris/base' => [NerisBaseController::class,'form'], 'POST /incidents/neris/base' => [NerisBaseController::class,'save'],
+            'POST /incidents/neris/review' => [NerisReviewController::class,'save'],
+            'GET /incidents/neris/hazsit' => [NerisHazsitController::class,'form'], 'POST /incidents/neris/hazsit' => [NerisHazsitController::class,'save'],
+            'GET /incidents/neris/medical' => [NerisMedicalController::class,'form'], 'POST /incidents/neris/medical' => [NerisMedicalController::class,'save'],
+            'GET /incidents/neris/protection' => [NerisProtectionController::class,'form'], 'POST /incidents/neris/protection' => [NerisProtectionController::class,'save'],
+            'GET /incidents/neris/fire' => [NerisFireController::class,'form'], 'POST /incidents/neris/fire' => [NerisFireController::class,'save'],
+            'GET /incidents/neris/location' => [NerisLocationController::class,'form'], 'POST /incidents/neris/location' => [NerisLocationController::class,'save'],
+            'GET /incidents/neris/unit' => [NerisUnitController::class,'form'], 'POST /incidents/neris/unit' => [NerisUnitController::class,'save'], 'POST /incidents/neris/move-units' => [NerisUnitController::class,'importPrevious'], 'GET /incidents/neris/unit-actions' => [NerisUnitController::class,'reviewActions'], 'POST /incidents/neris/unit-actions' => [NerisUnitController::class,'applyActions'], 'GET /incidents/neris' => [NerisReportController::class,'form'], 'POST /incidents/neris' => [NerisReportController::class,'save'], 'POST /incidents/neris/validate' => [NerisReportController::class,'validateAndSnapshot'],
             'POST /incidents/upload' => [IncidentController::class,'upload'], 'GET /incidents/download' => [IncidentController::class,'download'],
             'GET /eoc' => [EocController::class,'index'], 'GET /eoc/create' => [EocController::class,'create'], 'POST /eoc/create' => [EocController::class,'store'], 'GET /eoc/edit' => [EocController::class,'edit'], 'POST /eoc/edit' => [EocController::class,'update'], 'GET /eoc/view' => [EocController::class,'show'],
             'POST /eoc/link-incident' => [EocController::class,'linkIncident'], 'POST /eoc/period' => [EocController::class,'addPeriod'], 'POST /eoc/eei' => [EocController::class,'saveEei'], 'POST /eoc/objective' => [EocController::class,'saveObjective'], 'POST /eoc/resource' => [EocController::class,'saveResourceRequest'],

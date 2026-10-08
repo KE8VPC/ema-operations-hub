@@ -1,0 +1,894 @@
+{
+  "version": "1.5.1",
+  "source": "https://api.neris.fsri.org/v1/openapi.json",
+  "checked": "2026-10-07",
+  "schemas": {
+    "CasualtyRescuePayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "FF",
+            "NONFF"
+          ],
+          "title": "Type",
+          "description": "Whether the person _rescued/sustaining a casualty_ is a firefighter or nonfirefighter."
+        },
+        "rank": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rank",
+          "description": "Rank of firefighter.",
+          "examples": [
+            "Captain"
+          ],
+          "x-ui-label": "Rank of firefighter."
+        },
+        "years_of_service": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Years Of Service",
+          "description": "Years of service of firefighter.",
+          "examples": [
+            "2"
+          ],
+          "x-ui-label": "Years of service."
+        },
+        "casualty": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CasualtyPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rescue": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/RescuePayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "birth_month_year": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 7,
+              "minLength": 7
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Birth Month Year",
+          "description": "Month and year of birth of the person(s) injured or rescued.\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `birth_month_year` must be in `MM/YYYY` format.\n\n</details>",
+          "examples": [
+            "06/1972"
+          ],
+          "x-ui-label": "The birth month and year of the person injured or rescued."
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeGenderValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Gender of the person(s) injured or rescued.",
+          "x-ui-label": "The gender of the person injured or rescued.",
+          "x-ui-hint": "Select one."
+        },
+        "race": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeRaceValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Race of the person(s) injured or rescued.",
+          "x-ui-label": "The race of the person injured or rescued.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "CasualtyRescuePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- `rescue.presence_known` only possible if `type` is `NONFF`.\n- `mayday` only possible if `type` is `FF`.\n- `casualty.injury_or_noninjury.ff_injury_details` only possible if `type` is `FF`.\n- `rank` and `years_of_service` only possible if `type` is `FF`.\n\n</details>"
+    },
+    "CasualtyPayload": {
+      "properties": {
+        "injury_or_noninjury": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/InjuryPayload"
+            },
+            {
+              "$ref": "#/components/schemas/NoinjuryPayload"
+            }
+          ],
+          "title": "Injury Or Noninjury",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "INJURED_FATAL": "#/components/schemas/InjuryPayload",
+              "INJURED_NONFATAL": "#/components/schemas/InjuryPayload",
+              "UNINJURED": "#/components/schemas/NoinjuryPayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "injury_or_noninjury"
+      ],
+      "title": "CasualtyPayload"
+    },
+    "InjuryPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "INJURED_NONFATAL",
+            "INJURED_FATAL"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe the nature of the casualty.",
+          "x-ui-hint": "Select one."
+        },
+        "cause": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeCasualtyCauseValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Apparent cause of the injury or fatality.",
+          "x-ui-label": "The apparent cause of the casualty.",
+          "x-ui-hint": "Select one."
+        },
+        "ff_injury_details": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FfInjuryDetailsPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Details of the injury sustained by a firefighter."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "InjuryPayload"
+    },
+    "TypeCasualtyCauseValue": {
+      "type": "string",
+      "enum": [
+        "CAUGHT_TRAPPED_BY_FIRE_EXPLOSION",
+        "CAUGHT_TRAPPED_BY_OBJECT",
+        "COLLAPSE",
+        "EXPOSURE",
+        "FALL_JUMP",
+        "OTHER",
+        "STRESS_OVEREXERTION",
+        "STRUCK_CONTACT_WITH_OBJECT",
+        "VEHICLE_COLLISION"
+      ],
+      "title": "TypeCasualtyCauseValue"
+    },
+    "FfInjuryDetailsPayload": {
+      "properties": {
+        "unit_neris_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^FD\\d{8}S[A-Z\\d]{3}U[A-Z\\d]{3}$",
+              "examples": [
+                "FD24027334S001U003",
+                "FD24160543S010U001"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Neris Id",
+          "description": "NERIS ID of the unit responding to the incident in FD Spec.",
+          "examples": [
+            "FD24027442S000U000",
+            "FD24027442S000U001"
+          ],
+          "x-ui-label": "Unit assigned to the incident."
+        },
+        "reported_unit_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reported Unit Id",
+          "description": "Name of the unit responding to the incident if neris id not yet in FD Spec.",
+          "examples": [
+            "A702"
+          ],
+          "x-ui-label": "If unit not in drop down, enter CAD designation here."
+        },
+        "unit_continuity": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Continuity",
+          "description": "Continuity of company at the time of incident.",
+          "x-ui-label": "Describe whether there was continuity of company at the time of incident."
+        },
+        "incident_command": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Incident Command",
+          "description": "Whether an incident command structure was in place during incident.",
+          "x-ui-label": "Whether incident command structure was in place during incident."
+        },
+        "job_classification": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeJobClassificationValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Job classification of firefighter.",
+          "x-ui-label": "Job classification of firefighter.",
+          "x-ui-hint": "Select one."
+        },
+        "duty_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeDutyValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Duty state of the firefighter at the time of the incident.",
+          "x-ui-label": "The duty state of the firefighter at the time of the incident.",
+          "x-ui-hint": "Select one."
+        },
+        "action_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeCasualtyActionValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Actions that occurred during the time of the incident.",
+          "x-ui-label": "Firefighter duties at the time of the incident."
+        },
+        "incident_stage": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeCasualtyTimelineValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Stage of the incident when the injury occurred.",
+          "x-ui-label": "Stage of the incident when the injury occurred.",
+          "x-ui-hint": "Select one."
+        },
+        "ppe_items": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeCasualtyPpeValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ppe Items",
+          "description": "PPE worn during time of incident.",
+          "x-ui-label": "The PPE worn during time of incident.",
+          "x-ui-hint": "Select all that apply."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "FfInjuryDetailsPayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- If `NONE` is included in `ppe_items` it must be the only item in the array.\n\n</details>"
+    },
+    "TypeJobClassificationValue": {
+      "type": "string",
+      "enum": [
+        "CAREER",
+        "INDUSTRIAL",
+        "PAID_ON_CALL",
+        "PART_TIME",
+        "VOLUNTEER",
+        "WILDLAND_CONTRACT",
+        "WILDLAND_FULL_TIME",
+        "WILDLAND_PART_TIME"
+      ],
+      "title": "TypeJobClassificationValue"
+    },
+    "TypeDutyValue": {
+      "type": "string",
+      "enum": [
+        "AFTER_INCIDENT",
+        "OTHER_ON_DUTY_INCIDENT",
+        "RESPONDING_TO_EMERGENCY_INCIDENT",
+        "RETURNING_FROM_EMERGENCY_INCIDENT",
+        "TRAINING",
+        "WORKING_AT_SCENE_OF_FIRE_INCIDENT",
+        "WORKING_AT_SCENE_OF_NONFIRE_INCIDENT"
+      ],
+      "title": "TypeDutyValue"
+    },
+    "TypeCasualtyActionValue": {
+      "type": "string",
+      "enum": [
+        "ADVANCING_OPERATING_HOSELINE",
+        "CARRYING_SETTINGUP_EQUIPMENT",
+        "DURING_INCIDENT_RESPONSE",
+        "EMS_PATIENT_CARE",
+        "FORCIBLE_ENTRY",
+        "INCIDENT_COMMAND",
+        "OTHER",
+        "PUMP_OPERATIONS",
+        "SCENE_SAFETY_DIRECTING_TRAFFIC",
+        "SEARCH_RESCUE",
+        "STANDBY",
+        "VEHICLE_EXTRICATION",
+        "VENTILATION"
+      ],
+      "title": "TypeCasualtyActionValue"
+    },
+    "TypeCasualtyTimelineValue": {
+      "type": "string",
+      "enum": [
+        "AFTER_CONCLUSION_OF_INCIDENT",
+        "CONTINUING_OPERATIONS",
+        "EXTENDED_OPERATIONS",
+        "INITIAL_RESPONSE",
+        "RESPONDING",
+        "UNKNOWN"
+      ],
+      "title": "TypeCasualtyTimelineValue"
+    },
+    "TypeCasualtyPpeValue": {
+      "type": "string",
+      "enum": [
+        "3_4_BOOTS",
+        "BRUSH_GEAR",
+        "BUNKER_PANTS",
+        "FACE_SHIELD_GOGGLES",
+        "GLOVES",
+        "HELMET",
+        "NONE",
+        "OTHER_SPECIAL_EQUIPMENT",
+        "PASS_DEVICE",
+        "PROTECTIVE_HOOD",
+        "REFLECTIVE_VEST",
+        "RUBBER_KNEE_BOOTS",
+        "SCBA",
+        "TURNOUT_COAT"
+      ],
+      "title": "TypeCasualtyPpeValue"
+    },
+    "NoinjuryPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "UNINJURED",
+          "title": "Type",
+          "x-ui-label": "Describe the nature of the casualty.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "NoinjuryPayload"
+    },
+    "RescuePayload": {
+      "properties": {
+        "presence_known": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PresenceKnownPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Details of whether the presence of an occupant in need of rescue was known."
+        },
+        "mayday": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MaydayPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Details of a mayday called during the incident."
+        },
+        "ffrescue_or_nonffrescue": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/FfRescuePayload"
+            },
+            {
+              "$ref": "#/components/schemas/NonFfRescuePayload"
+            }
+          ],
+          "title": "Ffrescue Or Nonffrescue",
+          "description": "Whether the rescue was _performed_ by a firefighter or nonfirefighter.",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "EVAC_ASSISTED_BY_FIREFIGHTER": "#/components/schemas/FfRescuePayload",
+              "NO_RESCUE_NEEDED": "#/components/schemas/NonFfRescuePayload",
+              "RESCUED_BY_FF_RIT": "#/components/schemas/FfRescuePayload",
+              "RESCUED_BY_FIREFIGHTER": "#/components/schemas/FfRescuePayload",
+              "RESCUED_BY_NONFIREFIGHTER": "#/components/schemas/NonFfRescuePayload",
+              "SELF_EVACUATION": "#/components/schemas/NonFfRescuePayload"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "ffrescue_or_nonffrescue"
+      ],
+      "title": "RescuePayload"
+    },
+    "PresenceKnownPayload": {
+      "properties": {
+        "presence_known_type": {
+          "$ref": "#/components/schemas/TypeRescuePresenceKnownValue",
+          "description": " At what point the presence of an occupant was discovered during the incident duration.",
+          "x-ui-label": "Describe whether the presence of an occupant in need of rescue was known.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "presence_known_type"
+      ],
+      "title": "PresenceKnownPayload"
+    },
+    "TypeRescuePresenceKnownValue": {
+      "type": "string",
+      "enum": [
+        "KNOWN_ARRIVAL",
+        "KNOWN_DISPATCH",
+        "KNOWN_DURING"
+      ],
+      "title": "TypeRescuePresenceKnownValue"
+    },
+    "MaydayPayload": {
+      "properties": {
+        "mayday": {
+          "type": "boolean",
+          "const": true,
+          "title": "Mayday",
+          "description": "Whether there was a mayday called to indicate a firefighter needed assistance during the incident.",
+          "default": true,
+          "x-ui-label": "Describe whether a mayday called as part of the incident operations."
+        },
+        "rit_activated": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rit Activated",
+          "description": "Whether a RIT team was activated following a mayday declaration.",
+          "x-ui-label": "Describe whether a rapid intervention team was activated.",
+          "x-ui-hint": "Select one."
+        },
+        "relative_suppression_time": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeSuppressTimeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Relative to suppression, when the mayday was called.",
+          "x-ui-label": "Relative to suppression, when the was mayday called.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "MaydayPayload"
+    },
+    "TypeSuppressTimeValue": {
+      "type": "string",
+      "enum": [
+        "DURING_SUPPRESSION",
+        "POST_SUPPRESSION",
+        "PRE_SUPPRESSION"
+      ],
+      "title": "TypeSuppressTimeValue"
+    },
+    "FfRescuePayload": {
+      "properties": {
+        "actions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeRescueActionValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actions",
+          "description": "Action taken to support the rescue.",
+          "x-ui-label": "Describe actions taken to support the rescue.",
+          "x-ui-hint": "Select all that apply."
+        },
+        "removal_or_nonremoval": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/RemovalPayload"
+            },
+            {
+              "$ref": "#/components/schemas/NonremovalPayload"
+            }
+          ],
+          "title": "Removal Or Nonremoval",
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "DISENTANGLEMENT": "#/components/schemas/NonremovalPayload",
+              "EXTRICATION": "#/components/schemas/NonremovalPayload",
+              "OTHER": "#/components/schemas/NonremovalPayload",
+              "RECOVERY": "#/components/schemas/NonremovalPayload",
+              "REMOVAL_FROM_STRUCTURE": "#/components/schemas/RemovalPayload"
+            }
+          }
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "RESCUED_BY_FIREFIGHTER",
+            "RESCUED_BY_FF_RIT",
+            "EVAC_ASSISTED_BY_FIREFIGHTER"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe whether the person was rescued, evacuated, or if there was no rescue.",
+          "x-ui-hint": "Select one."
+        },
+        "impediments": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TypeRescueImpedimentValue"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Impediments",
+          "description": "Whether conditions impacted the ability of rescue.",
+          "x-ui-label": "Describe any conditions impacted the rescue.",
+          "x-ui-hint": "Select all that apply."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "removal_or_nonremoval",
+        "type"
+      ],
+      "title": "FfRescuePayload",
+      "description": "\n\n<details><summary><strong>Validation Rules</strong></summary>\n\n- If `NONE` is included in `actions` it must be the only item in the array.\n- If `NONE` is included in `impediments` it must be the only item in the array.\n\n</details>"
+    },
+    "TypeRescueActionValue": {
+      "type": "string",
+      "enum": [
+        "BRACE_WALL_INFRASTRUCTURE",
+        "BREAK_BREACH_WALL",
+        "HYDRAULIC_TOOL_USE",
+        "NONE",
+        "ROPE_RIGGING",
+        "SUPPLY_AIR",
+        "TRENCH_SHORING",
+        "UNDERWATER_DIVE",
+        "VENTILATION"
+      ],
+      "title": "TypeRescueActionValue"
+    },
+    "RemovalPayload": {
+      "properties": {
+        "gas_isolation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gas Isolation",
+          "description": "Whether the space was isolated from the flow of heat and/or toxic gases.",
+          "x-ui-label": "Describe whether the location at which the person was found was isolated from the flow of heat and/or toxic gases?",
+          "x-ui-hint": "Select one."
+        },
+        "type": {
+          "type": "string",
+          "const": "REMOVAL_FROM_STRUCTURE",
+          "title": "Type",
+          "x-ui-label": "Describe the primary rescue action taken.",
+          "x-ui-hint": "Select one."
+        },
+        "room_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeRoomValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Type of room/space from which the occupant was rescued.",
+          "x-ui-label": "Describe the type of room/space was occupant rescued from.",
+          "x-ui-hint": "Select one."
+        },
+        "elevation_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeRescueElevationValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Elevation at which the occupant was found.",
+          "x-ui-label": "At what elevation was the person found?",
+          "x-ui-hint": "Select one."
+        },
+        "rescue_path_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeRescuePathValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The type of route or pathway utilized to remove the person.",
+          "x-ui-label": "Describe the route along which removal from the structure occurred.",
+          "x-ui-hint": "Select one."
+        },
+        "fire_removal": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FireRemovalPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "RemovalPayload"
+    },
+    "TypeRoomValue": {
+      "type": "string",
+      "enum": [
+        "ASSEMBLY",
+        "ATTIC",
+        "BALCONY_PORCH_DECK",
+        "BASEMENT",
+        "BATHROOM",
+        "BEDROOM",
+        "GARAGE",
+        "HALLWAY_FOYER",
+        "KITCHEN",
+        "LIVING_SPACE",
+        "OFFICE",
+        "OTHER",
+        "UNKNOWN",
+        "UTILITY_ROOM"
+      ],
+      "title": "TypeRoomValue"
+    },
+    "TypeRescueElevationValue": {
+      "type": "string",
+      "enum": [
+        "ON_BED",
+        "ON_FLOOR",
+        "ON_FURNITURE",
+        "OTHER"
+      ],
+      "title": "TypeRescueElevationValue"
+    },
+    "TypeRescuePathValue": {
+      "type": "string",
+      "enum": [
+        "REMOVAL_ALONG_ALT_PATH",
+        "REMOVAL_ALONG_PRIMARY_PATH"
+      ],
+      "title": "TypeRescuePathValue"
+    },
+    "FireRemovalPayload": {
+      "properties": {
+        "relative_suppression_time": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TypeSuppressTimeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The time, relative to suppression, when the person was rescued.",
+          "x-ui-label": "Relative to suppression, when was the person removed from the structure?",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "FireRemovalPayload"
+    },
+    "NonremovalPayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "EXTRICATION",
+            "DISENTANGLEMENT",
+            "RECOVERY",
+            "OTHER"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe the primary rescue action taken.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "NonremovalPayload"
+    },
+    "TypeRescueImpedimentValue": {
+      "type": "string",
+      "enum": [
+        "ACCESS_LIMITATIONS",
+        "HOARDING_CONDITIONS",
+        "IMPAIRED_PERSON",
+        "NONE",
+        "OTHER",
+        "PHYSICAL_MEDICAL_CONDITIONS_PERSON"
+      ],
+      "title": "TypeRescueImpedimentValue"
+    },
+    "NonFfRescuePayload": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "RESCUED_BY_NONFIREFIGHTER",
+            "SELF_EVACUATION",
+            "NO_RESCUE_NEEDED"
+          ],
+          "title": "Type",
+          "x-ui-label": "Describe whether the person was rescued, evacuated, or if there was no rescue.",
+          "x-ui-hint": "Select one."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "NonFfRescuePayload"
+    },
+    "TypeGenderValue": {
+      "type": "string",
+      "enum": [
+        "FEMALE",
+        "MALE",
+        "OTHER_GENDER_IDENTITY",
+        "TRANSGENDER_FEMALE_MALE_TO_FEMALE",
+        "TRANSGENDER_MALE_FEMALE_TO_MALE",
+        "UNKNOWN"
+      ],
+      "title": "TypeGenderValue"
+    },
+    "TypeRaceValue": {
+      "type": "string",
+      "enum": [
+        "AMERICAN_INDIAN_ALASKA_NATIVE",
+        "ASIAN",
+        "BLACK_AFRICAN_AMERICAN",
+        "HISPANIC_LATINO",
+        "MIDDLE_EASTERN_NORTH_AFRICAN",
+        "NATIVE_HAWAIIAN_PACIFIC_ISLANDER",
+        "OTHER",
+        "UNKNOWN",
+        "WHITE"
+      ],
+      "title": "TypeRaceValue"
+    }
+  }
+}
