@@ -7,6 +7,8 @@ final class AgencyScope
     private static array $organizationCache = [];
     private static array $incidentAccessCache = [];
 
+    public static function resetCaches():void{self::$organizationCache=[];self::$incidentAccessCache=[];}
+
     public static function organizationIds(?int $userId = null, string $capability = 'view'): array
     {
         $userId ??= (int) (Auth::user()['id'] ?? 0);
@@ -20,11 +22,17 @@ final class AgencyScope
             default => 'can_view_incidents',
         };
         try {
-            $stmt = Database::connection()->prepare("SELECT organization_id FROM user_organizations WHERE user_id=? AND is_active=1 AND $column=1");
+            $pdo=Database::connection();
+            $stmt = $pdo->prepare("SELECT organization_id FROM user_organizations WHERE user_id=? AND is_active=1 AND $column=1");
             $stmt->execute([$userId]);
             $ids = array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
             if ($ids) return self::$organizationCache[$cacheKey] = array_values(array_unique($ids));
-        } catch (\Throwable) {
+            // Explicit memberships override the legacy primary-agency fallback, including denials.
+            $membership=$pdo->prepare('SELECT 1 FROM user_organizations WHERE user_id=? LIMIT 1');$membership->execute([$userId]);
+            if($membership->fetchColumn())return self::$organizationCache[$cacheKey]=[];
+        } catch (\PDOException $error) {
+            // Compatibility fallback is only for installations without the membership table.
+            if((int)($error->errorInfo[1]??0)!==1146&&!str_contains($error->getMessage(),'no such table: user_organizations'))throw new HttpException(503,'Agency access could not be verified. Please retry after the database is available.');
         }
         $user = Auth::user();
         return self::$organizationCache[$cacheKey] = ($user && (int) $user['id'] === $userId && !empty($user['organization_id']) ? [(int) $user['organization_id']] : []);

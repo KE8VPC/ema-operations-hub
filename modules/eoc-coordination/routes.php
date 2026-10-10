@@ -1,5 +1,8 @@
 <?php
 return [
+ ['GET','/admin/eoc-recovery',Modules\EocCoordination\Controllers\EocRecoveryController::class,'index','eoc.manage'],
+ ['GET','/admin/eoc-recovery/delete',Modules\EocCoordination\Controllers\EocRecoveryController::class,'delete','eoc.manage'],
+ ['POST','/admin/eoc-recovery/delete',Modules\EocCoordination\Controllers\EocRecoveryController::class,'delete','eoc.manage'],
  ['GET','/eoc',Modules\EocCoordination\Controllers\EocController::class,'index',null],
  ['GET','/eoc/create',Modules\EocCoordination\Controllers\EocController::class,'create',null],
  ['POST','/eoc/create',Modules\EocCoordination\Controllers\EocController::class,'store',null],
@@ -30,6 +33,7 @@ return [
  ['POST','/sitreps/edit',Modules\EocCoordination\Controllers\SitrepController::class,'update',null],
  ['GET','/sitreps/view',Modules\EocCoordination\Controllers\SitrepController::class,'show',null],
  ['POST','/sitreps/workflow',Modules\EocCoordination\Controllers\SitrepController::class,'workflow',null],
+ ['POST','/sitreps/google-export',Modules\EocCoordination\Controllers\SitrepController::class,'exportGoogle','sitreps.print'],
  ['GET','/sitreps/report',Modules\EocCoordination\Controllers\SitrepController::class,'print','sitreps.print'],
  ['POST','/eoc/void',Modules\EocCoordination\Controllers\EocLifecycleController::class,'voidEoc',null],
  ['POST','/eoc/restore',Modules\EocCoordination\Controllers\EocLifecycleController::class,'restoreEoc',null],

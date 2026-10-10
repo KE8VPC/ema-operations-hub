@@ -32,7 +32,7 @@ $groups = [
                         <div class="row g-2 align-items-end mb-2"><div class="col"><label class="form-label small" for="<?=$kind?>-color-<?=(int)$item['id']?>">Color</label><input class="form-control form-control-color" id="<?=$kind?>-color-<?=(int)$item['id']?>" type="color" name="color" value="<?=View::e($item['color'])?>" title="Choose color" required></div><?php if ($kind === 'priority'): ?><div class="col"><label class="form-label small" for="priority-level-<?=(int)$item['id']?>">Level</label><input class="form-control form-control-sm" id="priority-level-<?=(int)$item['id']?>" type="number" min="1" max="32767" name="level" value="<?=(int)$item['level']?>" required></div><?php endif; ?></div>
                         <?php if ($kind === 'status'): ?><div class="small text-secondary mb-2">Internal key: <code><?=View::e($item['slug'])?></code></div><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="closed-<?=(int)$item['id']?>" name="is_closed" value="1" <?=$item['is_closed'] ? 'checked' : ''?>><label class="form-check-label" for="closed-<?=(int)$item['id']?>">Closed state</label></div><?php endif; ?>
                         <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="active-<?=$kind?>-<?=(int)$item['id']?>" name="is_active" value="1" <?=$item['is_active'] ? 'checked' : ''?>><label class="form-check-label" for="active-<?=$kind?>-<?=(int)$item['id']?>">Available for incident forms</label></div>
-                        <div class="d-flex flex-wrap justify-content-between gap-2"><button class="btn btn-primary btn-sm" name="action" value="update">Save changes</button><button class="btn btn-outline-danger btn-sm" name="action" value="delete" formnovalidate onclick="return confirm('Delete this <?=$singular?>? This is allowed only when no incidents use it.');">Delete</button></div>
+                        <div class="d-flex flex-wrap justify-content-between gap-2"><button class="btn btn-primary btn-sm" name="action" value="update">Save changes</button><?php if(\App\Core\Auth::isSystemAdmin()):?><a class="btn btn-outline-danger btn-sm" href="<?=Url::to('admin/incident-config/delete?kind='.$kind.'&id='.(int)$item['id'])?>">Delete / replace</a><?php else:?><button class="btn btn-outline-danger btn-sm" name="action" value="delete" formnovalidate onclick="return confirm('Delete this <?=$singular?>? This is allowed only when no incidents use it.');">Delete</button><?php endif;?></div>
                     </form>
                 </details>
             <?php endforeach; ?>
@@ -55,5 +55,8 @@ $groups = [
 <?php endforeach; ?>
 </div>
 
-<div class="alert alert-info mt-4 mb-0"><strong>Safe deletion:</strong> a value used by an incident or Pager Audio rule cannot be deleted. Mark it unavailable instead; existing records retain it while new forms omit it.</div>
+<div class="alert alert-info mt-4 mb-0"><strong>Delete / replace:</strong> Site Administrators can review linked records and select an active replacement before deleting an incorrect setting. Unused values can be deleted directly. Historical reporting snapshots are preserved.</div>
+<?php if(isset(\App\Core\ModuleRegistry::available()['pager-audio'])&&\App\Core\Auth::can('pager_config.manage')):?>
 <div class="card shadow-sm mt-4"><div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3"><div><h2 class="h5 mb-1">Pager MP3 intake rules</h2><p class="text-secondary mb-0">Configure filename-to-agency mappings, incident-generation behavior, correlation windows, and recurring pager tests.</p></div><a class="btn btn-outline-primary" href="<?=Url::to('admin/pager-rules')?>">Open Pager Rules</a></div></div>
+
+<?php endif;?>

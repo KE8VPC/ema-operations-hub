@@ -29,6 +29,7 @@
  .app-shell[data-hub-layout="top"] .app-navigation .navbar-brand{margin:0;padding:.25rem;font-size:1.05rem;max-width:20rem}
  .app-shell[data-hub-layout="top"] .app-navigation .navbar-collapse{flex-direction:row;align-items:center;width:auto;flex-basis:0}
  .app-shell[data-hub-layout="top"] .app-navigation .navbar-nav{flex-direction:row;flex-wrap:wrap;width:auto;gap:.15rem}
+ .app-shell[data-hub-layout="top"] .app-navigation .navbar-nav + .navbar-nav{border-top:0;padding-top:0;margin-top:0!important}
  .app-shell[data-hub-layout="top"] .app-navigation .dropdown-menu{position:absolute!important;inset:100% auto auto 0;transform:none!important;width:18rem;max-width:90vw;max-height:65vh;overflow:auto}
  .app-shell[data-hub-layout="top"] .app-admin-navigation{position:relative;top:auto}
 }

@@ -432,5 +432,26 @@
     "is_active",
     "created_at",
     "updated_at"
+  ],
+  "agency_google_export_settings": [
+    "organization_id",
+    "client_id",
+    "encrypted_client_secret",
+    "picker_api_key",
+    "project_number",
+    "updated_by",
+    "updated_at"
+  ],
+  "agency_google_export_folders": [
+    "organization_id",
+    "folder_id",
+    "name"
+  ],
+  "agency_module_preferences": [
+    "organization_id",
+    "module_id",
+    "is_enabled",
+    "updated_by",
+    "updated_at"
   ]
 }

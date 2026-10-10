@@ -9,6 +9,7 @@ final class GisController
 {
     private function guard(): void
     {
+        \App\Core\ModuleRegistry::requireActive('operational-map');
         if(!Auth::isSystemAdmin())throw new HttpException(403,'System Administrator required.');
         Auth::requirePermission('mapping.import');header('Cache-Control: no-store, private');
     }
@@ -27,6 +28,12 @@ final class GisController
         $this->guard();Csrf::verify();if(Request::input('confirm')!=='1')throw new HttpException(422,'Confirm the selected action.');
         $action=(string)Request::input('action');$user=(int)Auth::user()['id'];$id=(int)Request::input('id');
         try{
+            if($action==='remove-protected-run'){
+                if(Request::input('delete_confirmation')!=='DELETE')throw new \InvalidArgumentException('Type DELETE to confirm snapshot removal.');
+                $active=(int)Request::input('expected_active');$previous=(int)Request::input('expected_previous');$reason=(string)Request::input('reason');
+                $result=GisImporter::locked(static fn(\PDO $pdo):array=>GisImporter::removeProtectedRun($pdo,$id,$active,$previous,$reason));
+                Session::flash('success',$result['message']);Url::redirect('admin/operational-map/gis');
+            }
             if($action==='save-batch-size'){$size=(int)Request::input('batch_size');if(!in_array($size,[50,100,250,500],true))throw new \InvalidArgumentException('Choose 50, 100, 250 or 500 features per batch.');\App\Core\Settings::set('gis.snapshot_batch_size',(string)$size,$user);Audit::log('gis.batch_size_saved','settings',null,['batch_size'=>$size]);Session::flash('success','GIS batch size saved. Running imports will use the selected size after checking their saved provider limit.');Url::redirect('admin/operational-map/gis');}
             if($action==='restore-backup'){$upload=$_FILES['gis_backup']??null;if(!is_array($upload)||($upload['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_uploaded_file((string)($upload['tmp_name']??'')))throw new \InvalidArgumentException('The GIS backup could not be uploaded. Check the server upload size limit and select the backup file again.');$rights=$this->rightsNote();$run=GisImporter::locked(static fn(\PDO $pdo):int=>GisSnapshotArchive::restore($pdo,(string)$upload['tmp_name'],$user,$rights));Session::flash('success','GIS backup restored as run '.$run.'. Review labels and approve it to display on maps. No provider download was needed.');Url::redirect('admin/operational-map/gis');}
             if($action==='step'){$result=(new GisImporter())->tick();Session::flash('success',$result['message']);Url::redirect('admin/operational-map/gis');}

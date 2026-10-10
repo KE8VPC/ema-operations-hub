@@ -11,6 +11,7 @@ final class NwsAlertImporter
 
     public function poll():array
     {
+        if(!\App\Core\AgencyModules::anyAgency('weather-alerts'))return ['scanned'=>0,'imported'=>0,'updated'=>0,'unchanged'=>0,'expired'=>0,'errors'=>0,'message'=>'Weather checks skipped: all agencies opted out.'];
         if(Settings::get('weather_alerts.enabled','0')!=='1')return ['scanned'=>0,'imported'=>0,'updated'=>0,'unchanged'=>0,'expired'=>0,'errors'=>0,'message'=>'Weather alert polling is disabled.'];
         $area=strtoupper(trim((string)Settings::get('weather_alerts.area_code','')));
         $email=trim((string)Settings::get('weather_alerts.contact_email',''));

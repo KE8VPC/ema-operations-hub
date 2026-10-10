@@ -97,7 +97,7 @@ final class IncidentController
         $types = $pdo->query('SELECT id,name FROM incident_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
         $statuses = $pdo->query('SELECT id,name FROM incident_statuses WHERE is_active=1 ORDER BY sort_order')->fetchAll();
         $priorities = $pdo->query('SELECT id,name FROM incident_priorities WHERE is_active=1 ORDER BY level')->fetchAll();
-        if (Auth::isSystemAdmin()) { $stmt=$pdo->prepare('SELECT id,name FROM organizations WHERE is_active=1 AND (can_own_incidents=1 OR id=?) ORDER BY name');$stmt->execute([(int)($incident['organization_id']??0)]);$organizations=$stmt->fetchAll(); }
+        if (Auth::isSystemAdmin()) { $stmt=$pdo->prepare('SELECT id,name FROM organizations WHERE (is_active=1 AND can_own_incidents=1) OR id=? ORDER BY name');$stmt->execute([(int)($incident['organization_id']??0)]);$organizations=$stmt->fetchAll(); }
         else {
             $ids = AgencyScope::organizationIds(null, $incident ? 'update' : 'create');
             if (!$ids) throw new HttpException(403, 'You do not have an active agency membership that can own this incident.');
@@ -120,6 +120,7 @@ final class IncidentController
         $current = $id ? $this->incident($id) : null;
         if ($current) $this->requireOwner($current);
         $organizationId = (int) Request::input('organization_id');
+        if($current&&$organizationId!==(int)$current['organization_id'])throw new HttpException(409,'Use Correct owning agency on the incident page. A Site Administrator must preview the linked records and sharing changes before moving this incident.');
         $capability = $id ? 'update' : 'create';
         if (!$organizationId || !AgencyScope::ownsOrganization($organizationId, $capability)) throw new HttpException(403, 'Select an agency membership authorized to own this incident.');
         $eligibleOwner=$pdo->prepare('SELECT can_own_incidents FROM organizations WHERE id=? AND is_active=1');$eligibleOwner->execute([$organizationId]);if(!(int)$eligibleOwner->fetchColumn() && (!$current || $organizationId!==(int)$current['organization_id']))throw new HttpException(422,'The selected organization is not eligible to own new incidents.');

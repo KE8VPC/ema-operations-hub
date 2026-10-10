@@ -39,6 +39,7 @@ final class GisImporter
     }
     public function tick():array
     {
+        if(!\App\Core\AgencyModules::anyAgency('operational-map'))return ['message'=>'GIS checks skipped: all agencies opted out.','waiting'=>1];
         return self::locked(function(\PDO $pdo):array{
             // One outbound request globally per minute, including manual triggers and different layers.
             if((int)$pdo->query('SELECT COUNT(*) FROM gis_snapshot_sources WHERE last_request_at>DATE_SUB(NOW(),INTERVAL 60 SECOND)')->fetchColumn())return ['message'=>'GIS throttle: waiting before the next request.','waiting'=>1];
@@ -157,6 +158,33 @@ final class GisImporter
         $pdo->prepare('DELETE FROM gis_snapshot_features WHERE run_id=?')->execute([$runId]);
         $pdo->prepare('DELETE FROM gis_snapshot_runs WHERE id=?')->execute([$runId]);
         return ['features'=>$features,'bytes'=>(int)$run['stored_bytes'],'source_id'=>(int)$run['source_id'],'message'=>'Deleted obsolete GIS snapshot '.$runId.' and '.$features.' stored feature(s).'];
+    }
+
+    /** Called inside the shared GIS advisory lock; never silently publishes another snapshot. */
+    public static function removeProtectedRun(\PDO $pdo,int $runId,int $expectedActive,int $expectedPrevious,string $reason):array
+    {
+        \App\Core\ModuleRegistry::requireActive('operational-map');
+        if(!\App\Core\Auth::isSystemAdmin())throw new \App\Core\HttpException(403,'Site Administrator required.');
+        $reason=trim($reason);
+        if($reason===''||mb_strlen($reason)>1000)throw new \InvalidArgumentException('Enter a reason, up to 1000 characters.');
+        $pdo->beginTransaction();
+        try{
+            $q=$pdo->prepare('SELECT r.source_id,s.active_run_id,s.previous_run_id FROM gis_snapshot_runs r JOIN gis_snapshot_sources s ON s.id=r.source_id WHERE r.id=? FOR UPDATE');$q->execute([$runId]);$row=$q->fetch();
+            if(!$row)throw new \RuntimeException('Snapshot not found. Refresh the GIS page.');
+            $active=(int)$row['active_run_id'];$previous=(int)$row['previous_run_id'];
+            if($active!==$expectedActive||$previous!==$expectedPrevious)throw new \RuntimeException('The active or previous snapshot changed. Refresh and review the removal again.');
+            if($active!==$runId&&$previous!==$runId)throw new \RuntimeException('Use Delete obsolete snapshot for this run.');
+            if($active===$runId){
+                $pdo->prepare('UPDATE gis_snapshot_sources SET active_run_id=NULL,previous_run_id=IF(previous_run_id=?,NULL,previous_run_id),enabled=0,next_due_at=NULL WHERE id=?')->execute([$runId,$row['source_id']]);
+            }else{
+                $pdo->prepare('UPDATE gis_snapshot_sources SET previous_run_id=NULL WHERE id=?')->execute([$row['source_id']]);
+            }
+            $result=self::deleteObsoleteRun($pdo,$runId);
+            Audit::log('gis.protected_snapshot_deleted','gis_snapshot',$runId,['reason'=>$reason,'source_id'=>$row['source_id'],'features_deleted'=>$result['features'],'removed_from_maps'=>$active===$runId,'provider_downloads_paused'=>$active===$runId]);
+            $pdo->commit();
+            $result['message']=$active===$runId?'Snapshot removed from maps and deleted. Source downloads are paused. Other snapshots are retained; restore or approve one before enabling downloads.':'Previous snapshot deleted. The active map snapshot is unchanged.';
+            return $result;
+        }catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
     }
 
     public static function featureBounds(string $json):array

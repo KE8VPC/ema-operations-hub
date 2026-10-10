@@ -1,0 +1,23 @@
+<?php
+declare(strict_types=1);
+namespace App\Core;
+final class AdministrationNavigation
+{
+    public static function groups(array $moduleItems=[]):array
+    {
+        $admin=Auth::isSystemAdmin();$agency=Auth::can('agency_admin.manage');
+        $rows=[
+            'My agency'=>[['Module availability','agency-admin/modules',$agency],['Agency administration','agency-admin',$agency],['Agency data backups','admin/backups',$agency&&!$admin&&Auth::can('backups.manage_agency')],['Agency themes and branding','agency-admin/appearance',$agency]],
+            'System'=>[['View as agency user','admin/agency-preview',$admin],['System health','health',Auth::can('health.view')],['System updates','admin/updates',$admin],['Modules','admin/modules',Auth::can('modules.manage')],['Scheduled jobs','admin/scheduled-jobs',Auth::can('scheduler.manage')],['Configuration backup','admin/configuration-backup',$admin],['Data backups','admin/backups',$admin],['Audit log','admin/audit',Auth::can('audit.view')]],
+            'Core settings'=>[['Incident configuration','admin/incident-config',Auth::can('incident_config.manage')],['Login security','admin/security',Auth::can('security.2fa.manage')],['Themes and branding','admin/appearance',$admin],['Footer settings','admin/footer-settings',Auth::can('settings.footer')],['Public home page','admin/public-home',Auth::can('settings.public_home')],['Email delivery','admin/email',Auth::can('email.manage')],['Changelog','admin/changelog',Auth::can('changelog.manage')]],
+            'Organizations and access'=>[['Organizations and agencies','admin/organizations',Auth::can('organizations.manage')],['Capabilities','admin/organization-capabilities',Auth::can('organizations.manage')],['Sharing relationships','admin/agency-relationships',Auth::can('agency_relationships.manage')||$agency],['Users','admin/users',Auth::can('users.manage')||Auth::can('users.manage_organization')],['Invite user','admin/users/invite',Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('users.invite_organization')],['Roles','admin/roles',Auth::can('roles.manage')]],
+        ];
+        $enabled=ModuleRegistry::available();
+        if($admin&&isset($enabled['eoc-coordination']))$rows['Module administration'][]=['EOC recovery','admin/eoc-recovery',true];
+        if(isset($enabled['eoc-coordination'])&&Auth::can('eoc_status.manage'))$moduleItems[]=['label'=>'Operational status','url'=>'admin/eoc-status','module_id'=>'eoc-coordination','permission'=>'eoc_status.manage'];
+        foreach($moduleItems as $item){if(!isset($enabled[$item['module_id']??''])||!empty($item['permission'])&&!Auth::can($item['permission']))continue;$rows['Module administration'][]=[$item['label'],$item['url'],true];}
+        $groups=[];
+        foreach($rows as $name=>$items){$seen=[];foreach($items as [$label,$url,$allowed]){if(!$allowed||isset($seen[$url]))continue;$groups[$name][]=['label'=>$label,'url'=>$url];$seen[$url]=true;}}
+        return $groups;
+    }
+}

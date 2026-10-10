@@ -1,7 +1,7 @@
-param([switch]$StageOnly)
+param([switch]$StageOnly,[string]$Label = 'opshub-core-refresh-fresh-install-20261009')
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$label = 'ema-operations-hub-1.3.55-fresh-install-20261008'
+if($Label -notmatch '^(ema-operations-hub|opshub)-[a-zA-Z0-9.-]+$'){throw 'Invalid package label.'}
 $output = Join-Path $repo 'outputs'
 $stage = Join-Path $output ($label + '-files')
 if (Test-Path -LiteralPath $stage) { throw 'Output already exists; choose a new build timestamp.' }
@@ -12,12 +12,13 @@ foreach ($dir in @('app','database','modules','plugins','public','themes')) {
         $rel = [IO.Path]::GetRelativePath($repo,$f.FullName).Replace('\','/')
         if ($rel -like 'modules/developer-example/*') { continue }
         if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked file: $rel" }
-        if ($f.Name -ne '.htaccess' -and $f.Extension -notin @('.php','.sql','.json','.css','.md','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html')) { throw "Unreviewed file type: $rel" }
-        if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$') { throw "Private/generated path: $rel" }
+        if ($f.Name -ne '.htaccess' -and $f.Extension -notin @('.php','.sql','.json','.css','.md','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html','.ts')) { throw "Unreviewed file type: $rel" }
+        if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$' -and $rel -notlike 'public/assets/vendor/tinymce/*') { throw "Private/generated path: $rel" }
         $paths.Add($rel)
     }
 }
 foreach ($rel in @('index.php','.htaccess','robots.txt','site.webmanifest','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/import-gis-snapshots.php','tools/process-email-queue.php','tools/run-scheduled-jobs.php','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','INSTALL.md','README.md','docs/PRECONFIGURED-FRESH-INSTALL-20261008.md','docs/OPTIONAL-REPORTING-MODULES-20261008.md')) { $paths.Add($rel) }
+foreach ($rel in @('tools/restore-site-backup.php','docs/INSTALLER-RECOVERY-20261008.md','docs/CORE-REFRESH.md','docs/CORE-REFRESH-ACCEPTANCE-20261009.md','docs/ACCOUNT-AND-ROLE-TRANSFER.md','docs/DATA-BACKUPS.md','docs/EMAIL-TEMPLATE-EDITOR.md','docs/THIRD-PARTY-NOTICES.md','docs/SITE-ADMINISTRATOR-RECOVERY-REVIEW.md','docs/CORE-MODULE-RECOVERY.md','docs/ORGANIZATION-RECOVERY.md','docs/INCIDENT-ADMINISTRATIVE-DELETION.md','docs/INCIDENT-OWNING-AGENCY-CORRECTION.md','docs/EOC-ADMINISTRATIVE-RECOVERY.md','docs/DOCUMENT-ADMINISTRATIVE-RECOVERY.md','docs/GIS-ADMINISTRATIVE-RECOVERY.md','docs/CAPABILITY-RECOVERY.md','docs/DASHBOARD-ADMINISTRATIVE-DELETION.md')) { $paths.Add($rel) }
 $manifest = @()
 foreach ($rel in ($paths | Sort-Object -Unique)) {
     $source = Join-Path $repo $rel

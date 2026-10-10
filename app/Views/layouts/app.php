@@ -23,13 +23,13 @@ $moduleNavigation=array_values(array_filter($allModuleNavigation,static fn(array
 $enabledNavigationModules=array_column($allModuleNavigation,'module_id');
 foreach([
  ['module_id'=>'operational-map','label'=>'Map settings','url'=>'admin/operational-map','permission'=>'mapping.manage'],
- ['module_id'=>'pager-audio','label'=>'Pager Audio settings','url'=>'admin/pager-audio','permission'=>'pager_audio.manage'],
+ ['module_id'=>'pager-audio','label'=>'Audio Intake settings','url'=>'admin/pager-audio','permission'=>'pager_audio.manage'],
 ] as $settingsItem){if(in_array($settingsItem['module_id'],$enabledNavigationModules,true)&&Auth::can($settingsItem['permission']))$moduleSettingsNavigation[]=$settingsItem;}
 $helpNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='help-center'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
-$weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='weather-alerts'&&(empty($item['permission'])||Auth::can($item['permission']))));
+$weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['weather-alerts','river-gauges'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
 $damageNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='damage-assessment'&&(empty($item['permission'])||Auth::can($item['permission']))));
-$incidentToolNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['active911-cad','pager-audio'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
+$incidentToolNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['active911-cad','pager-audio','epcr','neris-reporting'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
 $resourceNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['safety-references','emergency-response-guidebook','agency-procedures'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
 $situationAdminNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='situational-awareness'&&str_starts_with('/'.trim((string)($item['url']??''),'/'),'/admin/')&&(empty($item['permission'])||Auth::can($item['permission']))));
 $pathActive=static function(array $paths)use($currentPath):bool{
@@ -61,7 +61,7 @@ $showAdminMenu=$showOrganizations||$showAgencyAdmin||$showAdministration||$showS
 $coreUpdateCount=0;$moduleUpdateCount=0;$updateStatusError=false;
 if(Auth::isSystemAdmin()){
     try{$coreUpdateCount=count(Migrations::pending());}catch(\Throwable){$updateStatusError=true;}
-    try{foreach(ModuleRegistry::all() as $module)$moduleUpdateCount+=count(ModuleMigrator::pending($module,false));}catch(\Throwable){$updateStatusError=true;}
+    try{foreach(ModuleRegistry::available() as $module)$moduleUpdateCount+=count(ModuleMigrator::pending($module,false));}catch(\Throwable){$updateStatusError=true;}
 }
 $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 ?>
@@ -75,7 +75,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
     <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-admin-menu-1'))?>" rel="stylesheet">
-<link href="<?=View::e(Url::to('public/assets/appearance.css?v=7'))?>" rel="stylesheet">
+<link href="<?=View::e(Url::to('public/assets/appearance.css?v=8'))?>" rel="stylesheet">
 <?php require __DIR__.'/app-icons.php'; ?></head>
 <body class="bg-body-tertiary app-shell" data-hub-theme="<?=View::e($appearance['theme'])?>" data-hub-layout="<?=View::e($appearance['layout'])?>">
 <a class="visually-hidden-focusable app-skip-link" href="#main-content">Skip to main content</a>
@@ -88,24 +88,24 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Home</a></li>
                 <?php if(Auth::can('incidents.view')||$incidentToolNavigation): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=($pathActive(['/incidents'])||$incidentToolsActive)?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Incidents</a><ul class="dropdown-menu"><?php if(Auth::can('incidents.view')):?><li><a class="dropdown-item <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">All incidents</a></li><?php endif;?><?php foreach($incidentToolNavigation as $tool):$toolPath='/'.trim((string)$tool['url'],'/');?><?php if(Auth::can('incidents.view')):?><li><hr class="dropdown-divider"></li><?php endif;?><li><a class="dropdown-item <?=$pathActive([$toolPath])?'active':''?>" <?=$pathActive([$toolPath])?'aria-current="page"':''?> href="<?=Url::to($tool['url'])?>"><?=View::e($tool['label'])?></a></li><?php endforeach;?></ul></li><?php endif; ?>
-                <?php if(isset(\App\Core\ModuleRegistry::enabled()['eoc-coordination'])&&(Auth::can('eoc.view')||Auth::can('sitreps.view'))): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$eocActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">EOC</a><ul class="dropdown-menu"><?php if(Auth::can('eoc.view')):?><li><a class="dropdown-item <?=$pathActive(['/eoc'])?'active':''?>" href="<?=Url::to('eoc')?>">Activations</a></li><?php endif;?><?php if(Auth::can('sitreps.view')):?><li><a class="dropdown-item <?=$pathActive(['/sitreps'])?'active':''?>" href="<?=Url::to('sitreps')?>">Situation reports</a></li><?php endif;?></ul></li><?php endif; ?>
+                <?php if(isset(\App\Core\ModuleRegistry::available()['eoc-coordination'])&&(Auth::can('eoc.view')||Auth::can('sitreps.view'))): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$eocActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">EOC</a><ul class="dropdown-menu"><?php if(Auth::can('eoc.view')):?><li><a class="dropdown-item <?=$pathActive(['/eoc'])?'active':''?>" href="<?=Url::to('eoc')?>">Activations</a></li><?php endif;?><?php if(Auth::can('sitreps.view')):?><li><a class="dropdown-item <?=$pathActive(['/sitreps'])?'active':''?>" href="<?=Url::to('sitreps')?>">Situation reports</a></li><?php endif;?></ul></li><?php endif; ?>
                 <?php if($resourceNavigation):?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$resourcesActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Resources</a><ul class="dropdown-menu"><?php foreach($resourceNavigation as $resource):$resourcePath='/'.trim((string)$resource['url'],'/');$resourceLabel=($resource['module_id']??'')==='safety-references'?'NIOSH':$resource['label'];?><li><a class="dropdown-item <?=$pathActive([$resourcePath])?'active':''?>" <?=$pathActive([$resourcePath])?'aria-current="page"':''?> href="<?=Url::to($resource['url'])?>"><?=View::e($resourceLabel)?></a></li><?php endforeach;?></ul></li><?php endif;?>
                 <?php $nioshRendered=false;$weatherRendered=false;$damageRendered=false;foreach($moduleNavigation as $item): ?>
-                    <?php if(in_array(($item['module_id']??''),['help-center','active911-cad','pager-audio','safety-references','emergency-response-guidebook','agency-procedures'],true)) continue; ?>
+                    <?php if(in_array(($item['module_id']??''),['help-center','active911-cad','pager-audio','epcr','neris-reporting','safety-references','emergency-response-guidebook','agency-procedures'],true)) continue; ?>
                     <?php if(($item['module_id']??'')==='safety-references'): ?>
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
                         <li class="nav-item"><a class="nav-link <?=$nioshActive?'active':''?>" <?=$nioshActive?'aria-current="page"':''?> href="<?=Url::to($nioshNavigation[0]['url'])?>">NIOSH</a></li>
                         <?php endif; ?>
-                    <?php elseif(($item['module_id']??'')==='weather-alerts'): ?>
+                    <?php elseif(in_array(($item['module_id']??''),['weather-alerts','river-gauges'],true)): ?>
                         <?php if(!$weatherRendered&&$weatherNavigation):$weatherRendered=true; ?>
                         <?php if(count($weatherNavigation)===1):$weatherItem=$weatherNavigation[0]; ?>
                         <li class="nav-item"><a class="nav-link <?=$weatherActive?'active':''?>" <?=$weatherActive?'aria-current="page"':''?> href="<?=Url::to($weatherItem['url'])?>"><?=View::e($weatherItem['label'])?></a></li>
                         <?php else: ?>
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle <?=$weatherActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Weather &amp; Alerts</a>
+                            <a class="nav-link dropdown-toggle <?=$weatherActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Weather</a>
                             <ul class="dropdown-menu">
                                 <?php foreach($weatherNavigation as $weatherItem):$weatherPath='/'.trim((string)$weatherItem['url'],'/'); ?>
-                                <li><a class="dropdown-item <?=$pathActive([$weatherPath])?'active':''?>" <?=$pathActive([$weatherPath])?'aria-current="page"':''?> href="<?=Url::to($weatherItem['url'])?>"><?=View::e($weatherItem['label']==='Weather & Alerts'?'Current weather and alerts':'Settings')?></a></li>
+                                <li><a class="dropdown-item <?=$pathActive([$weatherPath])?'active':''?>" <?=$pathActive([$weatherPath])?'aria-current="page"':''?> href="<?=Url::to($weatherItem['url'])?>"><?=View::e($weatherItem['label'])?></a></li>
                                 <?php endforeach; ?>
                             </ul>
                         </li>
@@ -128,57 +128,6 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/about'])?'active':''?>" <?=$pathActive(['/about'])?'aria-current="page"':''?> href="<?=Url::to('about')?>">About</a></li>
 
                 </ul>
-        </div>
-    </div>
-</nav>
-<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom app-admin-navigation" aria-label="Administration and account navigation">
-    <div class="container-fluid">
-        <span class="navbar-brand d-lg-none">Administration &amp; account</span>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#administration-navigation" aria-controls="administration-navigation" aria-expanded="false" aria-label="Toggle administration and account"><span class="navbar-toggler-icon"></span></button>
-        <div id="administration-navigation" class="collapse navbar-collapse">
-            <ul class="navbar-nav me-auto">
-                <?php foreach($helpNavigation as $helpItem):$helpPath='/'.trim((string)$helpItem['url'],'/'); ?>
-                <li class="nav-item"><a class="nav-link <?=$helpActive?'active':''?>" <?=$pathActive([$helpPath])?'aria-current="page"':''?> href="<?=Url::to($helpItem['url'])?>">Help</a></li>
-                <?php endforeach; ?>
-
-                <?php if($showAdminMenu): ?>
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle <?=$allAdministrationActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administration<?php if($totalUpdateCount):?> <span class="badge text-bg-warning"><?=$totalUpdateCount?></span><?php endif;?></a>
-                    <ul class="dropdown-menu app-administration-menu">
-                        <?php if($showAgencyAdmin): ?><li><h2 class="dropdown-header">My agency</h2></li><li><a class="dropdown-item <?=$agencyAdminActive?'active':''?>" <?=$agencyAdminActive?'aria-current="page"':''?> href="<?=Url::to('agency-admin')?>">Agency administration</a></li><li><a class="dropdown-item <?=$pathActive(['/agency-admin/appearance'])?'active':''?>" href="<?=Url::to('agency-admin/appearance')?>">Agency themes and branding</a></li><?php endif; ?>
-                        <?php if($showOrganizations): ?><li><hr class="dropdown-divider"></li><li><h2 class="dropdown-header">Organizations and people</h2></li>
-                        <?php if(Auth::can('organizations.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/organizations'])?'active':''?>" href="<?=Url::to('admin/organizations')?>">Organizations and agencies</a></li><li><a class="dropdown-item <?=$pathActive(['/admin/organization-capabilities'])?'active':''?>" href="<?=Url::to('admin/organization-capabilities')?>">Capabilities</a></li><?php endif; ?>
-                        <?php if(Auth::can('agency_relationships.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/agency-relationships'])?'active':''?>" href="<?=Url::to('admin/agency-relationships')?>">Sharing relationships</a></li><?php endif; ?>
-                        <?php if(Auth::can('users.manage')||Auth::can('users.manage_organization')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/users'])?'active':''?>" href="<?=Url::to('admin/users')?>">Users</a></li><?php endif; ?>
-                        <?php if(Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('users.invite_organization')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/users/invite'])?'active':''?>" href="<?=Url::to('admin/users/invite')?>">Invite user</a></li><?php endif; ?>
-                        <?php if(Auth::can('roles.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/roles'])?'active':''?>" href="<?=Url::to('admin/roles')?>">Roles</a></li><?php endif; ?><?php endif; ?>
-                        <?php if($showAdministration): ?><li><hr class="dropdown-divider"></li>
-                        <li><h2 class="dropdown-header">Core administration</h2></li>
-                        <?php if(Auth::can('incident_config.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/incident-config'])?'active':''?>" href="<?=Url::to('admin/incident-config')?>">Incident configuration</a></li><?php endif; ?>
-                        <?php if(Auth::can('security.2fa.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/security'])?'active':''?>" href="<?=Url::to('admin/security')?>">Login security</a></li><?php endif; ?>
-                        <?php if(Auth::can('modules.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/modules'])?'active':''?>" href="<?=Url::to('admin/modules')?>">Modules</a></li><?php endif; ?>
-                        <?php if(Auth::can('changelog.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/changelog'])?'active':''?>" href="<?=Url::to('admin/changelog')?>">Changelog</a></li><?php endif; ?>
-                        <?php if(Auth::can('audit.view')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/audit'])?'active':''?>" href="<?=Url::to('admin/audit')?>">Audit log</a></li><?php endif; ?>
-                        <?php if(Auth::isSystemAdmin()):?><li><a class="dropdown-item <?=$pathActive(['/admin/appearance'])?'active':''?>" href="<?=Url::to('admin/appearance')?>">Themes and branding</a></li><?php endif;?>
-                        <?php if(Auth::can('settings.footer')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/footer-settings'])?'active':''?>" href="<?=Url::to('admin/footer-settings')?>">Footer settings</a></li><?php endif; ?>
-                        <?php if(Auth::can('settings.public_home')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/public-home'])?'active':''?>" href="<?=Url::to('admin/public-home')?>">Public home page</a></li><?php endif; ?>
-                        <?php if(isset(\App\Core\ModuleRegistry::enabled()['eoc-coordination'])&&Auth::can('eoc_status.manage')):?><li><a class="dropdown-item <?=$pathActive(['/admin/eoc-status'])?'active':''?>" href="<?=Url::to('admin/eoc-status')?>">Operational status</a></li><?php endif;?>
-                        <?php if($moduleSettingsNavigation):?><li><hr class="dropdown-divider"></li><li><h2 class="dropdown-header">Module settings and data</h2></li><?php endif;?>
-                        <?php foreach($moduleSettingsNavigation as $adminItem):$adminPath='/'.trim((string)$adminItem['url'],'/'); ?><li><a class="dropdown-item <?=$pathActive([$adminPath])?'active':''?>" <?=$pathActive([$adminPath])?'aria-current="page"':''?> href="<?=Url::to($adminItem['url'])?>"><?=View::e($adminItem['label'])?></a></li><?php endforeach; ?>
-                        <?php endif; ?>
-                        <?php if($showSystem): ?><li><hr class="dropdown-divider"></li><li><h2 class="dropdown-header">System</h2></li>
-                        <?php if(Auth::can('health.view')): ?><li><a class="dropdown-item <?=$pathActive(['/health'])?'active':''?>" href="<?=Url::to('health')?>">System health</a></li><?php endif; ?>
-                        <?php if(Auth::can('scheduler.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/scheduled-jobs'])?'active':''?>" href="<?=Url::to('admin/scheduled-jobs')?>">Scheduled jobs</a></li><?php endif; ?>
-                        <?php if(Auth::can('email.manage')): ?><li><a class="dropdown-item <?=$pathActive(['/admin/email'])?'active':''?>" href="<?=Url::to('admin/email')?>">Email delivery</a></li><?php endif; ?>
-                        <?php if(Auth::isSystemAdmin()):?><li><a class="dropdown-item <?=$pathActive(['/admin/configuration-backup'])?'active':''?>" href="<?=Url::to('admin/configuration-backup')?>">Configuration backup</a></li><?php endif;?>
-                        <?php if(Auth::isSystemAdmin()): ?><li><a class="dropdown-item <?=$pathActive(['/admin/updates'])?'active':''?>" href="<?=Url::to('admin/updates')?>">System updates<?php if($coreUpdateCount):?> <span class="badge text-bg-warning float-end"><?=$coreUpdateCount?></span><?php endif;?></a></li><?php endif; ?>
-                        <?php if(Auth::can('modules.manage')&&$moduleUpdateCount): ?><li><a class="dropdown-item <?=$pathActive(['/admin/modules'])?'active':''?>" href="<?=Url::to('admin/modules')?>">Module updates <span class="badge text-bg-warning float-end"><?=$moduleUpdateCount?></span></a></li><?php endif; ?>
-                        <?php endif; ?>
-                    </ul>
-                </li>
-                <?php endif; ?>
-            </ul>
-
             <ul class="navbar-nav ms-lg-2">
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle <?=$accountActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span>Account · </span><?=View::e($user['name']??'')?></a>
@@ -189,6 +138,34 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                         <li><hr class="dropdown-divider"></li>
                         <li><form method="post" action="<?=Url::to('logout')?>"><?=Csrf::field()?><button class="dropdown-item" type="submit">Sign out</button></form></li>
                     </ul>
+        </div>
+    </div>
+</nav>
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom app-admin-navigation" aria-label="Administration navigation">
+    <div class="container-fluid">
+        <span class="navbar-brand d-lg-none">Administration</span>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#administration-navigation" aria-controls="administration-navigation" aria-expanded="false" aria-label="Toggle administration"><span class="navbar-toggler-icon"></span></button>
+        <div id="administration-navigation" class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto">
+                <?php foreach($helpNavigation as $helpItem):$helpPath='/'.trim((string)$helpItem['url'],'/'); ?>
+                <li class="nav-item"><a class="nav-link <?=$helpActive?'active':''?>" <?=$pathActive([$helpPath])?'aria-current="page"':''?> href="<?=Url::to($helpItem['url'])?>">Help</a></li>
+                <?php endforeach; ?>
+
+                <?php $adminGroups=\App\Core\AdministrationNavigation::groups($moduleSettingsNavigation);foreach($adminGroups as $groupName=>$groupItems):$groupActive=$pathActive(array_map(static fn($item)=>'/'.trim($item['url'],'/'),$groupItems));?>
+                <?php if(count($groupItems)===1&&$groupName!=='Module administration'):$item=$groupItems[0];?>
+                <li class="nav-item"><a class="nav-link <?=$groupActive?'active':''?>" <?=$groupActive?'aria-current="page"':''?> href="<?=Url::to($item['url'])?>"><?=View::e($item['label'])?></a></li>
+                <?php else:?>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle <?=$groupActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><?=View::e($groupName)?><?php if($groupName==='System'&&$totalUpdateCount):?> <span class="badge text-bg-warning"><?=$totalUpdateCount?></span><?php endif;?></a>
+                    <ul class="dropdown-menu app-administration-menu">
+                    <?php foreach($groupItems as $item):$itemActive=$pathActive(['/'.trim($item['url'],'/')]);?><li><a class="dropdown-item py-2 <?=$itemActive?'active':''?>" <?=$itemActive?'aria-current="page"':''?> href="<?=Url::to($item['url'])?>"><?=View::e($item['label'])?></a></li><?php endforeach;?>
+                    </ul>
+                </li>
+                <?php endif;?>
+                <?php endforeach;?>
+            </ul>
+
+
                 </li>
             </ul>
         </div>
@@ -197,6 +174,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 
 </div>
 
+<?php if(\App\Core\AgencyPreview::active()):?><aside class="alert alert-warning rounded-0 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2" aria-label="Agency preview status"><div><strong>Agency access mode</strong> · <?=View::e($user['organization_name'])?> · <?=View::e($user['name'])?><span class="d-block small">Using this account's actual permissions. Editing is enabled; audit entries identify the Site Administrator. Applies to all tabs in this browser session.</span></div><form method="post" action="<?=Url::to('admin/agency-preview/stop')?>"><?=Csrf::field()?><button class="btn btn-dark">Return to Site Administrator</button></form></aside><?php endif;?>
 <main id="main-content" tabindex="-1" class="container py-4 app-main">
     <?php if($m=Session::pullFlash('success')): ?><div class="alert alert-success"><?=View::e($m)?></div><?php endif; ?>
     <?php if($m=Session::pullFlash('error')): ?><div class="alert alert-danger"><?=View::e($m)?></div><?php endif; ?>

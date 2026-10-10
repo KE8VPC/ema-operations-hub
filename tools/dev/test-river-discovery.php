@@ -1,0 +1,17 @@
+<?php
+declare(strict_types=1);
+require $argv[1].'/app/bootstrap.php';
+use App\Core\{Auth,Config,Database,ModuleRegistry};
+use Modules\RiverGauges\{UsgsClient,Measurements,ReadingIngest,ReadingGraph};
+set_exception_handler(static function(Throwable $e):void{fwrite(STDERR,(string)$e);exit(1);});
+if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only');
+$pdo=Database::connection();$admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);ModuleRegistry::activate('river-gauges',1);ModuleRegistry::boot();
+$n=0;$check=static function(bool $ok)use(&$n){if(!$ok)throw new RuntimeException('Discovery check '.($n+1).' failed');$n++;};
+$id='USGS-403204084342601';$metadata=[['properties'=>['monitoring_location_id'=>$id,'id'=>'lake','parameter_code'=>'62615','computation_period_identifier'=>'Points','parameter_description'=>'Lake elevation','unit_of_measure'=>'ft']],['properties'=>['monitoring_location_id'=>$id,'id'=>'daily','parameter_code'=>'62615','computation_period_identifier'=>'Daily']],['properties'=>['monitoring_location_id'=>$id,'id'=>'temp','parameter_code'=>'00010','computation_period_identifier'=>'Points']]];
+$point=['monitoring_location_id'=>$id,'parameter_code'=>'62615','time_series_id'=>'lake','value'=>'870.77','time'=>'2026-10-09T19:15:00-04:00','unit_of_measure'=>'ft','approval_status'=>'Provisional'];
+$rows=UsgsClient::discoveryRows($id,$metadata,[['properties'=>$point]]);$check(count($rows)===3);$check($rows[0]['supported']&&$rows[0]['current']);$check(!$rows[1]['supported']&&!$rows[2]['supported']);$check(UsgsClient::observation($point)['code']==='62615');$check(UsgsClient::observation(array_replace($point,['parameter_code'=>'00010']))===null);$check(Measurements::label('62614')!==Measurements::label('62615'));
+$live=(new UsgsClient())->discover($id);$check($live['id']===$id);$check(count(array_filter($live['measurements'],static fn($m)=>$m['supported']&&$m['code']==='62614'))>0);$check(count(array_filter($live['measurements'],static fn($m)=>$m['supported']&&$m['code']==='62615'))>0);
+$pdo->prepare('INSERT INTO river_gauge_stations(organization_id,name,usgs_id,reference_description,created_at) VALUES(?,?,?,?,NOW())')->execute([$admin['organization_id'],'Discovery fixture',$id,'Datum shown per measurement']);$stationId=(int)$pdo->lastInsertId();
+try{$station=$pdo->query('SELECT * FROM river_gauge_stations WHERE id='.$stationId)->fetch();$features=(new UsgsClient())->request('latest-continuous',['monitoring_location_id'=>$id]);$counts=(new ReadingIngest())->save($station,$features);$check($counts['imported']>=2);$readings=$pdo->query('SELECT * FROM river_gauge_readings WHERE station_id='.$stationId)->fetchAll();$groups=ReadingGraph::groups($readings);$check(count($groups)>=2);$check(count(array_filter($groups,static fn($g)=>str_contains($g['measurement'],'NAVD 1988')))>0);$check(count(array_filter($groups,static fn($g)=>str_contains($g['measurement'],'NGVD 1929')))>0);$again=(new ReadingIngest())->save($station,$features);$check($again['imported']===0&&$again['unchanged']>=2);
+}finally{$pdo->prepare('DELETE FROM river_gauge_stations WHERE id=?')->execute([$stationId]);}
+echo $n.' discovery, live USGS lake ingestion, datum separation and duplicate checks passed.';

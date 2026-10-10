@@ -1,0 +1,6 @@
+<?php use App\Core\{AgencyScope,Auth,Database,Url,View}; ?>
+<details class="mt-3"><summary>Recent alert events (latest 20)</summary>
+<?php if(empty($alertHistory[$station['id']])):?><p class="mt-2">No alert events recorded yet.</p><?php else:?>
+<div class="table-responsive mt-2"><table class="table table-sm"><thead><tr><th>Level</th><th>Observed</th><th>Reading</th><th>Recovery</th><th>Incident</th></tr></thead><tbody>
+<?php foreach($alertHistory[$station['id']] as $alertEvent):?><tr><td><?=View::e($alertEvent['level_name'])?> (<?=View::e($alertEvent['severity'])?>)</td><td><?=View::e($alertEvent['observed_at'])?></td><td><?=View::e($alertEvent['value_text'].' '.$alertEvent['unit'])?></td><td><?=View::e($alertEvent['recovered_at']??'No fresh reading back within limits yet')?></td><td><?php if($alertEvent['incident_id']&&Auth::can('incidents.view')&&AgencyScope::incidentAccess((int)$alertEvent['incident_id'])):?><a href="<?=Url::to('incidents/view?id='.(int)$alertEvent['incident_id'])?>">Open incident</a><?php else:?><?= $alertEvent['incident_id']?'Created; incident access required':'No linked incident' ?><?php endif;?></td></tr><?php endforeach;?>
+</tbody></table></div><?php endif;?></details>

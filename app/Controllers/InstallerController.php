@@ -47,15 +47,28 @@ final class InstallerController
         if(!filter_var($baseUrl,FILTER_VALIDATE_URL)||!in_array($url['scheme']??'', ['http','https'],true)||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])||rtrim($url['path']??'','/')!==$basePath||preg_match('~[\\\\\s?#]|(?:^|/)\.{1,2}(?:/|$)~',$basePath)) {
             throw new HttpException(422,'Enter an HTTP(S) base URL whose path matches Base path. For a subfolder, include that folder in both fields.');
         }
-        $installConfig=['app'=>['installed'=>false,'name'=>(string)Request::input('app_name','EMA Operations Hub'),'environment'=>'production','debug'=>false,'base_url'=>$baseUrl,'base_path'=>$basePath,'timezone'=>$timezone,'clock_policy'=>Clock::POLICY,'session_name'=>'county_ema_'.substr(hash('sha256',$baseUrl),0,12),'key'=>bin2hex(random_bytes(32))],'db'=>$d];
+        $installConfig=['app'=>['installed'=>false,'name'=>(string)Request::input('app_name','OPSHUB'),'environment'=>'production','debug'=>false,'base_url'=>$baseUrl,'base_path'=>$basePath,'timezone'=>$timezone,'clock_policy'=>Clock::POLICY,'session_name'=>'county_ema_'.substr(hash('sha256',$baseUrl),0,12),'key'=>bin2hex(random_bytes(32))],'db'=>$d];
         Config::merge($installConfig);
         date_default_timezone_set($timezone);
-        $pdo=Database::connection($d);
+        try {
+            $pdo=Database::connection($d);
+        } catch (\PDOException $e) {
+            $code=(int)($e->errorInfo[1]??$e->getCode());
+            $message=match($code) {
+                1044=>'The database user does not have permission to access the selected database. In your hosting control panel, assign this MySQL user to this database, then check the exact database name and try installation again.',
+                1045=>'MySQL did not accept the database login. Check the database username and password and confirm that this user is allowed to connect from the website server.',
+                1049=>'MySQL could not find the selected database. Create the database in your hosting control panel and enter its exact name.',
+                2002,2003=>'The website could not connect to MySQL. Check the database hostname and port supplied by your host. On DreamHost, use your MySQL hostname rather than assuming localhost.',
+                default=>null,
+            };
+            if($message===null)throw $e;
+            throw new HttpException(422,$message);
+        }
         Database::useConnection($pdo);
         $clockChecks=Clock::checks($pdo);
         if(in_array(false,array_column($clockChecks,2),true))throw new HttpException(422,'The database and PHP clocks could not be aligned. Ask your host to check clock synchronization before installing.');
         $existing=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchColumn();
-        if($existing>0)throw new \RuntimeException('Clean installation requires a new, empty database. This installer will not overwrite existing tables or data.');
+        if($existing>0)throw new HttpException(422,'Clean installation requires a new, empty database. A failed setup may have left partial tables. Use a new empty database, or have the partial test database cleared before retrying. This installer will not overwrite existing tables or data.');
         $sql=file_get_contents(ROOT_PATH.'/database/schema.sql');
         $moduleWarnings=[];
         try {
@@ -96,7 +109,13 @@ final class InstallerController
     private function applyCoreMigrations(\PDO $pdo): void
     {
         $files=glob(ROOT_PATH.'/database/migrations/*.sql')?:[]; sort($files);
-        foreach($files as $file){$name=basename($file);$stmt=$pdo->prepare('SELECT 1 FROM migrations WHERE migration=?');$stmt->execute([$name]);$applied=(bool)$stmt->fetchColumn();$stmt->closeCursor();if($applied)continue;$this->executeSqlFile($pdo,$file);$pdo->prepare('INSERT INTO migrations(migration,applied_at) VALUES(?,NOW())')->execute([$name]);}
+        foreach($files as $file){$name=basename($file);$stmt=$pdo->prepare('SELECT 1 FROM migrations WHERE migration=?');$stmt->execute([$name]);$applied=(bool)$stmt->fetchColumn();$stmt->closeCursor();if($applied)continue;
+            // These historical CAD updates predate optional-module setup. The
+            // reset is unnecessary on an empty database; the fingerprint schema
+            // is supplied by Active911 module migration 011 when selected.
+            // Account for both so System Updates cannot offer them again.
+            if(!in_array($name,['080_reset_active911_beta_testing.sql','081_active911_credential_fingerprint.sql'],true))$this->executeSqlFile($pdo,$file);
+            $pdo->prepare('INSERT INTO migrations(migration,applied_at) VALUES(?,NOW())')->execute([$name]);}
     }
     private function selectedExtensions(): array
     {

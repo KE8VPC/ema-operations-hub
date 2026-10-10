@@ -100,7 +100,7 @@ final class IncidentConfigController
                 $pdo->beginTransaction();
                 try {
                     $pdo->prepare('UPDATE incident_response_categories SET name=?,color=?,is_active=? WHERE id=?')->execute([$name,$color,$active,$id]);
-                    if ($oldName !== $name) $pdo->prepare('UPDATE pager_mp3_rules SET response_category=?,updated_at=NOW() WHERE response_category=?')->execute([$name,$oldName]);
+                    if ($oldName !== $name && $pdo->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pager_mp3_rules'")->fetchColumn()) $pdo->prepare('UPDATE pager_mp3_rules SET response_category=?,updated_at=NOW() WHERE response_category=?')->execute([$name,$oldName]);
                     $pdo->commit();
                 } catch (\Throwable $error) {
                     if ($pdo->inTransaction()) $pdo->rollBack();
@@ -115,44 +115,22 @@ final class IncidentConfigController
         Url::redirect('admin/incident-config');
     }
 
-    private function delete(string $kind, int $id): void
+    public function remove():void
     {
-        if ($id < 1) throw new HttpException(404, 'Configuration value not found.');
-        $definition = self::DEFINITIONS[$kind];
-        $pdo = Database::connection();
-        $table = $definition['table'];
-        $pdo->beginTransaction();
-        try {
-            $row = $this->find($table, $id, true);
-            $count = count($pdo->query("SELECT id FROM $table FOR UPDATE")->fetchAll());
-            if ($count <= 1) { $pdo->rollBack(); $this->fail('At least one value must remain in each incident configuration category.'); }
-            if ($kind === 'response') {
-                $inUse = $pdo->prepare('SELECT COUNT(*) FROM pager_mp3_rules WHERE response_category=?');
-                $inUse->execute([$row['name']]);
-                if ((int) $inUse->fetchColumn() > 0) { $pdo->rollBack(); $this->fail('That response category cannot be deleted because one or more Pager Audio rules use it. Make it inactive instead.'); }
-            } else {
-                $column = $definition['incident_column'];
-                $inUse = $pdo->prepare("SELECT COUNT(*) FROM incidents WHERE $column=?");
-                $inUse->execute([$id]);
-                if ((int) $inUse->fetchColumn() > 0) { $pdo->rollBack(); $this->fail('That value cannot be deleted because one or more incidents use it. Make it inactive instead.'); }
-                $pagerColumn = ['type'=>'default_type_id','status'=>'default_status_id','priority'=>'default_priority_id'][$kind];
-                $pagerUse = $pdo->prepare("SELECT COUNT(*) FROM pager_mp3_rules WHERE $pagerColumn=?");
-                $pagerUse->execute([$id]);
-                if ((int) $pagerUse->fetchColumn() > 0) { $pdo->rollBack(); $this->fail('That value cannot be deleted because one or more Pager Audio rules use it as a default. Make it inactive instead.'); }
-            }
-            $delete = $pdo->prepare("DELETE FROM $table WHERE id=?");
-            $delete->execute([$id]);
-            if ($delete->rowCount() !== 1) throw new HttpException(409, 'The configuration value changed before it could be deleted.');
-            $pdo->commit();
-        } catch (\Throwable $error) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $error;
+        Auth::requirePermission('incident_config.manage');if(!Auth::isSystemAdmin())throw new HttpException(403,'Site Administrator access is required to replace settings across records.');
+        $kind=(string)Request::input('kind');$id=(int)Request::input('id');$replacement=(int)Request::input('replacement_id');
+        if($_SERVER['REQUEST_METHOD']==='POST'){
+            Csrf::verify();\App\Core\IncidentConfigurationRemoval::remove($kind,$id,$replacement,(string)Request::input('confirmation'),(bool)Request::input('acknowledge_status_change'));
+            Session::flash('success',$replacement?'References updated and the old setting deleted. Affected NERIS drafts need new checks.':'Unused setting deleted.');Url::redirect('admin/incident-config');
         }
-        Audit::log('incident.configuration_deleted', $kind, $id, ['name'=>$row['name']]);
-        Session::flash('success', 'Incident configuration value deleted.');
-        Url::redirect('admin/incident-config');
+        View::render('admin/incident-config-delete',\App\Core\IncidentConfigurationRemoval::preview($kind,$id,$replacement));
     }
 
+    private function delete(string $kind,int $id):void
+    {
+        \App\Core\IncidentConfigurationRemoval::remove($kind,$id,0,'DELETE');
+        Session::flash('success','Unused incident setting deleted.');Url::redirect('admin/incident-config');
+    }
     private function find(string $table, int $id, bool $forUpdate = false): array
     {
         $statement = Database::connection()->prepare("SELECT * FROM $table WHERE id=?".($forUpdate ? ' FOR UPDATE' : ''));

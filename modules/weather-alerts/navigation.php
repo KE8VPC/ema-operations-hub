@@ -1,5 +1,6 @@
 <?php
 return [
- ['label'=>'Weather & Alerts','url'=>'weather-alerts','permission'=>'weather_alerts.view','order'=>26],
- ['label'=>'Weather & Alerts Settings','url'=>'admin/weather-alerts','permission'=>'weather_alerts.manage','order'=>806],
+ ['label'=>'Alerts','url'=>'weather-alerts','permission'=>'weather_alerts.view','order'=>26],
+ ['label'=>'CoCoRaHS','url'=>'weather/cocorahs','permission'=>'weather_alerts.view','order'=>28],
+ ['label'=>'Weather settings','url'=>'admin/weather-alerts','permission'=>'weather_alerts.manage','order'=>806],
 ];

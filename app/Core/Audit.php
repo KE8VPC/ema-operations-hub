@@ -8,7 +8,8 @@ final class Audit
     {
         try {
             $stmt = Database::connection()->prepare('INSERT INTO audit_logs (user_id, organization_id, action, entity_type, entity_id, ip_address, user_agent, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())');
-            $user = Auth::user();
+            $user = Auth::realUser();
+            if(AgencyPreview::active())$details['agency_preview']=['user_id'=>(int)Auth::user()['id'],'organization_id'=>(int)Auth::user()['organization_id'],'mode'=>'delegated_edit'];
             $stmt->execute([$user['id'] ?? null, $user['organization_id'] ?? null, $action, $entityType, $entityId, $_SERVER['REMOTE_ADDR'] ?? null, substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 500), json_encode($details, JSON_UNESCAPED_SLASHES)]);
         } catch (\Throwable $e) { ErrorHandler::log($e); }
     }

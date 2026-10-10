@@ -29,6 +29,36 @@ final class AccessController
         View::render('admin/organizations', compact('organizations'));
     }
 
+    public function deleteOrganization(): void
+    {
+        Auth::requirePermission('organizations.manage');
+        if(!Auth::isSystemAdmin())throw new HttpException(403,'Only the Site Administrator can permanently delete organizations.');
+        if(Request::isPost()){
+            Csrf::verify();
+            \App\Core\OrganizationDeletion::delete((int)Request::input('id'),trim((string)Request::input('confirmation')));
+            Session::flash('success','Organization permanently deleted.');Url::redirect('admin/organizations');
+        }
+        $preview=\App\Core\OrganizationDeletion::preview((int)Request::input('id'));
+        View::render('admin/organization-delete',$preview);
+    }
+
+    public function transferOrganization():void
+    {
+        Auth::requirePermission('organizations.manage');if(!Auth::isSystemAdmin())throw new HttpException(403,'Only Site Administrators transfer agency records.');
+        $id=(int)Request::input('id');$destinationId=(int)Request::input('destination_id');$pdo=Database::connection();
+        $q=$pdo->prepare('SELECT * FROM organizations WHERE id=?');$q->execute([$id]);$organization=$q->fetch();if(!$organization)throw new HttpException(404,'Agency not found.');
+        if(Request::isPost()){
+            Csrf::verify();$pending=Session::get('organization_transfer_preview');
+            if(!is_array($pending)||($pending['expires']??0)<time()||($pending['user_id']??0)!==(int)Auth::user()['id']||($pending['source_id']??0)!==$id||($pending['destination_id']??0)!==$destinationId)throw new HttpException(409,'Preview this transfer again before applying it.');
+            \App\Core\OrganizationTransfer::transfer($id,$destinationId,(string)Request::input('confirmation'),(string)Request::input('reason'),$pending['fingerprint']);Session::forget('organization_transfer_preview');
+            Session::flash('success','Agency data transferred. The old agency is inactive. Moved Active911 connections and pager rules are paused; review them before re-enabling. Reporting drafts need new checks.');Url::redirect('admin/organizations/delete?id='.$id);
+        }
+        $q=$pdo->prepare('SELECT id,name FROM organizations WHERE id<>? AND is_active=1 ORDER BY name');$q->execute([$id]);$destinations=$q->fetchAll();
+        $preview=$destinationId?\App\Core\OrganizationTransfer::preview($id,$destinationId):null;
+        if($preview&&!$preview['errors'])Session::put('organization_transfer_preview',['source_id'=>$id,'destination_id'=>$destinationId,'user_id'=>(int)Auth::user()['id'],'expires'=>time()+600,'fingerprint'=>$preview['fingerprint']]);else Session::forget('organization_transfer_preview');
+        View::render('admin/organization-transfer',compact('organization','destinations','destinationId','preview'));
+    }
+
     public function organizationForm(): void
     {
         Auth::requirePermission('organizations.manage');
@@ -195,9 +225,15 @@ final class AccessController
         Auth::requirePermission('organizations.manage');$capabilities=Database::connection()->query('SELECT c.*,COUNT(a.organization_id) organization_count FROM organization_capabilities c LEFT JOIN organization_capability_assignments a ON a.capability_id=c.id GROUP BY c.id ORDER BY c.sort_order,c.name')->fetchAll();View::render('admin/organization-capabilities',compact('capabilities'));
     }
 
+    public function deleteCapability(): void
+    {
+        $preview=\App\Core\CapabilityRemoval::preview((int)Request::input('id'));
+        View::render('admin/capability-delete',compact('preview'));
+    }
+
     public function saveCapability(): void
     {
-        Auth::requirePermission('organizations.manage');Csrf::verify();$id=(int)Request::input('id');$action=(string)Request::input('action','create');if(!in_array($action,['create','update','delete'],true))throw new HttpException(422,'Invalid capability action.');$pdo=Database::connection();if($action==='delete'){$use=$pdo->prepare('SELECT COUNT(*) FROM organization_capability_assignments WHERE capability_id=?');$use->execute([$id]);if((int)$use->fetchColumn())throw new HttpException(409,'That capability is assigned to an organization. Make it inactive instead.');$pdo->prepare('DELETE FROM organization_capabilities WHERE id=?')->execute([$id]);Audit::log('admin.organization_capability_deleted','organization_capability',$id);Session::flash('success','Capability deleted.');Url::redirect('admin/organization-capabilities');}
+        Auth::requirePermission('organizations.manage');Csrf::verify();$id=(int)Request::input('id');$action=(string)Request::input('action','create');if(!in_array($action,['create','update','delete'],true))throw new HttpException(422,'Invalid capability action.');$pdo=Database::connection();if($action==='delete'){\App\Core\CapabilityRemoval::remove($id,(int)Request::input('replacement_id'),(string)Request::input('confirmation'),(string)Request::input('reason'));Session::flash('success','Capability deleted. Agency assignments moved to the selected replacement, if any.');Url::redirect('admin/organization-capabilities');}
         $name=trim((string)Request::input('name'));$color=(string)Request::input('color');if($name===''||mb_strlen($name)>100||!preg_match('/^#[0-9a-fA-F]{6}$/',$color))throw new HttpException(422,'Enter a valid capability name and color.');$slug=strtolower(trim((string)preg_replace('/[^a-zA-Z0-9]+/','-',$name),'-'));if($slug==='')throw new HttpException(422,'Capability name must contain letters or numbers.');$duplicate=$pdo->prepare('SELECT id FROM organization_capabilities WHERE (LOWER(name)=LOWER(?) OR slug=?) AND id<>?');$duplicate->execute([$name,$slug,$id]);if($duplicate->fetchColumn())throw new HttpException(409,'That capability already exists.');$active=Request::input('is_active')?1:0;if($action==='create'){$pdo->prepare('INSERT INTO organization_capabilities(name,slug,color,is_active,sort_order) VALUES(?,?,?,?,999)')->execute([$name,$slug,strtolower($color),1]);$id=(int)$pdo->lastInsertId();}else{$pdo->prepare('UPDATE organization_capabilities SET name=?,slug=?,color=?,is_active=? WHERE id=?')->execute([$name,$slug,strtolower($color),$active,$id]);}Audit::log('admin.organization_capability_saved','organization_capability',$id);Session::flash('success','Organization capability saved.');Url::redirect('admin/organization-capabilities');
     }
 
@@ -208,7 +244,7 @@ final class AccessController
 
     public function relationships(): void
     {
-        Auth::requirePermission('agency_relationships.manage');
+        \App\Core\RelationshipDeletion::requireManagement();
         $pdo = Database::connection();
         $ownerIds = Auth::isSystemAdmin() ? [] : AgencyScope::organizationIds(null, 'update');
         $where = '1=1';
@@ -235,7 +271,7 @@ final class AccessController
 
     public function saveRelationship(): void
     {
-        Auth::requirePermission('agency_relationships.manage');
+        \App\Core\RelationshipDeletion::requireManagement();
         Csrf::verify();
         $id = (int) Request::input('id');
         $ownerId = (int) Request::input('owner_organization_id');
@@ -282,6 +318,13 @@ final class AccessController
         Audit::log('agency.relationship_saved', 'agency_relationship', $id ?: null, ['owner_organization_id' => $ownerId, 'partner_organization_id' => $partnerId, 'reciprocal' => (bool) Request::input('create_reciprocal')]);
         Session::flash('success', 'Agency relationship saved.');
         Url::redirect('admin/agency-relationships');
+    }
+
+    public function deleteRelationship():void
+    {
+        \App\Core\RelationshipDeletion::requireManagement();
+        if(Request::isPost()){Csrf::verify();\App\Core\RelationshipDeletion::delete((int)Request::input('id'),trim((string)Request::input('confirmation')),(string)Request::input('existing_access'));Session::flash('success','Sharing relationship permanently deleted.');Url::redirect('admin/agency-relationships');}
+        $preview=\App\Core\RelationshipDeletion::preview((int)Request::input('id'));View::render('admin/relationship-delete',$preview);
     }
 
     private function date(string $key): ?string

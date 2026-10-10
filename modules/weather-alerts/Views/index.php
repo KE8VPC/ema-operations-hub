@@ -1,8 +1,9 @@
+<?php require __DIR__.'/weather-navigation.php'; ?>
 <?php
 use App\Core\Auth;
 use App\Core\Url;
 use App\Core\View;
-if (isset(\App\Core\ModuleRegistry::enabled()['help-center']) && Auth::can('help-center.view')) {
+if (isset(\App\Core\ModuleRegistry::available()['help-center']) && Auth::can('help-center.view')) {
     echo '<div class="mb-2"><a class="btn btn-sm btn-outline-secondary" href="'.View::e(Url::to('help?q='.rawurlencode('Weather alerts and freshness'))).'">Help</a></div>';
 }
 $severityColors = ['Extreme'=>'danger','Severe'=>'danger','Moderate'=>'warning','Minor'=>'info','Unknown'=>'secondary'];

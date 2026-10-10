@@ -1,0 +1,4 @@
+<?php use App\Core\{Url,View};?>
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><h1 class="h2">River Gauge Data</h1><a class="btn btn-outline-secondary" href="<?=Url::to('dashboard')?>">Back to Home</a></div>
+<div class="alert alert-info"><strong>Planned feature - information only.</strong> No gauge provider is connected. No readings, forecasts or flood alerts are generated.</div>
+<section class="card card-body"><h2 class="h5">Planned capabilities</h2><ul><li>Gauge locations and source information</li><li>Observed water levels, trends and observation times</li><li>Configurable local thresholds and optional notifications</li><li>Map and situational-dashboard integration</li></ul><p class="text-secondary mb-0">Scope, data sources, access rules and integrations will be reviewed before implementation. Activating this placeholder does not start background jobs or create operational records.</p></section>

@@ -1,4 +1,4 @@
-<?php use App\Core\ModuleRegistry;use App\Core\Settings;use App\Core\Url;use App\Core\View;$pageTitle=$values['title'];$publicMapAvailable=isset(ModuleRegistry::enabled()['operational-map'])&&(Settings::get('mapping.ohgo.public_enabled','0')==='1'||Settings::get('weather_alerts.public_enabled','0')==='1');
+<?php use App\Core\ModuleRegistry;use App\Core\Settings;use App\Core\Url;use App\Core\View;$pageTitle=$values['title'];$publicMapAvailable=isset(ModuleRegistry::available()['operational-map'])&&(Settings::get('mapping.ohgo.public_enabled','0')==='1'||Settings::get('weather_alerts.public_enabled','0')==='1');
 $publicAlertParagraphs=static function(mixed $value):array{
  $text=trim((string)$value);if($text==='')return [];
  $text=preg_replace('/\s+/u',' ',$text)??$text;

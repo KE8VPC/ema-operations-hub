@@ -1,13 +1,111 @@
 <?php
 return [
+ ['title'=>'Agency module availability: turn off modules your agency does not use','permission'=>'agency_admin.manage','steps'=>[
+ 'Open My agency, Module availability. Turn an optional module off for your agency or enable it again. Help and core account/agency administration remain available. Site Administrators control installation and site-wide activation; enabling an agency preference cannot activate a site-disabled module.',
+ 'Turning a module off hides its navigation, agency settings and related help, and blocks direct module URLs for your agency accounts. Your records, roles, saved settings and approved report copies remain intact. This does not change other agencies. NWS Weather and River Gauge Data have separate switches.',
+ 'Agency-owned river polling and alert actions pause. Audio intake skips matching rules for opted-out agencies without consuming the scan budget needed by other agencies. Shared Active911 connections continue when an enabled routed agency still needs them. Disabled agencies are excluded from new automatic ownership, participation and module-origin sharing. If a primary route agency opted out, only an enabled additional route participant with shared-dispatch creation consent can replace it.',
+ 'Shared site-wide NWS and GIS feeds continue for enabled agencies; they are not separate agency feeds. Module emails are filtered for opted-out recipient agencies, and pending module messages are cancelled when processed if they are no longer eligible. Existing incident records are retained.',
+ 'Re-enable to resume using saved settings. Pending audio files may be processed when intake resumes. Required module dependencies must also be available. A Site Administrator can inspect or repair configuration without changing your opt-out preference.'
+ ]],
+ ['title'=>'Site Administrator: temporarily view an agency user account','permission'=>'modules.manage','steps'=>[
+ 'Open System, View as agency user. Choose an active agency, press Show agency accounts, then choose an existing active account. Agency Administrators expose agency settings; other accounts let you inspect their own navigation and record access. Site Administrator accounts cannot be preview targets.',
+ 'Press Start agency access mode. You see the selected account permissions and actual agency memberships, including access to shared records. The account roles, memberships, password, two-factor settings and sessions are unchanged. A warning banner identifies the agency and account.',
+ 'Editing is enabled using the selected account permissions. Login-security routes and Google connection callbacks remain unavailable in this mode; return to Site Administrator for those actions. The preview does not run pseudo-cron background checks. Audit entries identify the actual administrator and include the preview context.',
+ 'Use Return to Site Administrator in the banner to end preview. It also ends after 30 minutes or when the target account or primary agency is deactivated. Preview applies to all tabs sharing the same browser session. Use a separate browser session for simultaneous administrator access.',
+ 'An existing agency account is required to show real permissions accurately. Preview is a view of account access, not a test of that user password, two-factor sign-in, browser device or Google authorization.'
+ ]],
+ ['title'=>'Agency Google exports: connect an account and choose folders','permission'=>'agency_admin.manage','steps'=>[
+ 'Open Agency administration, Google export settings. Each agency has its own connection and saved folders. Site Administrators can select an agency to assist it. These settings remain accessible when export modules are disabled; exporting is available only through an enabled module and its export permission.',
+ 'In Google Cloud, enable Google Drive API, Google Sheets API and Google Docs API. Create an OAuth client of type Web application and register the exact callback shown on the settings page. Enter Client ID and Client Secret, then press Save setup first. Leaving Client ID blank uses the shared site application if configured. An API key alone cannot authorize access to private documents.',
+ 'Next press Connect Google account and sign in with the account that should own exports. Approve access. This does not create a Hub login or allow uninvited users into the Hub. Changing the application requires reconnecting. Reconnecting clears saved folder choices.',
+ 'Create a new folder on this page, or enable Google Picker API in the same Cloud project, enter a browser API key and project number, save, then Browse Google folders. Restrict the browser key to this website and the Picker API. Choose a folder in which the Google account can create files. With the limited file permission used by OPSHUB, a folder must be created or selected through the application; it does not automatically see every folder.',
+ 'Save the default folder. On Street Sheets select Save to, then Create Google Sheet. On a saved SITREP select Save to, then Create Google Docs copy. Choose agency default, My Drive, or a saved folder. The owning agency connection is used. Folder access is checked and a failed check stops the export.',
+ 'SITREP Docs copies contain the saved report sections, reporting details and copied river snapshots in an editable text layout. They do not reproduce the exact printable page design. Google edits do not change the saved Hub report or approval. Street Sheet formatting is retained. Each export creates a new copy.',
+ 'If Google reports an API disabled error, enable that API in the OAuth application project and allow time for Google to apply the change. Reconnect if account authorization was revoked. Existing connections are retained by the update. Use Remove connection to remove local authorization and folder choices; it does not delete exported files.'
+ ]],
+ ['title'=>'River gauges and manual water-level reports','permission'=>'river_gauges.view','steps'=>[
+ 'Select a gauge title to open graphs and management controls. Under Alert levels and monitoring, add a named Advisory, Warning or Critical level. Choose the measurement, sensor/reference, unit, at-or-above or at-or-below threshold, and the age after which readings become stale. Feet thresholds support additional inches. Edit, disable or delete saved levels there. These are local monitoring levels, not official flood warnings.',
+ 'Add a River gauge monitoring tile in an agency dashboard or Site Administrator dashboard. Select which gauges belong in each tile: one gauge per tile or a selected group. Existing tiles must have their gauges selected and saved. The tile shows latest saved readings and local alert status only for those selected gauges and authorized agencies. Site Administrators can also select an agency scope. Refreshing a tile does not poll USGS. Stale, missing or unavailable data must not be read as normal. To send emails or create incidents, enable the corresponding actions on the gauge alert level. Dashboard refresh only displays saved status. The Home Weather alerts box also shows current river gauge alerts for agencies you can view, with links to the individual gauges. It shows up to three alerts, highest level first, and identifies stale or missing readings. It does not fetch provider data or trigger messages.',
+ 'Use Graph period to choose 24 hours, 72 hours or 7 days, then Update graphs. Charts use saved data, so this does not call USGS. Water level, streamflow, individual USGS sensors, manual reports and different units have separate charts. Manual reports show points with dashed connecting lines; these do not represent continuous measurements. USGS lines break across gaps longer than three hours. Each chart has its own vertical scale. One reading cannot establish a trend, and history grows as new readings are saved. The latest 1,000 readings per gauge are used if the selected period contains more.',
+ 'Activate River Gauge Data after applying its module migration. Open River Gauges or its Home card. Your agency sees only gauges owned by agencies you can view. Site Administrators can see all agencies.',
+ 'With Manage river gauges permission, open Module administration, River gauge administration. Use Discover station to see measurements, units, collection types and support before adding a gauge. Add a gauge automatically discovers the station too. Select your agency. Enter a USGS station number, or leave it blank and enter a local gauge name. Explain the measurement reference, such as feet above the marked zero on a bridge staff gauge. A USGS listing does not guarantee current readings.',
+ 'The Site Administrator can save an api.data.gov key under USGS connection and automatic checks. A saved key is protected and is never displayed. Leave its field blank to keep it. Enable ten-minute checks and configure hosting cron or visitor triggering. One run checks five stations; larger lists take multiple runs. Opening the page reads saved data and does not fetch USGS data.',
+ 'To import historical manual data, open a local gauge and choose Import historical manual CSV. Select the separator, text encoding and whether the first row is headings. Upload, explicitly select each column meaning, choose the exact date/time format, and use a unit column or fixed unit. An observer/source column or fixed name is required. Optional additional inches and notes can be mapped too. Preview all records before confirming. Up to 5,000 readings, 30 columns and 2 MiB per file. Invalid records block import; identical existing readings are skipped and conflicting values stop the entire import. Historical CSV data does not send alerts or create incidents. It remains separate from USGS. Preview expires after 20 minutes. Use Graph period and Start date to view imported history.',
+ 'For a manual report, open the gauge, choose Add manual water-level report, and enter the measured value, unit, actual observation time, observer and notes. All times use the site timezone. Manual reports remain separate from USGS readings and do not overwrite them. Use the same marked reference for repeat measurements.',
+ 'The reading list identifies its source, measurement, observation time, sensor, quality and observer. Old readings are marked after two hours. Provider outages retain previous readings. A missing measurement is not zero. Gage height is relative to the station reference, not necessarily river depth. Alert levels can email subscribed users and create an incident for the gauge owner. Edit a level, enable Email subscribers and/or Create an incident, select incident type, open status and priority, then save. Incident creation requires agency create permission. Each user must opt in under Account, Email and notifications, River gauge alerts. For people without OPSHUB accounts, add up to 20 Outside email recipients on the alert level, one address per line. They receive gauge alert details without private incident or dashboard links, even when Email subscribers is off. Remove addresses and save to stop future alerts; existing queued messages are not recalled. Registered accounts must use their notification preferences. Outbound email and email delivery must be enabled. A first current reading meeting the threshold starts an event, with one email per subscriber and one incident if enabled. Repeated high readings do not repeat actions. A fresh reading back within limits rearms the level; a later crossing starts a new event. Stale readings, corrections to the same observation, and historical imports do not create alerts. Saving settings does not replay a continuing alert. The latest 20 alert events are listed on the individual gauge page. When a gauge alert creates an incident, it also saves a fixed reporting snapshot of its readings and status. Open the gauge, Save a reporting snapshot, to capture later updates and optionally link them to an incident you can update. Select Include a saved graph for reports and choose 24 hours, 72 hours or 7 days, with an optional historic start date. The latest 1,000 readings in that period are frozen with the snapshot. Manual lines need at least two readings of the same measurement and unit. Existing snapshots retain their original content; create a new snapshot to include a graph. Saved snapshots and their graphs show on the incident and printable incident report. In a SITREP draft, open Include saved river gauge snapshots, select up to 20 and save. The SITREP keeps its own copies for review, approval and printing; later gauge readings or deletion do not alter them. Snapshots include source, observation time, unit, measurement reference and alert status. Recovery does not close incidents or send recovery emails. Each configured level is independent: crossing two levels can produce two incidents. No flood forecasts are generated.',
+ 'Delete this gauge requires DELETE and permanently removes its readings. Take a backup first if they must be retained. Deactivating the module preserves data but pauses its jobs and disables its routes. Manage river gauges and Configure USGS polling are separate role permissions; provider setup remains Site Administrator only.'
+ ]],
+ ['title'=>'Site Administrator document recovery','permission'=>'procedures.manage','steps'=>[
+ 'Activate Document Library, open Manage Document Library, select a document and choose Site Administrator recovery. Only Site Administrators can use it. Disabled modules have no recovery exception.',
+ 'Review the document, agency, current revision and retained records. Take a site backup and stop editing the document during recovery. Pending or authorized requests for this document will be cancelled and replaced by the Site Administrator decision; prior reviewer details remain.',
+ 'Start correction draft requires a reason and CORRECT. It creates a new working revision and normal revision authorization. Readers still see the last approved copy. Save changes, submit the replacement for review and approve it through the usual workflow. The owning agency cannot approve its own replacement.',
+ 'Remove from live library requires a reason and REMOVE. It immediately hides the document from the reader catalog, direct reader access and default management list. Use the removed-document status filter to inspect history. This retains snapshots and original files rather than permanently purging them.',
+ 'Dependent documents and relationships are not rewritten automatically. Review their hierarchy or references if a document is removed. Exports, downloaded copies and queued/sent emails remain unchanged.',
+ 'Site Administrators can manage inactive-agency documents, marked inactive in the agency lists. Agency administrators keep the normal external review policy. Previews expire after ten minutes and must be repeated if records change. Failed database operations roll back the action.'
+ ]],
+ ['title'=>'Site Administrator EOC recovery','permission'=>'eoc.manage','steps'=>[
+ 'Activate EOC Coordination, then open Module administration, EOC recovery. This Site Administrator cleanup list includes voided activations and inactive agencies. Recovery pages, routines and Help are unavailable while the module is disabled. Agency users cannot use this recovery action.',
+ 'Search by activation number, name or agency, then choose Preview deletion. The list shows ten entries per page. When EOC Coordination is enabled, activation pages also offer Administrative delete.',
+ 'Create and download a site backup and stop editing the activation. Review linked items before typing DELETE and entering a reason. Needs correction blocks the deletion. The reviewed preview lasts ten minutes.',
+ 'Periods, objectives, information items, resources, staffing, activity logs and handoffs owned by the activation are removed. Linked incidents remain. Independent SITREPs remain with deleted activation/period links cleared; approved content and approval state stay intact.',
+ 'An operational status linked to the deleted activation stays internal, with public display hidden and a review date set. Review and publish a correct status through Operational status after enabling the normal EOC module pages. No replacement level is chosen automatically.',
+ 'Deletion has no Restore button. Void keeps history. Files, exported copies, queued/sent emails and audit history remain. A failed database operation rolls back deletion and public-status changes. This administrative cleanup does not turn on the module or change agency role permissions.'
+ ]],
+ ['title'=>'Correct the owning agency of an incident','permission'=>'incidents.update','steps'=>[
+ 'Site Administrators open the incident and choose Correct owning agency. Ordinary Edit incident keeps ownership fixed and links to this correction. Choose an active agency allowed to own incidents.',
+ 'Give the previous owning agency View access is off by default. Enable it only when that agency still needs to see the incident. Other agency memberships or site-wide administrator access may still allow a user to view it.',
+ 'Preview the access list. Old automatic shares are revoked and the new owner automatic-sharing rules apply. Deliberate shares and revocations for other agencies stay unchanged; automatic rules do not broaden an existing manual grant.',
+ 'The incident number, times, source links and unit work stay unchanged. Agency-specific NERIS reports, damage assessments, maps, uploads and participation keep their existing ownership. Review them separately if they were entered under the wrong agency.',
+ 'Take a site backup, stop editing the incident, enter a reason and type MOVE. The preview lasts ten minutes. Changes to the incident, agency or sharing details require another preview. Database failures roll back the correction.',
+ 'This moves one incident, not future calls. Fix its matching Active911 rule or pager setting separately if future calls should go to the new agency. Existing reporting packages, exports and queued or sent emails remain; the correction sends no new email.'
+ ]],
+ ['title'=>'Permanently delete an incorrect incident','permission'=>'incidents.update','steps'=>[
+ 'Site Administrators open the incident and choose Administrative delete. This is separate from Void and Restore, which keep the record. It works with closed, restricted or voided incidents and includes retained data from disabled modules.',
+ 'Create and download a site backup first, then stop editing the incident during cleanup. Check the incident number, name, agency and linked-item preview. Permanently removed rows are erased; Kept rows remain with the incident link cleared. Needs correction rows block deletion.',
+ 'Incident notes, assignments, sharing, damage-assessment records and NERIS drafts, unit entries, snapshots, reviews and prepared packages are removed. Independent maps, SITREPs, EOC activations, attachments and source recordings remain. EOC association links are removed.',
+ 'Uploaded files and original audio are not physically erased. Google Sheets, other exports, queued or sent emails and audit history remain. Review the email queue if the mistaken incident generated notifications. Removed photo metadata may leave protected files for later storage cleanup.',
+ 'Enter a reason and type DELETE. The preview lasts ten minutes and must be repeated if the incident or linked counts change. A failure rolls back the database changes; permanent deletion has no Restore button.',
+ 'Linked pager records become Ignored and candidate reprocessing skips this site correction. CAD calls without another linked incident become Dismissed; ordinary incoming updates keep that dismissal. Manual source review can still create or link a new incident. This does not delete anything in Active911.'
+ ]],
+ ['title'=>'Transfer records from an incorrect agency','permission'=>'organizations.manage','steps'=>[
+ 'This correction tool is for Site Administrators. Open Organizations, edit the incorrect agency, choose Delete, then Transfer records to another agency. Choose an active destination and Preview transfer.',
+ 'Take a site backup first. Ask both agencies to stop editing during the correction. Review the destination carefully: its members may gain access to moved records, and moved accounts may gain access to destination records according to their permissions.',
+ 'The preview lists affected records, overlapping links and conflicts. Existing destination permissions, sharing choices, appearance settings and reporting identities win where entries overlap. The destination profile stays unchanged. Other conflicting records must be corrected before the transfer can run.',
+ 'Enter the reason and type TRANSFER. A preview lasts ten minutes; changes to agency profiles or affected counts require a fresh preview. A failed transfer rolls back rather than leaving a partial move.',
+ 'Moved Active911 connections and pager rules are paused. Review their ownership and routes before enabling them again. NERIS drafts return to Draft and require ownership confirmation, validation and approval again. Historical snapshots, prepared packages and audit content are not rewritten.',
+ 'The old agency becomes inactive. Stored backups remain with the old agency and retain their password. Download and delete those copies if needed, then use the separate Delete page to permanently remove the old agency. Any remaining linked items must be resolved first. This moves owned records; it does not erase unwanted operational data.'
+ ]],
+ ['title'=>'Replace and delete incorrect incident settings','permission'=>'incident_config.manage','steps'=>[
+ 'Site Administrators open Core settings, Incident configuration. Expand a type, status, priority or response category and choose Delete / replace. Ordinary configuration users may delete unused values but cannot replace values across records.',
+ 'The review page shows affected incidents and linked defaults or rules, including disabled modules. Choose an active replacement and Review replacement before typing DELETE. Unused settings can be removed without a replacement, except the default Open status, which must keep a valid replacement.',
+ 'References move to the replacement before the old setting is deleted. If a dependency conflicts, the entire change is rolled back. At least one active value must remain. Disabled modules do not need activation for this administrative cleanup.',
+ 'A replacement with different active/closed meaning requires acknowledgment. Opening and closing timestamps stay unchanged and should be reviewed separately. Automatic incident creation keeps the Open internal key on a non-closed replacement.',
+ 'Affected NERIS drafts need new validation and approval. Historical reporting snapshots, packages and audit records keep their original content. If both types have an agency NERIS suggestion, the existing replacement-type suggestion wins, as shown before deletion.'
+ ]],
+ ['title'=>'Site and agency data backups','permission'=>'backups.manage_agency','steps'=>[
+ 'Site Administrators open System, Data backups. Agency Administrators open My agency, Agency data backups. Select the site or an agency you administer. Create backup now stores an encrypted copy; Download saves a separate copy to your computer.',
+ 'Choose Show backup password and keep the password securely, separately from the download. Use a ZIP utility supporting AES-256 encryption. The password is needed even if the Hub is unavailable. Only four newest stored copies remain per scope, including manual copies.',
+ 'Site archives include database records and structure, local uploads and Document Library files, and the original configuration/application key. Agency archives contain owned records and referenced local files; they exclude other agencies shared records and security/provider secrets. Agency backup permission includes restricted agency records, so assign it carefully.',
+ 'The Site Administrator enables weekly automatic copies. The scheduled dispatcher checks hourly and creates one overdue scope per run. Hosting cron is preferred; visitor-triggered copies also require global pseudo-cron. Disabled optional modules do not stop this core job.',
+ 'Read manifest.json for excluded tables and missing files. External pager audio folders, remote sources, logs and application code are not included. Keep the matching application installer separately. A warning about missing files means the copy needs review. Generation currently limits uncompressed contents to 512 MiB.',
+ 'Download copies somewhere outside the hosting account. A backup on the same account cannot protect against losing that account. Delete removes one stored copy after typing DELETE; downloaded copies remain.',
+ 'Site recovery must use an isolated installation and a new empty database with the original application key. The CLI-only tools/restore-site-backup.php tool imports the site database and local files and keeps jobs and email off. Follow docs/DATA-BACKUPS.md before restoring. Agency exports do not yet have automatic re-import.'
+ ]],
+ ['title'=>'Edit email subjects and message wording','permission'=>'email.manage','steps'=>[
+ 'Site Administrators open Email delivery, then Edit email templates. Choose an email type to see its existing default subject and message. Defaults work without saving or creating a template.',
+ 'Edit the subject and message wording. Double-brace placeholders become real details when a message is queued. Each screen lists the placeholders it supports. For example, {{agency}} becomes the detected agency name in a pager notification.',
+ 'Keep {{action_link}} as ordinary text wherever the incident, audio or account link should appear. The Hub creates the actual link and includes its URL in plain-text emails. Required links cannot be removed. Other system messages keep {{original_message}} for their original information.',
+ 'Preview without sending uses fictional sample details and sends no email. Save template applies the wording to new messages. Already queued messages are unchanged. Restore default restores the original subject and body and removes optional additions for that email type.',
+ 'Invitations, verification and password recovery have separate templates. Previously saved introductions and footers carry forward. SMTP connection tests remain fixed diagnostic messages. Confirm real notification formatting after a normal test event; preview alone does not prove email delivery.'
+ ]],
  ['title'=>'Configuration backup and preconfigured fresh installation','permission'=>'system.update','steps'=>[
  'Site Administrators open Administration, Configuration backup. Download the backup before replacing any installation files or database. This is a configuration backup, not a full copy of the site.',
  'Choose a passphrase of at least 16 characters and keep it separately. Check Include protected connection credentials if Active911, Google or SMTP/API credentials should survive the reset. Download the encrypted .opshub file and keep a second safe copy.',
- 'Accounts, passwords, role assignments, incidents, CAD calls, audio recordings, reports, documents, imported GIS features, logos and uploaded files are excluded. Export approved GIS snapshots separately. Reinvite users and reupload logos afterward.',
+ 'Select Include users, roles and agency memberships to carry accounts, password hashes, enrolled authenticators and access settings. Without this option they are excluded. Incidents, CAD calls, audio recordings, reports, documents, imported GIS features, logos and uploaded files remain excluded. Export approved GIS snapshots separately and reupload files afterward.',
  'Extract the fresh-install ZIP into an empty site root and use a new empty database. Keep the old installation as a recovery copy until the backup preview and restored settings have been checked. Do not unzip a fresh-install package over a live installation as a cleanup method.',
  'During setup, select the modules used by the backup. Sign in as the new setup administrator, open Configuration backup, choose the encrypted file and enter its passphrase. Preview the sections and resolve missing module or migration items.',
  'The source administrator agency replaces the setup agency. Other agencies and their configuration links are recreated. Type RESTORE to apply the preview. The passphrase is not retained. A preview expires after 10 minutes and a completed restore cannot be repeated on the same installation.',
- 'Polling, pager scanning and email delivery remain off. Check saved credentials, file paths and connection settings, recreate agency users and permissions, and enable only the jobs you are ready to test. The tool does not contact Active911 or Google during restore.'
+ 'Polling, pager scanning and email delivery remain off. Check saved credentials, file paths and connection settings, review transferred users and permissions (or recreate them if excluded), and enable only the jobs you are ready to test. The tool does not contact Active911 or Google during restore.'
  ]],
  ['title'=>'Core features and optional reporting modules','permission'=>'modules.manage','steps'=>[
  'Help and How-To is a core component. It is included in setup and cannot be deactivated. Guides still follow your account permissions.',
@@ -149,7 +247,7 @@ return [
       'Open an incident and choose NERIS report readiness. Shared facts such as incident name and location stay on the incident page. Choose the reporting agency whose response you are recording; each agency keeps a separate draft.',
       'Add a separate page for every unit that responded for that agency. Enter the unit local name or number, then record its staffing, response times, assigned task, actions and notes. The official NERIS Unit ID is separate from a department Entity ID and FDID. Leave an unknown official ID or staffing number blank.',
       'Enter known dispatch, en route, on scene, canceled en route and unit clear times on that unit page. Leave unknown times blank. Times must follow the response sequence. A canceled-en-route unit cannot also have an on-scene time, and a unit unable to dispatch should not have response times.',
-      'Choose whether this unit took action. Actions taken shows a search box, suggested shortcuts and this unit’s selected actions. Search by name or click a suggestion to add an action. Remove corrects a choice. All actions opens the complete searchable picker, full-screen on phones. Done returns to the form; Save unit response keeps the changes.',
+      'Choose whether this unit took action. Actions taken shows a search box, suggested shortcuts and this unitâ€™s selected actions. Search by name or click a suggestion to add an action. Remove corrects a choice. All actions opens the complete searchable picker, full-screen on phones. Done returns to the form; Save unit response keeps the changes.',
       'Suggested actions follow the final reporting types currently selected above, including changes not yet saved. Multiple types combine suggestions without duplicates; no selected type gives general shortcuts. Nothing is selected automatically. Record only what was actually done, regardless of what is suggested.',
       'No action taken shows reason choices. Not yet confirmed leaves the decision open. Switching away from Actions taken keeps its selections temporarily on this page; saving that new decision clears them from the draft. A no-action reason is saved only when No action taken is chosen.',
       'Confirm whether aid was given or received. Hub incident sharing alone is not aid. For each aid entry, enter the other agency, its official NERIS Entity ID when known, the direction relative to the selected reporting agency, and the official nature of aid agreed by the agency.',
@@ -174,6 +272,7 @@ return [
   ],
   [
     'title' => 'Agency NERIS reporting suggestions',
+    'module' => 'neris-reporting',
     'permission' => 'agency_admin.manage',
     'steps' => [
       'Open Agency administration and find Suggested reporting types. These settings belong only to your signed-in agency. Apply Core update 084 if the page asks for it.',
@@ -260,7 +359,7 @@ return [
       'Add every operational capability the organization can provide, then choose one primary capability. Capabilities describe services; they do not grant application permissions or incident access.',
       'Add facilities only for confirmed stations, offices, posts, or partner locations. Review address and map position before saving because a facility is not proof of an incident location.',
       'A sharing relationship is directional. A rule from Agency A to Agency B does not create a rule from Agency B to Agency A. Review the scope and purpose before saving.',
-      'Deactivate an organization or unused capability when it should no longer be offered. Historical records remain associated with their original owner.'
+      'Deactivate an organization when it should no longer be offered. To correct a capability, use Organization capabilities, then Review deletion. The Site Administrator can move assigned agencies to another active capability before deleting the incorrect entry. Duplicate assignments are combined and primary status is retained. Review Fire Suppression changes for their effect on NERIS readiness.'
     ]
   ],
   [
@@ -271,7 +370,7 @@ return [
   [
     'title' => 'Roles, audit history, and public settings',
     'permission' => 'roles.manage',
-    'steps' => ['Roles determine what a person may do; agency memberships determine which agency records they may reach. Give the smallest role that supports the person’s job.','Audit history records actions after they occur. Use filters to investigate a record or configuration change; do not rely on it as permission to make a change.','Public-home settings control only specifically approved public information. Review every public label, filter, and source before publishing.']
+    'steps' => ['Roles determine what a person may do; agency memberships determine which agency records they may reach. Give the smallest role that supports the personâ€™s job.','Audit history records actions after they occur. Use filters to investigate a record or configuration change; do not rely on it as permission to make a change.','Public-home settings control only specifically approved public information. Review every public label, filter, and source before publishing.']
   ],
   [
     'title' => 'Operational maps and local closures',
@@ -280,8 +379,14 @@ return [
   ],
   [
     'title' => 'Reference lookup',
+    'modules_any' => ['safety-references'=>'safety_references.view','emergency-response-guidebook'=>'erg.view'],
     'permission' => '',
     'steps' => ['Use NIOSH and ERG references as lookup aids and verify the source, edition, and operational context.','Reference entries do not replace current agency procedures, command direction, medical direction, or the official source material.','Administrators should keep approved reference content, source dates, and access restrictions current.']
+  ],
+  [
+    'title' => 'Site Administrator dashboard deletion',
+    'permission' => 'situational_awareness.manage',
+    'steps' => ['Activate Situational Awareness, open Situation Dashboard Settings, select the incorrect dashboard, then choose Review dashboard deletion. Only the Site Administrator can delete an entire dashboard through this recovery tool.','Review the owner and counts of tiles, external-source configurations, shares and display settings. Enter a reason and type DELETE. If the dashboard changed, refresh and review again.','Deletion preserves underlying incidents, weather alerts, road closures and external content. Saved dashboard links stop working. After deleting a default dashboard, select another default if needed.']
   ],
   [
     'title' => 'Situational dashboards',
@@ -407,7 +512,7 @@ return [
     'title' => 'Agency Administration',
     'permission' => 'agency_admin.manage',
     'steps' => [
-      'Agency Administration is limited to the agencies your account is authorized to manage. It does not grant access to site-wide settings or another agency’s records.',
+      'Agency Administration is limited to the agencies your account is authorized to manage. It does not grant access to site-wide settings or another agencyâ€™s records.',
       'Use the cards to manage your agency profile, users, documents, maps, dashboards, and any enabled agency-specific integrations.',
       'Changes made there affect the selected agency. Review names, ownership, sharing, and visibility before saving.',
       'Ask a Site Administrator for help with shared scheduled services, global email delivery, module activation, or a setting that is not shown in Agency Administration.'
@@ -473,8 +578,14 @@ return [
       'Enable a source only when it is ready to be refreshed. Use one batch or the configured schedule to download a bounded snapshot, then wait for the review state before publishing anything.',
       'During review, choose meaningful source fields for the primary and secondary map labels and inspect the previews. Add reviewer-supplied values only for missing data; they remain separate from the original source fields.',
       'Approve only after checking the new, changed, and removed counts and the map preview. If a published snapshot is wrong, roll back to the previous approved version instead of editing the source data in place.',
-      'Disable or remove a source option when it is no longer authorized or useful. Removing an option does not silently change an already approved snapshot.'
+      'Disable a source to pause downloads while retaining its approved map layer. Remove source and snapshots permanently deletes every stored snapshot for that source and removes its layer from maps.',
+      'For a bad active or previous snapshot, open Delete this protected snapshot. Download a backup first if needed, enter a reason, type DELETE, and check the run number. Deleting an active snapshot removes that layer from maps and pauses source downloads. Deleting only the previous copy keeps the active layer. Other snapshots remain; use Restore previous snapshot or approve a reviewed replacement before re-enabling downloads.'
     ]
+  ],
+  [
+    'title' => 'Site Administrator agency-map recovery',
+    'permission' => 'mapping.workspaces.create',
+    'steps' => ['Operational Mapping must be active. Open Agency maps and choose the incorrect map. Site Administrators can edit maps for inactive agencies; ownership stays unchanged.','Choose Review deletion to see the owner and counts of map features, shares, references, import rows and activity history. Enter a reason and type DELETE. If the map changed, refresh and review again.','Deleting this map preserves original referenced map layers, GIS snapshots, incidents, weather records and other agency maps. Its own features, imports, sharing and activity history are removed. Additional or cross-map dependencies block deletion. Saved map links stop working.']
   ],
   [
     'title' => 'Agency maps: ownership and sharing',
@@ -584,6 +695,55 @@ return [
       'Choose Save local report package to retain the exact prepared report and its checks. A blocked package can be saved for inspection; it is clearly marked Blocked. Locally ready means the implemented local checks and current agency review passed.',
       'Saved packages appear with their local result and whether they match the current draft and review. Download local JSON package saves the report plus check results and preparation metadata. Old packages are preserved. They are protected by agency and incident access.',
       'This workflow does not send information to NERIS. Locally ready is not provider acceptance or a compliance claim. Hosted verification, provider onboarding, authorized submission and receipts remain separate work.'
+    ]
+  ]
+,
+  [
+    'title'=>'Weather sections and CoCoRaHS',
+    'permission'=>'weather_alerts.view',
+    'steps'=>[
+      'Open Weather in the main navigation. Alerts shows official NWS alerts; River gauges shows USGS and manual observations when enabled and your role permits access.',
+      'CoCoRaHS is a planned section for volunteer rain, snow and hail reports. This placeholder does not import observations or require an account. Use its links to open the official CoCoRaHS website or export tool.',
+      'River gauges remains an optional Weather component. Activate Weather first, then Weather - River Gauges in Modules. Existing gauge records and permissions remain unchanged.',
+      'To disable Weather, disable its River Gauges component first. Disabled components stop their pages, administration routines and scheduled checks; saved records are retained.'
+    ]
+  ]
+,
+  [
+    'title'=>'Create and manage an initial ePCR draft',
+    'permission'=>'epcr.view',
+    'steps'=>[
+      'Open Incidents, then ePCR. The list shows only drafts belonging to agencies you are permitted to view. Search by run number or unit; lists show ten drafts per page.',
+      'With Manage ePCR drafts permission and agency update access, choose New draft. Select the responding agency, enter the run or call number and responding unit, then save.',
+      'Response start and end times are optional and use the site timezone. The end must not precede the start. Choose the operational outcome or leave it Not selected.',
+      'The external report field accepts a reference number for your existing patient-care system. Do not enter patient names, clinical notes or other patient details here. Clinical charting is not available in this initial update.',
+      'Open a draft to review its details or edit it. If another user saved changes first, reopen before saving so their changes are not overwritten.',
+      'Use Delete draft and type DELETE to permanently remove an incorrect draft. Agency update access and Manage ePCR drafts permission are required. Incidents shared with an agency do not automatically share ePCR drafts.',
+      'Drafts are not submitted reports. This update has no clinical validation, signatures, NEMSIS submission or external provider delivery. Disabling ePCR hides its navigation and blocks its routines while retaining saved drafts.'
+    ]
+  ]
+,
+  [
+    'title'=>'Check and ingest river gauge observations',
+    'permission'=>'river_gauges.view',
+    'steps'=>[
+      'Open Weather, then River Gauges. Select a gauge title to open its individual page. For a USGS station you can manage, choose Check this gauge now. Agency users need Manage river gauges permission and agency update access. This does not enable shared automatic polling.',
+      'The result separates new readings, provider corrections, unchanged readings and skipped records. A repeated observation is not a new historical reading. Manual reports remain separate.',
+      'Last check is when OPSHUB contacted the provider; Observed is when the gauge measured the value. A successful check may still return an older observation. Check the freshness badge and observation time.',
+      'One latest check is permitted per gauge per minute, and simultaneous checks are blocked. Provider errors retain saved readings and are shown on the gauge. A USGS rate-limit response temporarily pauses requests.',
+      'Import older USGS readings fetches one selected day and reports the same result counts. Historical imports do not change the latest-check time or automatic polling settings.',
+      'Automatic polling remains a Site Administrator setting. It checks up to five gauges per run. No threshold alerts or automatic river incidents are created by this update.'
+    ]
+  ]
+,
+  [
+    'title'=>'Choose a USGS or local manual gauge',
+    'permission'=>'river_gauges.view',
+    'steps'=>[
+      'For automated provider data, add a gauge with its USGS station number. This gauge accepts imported USGS observations only; manual entry is unavailable.',
+      'For a gauge not on USGS, leave the station number blank and enter a local name and measurement reference. Open that local gauge and choose Add manual water-level report.',
+      'If a separate manual observation point is near a USGS station, create it as its own local gauge with a clear name and reference. Do not mix it with the automated station.',
+      'Previously saved manual observations are retained for history. New manual observations cannot be added to a USGS gauge.'
     ]
   ]
 ];

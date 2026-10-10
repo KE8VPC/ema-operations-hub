@@ -10,6 +10,7 @@ final class IncidentActivityOrigin
         $payload = json_decode((string) ($entry['creation_payload'] ?? ''), true);
         if (!is_array($payload)) $payload = [];
         $source = $payload['source'] ?? '';
+        if ($source === 'river_gauge') return 'Automatically entered by river gauge monitoring';
         if ($source === 'active911_auto') return 'Automatically entered by Active911 polling';
         if ($source === 'reviewed_active911') return 'Active911 review' . ($author !== '' ? ' · ' . $author : '');
         if ($source === 'pager_audio') {

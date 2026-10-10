@@ -9,6 +9,7 @@ final class ConfigurationBackup
  private const SECRETS=[
   'cad_provider_connections.encrypted_refresh_token'=>'active911-refresh-token',
   'cad_provider_adapter_states.encrypted_access_token'=>'active911-access-token',
+  'agency_google_export_settings.encrypted_client_secret'=>'google-sheets-client-secret',
   'agency_google_sheets_connections.encrypted_client_secret'=>'google-sheets-client-secret',
   'agency_google_sheets_connections.encrypted_refresh_token'=>'google-sheets-refresh-token',
  ];
@@ -26,11 +27,11 @@ final class ConfigurationBackup
   return array_column($pdo->query('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(\PDO::FETCH_ASSOC),'Field');
  }
  private static function settingAllowed(string $key):bool {
-  return (bool)preg_match('/^(appearance\.|footer\.|public_home\.|email\.|mapping\.|weather_alerts\.|situational_awareness\.|active911\.|damage_assessment\.|damage_street_sheets\.|gis\.|scheduler\.check_interval_seconds$)/',$key)
+  return (bool)preg_match('/^(appearance\.|footer\.|public_home\.|email\.|security\.2fa\.|mapping\.|weather_alerts\.|situational_awareness\.|active911\.|damage_assessment\.|damage_street_sheets\.|gis\.|scheduler\.check_interval_seconds$)/',$key)
    &&!preg_match('/(?:^|\.)(last_|next_|lease_|checkpoint|backoff|eoc_verified|weather_updated)/',$key)
    &&$key!=='appearance.site.logo_file';
  }
- public static function export(\PDO $pdo,int $adminOrganization,bool $credentials):array {
+ public static function export(\PDO $pdo,int $adminOrganization,bool $credentials,bool $accounts=false,int $adminId=0):array {
   if(!extension_loaded('sodium'))throw new HttpException(503,'PHP Sodium is required for protected configuration backups.');
   $tables=[];
   $pdo->beginTransaction();
@@ -48,8 +49,11 @@ final class ConfigurationBackup
    }
    $settings=[];foreach($pdo->query('SELECT setting_key,setting_value FROM app_settings')->fetchAll(\PDO::FETCH_ASSOC) as $row){$key=(string)$row['setting_key'];if(!self::settingAllowed($key))continue;$value=$row['setting_value'];$purpose=self::SETTING_SECRETS[$key]??null;if($purpose){if(!$credentials)continue;if($value)$value=SecretBox::decrypt((string)$value,$purpose);}elseif(is_string($value)&&str_starts_with($value,'v1:'))continue;$settings[$key]=$value;}
    $modules=array_map(static fn($m)=>['id'=>$m['id'],'enabled'=>(bool)$m['enabled']],array_values(ModuleRegistry::all()));
+   $access=$accounts?AccessTransfer::export($pdo,$adminId):null;
+   if($accounts)AccessTransfer::validate($access,array_column($tables['organizations']??[],'id'));
    $pdo->commit();
-   return ['format'=>'opshub-configuration','version'=>1,'core_version'=>Migrations::APP_VERSION,'created_at'=>date(DATE_ATOM),'source_admin_organization_id'=>$adminOrganization,'credentials_included'=>$credentials,'tables'=>$tables,'settings'=>$settings,'modules'=>$modules];
+   $backup=['format'=>'opshub-configuration','version'=>$accounts?2:1,'core_version'=>Migrations::APP_VERSION,'created_at'=>date(DATE_ATOM),'source_admin_organization_id'=>$adminOrganization,'credentials_included'=>$credentials,'tables'=>$tables,'settings'=>$settings,'modules'=>$modules];
+   if($accounts)$backup['access']=$access;return $backup;
   }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
  }
  public static function seal(array $backup,string $passphrase):string {
@@ -72,19 +76,22 @@ final class ConfigurationBackup
  private static function password(string $password):void {if(!extension_loaded('sodium'))throw new HttpException(503,'PHP Sodium is required.');if(strlen($password)<16||strlen($password)>256)throw new HttpException(422,'Use a backup passphrase of 16 to 256 characters.');}
  private static function key(string $password,string $salt):string{return sodium_crypto_pwhash(SODIUM_CRYPTO_SECRETBOX_KEYBYTES,$password,$salt,SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE,SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE,SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13);}
  public static function validate(mixed $b):void {
-  if(!is_array($b)||($b['format']??'')!=='opshub-configuration'||($b['version']??0)!==1||($b['core_version']??'')!==Migrations::APP_VERSION||!is_array($b['tables']??null)||!is_array($b['settings']??null)||!is_array($b['modules']??null))throw new HttpException(422,'This backup format or Core version is not supported by this installation.');
+  if(!is_array($b)||($b['format']??'')!=='opshub-configuration'||!in_array($b['version']??0,[1,2],true)||($b['core_version']??'')!==Migrations::APP_VERSION||!is_array($b['tables']??null)||!is_array($b['settings']??null)||!is_array($b['modules']??null))throw new HttpException(422,'This backup format or Core version is not supported by this installation.');
   $schema=self::schema();$count=0;
   foreach($b['tables'] as $table=>$rows){if(!isset($schema[$table])||!is_array($rows)||!array_is_list($rows)||count($rows)>10000)throw new HttpException(422,'Invalid configuration section.');$ids=[];foreach($rows as $row){if(!is_array($row)||array_diff(array_keys($row),$schema[$table]))throw new HttpException(422,'Unsupported fields in '.$table.'.');foreach(['source_url','service_url','source_public_url','website'] as $urlField)if(!empty($row[$urlField])&&(!filter_var($row[$urlField],FILTER_VALIDATE_URL)||!in_array(strtolower((string)parse_url($row[$urlField],PHP_URL_SCHEME)),['http','https'],true)))throw new HttpException(422,'Invalid configured web URL.');foreach($row as $value)if(!is_scalar($value)&&$value!==null||is_string($value)&&strlen($value)>100000)throw new HttpException(422,'Invalid configuration value.');if(isset($row['id'])){if(!ctype_digit((string)$row['id'])||(int)$row['id']<1||isset($ids[(int)$row['id']]))throw new HttpException(422,'Invalid or duplicate configuration ID.');$ids[(int)$row['id']]=true;}$count++;}}
   if($count>50000||!isset($b['tables']['organizations']))throw new HttpException(422,'The backup has no agency configuration or exceeds the entry limit.');
   foreach($b['settings'] as $key=>$value)if(!is_string($key)||!self::settingAllowed($key)||(!is_scalar($value)&&$value!==null)||strlen((string)$value)>100000)throw new HttpException(422,'Unsupported site setting.');
   $seen=[];foreach($b['modules'] as $module)if(!is_array($module)||!is_string($module['id']??null)||!is_bool($module['enabled']??null)||isset($seen[$module['id']]))throw new HttpException(422,'Invalid module configuration.');else $seen[$module['id']]=true;
   $orgIds=array_column($b['tables']['organizations'],'id');if(!in_array($b['source_admin_organization_id']??0,$orgIds))throw new HttpException(422,'The source administrator agency is missing.');
+  if(($b['version']===2)!==isset($b['access']))throw new HttpException(422,'The account transfer section does not match this backup version.');
+  if(isset($b['access'])){if(!is_array($b['access']))throw new HttpException(422,'Invalid account transfer.');AccessTransfer::validate($b['access'],$orgIds);}
  }
  public static function preview(\PDO $pdo,array $backup):array {
   self::validate($backup);$errors=self::freshErrors($pdo);$summary=[];
   foreach($backup['tables'] as $table=>$rows){$summary[$table]=count($rows);if(!self::exists($pdo,$table)){if($rows)$errors[]='Install the module storage required for '.$table.'.';continue;}$target=self::columns($pdo,$table);foreach($rows as $row)if(array_diff(array_keys($row),$target)){$errors[]='Apply pending migrations for '.$table.'.';break;}}
   foreach($backup['modules'] as $m){$target=ModuleRegistry::get($m['id']);if(!$target){if($m['enabled'])$errors[]='Upload the required module '.$m['id'].'.';continue;}if($m['enabled']&&(!$target['compatible']||ModuleMigrator::pending($target)))$errors[]='Apply pending module migrations for '.$m['id'].'.';}
-  return ['counts'=>$summary,'settings'=>count($backup['settings']),'agencies'=>array_column($backup['tables']['organizations'],'name'),'credentials'=>(bool)($backup['credentials_included']??false),'errors'=>array_values(array_unique($errors))];
+  if(isset($backup['access']))$errors=array_merge($errors,AccessTransfer::preview($pdo,$backup['access']));
+  return ['counts'=>$summary,'settings'=>count($backup['settings']),'agencies'=>array_column($backup['tables']['organizations'],'name'),'credentials'=>(bool)($backup['credentials_included']??false),'access'=>isset($backup['access'])?['users'=>count($backup['access']['users']),'roles'=>count($backup['access']['roles']),'memberships'=>count($backup['access']['memberships'])]:null,'errors'=>array_values(array_unique($errors))];
  }
  private static function freshErrors(\PDO $pdo):array {
   $errors=[];$restored=$pdo->prepare("SELECT 1 FROM app_settings WHERE setting_key='configuration_backup.restored_at'");$restored->execute();if($restored->fetchColumn())$errors[]='Configuration was already restored to this installation.';if((int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn()!==1||(int)$pdo->query('SELECT COUNT(*) FROM organizations')->fetchColumn()!==1)$errors[]='Restore is limited to a fresh installation with one setup administrator and one setup agency.';
@@ -119,10 +126,12 @@ final class ConfigurationBackup
      if($table==='pager_audio_settings'){$row['enabled']=0;$row['audio_path']='';$row['service_user_id']=null;}
      if($table==='cad_provider_adapter_states')$row['polling_enabled']=0;
      if($table==='gis_snapshot_sources')$row['enabled']=0;
+     if($table==='agency_google_export_settings'&&empty($row['encrypted_client_secret'])){$row['encrypted_client_secret']='';$row['client_id']='';}
      if($table==='agency_google_sheets_connections'&&empty($row['encrypted_refresh_token'])){$row['encrypted_client_secret']='';$row['encrypted_refresh_token']='';$row['is_enabled']=0;}
      self::insert($pdo,$table,$row);
     }
    }
+   if(isset($backup['access']))AccessTransfer::restore($pdo,$backup['access'],$orgMap,$adminId);
    foreach($backup['settings'] as $key=>$value){if(preg_match('/^appearance\.agency\.(\d+)\.(.+)$/',$key,$m)){$source=(int)$m[1];if(!isset($orgMap[$source]))throw new HttpException(422,'Agency appearance refers to a missing agency.');$key='appearance.agency.'.$orgMap[$source].'.'.$m[2];}if($key==='public_home.organization_id'&&$value)$value=$orgMap[(int)$value]??throw new HttpException(422,'Public home refers to a missing agency.');$purpose=self::SETTING_SECRETS[$key]??null;if($purpose&&$value)$value=SecretBox::encrypt((string)$value,$purpose);Settings::set($key,(string)$value,$adminId);}
    foreach(['scheduler.pseudo_cron_enabled','email.enabled','weather_alerts.enabled','mapping.ohgo.enabled','active911.outbound_enabled'] as $key)Settings::set($key,'0',$adminId);
    if(self::exists($pdo,'scheduled_jobs'))$pdo->exec('UPDATE scheduled_jobs SET is_enabled=0,allow_pseudo_cron=0,next_run_at=NULL,lease_token=NULL,lease_expires_at=NULL');

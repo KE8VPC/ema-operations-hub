@@ -6,7 +6,7 @@ use App\Core\View;
 <?php if (\App\Core\Auth::can('help-center.print')): ?>
 <a class="btn btn-outline-primary mb-3" target="_blank" rel="noopener" href="<?=View::e(Url::to('help/report?'.http_build_query(['q'=>$query,'section'=>$section])))?>">Printable matching guides</a>
 <?php endif; ?>
-<p class="text-secondary">Running EMA Operations Hub <?=View::e(\App\Core\Migrations::APP_VERSION)?>. These system guides describe available workflows; follow your agency's approved procedures when using operational records.</p>
+<p class="text-secondary">Running OPSHUB <?=View::e(\App\Core\Migrations::APP_VERSION)?>. These system guides describe available workflows; follow your agency's approved procedures when using operational records.</p>
 <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Help sections">
 <?php foreach(['all'=>'All guides']+$sections as $key=>$label): ?><a class="btn <?=$section===$key?'btn-primary':'btn-outline-primary'?>" <?=$section===$key?'aria-current="page"':''?> href="<?=View::e(Url::to('help?section='.$key))?>"><?=View::e($label)?> <span class="badge text-bg-light"><?=(int)($key==='all'?array_sum($sectionCounts):$sectionCounts[$key])?></span></a><?php endforeach; ?>
 </nav>

@@ -1,3 +1,2 @@
 <?php
-// Reporting is opened from an authorized incident, not a separate global list.
-return [];
+return [['label'=>'NERIS','url'=>'neris-reports','permission'=>'neris_reports.view','order'=>37]];

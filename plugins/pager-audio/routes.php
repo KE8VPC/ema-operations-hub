@@ -1,5 +1,6 @@
 <?php
 return [
+ ['POST','/pager-audio/recover-filename',Plugins\PagerAudio\Controllers\FilenameRecoveryController::class,'repair','pager_audio.manage'],
  ['POST','/pager-audio/remove-missing',Plugins\PagerAudio\Controllers\MissingEntryController::class,'remove','pager_audio.manage'],
  ['POST','/pager-audio/restore-entry',Plugins\PagerAudio\Controllers\MissingEntryController::class,'restore','pager_audio.manage'],
  ['GET','/admin/pager-audio/filename-profiles',Plugins\PagerAudio\Controllers\FilenameProfileController::class,'index','pager_audio.manage'],

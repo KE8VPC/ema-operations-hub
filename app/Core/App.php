@@ -30,6 +30,8 @@ final class App
         Session::start(); $path = Request::path();
         if (!Config::installed()) { (new InstallerController())->handle($path); return; }
         ModuleRegistry::boot();
+        AgencyPreview::guard($path);
+        if($path==='/admin/agency-preview/stop'&&Request::isPost()){(new \App\Controllers\AgencyPreviewController())->stop();return;}
         if (str_starts_with($path, '/install')) { Url::redirect(''); }
         // A successful password check with 2FA enabled creates a pending
         // challenge before user_id is registered. Keep that session in the
@@ -40,13 +42,18 @@ final class App
         // A required policy must gate every application route until enrollment
         // is complete. Do not let the grace-deadline calculation or navigation
         // away from Account Security create an unenrolled access path.
-        if (Auth::check() && TwoFactor::policyRequired(Auth::user()) && empty(Auth::user()['two_factor_enabled']) && !in_array($path, ['/account/two-factor/setup', '/account/two-factor/enable', '/account/security', '/logout'], true)) {
+        if (Auth::check() && TwoFactor::policyRequired(Auth::realUser()) && empty(Auth::realUser()['two_factor_enabled']) && !in_array($path, ['/account/two-factor/setup', '/account/two-factor/enable', '/account/security', '/logout'], true)) {
             Url::redirect('account/two-factor/setup');
         }
-        if(Auth::check()&&!empty(Auth::user()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
-        if(Auth::check()&&TwoFactor::required(Auth::user())&&empty(Auth::user()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
+        if(Auth::check()&&!empty(Auth::realUser()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
+        if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
         $routes = [
-            'GET /' => [HomeController::class,'publicHome'], 'GET /dashboard' => [HomeController::class,'dashboard'], 'GET /about' => [\App\Controllers\AboutController::class,'index'], 'GET /health' => [HomeController::class,'health'],
+            'GET /agency-admin/modules' => [\App\Controllers\AgencyModuleController::class,'index'],
+            'POST /agency-admin/modules' => [\App\Controllers\AgencyModuleController::class,'save'],
+            'GET /admin/agency-preview' => [\App\Controllers\AgencyPreviewController::class,'index'],
+            'POST /admin/agency-preview/start' => [\App\Controllers\AgencyPreviewController::class,'start'],
+            'POST /admin/agency-preview/stop' => [\App\Controllers\AgencyPreviewController::class,'stop'],
+            'GET /' => [HomeController::class,'publicHome'], 'GET /dashboard' => [HomeController::class,'dashboard'], 'GET /about' => [\App\Controllers\AboutController::class,'index'], 'GET /admin/backups' => [\App\Controllers\BackupController::class,'index'], 'POST /admin/backups' => [\App\Controllers\BackupController::class,'index'], 'POST /admin/backups/create' => [\App\Controllers\BackupController::class,'create'], 'POST /admin/backups/download' => [\App\Controllers\BackupController::class,'download'], 'POST /admin/backups/delete' => [\App\Controllers\BackupController::class,'delete'], 'POST /admin/backups/schedule' => [\App\Controllers\BackupController::class,'schedule'], 'GET /health' => [HomeController::class,'health'],
             'GET /changelog' => [ChangelogController::class,'publicIndex'],
             'GET /login' => [AuthController::class,'login'], 'POST /login' => [AuthController::class,'authenticate'], 'POST /logout' => [AuthController::class,'logout'],
             'GET /forgot-password' => [EmailController::class,'forgot'], 'POST /forgot-password' => [EmailController::class,'requestRecovery'],
@@ -58,6 +65,13 @@ final class App
             'GET /account/email' => [EmailController::class,'account'], 'POST /account/email/preferences' => [EmailController::class,'savePreferences'], 'POST /account/email/verify' => [EmailController::class,'sendVerification'],
             'GET /admin/appearance' => [\App\Controllers\AppearanceController::class,'site'], 'POST /admin/appearance' => [\App\Controllers\AppearanceController::class,'saveSite'],
             'GET /admin/appearance/preview' => [\App\Controllers\AppearanceController::class,'previewSite'],
+            'GET /agency-admin/google' => [\App\Controllers\AgencyGoogleController::class,'index'],
+            'POST /agency-admin/google/save' => [\App\Controllers\AgencyGoogleController::class,'save'],
+            'POST /agency-admin/google/connect' => [\App\Controllers\AgencyGoogleController::class,'connect'],
+            'GET /agency-admin/google/callback' => [\App\Controllers\AgencyGoogleController::class,'callback'],
+            'POST /agency-admin/google/disconnect' => [\App\Controllers\AgencyGoogleController::class,'disconnect'],
+            'POST /agency-admin/google/folder' => [\App\Controllers\AgencyGoogleController::class,'folder'],
+            'POST /agency-admin/google/picker-token' => [\App\Controllers\AgencyGoogleController::class,'pickerToken'],
             'GET /agency-admin/appearance' => [\App\Controllers\AppearanceController::class,'agency'], 'POST /agency-admin/appearance' => [\App\Controllers\AppearanceController::class,'saveAgency'],
             'GET /agency-admin/appearance/preview' => [\App\Controllers\AppearanceController::class,'previewAgency'],
             'GET /appearance/logo' => [\App\Controllers\AppearanceController::class,'logo'],
@@ -81,13 +95,15 @@ final class App
             'GET /admin/changelog' => [ChangelogController::class,'adminIndex'], 'GET /admin/changelog/create' => [ChangelogController::class,'create'], 'POST /admin/changelog/create' => [ChangelogController::class,'store'],
             'GET /admin/changelog/edit' => [ChangelogController::class,'edit'], 'POST /admin/changelog/edit' => [ChangelogController::class,'update'],
             'GET /admin/organizations' => [AccessController::class,'organizations'], 'GET /admin/organizations/form' => [AccessController::class,'organizationForm'], 'POST /admin/organizations/save' => [AccessController::class,'saveOrganization'],
+            'GET /admin/organizations/transfer' => [AccessController::class,'transferOrganization'], 'POST /admin/organizations/transfer' => [AccessController::class,'transferOrganization'], 'GET /admin/organizations/delete' => [AccessController::class,'deleteOrganization'], 'POST /admin/organizations/delete' => [AccessController::class,'deleteOrganization'],
             'GET /organization-logo' => [AccessController::class,'organizationLogo'], 'POST /admin/organizations/branding' => [AccessController::class,'saveBranding'], 'POST /admin/organizations/logo/remove' => [AccessController::class,'removeLogo'],
             'GET /admin/organizations/facility' => [AccessController::class,'facilityForm'], 'POST /admin/organizations/facility' => [AccessController::class,'saveFacility'], 'POST /admin/organizations/facility/delete' => [AccessController::class,'deleteFacility'],
-            'GET /admin/organization-capabilities' => [AccessController::class,'capabilities'], 'POST /admin/organization-capabilities' => [AccessController::class,'saveCapability'],
+            'GET /admin/organization-capabilities/delete' => [AccessController::class,'deleteCapability'], 'GET /admin/organization-capabilities' => [AccessController::class,'capabilities'], 'POST /admin/organization-capabilities' => [AccessController::class,'saveCapability'],
             'GET /admin/agency-relationships' => [AccessController::class,'relationships'], 'POST /admin/agency-relationships' => [AccessController::class,'saveRelationship'],
+            'GET /admin/agency-relationships/delete' => [AccessController::class,'deleteRelationship'], 'POST /admin/agency-relationships/delete' => [AccessController::class,'deleteRelationship'],
             'GET /admin/roles' => [AccessController::class,'roles'], 'GET /admin/roles/form' => [AccessController::class,'roleForm'], 'POST /admin/roles/save' => [AccessController::class,'saveRole'],
             'GET /admin/updates' => [SystemController::class,'updates'], 'POST /admin/updates' => [SystemController::class,'apply'],
-            'GET /admin/email' => [EmailController::class,'settings'], 'POST /admin/email' => [EmailController::class,'saveSettings'], 'POST /admin/email/test' => [EmailController::class,'test'], 'POST /admin/email/run' => [EmailController::class,'runQueue'],
+            'GET /admin/email/templates' => [EmailController::class,'templates'], 'POST /admin/email/templates' => [EmailController::class,'templates'], 'GET /admin/email' => [EmailController::class,'settings'], 'POST /admin/email' => [EmailController::class,'saveSettings'], 'POST /admin/email/test' => [EmailController::class,'test'], 'POST /admin/email/run' => [EmailController::class,'runQueue'],
             'GET /admin/scheduled-jobs' => [SystemController::class,'scheduler'], 'POST /admin/scheduled-jobs' => [SystemController::class,'saveScheduler'], 'POST /admin/scheduled-jobs/job' => [SystemController::class,'saveJob'], 'POST /admin/scheduled-jobs/run' => [SystemController::class,'runJob'],
             'GET /incidents' => [IncidentController::class,'index'], 'GET /incidents/create' => [IncidentController::class,'create'], 'POST /incidents/create' => [IncidentController::class,'store'],
             'GET /incidents/edit' => [IncidentController::class,'edit'], 'POST /incidents/edit' => [IncidentController::class,'update'], 'GET /incidents/view' => [IncidentController::class,'show'],
@@ -97,8 +113,9 @@ final class App
             'POST /incidents/activity/correct' => [IncidentController::class,'correctActivity'], 'POST /incidents/assignment/complete' => [IncidentController::class,'completeAssignment'],
             'POST /incidents/classify' => [IncidentController::class,'classify'],
             'POST /incidents/upload' => [IncidentController::class,'upload'], 'GET /incidents/download' => [IncidentController::class,'download'],
-            'GET /admin/incident-config' => [IncidentConfigController::class,'index'], 'POST /admin/incident-config' => [IncidentConfigController::class,'save'],
+            'GET /admin/incident-config/delete' => [IncidentConfigController::class,'remove'], 'POST /admin/incident-config/delete' => [IncidentConfigController::class,'remove'], 'GET /admin/incident-config' => [IncidentConfigController::class,'index'], 'POST /admin/incident-config' => [IncidentConfigController::class,'save'],
             'GET /admin/pager-rules' => [PagerConfigController::class,'index'], 'POST /admin/pager-rules/save' => [PagerConfigController::class,'saveRule'], 'POST /admin/pager-schedules/save' => [PagerConfigController::class,'saveSchedule'],
+            'GET /admin/pager-rules/delete' => [PagerConfigController::class,'deleteRule'], 'POST /admin/pager-rules/delete' => [PagerConfigController::class,'deleteRule'],
             'GET /admin/footer-settings' => [SettingsController::class,'footer'], 'POST /admin/footer-settings' => [SettingsController::class,'saveFooter'],
             'GET /admin/public-home' => [SettingsController::class,'publicHome'], 'POST /admin/public-home' => [SettingsController::class,'savePublicHome'],
             'GET /admin/security' => [SecurityController::class,'index'], 'POST /admin/security' => [SecurityController::class,'savePolicy'], 'POST /admin/security/reset' => [SecurityController::class,'resetUser'], 'POST /admin/security/clear-required' => [SecurityController::class,'clearUserRequirement'],
@@ -106,6 +123,8 @@ final class App
             'GET /admin/modules' => [ModuleController::class,'index'], 'POST /admin/modules/activate' => [ModuleController::class,'activate'], 'POST /admin/modules/deactivate' => [ModuleController::class,'deactivate'], 'POST /admin/modules/migrate' => [ModuleController::class,'migrate'],
             'GET /incidents/narrative' => [NarrativeController::class,'form'], 'POST /incidents/narrative/save' => [NarrativeController::class,'save'],
             'POST /incidents/void' => [RecordLifecycleController::class,'voidIncident'], 'POST /incidents/restore' => [RecordLifecycleController::class,'restoreIncident'],
+            'GET /admin/incidents/delete' => [\App\Controllers\IncidentRecoveryController::class,'delete'], 'POST /admin/incidents/delete' => [\App\Controllers\IncidentRecoveryController::class,'delete'],
+            'GET /admin/incidents/reassign' => [\App\Controllers\IncidentRecoveryController::class,'reassign'], 'POST /admin/incidents/reassign' => [\App\Controllers\IncidentRecoveryController::class,'reassign'],
             'GET /incidents/report' => [ReportController::class,'incident'],
         ];
         $routes += ModuleRegistry::routes($routes);
@@ -115,6 +134,6 @@ final class App
             'GET /incidents/report' => 'incidents.print',
         ];
         if (isset($printPermissions[$key])) Auth::requirePermission($printPermissions[$key]);
-        [$class,$method,$permission] = array_pad($routes[$key],3,null);if($permission)Auth::requirePermission((string)$permission);(new $class())->$method();
+        if(isset($routes[$key][3]))AgencyModules::requireForUser((string)$routes[$key][3]);[$class,$method,$permission] = array_pad($routes[$key],3,null);if($permission)Auth::requirePermission((string)$permission);(new $class())->$method();
     }
 }

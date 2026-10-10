@@ -382,3 +382,10 @@ Do not use: release-folder/modules/example-tool/...
 5. When a feature changes, update its Help wording, manifest description, setup instructions and applicable About-page capabilities. Describe implemented behavior separately from planned features.
 
 6. Useful source references for developers are app/Core/ModuleRegistry.php for discovery and loading; ModuleMigrator.php for schema updates; View.php for rendering; AgencyScope.php for incident access; Scheduler.php for jobs; EventBus.php for the outbox; and modules/help-center for guide formatting. Read their current implementations before expanding the example.
+# Respect module deactivation
+
+Deactivation applies to administrator pages and routines as well as ordinary user pages. Put module-specific routes in the module's routes file so they are registered only while active. Hide its administrative navigation and Help when disabled. Site Administrator permission does not override module activation.
+
+Any legacy core bridge or directly callable administration routine must check activation before doing work. The current Core Refresh provides `App\Core\ModuleRegistry::requireActive('your-module-id')` for that check. Perform authentication and permission checks as well. Scheduled jobs must use the module-aware scheduler; do not call a provider, send notifications or update module settings when its module is disabled.
+
+Retained data can still appear in core backup and dependency inventories. Those inventories must not activate the module or execute its disabled callbacks. Activation management itself remains available so the Site Administrator can turn the module back on.

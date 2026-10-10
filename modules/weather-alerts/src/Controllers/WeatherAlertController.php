@@ -16,6 +16,8 @@ use App\Core\View;
 
 final class WeatherAlertController
 {
+    public function __construct(){\App\Core\ModuleRegistry::requireActive('weather-alerts');}
+
     public function index():void
     {
         $pdo=Database::connection();$show=(string)Request::input('show');if(!in_array($show,['active','history'],true))$show='active';

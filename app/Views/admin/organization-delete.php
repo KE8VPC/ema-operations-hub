@@ -1,0 +1,16 @@
+<?php use App\Core\Csrf;use App\Core\Url;use App\Core\View;?>
+<h1 class="h2">Delete organization</h1>
+<p class="lead"><?=View::e($organization['name'])?></p>
+<p>This permanently removes the organization. Deactivation keeps it available for history; deletion removes the entry.</p>
+<p><a class="btn btn-outline-primary" href="<?=Url::to('admin/organizations/transfer?id='.(int)$organization['id'])?>">Transfer records to another agency</a></p>
+<?php if($links):?>
+<div class="card mb-3"><div class="card-header">Linked items</div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Items</th><th>Count</th><th>What happens</th></tr></thead><tbody>
+<?php foreach($links as $link):?><tr><td><?=View::e(ucwords(str_replace('_',' ',$link['table'])))?><small class="d-block text-secondary"><?=View::e(ucwords(str_replace('_',' ',$link['column'])))?></small></td><td><?=(int)$link['count']?></td><td><?=$link['removable']?($link['table']==='audit_logs'?'History retained; organization link cleared':'Removed with this organization'):'Reassign or remove before deletion'?></td></tr><?php endforeach;?>
+</tbody></table></div></div>
+<?php endif;?>
+<?php if($blocked):?><div class="alert alert-warning">Resolve the linked items above first. Accounts, incident records and agency settings will not be silently erased or left without an owner.</div>
+<?php else:?><form method="post" action="<?=Url::to('admin/organizations/delete')?>" class="card border-danger mb-3"><div class="card-body"><?=Csrf::field()?><input type="hidden" name="id" value="<?=(int)$organization['id']?>"><label class="form-label" for="delete-confirmation">Type DELETE to confirm permanent removal</label><input class="form-control mb-3" id="delete-confirmation" name="confirmation" required autocomplete="off" pattern="DELETE"><button class="btn btn-danger">Permanently delete organization</button></div></form><?php endif;?>
+<a class="btn btn-outline-secondary" href="<?=Url::to('admin/organizations/form?id='.$organization['id'])?>">Back to organization</a>
+<?php foreach($links as $link):if($link['table']!=='core_backups')continue;?><div class="card mt-3"><div class="card-body"><h2 class="h6">Stored agency backups</h2><p>Download a copy if needed, then delete the stored copies before removing this agency. Deactivate the agency first to prevent another automatic copy during cleanup.</p><a class="btn btn-outline-primary" href="<?=Url::to('admin/backups?organization_id='.(int)$organization['id'])?>">Manage agency backups</a></div></div><?php endforeach;?>
+
+<?php if(!empty($pagerRules)):?><div class="card mt-3"><div class="card-header">Linked pager rules</div><?php if(!isset(\App\Core\ModuleRegistry::available()['pager-audio'])):?><div class="card-body">Activate Pager Audio before removing its rules.</div><?php else:?><div class="list-group list-group-flush"><?php foreach($pagerRules as $pagerRule):?><div class="list-group-item d-flex flex-wrap justify-content-between gap-2"><span><?=View::e($pagerRule['display_name'])?></span><a class="btn btn-sm btn-outline-danger" href="<?=Url::to('admin/pager-rules/delete?id='.$pagerRule['id'])?>">Delete pager rule</a></div><?php endforeach;?></div><?php endif;?></div><?php endif;?>

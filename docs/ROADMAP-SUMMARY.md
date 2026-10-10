@@ -36,6 +36,9 @@ NERIS verification is deferred by the operator until the reporting implementatio
 
 ## Later work
 
+- **River gauge data module:** USGS/manual reports and saved-reading graphs built; hosted acceptance pending. Agency gauges, official station-number lookup, cached water levels/streamflow, scheduled checks, separate manual observations and 24-hour/72-hour/7-day charts. Geographic discovery, historical backfill, maps and notifications remain planned. See [installation and acceptance](RIVER-GAUGES-FIRST-UPDATE.md), [graph update](RIVER-GAUGE-GRAPHS-UPDATE.md) and [USGS research](USGS-WATER-DATA-RESEARCH.md).
+- **ePCR module:** initial agency-scoped non-clinical response draft pages built: run number, unit, times, outcome and external report reference; list, create, detail, edit and delete. Module migration required; hosted acceptance pending. Clinical patient-care records, signatures, reporting standards and authorized provider submission remain planned. No clinical reporting compliance is claimed.
+
 - **OpenWhispr pager-audio transcription:** evaluate OpenWhispr for turning audio pages into reviewable transcripts and suggested incident information. Confirm integration, deployment and licensing options first; preserve original audio and timestamps, agency access and reviewer corrections. Optional and disabled by default; reviewed suggestions must not silently replace CAD facts or create duplicate incidents.
 
 - Research OpenFEMA datasets and API access: useful Ohio/county datasets, access requirements, filtering, pagination, usage limits, caching and possible Hub integrations.
@@ -79,3 +82,30 @@ NERIS suggestion provenance fix uploaded and verified in Chrome: local review me
 ### Next: preconfigured fresh testing installation
 
 After core/module cleanup acceptance, build an administrative configuration backup and restore workflow, then commit/push and generate one fresh-install package. Preserve selected site settings, agencies, agency Active911 connections/call rules/sharing settings and other administrative configuration. Exclude imported incidents, CAD call history and pager-audio operational records. Protect credential backups and make restore agency-aware, versioned and reviewable. Keep external polling and delivery off until explicitly enabled after restore. Verify the backup before replacing or removing hosted files/data. Use a preconfigured fresh installation for the next test cycle.
+
+
+### Planned Weather expansion
+
+Rename Weather and Alerts to Weather, consolidate existing USGS/manual river gauges, and add CoCoRaHS rainfall/snow observations. Confirm supported external access first, with previewed export-file import as a fallback. Preserve agency scope, existing data, permissions and disabled-job behavior. See [Weather / CoCoRaHS research](WEATHER-COCORAHS-RESEARCH.md). Research saved October 9, 2026; implementation pending.
+
+Weather navigation and CoCoRaHS placeholder built October 9, 2026. Alerts, river gauges and CoCoRaHS are grouped under Weather with permission-aware links. River Gauges is retained as a dependent optional component; automatic CoCoRaHS ingestion remains planned. Local grouping, dependency, scheduler and river regression checks passed; hosted acceptance pending.
+
+ePCR initial non-clinical response draft pages built October 9, 2026: scoped list, create, detail, edit and delete; module migration required. Clinical charting remains planned. ePCR, River Gauges and CoCoRaHS Home cards removed; navigation retained. Hosted acceptance pending.
+
+
+### Planned river-level incidents and situation reports
+
+User clarification, October 9, 2026: Weather river monitoring must support agency-configured alert levels that can generate incident records, support situation reports and retain historical data. Planning only; not implemented.
+
+- Configure levels per gauge, with explicit units and measurement reference, responsible agency, trigger direction and notification/incident behavior. Local thresholds must be identified separately from official provider flood categories.
+- Detect threshold crossings from eligible observations. Preserve observed time, received time, source, quality, value, units and the threshold configuration used. Handle missing, stale and corrected readings explicitly.
+- Create or update an agency-owned river event incident according to the configured policy. Prevent repeated polling or sustained high water from creating duplicate incidents; use recovery thresholds and explicit reopening rules. Sharing follows agency permissions.
+- Allow operators to review incidents and create situation reports with gauge location, current level, trend, crossed thresholds, impacts and actions. Keep approval workflows intact and distinguish measured conditions from forecasts.
+- Retain gauge observations, threshold revisions, event transitions, incident references and immutable readings cited by approved situation reports. Changes to settings or later provider corrections must not silently rewrite previously issued reports.
+- Decide automatic versus operator-confirmed incident creation, incident grouping across gauges, retention periods and notification behavior during implementation.
+
+River ingestion update built October 9, 2026: agency-scoped individual USGS refresh, shared transactional reading storage, separate new/corrected/unchanged/skipped counts, bounded provider responses and per-gauge concurrency/cooldown. Threshold incidents and immutable SITREP snapshots remain planned. Hosted acceptance pending.
+
+River source separation clarified October 9, 2026: USGS gauges are import-only; local gauges without a USGS identifier accept manual readings. UI and server-side enforcement implemented. Existing observations retained. Hosted acceptance pending.
+
+River graph filter alignment fixed in source for the next update: labels and controls use a responsive grid; date helper text sits below the control row. Packaging deferred as requested.

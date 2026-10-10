@@ -5,7 +5,7 @@ use App\Core\View;
 ?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3">
     <div><h1 class="h2">Import operational map data</h1><p class="text-secondary mb-0">Stage an OGC KML 2.2 file, review every parsed feature, then approve the layer.</p></div>
-    <div class="d-flex gap-2 align-self-start"><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center']) && \App\Core\Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Reviewing KML map imports'))?>">Help</a><?php endif;?><a class="btn btn-outline-secondary" href="<?=Url::to('operational-map')?>">Back to map</a></div>
+    <div class="d-flex gap-2 align-self-start"><?php if(isset(\App\Core\ModuleRegistry::available()['help-center']) && \App\Core\Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Reviewing KML map imports'))?>">Help</a><?php endif;?><a class="btn btn-outline-secondary" href="<?=Url::to('operational-map')?>">Back to map</a></div>
 </div>
 <div class="alert alert-info"><strong>Safe staged workflow:</strong> the source file is parsed but not retained. External icons and network links are not downloaded. Points, lines, polygons, and MultiGeometry are supported, up to 2,000 placemarks and 20,000 coordinates.</div>
 <?php if(!$organizations):?>

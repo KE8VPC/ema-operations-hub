@@ -8,6 +8,14 @@ Operational Mapping 1.27.0-alpha through 1.31.1-alpha completed hosted acceptanc
 
 ## Current development priority
 
+### Future optional modules requested October 9, 2026
+
+- **River gauge data:** show gauge locations, current level and available trends, with publisher, units, observation time and stale/unavailable status. Evaluate official gauge data sources, local threshold configuration, optional alerts, and map/situational-dashboard integration. Preserve source provenance and distinguish observed values from forecasts. Scope, providers and polling policy remain to be researched.
+- **ePCR (electronic patient-care reporting):** first define the desired clinical documentation workflow and whether to integrate an existing provider or build local records. Evaluate applicable reporting schemas, agency authorization, patient-data isolation, audit history, retention, corrections, protected attachments and authorized export/submission. Keep patient information out of ordinary shared incident summaries, public pages and routine notifications. NERIS agency/unit reporting remains a separate workflow; this roadmap entry does not claim ePCR or reporting compliance.
+
+Both are future optional modules. They are not implemented, introduce no current routes or database changes, and do not extend the Core Refresh acceptance scope. Estimate hosting/dependency costs during design and prefer maintainable open-source approaches where suitable.
+
+
 - **SITREP operational context — Core 1.3.55 milestone accepted (2026-09-26).** The linked briefing adds incident-scoped current damage assessments, active local road closures, mapped weather and an operational-map link with source timing, approximate-location provenance, module/permission gates and bounded lists. Hosted checks covered populated/empty source states, reviewed severity without coordinates, closure clearing, recoverable assessment deletion, recorded-location weather empty state, review/approval and print separation, explicit incorporation with revision history, audit events, and desktop/mobile layout. Follow-up CERT Viewer, direct-route denial, source-permission fallback and module disable/restore checks passed. Linked-incident metadata suppression passed local list/detail/print checks and hosted Viewer list/detail plus administrator print retesting; additional access/provider permutations remain for follow-up; see `docs/SITREP-OPERATIONAL-CONTEXT-ACCEPTANCE-20260926.md`. Changelog-only migration 076 records the explicitly accepted milestone.
 
 - **Navigation polish verified in hosted Chrome (2026-09-26).** Agreements is a Document Library tile below the full-width search panel; Agency Maps is a Maps tile. Their standalone menu entries are removed. NIOSH opens Reference lookup directly; Weather and Alerts and Damage Assessments open directly when only one authorized destination exists. Existing permissions and routes are retained.

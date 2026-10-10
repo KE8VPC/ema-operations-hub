@@ -13,6 +13,7 @@ final class PseudoCron
     public static function tick(): void
     {
         try {
+            if (is_array(Session::get('agency_preview'))) return;
             if (Request::method() !== 'GET' || str_starts_with(Request::path(), '/install') || Request::path() === '/pager-audio/play') return;
             $cache = ROOT_PATH . '/storage/cache/pseudo-cron-check.timestamp';
             if (is_file($cache) && time() - (int) filemtime($cache) < 30) return;

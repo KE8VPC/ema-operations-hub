@@ -4,10 +4,23 @@ namespace App\Core;
 
 final class Scheduler
 {
+    private const MODULE_JOBS=['river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
+    public static function pauseReason(string $jobKey): ?string
+    {
+        $id=self::MODULE_JOBS[$jobKey]??null;
+        if($id===null)return null;
+        $module=ModuleRegistry::get($id);
+        return isset(ModuleRegistry::enabled()[$id])?null:($module['name']??$id).' is disabled or unavailable; scheduled checks are paused.';
+    }
+    public static function eligibilitySql(): string
+    {
+        $blocked=[];foreach(self::MODULE_JOBS as $key=>$id)if(self::pauseReason($key)!==null)$blocked[]=Database::connection()->quote($key);
+        return $blocked?' AND job_key NOT IN ('.implode(',',$blocked).')':'';
+    }
     public static function due(int $limit = 1, bool $pseudoOnly = true): array
     {
         $limit = min(10, max(1, $limit));
-        $stmt = Database::connection()->prepare("SELECT job_key FROM scheduled_jobs WHERE is_enabled=1" . ($pseudoOnly ? " AND allow_pseudo_cron=1" : "") . " AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (lease_expires_at IS NULL OR lease_expires_at<NOW()) ORDER BY COALESCE(next_run_at,'1970-01-01') LIMIT " . $limit);
+        $stmt = Database::connection()->prepare("SELECT job_key FROM scheduled_jobs WHERE is_enabled=1" . self::eligibilitySql() . ($pseudoOnly ? " AND allow_pseudo_cron=1" : "") . " AND (next_run_at IS NULL OR next_run_at<=NOW()) AND (lease_expires_at IS NULL OR lease_expires_at<NOW()) ORDER BY COALESCE(next_run_at,'1970-01-01') LIMIT " . $limit);
         $stmt->execute();
         return $stmt->fetchAll(\PDO::FETCH_COLUMN);
     }
@@ -23,6 +36,7 @@ final class Scheduler
     public static function run(string $jobKey, string $source, ?int $userId): array
     {
         if (!in_array($source, ['pseudo_cron', 'cron', 'manual'], true)) throw new \InvalidArgumentException('Invalid scheduler trigger source.');
+        if(($reason=self::pauseReason($jobKey))!==null)return ['status'=>'skipped','message'=>$reason];
         $pdo = Database::connection();
         $token = bin2hex(random_bytes(16));
         $claim = $pdo->prepare('UPDATE scheduled_jobs SET lease_token=?,lease_expires_at=DATE_ADD(NOW(),INTERVAL 10 MINUTE),last_started_at=NOW(),updated_at=NOW() WHERE job_key=? AND is_enabled=1 AND (lease_expires_at IS NULL OR lease_expires_at<NOW())');
@@ -61,6 +75,7 @@ final class Scheduler
     private static function execute(string $jobKey): array
     {
         ModuleRegistry::boot();
+        if ($jobKey === 'river_gauge_poll') return (new \Modules\RiverGauges\Poller())->poll();
         if ($jobKey === 'gis_snapshot_step') {
             $module = ModuleRegistry::get('operational-map');
             if (!$module || !$module['enabled']) throw new \RuntimeException('Operational Mapping is not enabled.');
@@ -93,6 +108,7 @@ final class Scheduler
             try { return (new \Modules\Active911Cad\Active911Importer())->poll(); }
             finally { flock($lock, LOCK_UN); fclose($lock); }
         }
+        if ($jobKey === 'core_weekly_backup') return BackupVault::tick();
         if ($jobKey === 'email_queue_delivery') return EmailManager::deliver(5);
         if (!in_array($jobKey, ['pager_audio_scan', 'pager_audio_purge', 'pager_audio_reconcile'], true)) throw new \RuntimeException('The scheduled job is not registered in this application version.');
         $module = ModuleRegistry::get('pager-audio');

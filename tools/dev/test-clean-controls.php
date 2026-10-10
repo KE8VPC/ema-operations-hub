@@ -14,7 +14,7 @@ foreach([
  ['csrf',['_csrf'=>'bad'],419],
  ['invalid timezone',['timezone'=>'not-a-zone'],422],
  ['mismatched path',['base_path'=>'/wrong'],422],
- ['nonempty database',[],null],
+ ['nonempty database',[],422],
 ] as [$label,$changes,$status]){
     $_POST=array_replace($valid,$changes);$rejected=false;
     try{$install->invoke(new App\Controllers\InstallerController());}

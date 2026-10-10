@@ -1,0 +1,4 @@
+<?php
+if(!isset(\App\Core\ModuleRegistry::enabled()['weather-alerts']))return ['status'=>'disabled','message'=>'Weather is disabled or unavailable; river pages and scheduled checks are paused.'];
+$tables=(int)\App\Core\Database::connection()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('river_gauge_stations','river_gauge_readings','river_gauge_alert_rules','river_gauge_alert_actions','river_gauge_alert_events','river_gauge_alert_state','river_gauge_alert_recipients','river_gauge_snapshots')")->fetchColumn();
+return ['status'=>$tables===8&&function_exists('curl_init')?'healthy':'error','message'=>$tables===8?'Agency USGS readings and manual reports ready; configure gauges and polling separately.':'Apply the River Gauge Data module migration.'];

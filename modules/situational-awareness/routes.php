@@ -1,5 +1,8 @@
 <?php
 return [
+ ['GET','/situational-awareness/river-gauges',Modules\SituationalAwareness\Controllers\DashboardController::class,'riverGauges',null],
+ ['GET','/admin/situational-awareness/dashboard/delete',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'reviewDeletion','situational_awareness.manage'],
+ ['POST','/admin/situational-awareness/dashboard/delete',Modules\SituationalAwareness\Controllers\DashboardAdminController::class,'deleteDashboard','situational_awareness.manage'],
  ['GET','/situational-awareness/rss',Modules\SituationalAwareness\Controllers\DashboardController::class,'rss','situational_awareness.view'],
  ['GET','/situational-awareness/call-volume',Modules\SituationalAwareness\Controllers\DashboardController::class,'callVolume','incidents.view'],
  ['GET','/situational-awareness/road-closures',Modules\SituationalAwareness\Controllers\DashboardController::class,'roadClosures','mapping.view'],

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 return [
     'app' => [
-        'name' => 'EMA Operations Hub',
+        'name' => 'OPSHUB',
         'environment' => 'production',
         'debug' => false,
         'installed' => false,

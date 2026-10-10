@@ -12,12 +12,13 @@ final class NerisAgencyReports
     }
     public static function context(int $incidentId,int $organizationId=0,bool $edit=false):array
     {
+        \App\Core\ModuleRegistry::requireActive('neris-reporting');
         if(!$incidentId||!AgencyScope::incidentCan($incidentId,'view'))throw new HttpException(404,'Incident not found.');
         $pdo=Database::connection();self::requireMigration($pdo);
         $stmt=$pdo->prepare('SELECT i.*,o.name organization_name,t.name type_name FROM incidents i JOIN organizations o ON o.id=i.organization_id JOIN incident_types t ON t.id=i.type_id WHERE i.id=? AND i.voided_at IS NULL');$stmt->execute([$incidentId]);$incident=$stmt->fetch();
         if(!$incident||$incident['is_restricted']&&!AgencyScope::canViewRestricted((int)$incident['organization_id']))throw new HttpException(404,'Incident not found.');
         if(Auth::isSystemAdmin()){
-            $stmt=$pdo->prepare("SELECT o.id,o.name,1 can_edit FROM organizations o WHERE o.is_active=1 AND (o.id=? OR EXISTS(SELECT 1 FROM incident_organizations io WHERE io.incident_id=? AND io.organization_id=o.id) OR EXISTS(SELECT 1 FROM incident_shares s WHERE s.incident_id=? AND s.organization_id=o.id AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at>NOW())) OR EXISTS(SELECT 1 FROM neris_reports r WHERE r.incident_id=? AND r.organization_id=o.id)) ORDER BY o.name");$stmt->execute([$incident['organization_id'],$incidentId,$incidentId,$incidentId]);
+            $stmt=$pdo->prepare("SELECT o.id,o.name,1 can_edit FROM organizations o WHERE (o.id=? OR EXISTS(SELECT 1 FROM incident_organizations io WHERE io.incident_id=? AND io.organization_id=o.id) OR EXISTS(SELECT 1 FROM incident_shares s WHERE s.incident_id=? AND s.organization_id=o.id AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at>NOW())) OR EXISTS(SELECT 1 FROM neris_reports r WHERE r.incident_id=? AND r.organization_id=o.id)) ORDER BY o.name");$stmt->execute([$incident['organization_id'],$incidentId,$incidentId,$incidentId]);
         }else{
             $stmt=$pdo->prepare("SELECT DISTINCT o.id,o.name,CASE WHEN uo.can_update_incidents=1 AND (o.id=? OR EXISTS(SELECT 1 FROM incident_shares s WHERE s.incident_id=? AND s.organization_id=o.id AND s.access_level IN('participate','collaborate','manager') AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at>NOW()))) THEN 1 ELSE 0 END can_edit FROM organizations o JOIN user_organizations uo ON uo.organization_id=o.id AND uo.user_id=? AND uo.is_active=1 AND uo.can_view_incidents=1 WHERE o.is_active=1 AND (o.id=? OR EXISTS(SELECT 1 FROM incident_shares s WHERE s.incident_id=? AND s.organization_id=o.id AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at>NOW()))) ORDER BY o.name");$stmt->execute([$incident['organization_id'],$incidentId,Auth::user()['id'],$incident['organization_id'],$incidentId]);
         }
@@ -34,6 +35,7 @@ final class NerisAgencyReports
     }
     public static function ensure(\PDO $pdo,int $incidentId,int $organizationId):array
     {
+        \App\Core\ModuleRegistry::requireActive('neris-reporting');
         $pdo->prepare("INSERT INTO neris_reports(incident_id,organization_id,reportability,workflow_status,schema_version,created_by,updated_by,created_at,updated_at,ownership_confirmed_at) VALUES(?,?,'not_evaluated','draft','unverified-current',?,?,NOW(),NOW(),NOW()) ON DUPLICATE KEY UPDATE id=id")->execute([$incidentId,$organizationId,Auth::user()['id'],Auth::user()['id']]);return self::report($pdo,$incidentId,$organizationId,true);
     }
     public static function units(\PDO $pdo,int $reportId):array
@@ -54,6 +56,6 @@ final class NerisAgencyReports
             if(empty($data['agency_confirmed']))$errors[]=$name.': confirm this unit responded for the selected agency.';if(($data['action_status']??'unknown')==='unknown')$errors[]=$name.': confirm actions taken or the no-action reason.';if(($data['action_status']??'')==='taken'&&empty($data['actions']))$errors[]=$name.': choose the actions this unit actually performed.';if(($data['action_status']??'')==='none'&&empty($data['no_action_reason']))$errors[]=$name.': record the no-action reason.';}
         return $errors;
     }
-    public static function invalidate(\PDO $pdo,int $reportId):void{$pdo->prepare("UPDATE neris_reports SET workflow_status='draft',validation_errors=NULL,validated_at=NULL,validated_by=NULL,updated_by=?,updated_at=NOW() WHERE id=?")->execute([Auth::user()['id'],$reportId]);}
+    public static function invalidate(\PDO $pdo,int $reportId):void{\App\Core\ModuleRegistry::requireActive('neris-reporting');$pdo->prepare("UPDATE neris_reports SET workflow_status='draft',validation_errors=NULL,validated_at=NULL,validated_by=NULL,approved_at=NULL,approved_by=NULL,updated_by=?,updated_at=NOW() WHERE id=?")->execute([Auth::user()['id'],$reportId]);}
     public static function url(int $incidentId,int $organizationId):string{return 'incidents/neris?incident_id='.$incidentId.'&organization_id='.$organizationId;}
 }

@@ -3,9 +3,10 @@ use App\Core\Auth;use App\Core\Csrf;use App\Core\Url;use App\Core\View;
 $d=$selected??null;
 ?>
 <div class="situational-admin">
+<?php if($d&&Auth::isSystemAdmin()):?><a class="btn btn-outline-danger mb-3" href="<?=Url::to('admin/situational-awareness/dashboard/delete?id='.(int)$d['id'])?>">Review dashboard deletion</a><?php endif;?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
 <div>
-<h1 class="h2 mb-1">Situation Dashboard Settings</h1><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&\App\Core\Auth::can('help-center.view')):?><a class="btn btn-sm btn-outline-secondary ms-2" href="<?=\App\Core\Url::to('help?q='.rawurlencode('Situational dashboards'))?>">Help</a><?php endif;?>
+<h1 class="h2 mb-1">Situation Dashboard Settings</h1><?php if(isset(\App\Core\ModuleRegistry::available()['help-center'])&&\App\Core\Auth::can('help-center.view')):?><a class="btn btn-sm btn-outline-secondary ms-2" href="<?=\App\Core\Url::to('help?q='.rawurlencode('Situational dashboards'))?>">Help</a><?php endif;?>
 <p class="text-secondary mb-0">Audited dashboard profiles, layouts, and HTTPS sources. Changes do not alter the standalone dashboard.</p>
 </div>
 <a class="btn btn-outline-secondary align-self-start" href="<?=Url::to('situational-awareness')?>">View dashboard</a>
@@ -157,6 +158,7 @@ $d=$selected??null;
 <select class="form-select" name="tile_type">
 <option value="external">External sources</option>
 <option value="rss_feed">RSS feed</option>
+<option value="river_gauges">River gauge monitoring</option>
 <option value="weather_alerts">Internal Weather &amp; Alerts</option>
 <option value="call_volume">Operational Metrics · Call volume</option>
 <option value="road_closures">Operational Metrics · Road closures</option>
@@ -168,6 +170,7 @@ $d=$selected??null;
 <?php endforeach;?>
 </select>
 </div>
+<?php unset($gaugeTile);require __DIR__.'/gauge-selector.php';?>
 <div class="col-md-4" data-tile-setting="organization" hidden>
 <label class="form-label">Organization scope</label>
 <select class="form-select" name="organization_id">
@@ -251,6 +254,7 @@ $d=$selected??null;
 <select class="form-select" name="tile_type" aria-label="Tile type">
 <option value="external" <?=($tile['tile_type']??'external')==='external'?'selected':''?>>External sources</option>
 <option value="rss_feed" <?=($tile['tile_type']??'')==='rss_feed'?'selected':''?>>RSS feed</option>
+<option value="river_gauges" <?=($tile['tile_type']??'')==='river_gauges'?'selected':''?>>River gauge monitoring</option>
 <option value="weather_alerts" <?=($tile['tile_type']??'external')==='weather_alerts'?'selected':''?>>Weather &amp; Alerts</option>
 <option value="call_volume" <?=($tile['tile_type']??'')==='call_volume'?'selected':''?>>Operational Metrics · Call volume</option>
 <option value="road_closures" <?=($tile['tile_type']??'')==='road_closures'?'selected':''?>>Operational Metrics · Road closures</option>
@@ -262,6 +266,7 @@ $d=$selected??null;
 <?php endforeach;?>
 </select>
 </div>
+<?php $gaugeTile=$tile;require __DIR__.'/gauge-selector.php';?>
 <div class="col-md-3" data-tile-setting="organization" hidden><label class="form-label">Organization scope</label>
 <select class="form-select" name="organization_id" aria-label="Organization scope">
 <option value="">Viewer's authorized agencies</option>
@@ -313,7 +318,8 @@ $d=$selected??null;
 </button>
 </form>
 <?php endif;?>
-<?php if(($tile['tile_type']??'external')==='weather_alerts'):?>
+<?php if(($tile['tile_type']??'external')==='river_gauges'):?><div class="alert alert-info">Shows latest readings and alert levels for the selected gauges. Agency scope and viewer permissions still apply. Requires River Gauges and river gauge view permission.</div>
+<?php elseif(($tile['tile_type']??'external')==='weather_alerts'):?>
 <div class="alert alert-info mb-0">
 <strong>Internal Weather &amp; Alerts tile.</strong> It reads permission-filtered data from the active Weather and Alerts module. Any external sources already attached to this tile are retained but not displayed while this type is selected.</div>
 <?php elseif(($tile['tile_type']??'external')==='call_volume'):?>
@@ -433,7 +439,7 @@ $d=$selected??null;
 </div>
 <script>
 (()=>{
- const organizationTypes=new Set(['call_volume','road_closures','active_users']);
+ const organizationTypes=new Set(['call_volume','road_closures','active_users','river_gauges']);
  document.querySelectorAll('[data-tile-form]').forEach(form=>{
   const type=form.querySelector('[name="tile_type"]');
   if(!type)return;
@@ -448,3 +454,5 @@ $d=$selected??null;
  });
 })();
 </script>
+
+<?php require __DIR__.'/gauge-selector-script.php';?>

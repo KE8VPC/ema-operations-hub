@@ -13,6 +13,12 @@ final class CadIngest
         if(!$profile)throw new \RuntimeException('The Active911/CAD provider profile is missing. Apply module migrations.');
         $decision=null;if($connectionId){$decision=(new RouteResolver())->resolve($pdo,$connectionId,$parsed,$context);$organizationId=$decision['organization_id'];}
         elseif($parsed['external_agency_key']){$map=$pdo->prepare('SELECT organization_id FROM cad_agency_mappings WHERE provider_profile_id=? AND LOWER(external_agency_key)=LOWER(?) AND is_active=1');$map->execute([$profile,$parsed['external_agency_key']]);$organizationId=$map->fetchColumn()?:null;$decision=['organization_id'=>$organizationId? (int)$organizationId:null,'resolution_type'=>$organizationId?'legacy_mapping':'unmatched','explanation'=>$organizationId?'Matched the legacy agency mapping.':'No legacy agency mapping matched.','matched_route_id'=>null,'matched_member_id'=>null,'context'=>['agency'=>$parsed['external_agency_key']]];}else{$organizationId=null;$decision=['organization_id'=>null,'resolution_type'=>'unmatched','explanation'=>'No connection or agency mapping was supplied.','matched_route_id'=>null,'matched_member_id'=>null,'context'=>[]];}
+        $decision['participant_organization_ids']=array_values(array_filter($decision['participant_organization_ids']??[],static fn($org)=>\App\Core\AgencyModules::allows('active911-cad',(int)$org)));
+        if($organizationId&&!\App\Core\AgencyModules::allows('active911-cad',(int)$organizationId)){
+            $organizationId=null;
+            foreach($decision['participant_organization_ids'] as $participant){$q=$pdo->prepare('SELECT 1 FROM organizations WHERE id=? AND is_active=1 AND allow_shared_dispatch_incident_creation=1');$q->execute([(int)$participant]);if($q->fetchColumn()){$organizationId=(int)$participant;break;}}
+            $decision['organization_id']=$organizationId;$decision['explanation'].=' The original agency has opted out of Active911; only enabled, consenting route participants remain eligible.';
+        }
         $canonical=json_encode($parsed,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);$hash=hash('sha256',$payload);
         $existing=$pdo->prepare('SELECT id FROM cad_events WHERE provider_profile_id=? AND payload_hash=?');$existing->execute([$profile,$hash]);$id=$existing->fetchColumn();
         if($id){
@@ -25,13 +31,13 @@ final class CadIngest
         }
         $identity=null;
         if($parsed['provider_event_id']||$parsed['cad_number']){
-            $same=$pdo->prepare('SELECT id,review_state FROM cad_events WHERE provider_profile_id=? AND ((provider_event_id IS NOT NULL AND provider_event_id=?) OR (cad_number IS NOT NULL AND cad_number=?)) ORDER BY id DESC LIMIT 1');
+            $same=$pdo->prepare('SELECT id,review_state,review_note FROM cad_events WHERE provider_profile_id=? AND ((provider_event_id IS NOT NULL AND provider_event_id=?) OR (cad_number IS NOT NULL AND cad_number=?)) ORDER BY id DESC LIMIT 1');
             $same->execute([$profile,$parsed['provider_event_id'],$parsed['cad_number']]);$identity=$same->fetch()?:null;
         }
         $pdo->beginTransaction();
         try{
             if($identity){
-                $id=(int)$identity['id'];$review=$identity['review_state']==='linked'?'linked':'pending';
+                $id=(int)$identity['id'];$review=$identity['review_state']==='linked'?'linked':(($identity['review_state']==='dismissed'&&($identity['review_note']??'')==='Site Administrator deleted linked incident')?'dismissed':'pending');
                 $sql='UPDATE cad_events SET provider_event_id=COALESCE(?,provider_event_id),cad_number=COALESCE(?,cad_number),external_agency_key=COALESCE(?,external_agency_key),organization_id=COALESCE(?,organization_id),event_type=COALESCE(?,event_type),priority=COALESCE(?,priority),place_name=COALESCE(?,place_name),address=COALESCE(?,address),city=COALESCE(?,city),map_reference=COALESCE(?,map_reference),unit_text=COALESCE(?,unit_text),details=COALESCE(?,details),latitude=COALESCE(?,latitude),longitude=COALESCE(?,longitude),dispatched_at=COALESCE(?,dispatched_at),lifecycle_state=?,review_state=?,parse_status=?,payload_hash=?,normalized_json=?,raw_payload=?,last_seen_at=NOW() WHERE id=?';
                 $pdo->prepare($sql)->execute([$parsed['provider_event_id'],$parsed['cad_number'],$parsed['external_agency_key'],$organizationId,$parsed['event_type'],$parsed['priority'],$parsed['place_name'],$parsed['address'],$parsed['city'],$parsed['map_reference'],$parsed['unit_text'],$parsed['details'],$parsed['latitude'],$parsed['longitude'],$parsed['dispatched_at'],$parsed['lifecycle_state']==='new'?'updated':$parsed['lifecycle_state'],$review,$parsed['parse_status'],$hash,$canonical,$payload,$id]);$state='updated';
             }else{

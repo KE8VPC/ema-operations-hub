@@ -15,7 +15,7 @@ final class OperationalNotifications
             foreach ($stmt->fetchAll() as $recipient) {
                 $text = "A new incident is available for your agency.\n\nIncident: {$incidentNumber}\nName: {$incidentName}\n\n{$url}";
                 $html = '<p>A new incident is available for your agency.</p><p>Incident: <strong>' . htmlspecialchars($incidentNumber, ENT_QUOTES, 'UTF-8') . '</strong><br>Name: ' . htmlspecialchars($incidentName, ENT_QUOTES, 'UTF-8') . '</p><p><a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">Open incident</a></p>';
-                EmailManager::queue((int) $recipient['id'], (string) $recipient['email'], (string) $recipient['name'], 'New incident created: ' . $incidentNumber, $text, $html, 'incident_created', 'incident-created-' . $incidentId . '-' . (int) $recipient['id']);
+                EmailManager::queue((int) $recipient['id'], (string) $recipient['email'], (string) $recipient['name'], 'New incident created: ' . $incidentNumber, $text, $html, 'incident_created', 'incident-created-' . $incidentId . '-' . (int) $recipient['id'], ['incident_number'=>$incidentNumber,'incident_name'=>$incidentName,'url'=>$url,'link_label'=>'Open incident']);
             }
         } catch (\Throwable $e) {
             ErrorHandler::log($e, 'incident-created-email');
@@ -37,7 +37,7 @@ final class OperationalNotifications
             foreach ($stmt->fetchAll() as $recipient) {
                 $text = "An incident was shared with your agency.\n\nIncident: {$incident['incident_number']}\nName: {$incident['name']}\n\n{$url}";
                 $html = '<p>An incident was shared with your agency.</p><p>Incident: <strong>' . htmlspecialchars((string) $incident['incident_number'], ENT_QUOTES, 'UTF-8') . '</strong><br>Name: ' . htmlspecialchars((string) $incident['name'], ENT_QUOTES, 'UTF-8') . '</p><p><a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">Open incident</a></p>';
-                EmailManager::queue((int) $recipient['id'], (string) $recipient['email'], (string) $recipient['name'], 'Incident shared with your agency: ' . $incident['incident_number'], $text, $html, 'incident_shared', 'incident-shared-' . $incidentId . '-' . $organizationId . '-' . (int) $recipient['id']);
+                EmailManager::queue((int) $recipient['id'], (string) $recipient['email'], (string) $recipient['name'], 'Incident shared with your agency: ' . $incident['incident_number'], $text, $html, 'incident_shared', 'incident-shared-' . $incidentId . '-' . $organizationId . '-' . (int) $recipient['id'], ['incident_number'=>$incident['incident_number'],'incident_name'=>$incident['name'],'url'=>$url,'link_label'=>'Open incident']);
             }
         } catch (\Throwable $e) {
             ErrorHandler::log($e, 'incident-shared-email');

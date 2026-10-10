@@ -1,0 +1,27 @@
+# Site Administrator recovery permissions
+
+Policy requested October 8, 2026: the Site Administrator is the site recovery authority and must be able to fix agency mistakes without waiting for an agency approval. Agency account boundaries remain unchanged. Correcting data must not silently leave other records without owners or broken references.
+
+## Initial code review and changes
+
+Auth::can previously depended entirely on stored permission assignments even for the system-admin role. A newly added module permission could therefore block a Site Administrator until assigned. The central check now grants authenticated System Administrators all permission checks. Login requirements, CSRF, disabled-module routing, storage/schema validation and individual workflow rules still apply.
+
+Organization management previously offered no permanent deletion. The new Site Administrator delete page previews linked items, requires DELETE, and rechecks references inside a transaction. Unused organizations can be permanently removed with their capability/facility/reporting identity metadata. Linked accounts, operational records and settings require resolution before deletion. This is not yet a transfer-and-purge tool.
+
+## Recovery gaps still requiring implementation
+
+- Organizations: guided transfer is implemented, including duplicate memberships/sharing, reporting identities, ownership fields without foreign keys and known agency appearance settings. Source deletion remains separate and dependency checked. Operational purge and arbitrary JSON reference repair remain pending. See ORGANIZATION-RECOVERY.md.
+- Incidents: Site Administrator permanent deletion and owning-agency correction are implemented. Reassignment previews access changes and preserves agency-specific reporting and source ownership. Module-specific record ownership correction remains pending. See INCIDENT-ADMINISTRATIVE-DELETION.md and INCIDENT-OWNING-AGENCY-CORRECTION.md.
+- EOC: Site Administrator recovery list and dependency-aware deletion require the active EOC module. Disabling hides the navigation/Help, unregisters recovery routes and blocks legacy routines. Incidents and independent SITREPs remain after reviewed deletion, and linked public status is hidden for review. Guided ownership transfer remains pending. See EOC-ADMINISTRATIVE-RECOVERY.md.
+- Approved documents: Site Administrator recovery creates an authorized correction draft or removes a document from the live catalog without waiting for an agency request. Prior snapshots/files/history remain, replacement changes require reapproval, and agency self-approval is still blocked. Module activation is required. Physical file purge and ownership transfer remain separate work. See DOCUMENT-ADMINISTRATIVE-RECOVERY.md.
+- Incident types/statuses/priorities/response categories: replacement-aware deletion is implemented with preview, active replacement, transactional updates, NERIS duplicate-suggestion handling and validation reset. See INCIDENT-SETTING-RECOVERY.md. Capability replacement and deletion now preview affected agencies, merge duplicate assignments while retaining primary designations, and block unknown dependencies. See CAPABILITY-RECOVERY.md.
+- GIS: reviewed protected-snapshot deletion clears pointers before removal; active deletion withdraws the map layer and pauses downloads. Other snapshots remain. See GIS-ADMINISTRATIVE-RECOVERY.md.
+- NERIS: Site Administrators can edit responses for inactive agencies. Context and draft-mutation routines require the active module. Draft changes clear validation and approval timestamps; snapshots remain historical and fingerprint checks invalidate old preparation/review state. Existing local reopen/review controls remain. External-provider submission recovery is not implemented. See CORE-MODULE-RECOVERY.md.
+- Active911 and Pager Audio: central permission access is now unconditional for the system-admin role; review record purge, destination reassignment and retained processing state independently of connection/rule deletion. Deleting a connection does not imply deleting its created incidents.
+- Dashboards: Site Administrator permanent deletion previews tiles, source configurations, agency shares and display settings. Disabled-module and stale-preview checks apply. Underlying operational data remains. Dashboard ownership transfer remains pending. See DASHBOARD-ADMINISTRATIVE-DELETION.md.
+- Damage assessments and weather: existing assessment delete/restore and weather settings correction remain. Controller entry points now require active modules. Damage lifecycle access for Site Administrators on inactive-agency incidents was checked locally. No permanent assessment/photo purge or weather-history reset was added.
+- Agency maps: inactive-agency editing for Site Administrators and reviewed permanent deletion are implemented. Owned features/imports/shares/activity are removed, original reference layers and other maps remain, unknown/cross-map references block deletion. Ownership transfer remains pending. See CORE-MODULE-RECOVERY.md.
+
+## Verification boundary
+
+Organization deletion was exercised against the complete local MySQL schema: unused preview, typed confirmation, linked-user blocking, rollback and actual row removal. Central permission verification checks System Administrator access with an unassigned permission and agency-role denial for the same permission. This initial review is not a completed site-wide recovery-control implementation or hosted acceptance.

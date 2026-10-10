@@ -46,7 +46,7 @@ final class EocController
     private function form(?array $activation = null): void
     {
         $ids = Auth::isSystemAdmin() ? [] : AgencyScope::organizationIds(null, $activation ? 'update' : 'create');
-        if (Auth::isSystemAdmin()) $organizations = Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        if (Auth::isSystemAdmin()) {$stmt=Database::connection()->prepare('SELECT id,name FROM organizations WHERE is_active=1 OR id=? ORDER BY name');$stmt->execute([(int)($activation['organization_id']??0)]);$organizations=$stmt->fetchAll();}
         elseif ($ids) {
             $marks = implode(',', array_fill(0, count($ids), '?'));
             $stmt = Database::connection()->prepare("SELECT id,name FROM organizations WHERE is_active=1 AND id IN ($marks) ORDER BY name");

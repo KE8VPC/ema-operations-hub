@@ -1,5 +1,7 @@
 <?php
 return [
+ ['GET','/operational-map/workspaces/delete',Modules\OperationalMap\Controllers\WorkspaceController::class,'reviewDeletion','mapping.workspaces.create'],
+ ['POST','/operational-map/workspaces/delete',Modules\OperationalMap\Controllers\WorkspaceController::class,'deleteWorkspace','mapping.workspaces.create'],
  ['GET','/public-conditions-map',Modules\OperationalMap\Controllers\PublicMapController::class,'index'],
  ['GET','/operational-map/gis/data',Modules\OperationalMap\Controllers\GisOverlayController::class,'data','mapping.view'],
  ['GET','/admin/operational-map/gis',Modules\OperationalMap\Controllers\GisController::class,'index','mapping.import'],

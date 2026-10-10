@@ -1,0 +1,1 @@
+<div class="alert alert-info"><strong>Initial ePCR draft workflow.</strong> This update records response details only. Patient identity, clinical assessments, medications, signatures and external reporting are not available. Keep patient information in your existing authorized patient-care system.</div>

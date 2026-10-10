@@ -1,0 +1,32 @@
+{
+  "id": "river-gauges",
+  "name": "Weather - River Gauges",
+  "version": "0.1.0-alpha",
+  "type": "module",
+  "description": "Agency USGS and manual water readings, local alert actions, historical CSV imports, and fixed snapshots for incidents and situation reports.",
+  "minimum_core_version": "1.3.55",
+  "namespace": "Modules\\RiverGauges\\",
+  "dependencies": [
+    "weather-alerts"
+  ],
+  "permissions": [
+    {
+      "name": "View river gauge readings",
+      "slug": "river_gauges.view",
+      "description": "View USGS and manual observations for authorized agencies"
+    },
+    {
+      "name": "Manage river gauges",
+      "slug": "river_gauges.manage",
+      "description": "Manage agency gauges and manual reports"
+    },
+    {
+      "name": "Configure USGS polling",
+      "slug": "river_gauges.configure",
+      "description": "Site Administrator provider key and polling"
+    }
+  ],
+  "routes": "routes.php",
+  "navigation": "navigation.php",
+  "health": "health.php"
+}

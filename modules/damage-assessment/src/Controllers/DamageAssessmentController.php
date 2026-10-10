@@ -16,6 +16,8 @@ use App\Core\View;
 
 final class DamageAssessmentController
 {
+    public function __construct(){\App\Core\ModuleRegistry::requireActive('damage-assessment');}
+
     public function index(): void
     {
         $showDeleted = Request::input('deleted') === '1' && Auth::can('damage_assessment.restore');

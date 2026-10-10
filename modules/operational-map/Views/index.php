@@ -2,7 +2,7 @@
 use App\Core\Auth;
 use App\Core\Url;
 use App\Core\View;
-if (isset(\App\Core\ModuleRegistry::enabled()['help-center']) && Auth::can('help-center.view')) {
+if (isset(\App\Core\ModuleRegistry::available()['help-center']) && Auth::can('help-center.view')) {
     echo '<div class="mb-2"><a class="btn btn-sm btn-outline-secondary" href="'.View::e(Url::to('help?q='.rawurlencode('Using the operational map'))).'">Help</a></div>';
 }
 $hydrants=array_values(array_filter($renderFeatures,static fn(array $feature):bool=>($feature['properties']['category']??'')==='hydrant'&&($feature['geometry']['type']??'')==='Point'));

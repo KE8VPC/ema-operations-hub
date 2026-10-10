@@ -1,0 +1,9 @@
+<?php use App\Core\{Csrf,Url,View};?>
+<h1 class="h2">Delete dashboard: <?=View::e($preview['dashboard']['name'])?></h1>
+<p>Owner: <?=View::e($preview['owner'])?></p>
+<p>This permanently removes the dashboard, its <?=$preview['tiles']?> tiles, <?=$preview['sources']?> external-source configurations, <?=$preview['shares']?> agency shares and <?=$preview['settings']?> display settings. Incidents, weather alerts, road closures, accounts and external provider content remain.</p>
+<?php if($preview['dashboard']['is_default']):?><div class="alert alert-warning">This is the default dashboard. Select a new default afterward. Without one, the viewer uses its first available dashboard; if none remain, it shows no dashboard.</div><?php endif;?>
+<p>Saved links to this dashboard will stop working. This action cannot be undone through the dashboard editor.</p>
+<?php if($preview['unknown']):?><div class="alert alert-warning">An additional dependency needs review. Deletion is blocked.</div><?php else:?>
+<form class="card card-body" method="post" action="<?=Url::to('admin/situational-awareness/dashboard/delete')?>"><?=Csrf::field()?><input type="hidden" name="id" value="<?=(int)$preview['dashboard']['id']?>"><input type="hidden" name="fingerprint" value="<?=View::e($preview['fingerprint'])?>"><label class="form-label" for="reason">Reason</label><textarea class="form-control mb-3" id="reason" name="reason" required maxlength="1000"></textarea><label class="form-label" for="confirm">Type DELETE</label><input class="form-control mb-3" id="confirm" name="confirmation" required pattern="DELETE" autocomplete="off"><button class="btn btn-danger align-self-start">Delete dashboard</button></form>
+<?php endif;?><a class="btn btn-outline-secondary mt-3" href="<?=Url::to('admin/situational-awareness?dashboard='.(int)$preview['dashboard']['id'])?>">Cancel</a>

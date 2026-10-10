@@ -1,5 +1,7 @@
 <?php
 return [
+ ['GET','/neris-reports/suggestions',App\Controllers\AgencyAdminController::class,'suggestions','neris_reports.view'],
+ ['GET','/neris-reports',Modules\NerisReporting\Controllers\NerisListController::class,'index','neris_reports.view'],
  ['GET','/incidents/neris/prepare',Modules\NerisReporting\Controllers\NerisPreparationController::class,'form',null],
  ['POST','/incidents/neris/prepare',Modules\NerisReporting\Controllers\NerisPreparationController::class,'prepare',null],
  ['GET','/incidents/neris/package',Modules\NerisReporting\Controllers\NerisPreparationController::class,'download',null],

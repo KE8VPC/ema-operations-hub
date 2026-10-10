@@ -1,34 +1,37 @@
 # Preconfigured fresh testing installation
 
-## First: save configuration on the current site
+This guide applies to the OPSHUB Core Refresh clean-install package dated October 9, 2026. A full installer is for a new empty directory and database; use the separate cumulative update ZIP for your existing site.
 
-Upload configuration-backup-update-20261008.zip into the existing site root. No database migration is required for the backup tool. Open Administration > Configuration backup. Enter a passphrase of at least 16 characters twice. Select Include protected connection credentials to preserve Active911 refresh/cached access tokens, agency Google credentials and SMTP/OHGO/shared Google application secrets. Download the encrypted .opshub backup. Keep two copies and keep the passphrase separately.
+## Save the existing site first
 
-This does not modify live calls or settings. The backup is encrypted as a whole and contains no installation key, database password, user password, two-factor secret or account data. Without Include credentials, connections will need credentials entered again after restoration. Source tokens can still expire or be revoked by the provider; restoring does not create or validate provider tokens.
+Keep the current files and database recoverable. Open System > Data backups and download a full site backup before retiring anything. It preserves operational records and local files; it is separate from a configuration transfer.
 
-## What is included
+For a preconfigured fresh site with no old calls, open System > Configuration backup. Enter a passphrase of at least 16 characters twice. Select **Include users, roles and agency memberships** to retain accounts, custom roles, memberships and enrolled authenticator material. Select **Include protected connection credentials** separately if Active911, Google and other provider secrets should transfer. Download the encrypted .opshub file, keep two copies, and store its passphrase separately.
 
-Site presentation/footer/public-home preferences, selected provider preferences, agency profiles/contact details and relationships, agency capabilities/facilities/reporting identifiers, local incident labels/statuses/priorities, Active911 providers/connections/subgroups/routes/participants/value mappings/keyword rules, pager rules and recurring ignore schedules, dashboard definitions/tiles/sources/shares, GIS source definitions, EOC status profile definitions, agency Google setup and module enable/disable preferences.
+A file exported before account transfer was added cannot gain its accounts afterward. Re-export from the retained source site with the users option selected. Preview clearly reports whether accounts are present.
 
-The explicit configuration allowlist is app/data/configuration-backup-tables.json. Runtime diagnostics, cursors and job leases are excluded. Agency IDs and agency appearance keys are remapped; other configuration IDs are retained to preserve configuration links. Source administrator ownership maps to the new setup administrator agency.
+## Included and excluded
 
-## What is excluded
+Configuration transfer includes agency profiles, capabilities, facilities, reporting identifiers, sharing rules, incident labels, Active911 setup and call rules, pager rules/schedules, dashboard definitions, GIS source definitions, module preferences and eligible site settings. Optional accounts include password hashes, custom roles, memberships, notification preferences and protected enrolled two-factor material. Optional credentials are re-encrypted for the destination installation. See ACCOUNT-AND-ROLE-TRANSFER.md for details.
 
-User accounts, passwords, invitations, memberships, custom roles/role assignments and two-factor recovery data; incidents, dispatch calls and audio history/files; NERIS reports/packages, SITREPs and EOC records/status history; damage assessments, documents and uploaded attachments; imported GIS/map features and import runs; weather alerts, queues and audit history; logos and other files; local config/app.php, installation encryption key, database credentials and cron/service credentials.
+It excludes incidents, dispatch/audio history, NERIS responses and snapshots, SITREPs/EOC activity, damage assessments, controlled documents and attachments, imported GIS features/runs, weather history, queues and audit history. Files such as logos are not included. Database passwords, the original installation key and active sessions are not transferred.
 
-Save any documents/logos and approved GIS snapshot downloads separately if required. Reinvite agency users and review their access after restore. This is not a substitute for a full database/files backup when preserving operational history.
+Save documents/logos separately if needed. Download approved GIS snapshot backups to restore map data without downloading it from the provider again. This transfer is not a full database/files restore.
 
-## Fresh install
+## Fresh installation
 
-1. Keep a recoverable copy of the old site and database. Do not erase them before downloading and checking the configuration backup.
-2. Extract ema-operations-hub-1.3.55-fresh-install-20261008.zip into an empty site root. The ZIP includes protected storage/cache, storage/logs and storage/uploads placeholders. It includes no local configuration or call data.
-3. Use a new empty database; do not point first-run setup at the old database. Complete setup with a new administrator login, the correct public HTTPS base URL/path and named timezone. Select the same modules used on the source site; Help is core.
-4. Open Configuration backup and preview the encrypted .opshub file with its passphrase. Resolve missing modules/migrations. Restore is blocked unless only the setup account/agency exists, operational tables are empty and all jobs are off.
-5. Review the agency names and configuration section counts. Type RESTORE and apply. The setup agency is replaced by the source administrator agency details; its new account remains. Other agencies are created and links remapped.
-6. Check settings, Active911 ownership/routes/keywords, pager schedules and dashboards. Reinvite users, reupload logos/documents and import saved GIS snapshot files as needed. The pager audio folder is deliberately cleared; enter the correct new server path.
-7. Scheduled jobs, pseudo-cron, Active911 polling, pager scanning, NWS/OHGO ingestion and email delivery remain disabled. After checking the setup, enable selected connections/jobs for testing. Existing valid cached Active911 tokens are restored, not automatically regenerated. Provider calls are not made by the backup or restore tool.
-8. Only after these checks should the old hosted files/database be retired. The supplied packages do not delete or clear the existing installation.
+1. Extract **opshub-core-refresh-fresh-install-20261009-r2.zip** into a new empty site directory. Protected storage/cache, storage/logs and storage/uploads placeholders are included. No local configuration, credentials or operational data are included.
+2. Create a new empty MySQL database and give the database user access to it in DreamHost. Use the exact database name and host supplied by hosting. Complete setup with your named timezone, HTTPS address/path and a new administrator login. Select modules needed for the source configuration; Help remains core.
+3. Open Configuration backup and preview the encrypted transfer file. Resolve missing module storage or permissions before applying it. The destination must still have only its setup account/agency, empty operational tables and all scheduled jobs off.
+4. Review the agency and account counts. Type RESTORE and apply. Source agency/user/role IDs are remapped. The exporting administrator maps to the new setup administrator; that account keeps its new login credentials and authenticator. Other accounts retain their password hashes and transferred security settings.
+5. Check accounts, custom roles, agency memberships and denials. Check Active911 ownership, routes and keywords, pager schedules, dashboards and appearance. Reupload required logos/documents and restore saved GIS backups for review. Re-enter the correct pager audio server folder.
+6. Polling, scanning, pseudo-cron and email delivery stay off after restore. Enable only the services you have checked. Restored tokens may have expired or been revoked; restoration does not contact providers or generate tokens.
+7. Keep the previous installation until hosted acceptance succeeds. Neither package erases the existing site or database.
 
-## Verification
+## Full recovery instead of a fresh data reset
 
-Local tests exercise production encryption/authentication, wrong passwords and tampering, secret omission/portability across new installation keys, ID remapping, configuration restoration, existing-record/repeated-restore blocking and transaction rollback. Local encryption/SQLite checks do not establish hosted MySQL or complete first-run acceptance; verify preview/restoration on the fresh test database before retiring the old install.
+Use a full encrypted site backup when preserving operational records. The included tools/restore-site-backup.php is an isolated command-line recovery tool for an empty destination, not a browser upload or agency merge tool. Follow DATA-BACKUPS.md and retain the original backup/key material as directed. Agency backups are owned-data exports and cannot automatically merge into a site.
+
+## Acceptance boundary
+
+Use CORE-REFRESH-ACCEPTANCE-20261009.md for the hosted checks. Local clean-install verification does not establish DreamHost, mobile, email/provider or live-ingestion acceptance. This package is a Core Refresh testing build; no new release milestone or version bump is declared.

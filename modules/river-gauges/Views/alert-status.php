@@ -1,0 +1,4 @@
+<?php use App\Core\View;
+$status=$alertStatuses[$station['id']];$color=match($status['state']){'critical'=>'danger','warning','advisory','unknown'=>'warning','normal'=>'success',default=>'secondary'};?>
+<p class="mb-2"><span class="badge text-bg-<?=$color?>"><?=View::e($status['label'])?></span><?php if($status['uncertain']):?> <span class="small">Some configured measurements are stale or missing.</span><?php endif;?></p>
+<?php if(!empty($showAlertDetails)):?><ul class="small"><?php foreach($status['rules'] as $result):?><li><?=View::e($result['name'])?>: <?=View::e($result['state']==='current'?($result['triggered']?'Triggered — '.ucfirst($result['severity']):'Within limit'):ucfirst($result['state']).($result['triggered']?' — last recorded reading met this level':''))?></li><?php endforeach;?></ul><?php endif;?>

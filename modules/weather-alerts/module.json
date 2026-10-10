@@ -1,15 +1,23 @@
 {
   "id": "weather-alerts",
-  "name": "Weather and Alerts",
+  "name": "Weather",
   "version": "0.4.1-alpha",
   "type": "module",
-  "description": "Official NWS alert ingestion, lifecycle history, validated map geometry, acknowledgment, controlled public publication, and permission-aware dashboard data.",
+  "description": "NWS weather alerts, river monitoring navigation and a planned CoCoRaHS precipitation section.",
   "minimum_core_version": "1.3.18",
   "namespace": "Modules\\WeatherAlerts\\",
   "dependencies": [],
   "permissions": [
-    {"name":"View weather alerts","slug":"weather_alerts.view","description":"View internally stored weather alerts and provider status"},
-    {"name":"Manage weather alerts","slug":"weather_alerts.manage","description":"Configure NWS monitoring and run approved alert polling"}
+    {
+      "name": "View weather alerts",
+      "slug": "weather_alerts.view",
+      "description": "View internally stored weather alerts and provider status"
+    },
+    {
+      "name": "Manage weather alerts",
+      "slug": "weather_alerts.manage",
+      "description": "Configure NWS monitoring and run approved alert polling"
+    }
   ],
   "routes": "routes.php",
   "navigation": "navigation.php",

@@ -52,6 +52,7 @@ final class AdminController
  {
   Auth::requirePermission('audit.view');$pdo=Database::connection();$perPage=25;$total=(int)$pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn();$page=max(1,(int)Request::input('page',1));$lastPage=max(1,(int)ceil($total/$perPage));$page=min($page,$lastPage);$offset=($page-1)*$perPage;
   $stmt=$pdo->prepare('SELECT a.*,u.name user_name,o.name organization_name FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id LEFT JOIN organizations o ON o.id=a.organization_id ORDER BY a.created_at DESC,a.id DESC LIMIT :limit OFFSET :offset');$stmt->bindValue(':limit',$perPage,\PDO::PARAM_INT);$stmt->bindValue(':offset',$offset,\PDO::PARAM_INT);$stmt->execute();$logs=$stmt->fetchAll();$from=$total?$offset+1:0;$to=min($offset+$perPage,$total);
-  View::render('admin/audit',compact('logs','page','lastPage','perPage','total','from','to'));
+  $grouped=Request::input('view','grouped')!=='individual';$rows=\App\Core\AuditPresentation::rows($logs,$grouped);
+  View::render('admin/audit',compact('logs','rows','grouped','page','lastPage','perPage','total','from','to'));
  }
 }

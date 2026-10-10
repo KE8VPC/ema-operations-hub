@@ -4,7 +4,7 @@ use App\Core\Url;
 ?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
     <div>
-        <h1 class="h2 mb-1">Situational Awareness Dashboard</h1><?php if(isset(\App\Core\ModuleRegistry::enabled()['help-center'])&&\App\Core\Auth::can('help-center.view')):?><a class="btn btn-sm btn-outline-secondary ms-2" href="<?=\App\Core\Url::to('help?q='.rawurlencode('Situational dashboards'))?>">Help</a><?php endif;?>
+        <h1 class="h2 mb-1">Situational Awareness Dashboard</h1><?php if(isset(\App\Core\ModuleRegistry::available()['help-center'])&&\App\Core\Auth::can('help-center.view')):?><a class="btn btn-sm btn-outline-secondary ms-2" href="<?=\App\Core\Url::to('help?q='.rawurlencode('Situational dashboards'))?>">Help</a><?php endif;?>
         <p class="text-secondary mb-0">A permission-aware common display for approved operational information sources.</p>
     </div>
     <?php if(Auth::can('situational_awareness.wallboard')): ?>

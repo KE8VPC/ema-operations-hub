@@ -12,6 +12,13 @@ use Modules\SituationalAwareness\DashboardRepository;
 
 final class DashboardController
 {
+    public function riverGauges():void
+    {
+        if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
+        $tile=DashboardRepository::tile((int)Request::input('tile'));$dashboard=$tile?DashboardRepository::find((int)$tile['dashboard_id']):null;
+        if(!$tile||$tile['tile_type']!=='river_gauges'||!$tile['is_enabled']||!$dashboard||!$dashboard['is_enabled']||!DashboardRepository::canAccess($dashboard))throw new \App\Core\HttpException(404,'River monitoring tile not found.');
+        header('Cache-Control: no-store, private');header('Content-Type: text/html; charset=UTF-8');$riverData=\Modules\SituationalAwareness\RiverMonitor::current(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,\Modules\SituationalAwareness\RiverMonitor::selected((int)$tile['id']));View::renderModulePartial('situational-awareness','river-content',compact('riverData'));
+    }
     public function rss():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');

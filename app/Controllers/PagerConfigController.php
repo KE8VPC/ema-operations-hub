@@ -16,9 +16,18 @@ final class PagerConfigController
 {
     private const ACTIONS = ['auto_create', 'create_candidate', 'attach_existing', 'review', 'ignore'];
 
+    public function deleteRule():void
+    {
+        \App\Core\ModuleRegistry::requireActive('pager-audio');\App\Core\AgencyModules::requireForUser('pager-audio');
+        Auth::requireLogin();if(!Auth::isSystemAdmin())throw new HttpException(403,'Only the Site Administrator can remove stored pager rules.');
+        if(Request::isPost()){Csrf::verify();\App\Core\PagerRuleDeletion::delete((int)Request::input('id'),trim((string)Request::input('confirmation')));Session::flash('success','Pager rule permanently deleted.');Url::redirect('admin/organizations/form?id='.(int)Request::input('organization_id'));}
+        $preview=\App\Core\PagerRuleDeletion::preview((int)Request::input('id'));View::render('admin/pager-rule-delete',$preview);
+    }
+
     public function index(): void
     {
         Auth::requirePermission('pager_config.manage');
+        \App\Core\ModuleRegistry::requireActive('pager-audio');\App\Core\AgencyModules::requireForUser('pager-audio');
         if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global pager rules require a System Administrator.');
         $pdo = Database::connection();
         $rules = $pdo->query('SELECT r.*,o.name organization_name,t.name type_name,s.name status_name,p.name priority_name FROM pager_mp3_rules r JOIN organizations o ON o.id=r.organization_id LEFT JOIN incident_types t ON t.id=r.default_type_id LEFT JOIN incident_statuses s ON s.id=r.default_status_id LEFT JOIN incident_priorities p ON p.id=r.default_priority_id ORDER BY r.display_name')->fetchAll();
@@ -54,6 +63,7 @@ final class PagerConfigController
     public function saveRule(): void
     {
         Auth::requirePermission('pager_config.manage');
+        \App\Core\ModuleRegistry::requireActive('pager-audio');\App\Core\AgencyModules::requireForUser('pager-audio');
         if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global pager rules require a System Administrator.');
         Csrf::verify();
         $pdo = Database::connection();
@@ -88,6 +98,7 @@ final class PagerConfigController
     public function saveSchedule(): void
     {
         Auth::requirePermission('pager_config.manage');
+        \App\Core\ModuleRegistry::requireActive('pager-audio');\App\Core\AgencyModules::requireForUser('pager-audio');
         if (!Auth::isSystemAdmin()) throw new HttpException(403, 'Global pager rules require a System Administrator.');
         Csrf::verify();
         $pdo = Database::connection();

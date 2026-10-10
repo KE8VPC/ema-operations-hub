@@ -1,5 +1,7 @@
 <?php
 return [
+ ['GET','/procedures/admin-recovery',Modules\AgencyProcedures\Controllers\RecoveryController::class,'index','procedures.manage'],
+ ['POST','/procedures/admin-recovery',Modules\AgencyProcedures\Controllers\RecoveryController::class,'index','procedures.manage'],
  ['GET','/procedures/change-requests',Modules\AgencyProcedures\Controllers\ChangeRequestController::class,'index','procedures.view'],
  ['POST','/procedures/change-requests/create',Modules\AgencyProcedures\Controllers\ChangeRequestController::class,'create','procedures.manage'],
  ['POST','/procedures/change-requests/decide',Modules\AgencyProcedures\Controllers\ChangeRequestController::class,'decide','procedures.approve'],

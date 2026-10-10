@@ -34,6 +34,8 @@ final class PagerScanner
         foreach (new \DirectoryIterator($path) as $file) {
             if ($result['scanned'] >= $limit) break;
             if (!$file->isFile() || $file->isLink() || strtolower($file->getExtension()) !== 'mp3') continue;
+            // Agency opt-outs must not use the scan budget needed by enabled agencies.
+            try{$preview=$this->parse($file->getFilename(),(string)($settings['source_timezone']??Config::get('app.timezone','America/New_York')));$rules=$preview?FilenameProfiles::matchingRules($preview['agency_key'],$this->filenameRules):[];if($rules&&!array_filter($rules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id']))){$result['waiting']++;continue;}}catch(\Throwable){}
             $result['scanned']++;
             try {
                 if (time() - $file->getMTime() < $age) {
@@ -44,8 +46,7 @@ final class PagerScanner
                 $stmt = $pdo->prepare('SELECT id FROM pager_audio_files WHERE source_fingerprint=?');
                 $stmt->execute([$fingerprint]);
                 if ($stmt->fetchColumn()) continue;
-                $this->import($file, $fingerprint, $settings);
-                $result['imported']++;
+                if($this->import($file, $fingerprint, $settings))$result['imported']++;else $result['waiting']++;
             } catch (\Throwable $e) {
                 $result['errors']++;
                 \App\Core\ErrorHandler::log($e, 'pager-audio');
@@ -61,11 +62,13 @@ final class PagerScanner
         $stmt = $pdo->prepare('SELECT * FROM pager_mp3_rules WHERE id=? AND is_active=1');
         $stmt->execute([$ruleId]);
         $rule = $stmt->fetch();
+        if($rule&&!\App\Core\AgencyModules::allows('pager-audio',(int)$rule['organization_id']))return ['scanned'=>0,'imported'=>0,'waiting'=>1,'errors'=>0,'message'=>'Audio intake is off for this agency.'];
         if (!$rule) throw new \RuntimeException('The approved Pager Audio rule is missing or inactive.');
         $stmt = $pdo->prepare("SELECT * FROM pager_audio_files WHERE agency_candidate_id=? AND incident_id IS NULL AND status<>'duplicate' ORDER BY COALESCE(paged_at,detected_at),id");
         $stmt->execute([$candidateId]);
         $result = ['reviewed' => 0, 'linked' => 0, 'created' => 0, 'ignored' => 0, 'errors' => 0];
         foreach ($stmt->fetchAll() as $record) {
+            if($record['status']==='ignored'&&($record['decision_reason']??'')==='Site Administrator deleted linked incident'){$result['ignored']++;continue;}
             try {
                 if (!$record['paged_at']) throw new \RuntimeException('The recording does not contain a valid page timestamp.');
                 $pagedAt = PagerTimestamp::operationalFromStorage((string) $record['paged_at']);
@@ -98,7 +101,7 @@ final class PagerScanner
         return $result;
     }
 
-    private function import(\DirectoryIterator $file, string $fingerprint, array $settings): void
+    private function import(\DirectoryIterator $file, string $fingerprint, array $settings): bool
     {
         $pdo = Database::connection();
         $parsed = $this->parse($file->getFilename(), (string) ($settings['source_timezone'] ?? Config::get('app.timezone', 'America/New_York')));
@@ -108,6 +111,8 @@ final class PagerScanner
         $status = 'review';
         $reason = null;
         $matchedRules = $parsed ? FilenameProfiles::matchingRules($parsed['agency_key'], $this->filenameRules) : [];
+        if($parsed&&$matchedRules&&count(array_filter($matchedRules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id'])))===0)return false;
+        $matchedRules=array_values(array_filter($matchedRules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id'])));
         if (!$parsed) {
             $status = $this->filenameStatus === 'unmatched' ? 'malformed' : 'review';
             $reason = match ($this->filenameStatus) {
@@ -174,6 +179,7 @@ final class PagerScanner
         Audit::log('pager_audio.detected', 'pager_audio', $id, ['agency_key' => $parsed['agency_key'] ?? null, 'status' => $status, 'source_paged_at' => isset($parsed['source_paged_at']) ? $parsed['source_paged_at']->format(DATE_ATOM) : null, 'operational_paged_at' => isset($parsed['paged_at']) ? $parsed['paged_at']->format(DATE_ATOM) : null]);
         EventBus::publish('pager.audio_detected', 'pager_audio', $id, $rule ? (int) $rule['organization_id'] : null, ['file_name' => $file->getFilename(), 'agency_key' => $parsed['agency_key'] ?? null, 'paged_at' => isset($parsed['paged_at']) ? $parsed['paged_at']->format(DATE_ATOM) : null, 'status' => $status]);
         if ($rule) $this->queueDetectionNotices($id, (int) $rule['organization_id'], (string) $rule['display_name'], $file->getFilename(), $status, (string)($settings['source_public_url'] ?? ''));
+        return true;
     }
 
     private function queueDetectionNotices(int $audioId, int $organizationId, string $ruleName, string $fileName, string $status, string $sourcePublicUrl): void
@@ -189,7 +195,7 @@ final class PagerScanner
             foreach ($stmt->fetchAll() as $recipient) {
                 $text = "New pager audio was detected for {$ruleName}.\n\nFile: {$fileName}\nReview status: {$status}\n\n{$url}";
                 $html = '<p>New pager audio was detected for <strong>' . htmlspecialchars($ruleName, ENT_QUOTES, 'UTF-8') . '.</strong></p><p>File: ' . htmlspecialchars($fileName, ENT_QUOTES, 'UTF-8') . '<br>Review status: ' . htmlspecialchars($status, ENT_QUOTES, 'UTF-8') . '</p><p><a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">Open Pager Audio</a></p>';
-                EmailManager::queue((int) $recipient['id'], (string) $recipient['email'], (string) $recipient['name'], $agencyName . ' paged', $text, $html, 'pager_detected', 'pager-detected-' . $audioId . '-' . (int) $recipient['id']);
+                EmailManager::queue((int) $recipient['id'], (string) $recipient['email'], (string) $recipient['name'], $agencyName . ' paged', $text, $html, 'pager_detected', 'pager-detected-' . $audioId . '-' . (int) $recipient['id'], ['agency'=>$agencyName,'rule_name'=>$ruleName,'file_name'=>$fileName,'status'=>$status,'url'=>$url,'link_label'=>'Open Pager Audio']);
             }
         } catch (\Throwable $e) {
             ErrorHandler::log($e, 'pager-audio-email');
@@ -255,7 +261,7 @@ final class PagerScanner
         try {
             $pdo->prepare('INSERT INTO incidents(organization_id,incident_number,name,type_id,status_id,priority_id,description,is_restricted,reported_at,opened_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,0,?,?,?,?,NOW(),NOW())')->execute([$rule['organization_id'], $number, $rule['display_name'] . ' Pager Dispatch', $rule['default_type_id'], $rule['default_status_id'], $rule['default_priority_id'], 'Automatically created from pager audio.', $pagedAt->format('Y-m-d H:i:s'), $pagedAt->format('Y-m-d H:i:s'), $userId, $userId]);
             $incidentId = (int) $pdo->lastInsertId();
-            IncidentSharing::applyAutomatic($incidentId, (int) $rule['organization_id'], false, $userId);
+            IncidentSharing::applyAutomatic($incidentId, (int) $rule['organization_id'], false, $userId,'pager-audio');
             $pdo->prepare("UPDATE pager_audio_files SET incident_id=?,status='created',decision_reason=?,updated_at=NOW() WHERE id=?")->execute([$incidentId, 'Automatically created incident ' . $number, $audioId]);
             $pdo->commit();
         } catch (\Throwable $e) {
