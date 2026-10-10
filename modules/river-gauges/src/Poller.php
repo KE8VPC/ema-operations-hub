@@ -6,7 +6,7 @@ final class Poller
 {
  public function poll():array
  {
-  ModuleRegistry::requireActive('river-gauges');$pdo=Database::connection();$stations=$pdo->query("SELECT * FROM river_gauge_stations s WHERE ".\App\Core\AgencyModules::sql('river-gauges','s.organization_id')." AND is_enabled=1 AND usgs_id IS NOT NULL ORDER BY COALESCE(last_checked_at,'1970-01-01'),id LIMIT 5")->fetchAll();$result=['message'=>'USGS gauge check completed.','scanned'=>count($stations),'imported'=>0,'updated'=>0,'unchanged'=>0,'skipped'=>0,'errors'=>0];
+  ModuleRegistry::requireActive('river-gauges');$pdo=Database::connection();$stations=$pdo->query("SELECT * FROM river_gauge_stations s WHERE ".\App\Core\AgencyModules::sql('river-gauges','s.organization_id')." AND ".\App\Core\AgencyAutomation::sql('river','s.organization_id')." AND is_enabled=1 AND usgs_id IS NOT NULL ORDER BY COALESCE(last_checked_at,'1970-01-01'),id LIMIT 5")->fetchAll();$result=['message'=>'USGS gauge check completed.','scanned'=>count($stations),'imported'=>0,'updated'=>0,'unchanged'=>0,'skipped'=>0,'errors'=>0];
   foreach($stations as $station){try{$counts=$this->refreshDetailed($station);foreach(['imported','updated','unchanged','skipped'] as $key)$result[$key]+=$counts[$key];}catch(HttpException $e){if($e->status===409)$result['skipped']++;else $result['errors']++;}catch(\Throwable){$result['errors']++;}}
   return $result;
  }

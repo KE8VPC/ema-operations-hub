@@ -1,6 +1,7 @@
 <?php
 use Modules\RiverGauges\Controllers\GaugeController;
 return [
+ ['POST','/river-gauges/snapshot/delete',\Modules\RiverGauges\Controllers\SnapshotController::class,'delete','river_gauges.manage'],
  ['POST','/river-gauges/snapshot/save',\Modules\RiverGauges\Controllers\SnapshotController::class,'save','river_gauges.manage'],
  ['GET','/river-gauges/snapshot',\Modules\RiverGauges\Controllers\SnapshotController::class,'view','river_gauges.view'],
  ['GET','/river-gauges/csv',\Modules\RiverGauges\Controllers\ManualCsvController::class,'index','river_gauges.manage'],

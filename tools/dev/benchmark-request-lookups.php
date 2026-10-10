@@ -1,0 +1,5 @@
+<?php
+declare(strict_types=1);require $argv[1].'/app/bootstrap.php';use App\Core\{AgencyModules,Config,Database,Settings};
+if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only');$pdo=Database::connection();$key='benchmark.lookup.'.bin2hex(random_bytes(5));
+$selects=static function()use($pdo):int{$row=$pdo->query("SHOW SESSION STATUS LIKE 'Com_select'")->fetch();return (int)$row['Value'];};
+try{$start=$selects();for($i=0;$i<40;$i++)AgencyModules::sql('river-gauges','s.organization_id');$moduleQueries=$selects()-$start;Settings::get($key);$start=$selects();for($i=0;$i<25;$i++){Settings::set($key,(string)$i,1);if(Settings::get($key)!==(string)$i)throw new RuntimeException('Setting cache stale');}$settingQueries=$selects()-$start;echo json_encode(['module_filter_checks'=>40,'module_metadata_selects'=>$moduleQueries,'setting_write_read_pairs'=>25,'setting_reload_selects'=>$settingQueries])."\n";}finally{$pdo->prepare('DELETE FROM app_settings WHERE setting_key=?')->execute([$key]);}

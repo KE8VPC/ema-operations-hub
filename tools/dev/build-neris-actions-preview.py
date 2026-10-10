@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 root=Path(__file__).resolve().parents[2]
-reference=json.loads((root/'app/data/neris/response-reference-1.5.1.json').read_text(encoding='utf-8'))
+reference=json.loads((root/'modules/neris-reporting/data/response-reference-1.5.1.json').read_text(encoding='utf-8'))
 actions=reference['schemas']['TypeActionTacticValue']['enum']
 def label(code):
     return ' / '.join(part.replace('_',' ').title() for part in code.split('||'))

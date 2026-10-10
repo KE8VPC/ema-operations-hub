@@ -180,7 +180,7 @@ final class BackupVault
     public static function tick():array
     {
         $pdo=Database::connection();$scopes=[null];foreach($pdo->query('SELECT id FROM organizations WHERE is_active=1 ORDER BY id')->fetchAll(\PDO::FETCH_COLUMN) as $id)$scopes[]=(int)$id;
-        foreach($scopes as $id){$q=$pdo->prepare('SELECT MAX(created_at) FROM core_backups WHERE organization_id <=> ?');$q->execute([$id]);$last=$q->fetchColumn();if($last&&strtotime($last)>time()-604800)continue;
+        foreach($scopes as $id){if($id!==null&&!AgencyAutomation::allows('backup',(int)$id))continue;$q=$pdo->prepare('SELECT MAX(created_at) FROM core_backups WHERE organization_id <=> ?');$q->execute([$id]);$last=$q->fetchColumn();if($last&&strtotime($last)>time()-604800)continue;
             $result=self::create($id);return ['message'=>'Weekly '.($id?'agency':'site').' backup saved. Tables: '.$result['tables'].'; files: '.$result['files'].'; missing files: '.$result['missing'].'.','scanned'=>1,'imported'=>1,'errors'=>$result['missing']?1:0];}
         return ['message'=>'Weekly backups are current.','scanned'=>0,'imported'=>0,'errors'=>0];
     }

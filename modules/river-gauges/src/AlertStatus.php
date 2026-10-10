@@ -10,6 +10,14 @@ final class AlertStatus
  {
   $q=Database::connection()->prepare("SELECT r.* FROM river_gauge_readings r WHERE r.station_id=? AND NOT EXISTS (SELECT 1 FROM river_gauge_readings newer WHERE newer.station_id=r.station_id AND newer.source=r.source AND newer.parameter_code=r.parameter_code AND newer.unit=r.unit AND (r.source='Manual' OR newer.series_id=r.series_id) AND (newer.observed_at>r.observed_at OR (newer.observed_at=r.observed_at AND newer.id>r.id))) ORDER BY r.observed_at DESC,r.id DESC");$q->execute([$station]);return $q->fetchAll();
  }
+ /** Caller supplies station IDs already selected through agency scope. No persistent data cache. */
+ public static function forStations(array $stations):array
+ {
+  $ids=array_values(array_unique(array_filter(array_map('intval',$stations),static fn($id)=>$id>0)));if(count($ids)>100)throw new \LogicException('Gauge status batch exceeds 100 stations.');$out=['readings'=>array_fill_keys($ids,[]),'rules'=>array_fill_keys($ids,[])];if(!$ids)return $out;
+  $marks=implode(',',array_fill(0,count($ids),'?'));$pdo=Database::connection();
+  $q=$pdo->prepare("SELECT r.* FROM river_gauge_readings r WHERE r.station_id IN ($marks) AND NOT EXISTS (SELECT 1 FROM river_gauge_readings newer WHERE newer.station_id=r.station_id AND newer.source=r.source AND newer.parameter_code=r.parameter_code AND newer.unit=r.unit AND (r.source='Manual' OR newer.series_id=r.series_id) AND (newer.observed_at>r.observed_at OR (newer.observed_at=r.observed_at AND newer.id>r.id))) ORDER BY r.observed_at DESC,r.id DESC");$q->execute($ids);foreach($q->fetchAll() as $row)$out['readings'][(int)$row['station_id']][]=$row;
+  $q=$pdo->prepare("SELECT r.*,a.email_enabled,a.incident_enabled,a.incident_type_id,a.incident_status_id,a.incident_priority_id,a.configured_by FROM river_gauge_alert_rules r LEFT JOIN river_gauge_alert_actions a ON a.rule_id=r.id WHERE r.station_id IN ($marks) ORDER BY r.id");$q->execute($ids);foreach($q->fetchAll() as $row)$out['rules'][(int)$row['station_id']][]=$row;return $out;
+ }
  public static function evaluate(array $station,array $readings,array $rules,?int $now=null):array
  {
   $now??=time();$items=[];$rank=0;$uncertain=false;$enabled=0;$ranks=['advisory'=>1,'warning'=>2,'critical'=>3];

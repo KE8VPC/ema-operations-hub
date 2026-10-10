@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
 namespace Modules\RiverGauges;
-use App\Core\{AgencyScope,Auth,Config,Database,HttpException,ModuleRegistry};
+use App\Core\{AgencyScope,Audit,Auth,Config,Database,HttpException,ModuleRegistry};
 final class Snapshots
 {
- public static function ready():bool{return (bool)Database::connection()->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='river_gauge_snapshots'")->fetchColumn();}
+ private static bool $schemaReady=false;
+ public static function ready():bool{if(self::$schemaReady)return true;return self::$schemaReady=(bool)Database::connection()->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='river_gauge_snapshots'")->fetchColumn();}
  public static function capture(int $stationId,?int $incidentId,string $title,string $notes,int $user,bool $includeGraph=false,int $graphHours=72,string $graphDate=''):int
  {
   ModuleRegistry::requireActive('river-gauges');$pdo=Database::connection();$q=$pdo->prepare('SELECT s.*,o.name agency_name FROM river_gauge_stations s JOIN organizations o ON o.id=s.organization_id WHERE s.id=?');$q->execute([$stationId]);$s=$q->fetch();if(!$s)throw new HttpException(404,'Gauge not found.');
@@ -20,6 +21,14 @@ final class Snapshots
    $data['graph']=['start'=>$start->getTimestamp(),'end'=>$end->getTimestamp(),'timezone'=>$data['timezone'],'limited'=>count($history)>1000,'groups'=>ReadingGraph::groups(array_slice($history,0,1000))];$data['version']=2;
   }$json=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
   $pdo->prepare('INSERT INTO river_gauge_snapshots(organization_id,station_id,incident_id,title,notes,is_restricted,snapshot_json,snapshot_sha256,captured_by,captured_at) VALUES(?,?,?,?,?,?,?,?,?,?)')->execute([$s['organization_id'],$stationId,$incidentId,$title,$notes,(int)($incident['is_restricted']??0),$json,hash('sha256',$json),$user,$data['captured_at']]);return (int)$pdo->lastInsertId();
+ }
+ public static function canDelete(array $snapshot):bool{return Auth::can('river_gauges.manage')&&AgencyScope::ownsOrganization((int)$snapshot['organization_id'],'update');}
+ public static function delete(int $id,string $expectedHash,string $confirmation):int
+ {
+  ModuleRegistry::requireActive('river-gauges');Auth::requirePermission('river_gauges.manage');$snapshot=self::find($id);if(!self::canDelete($snapshot))throw new HttpException(404,'Snapshot not found.');
+  if($confirmation!=='DELETE')throw new HttpException(422,'Type DELETE to remove this saved snapshot.');
+  if(!hash_equals($snapshot['snapshot_sha256'],$expectedHash))throw new HttpException(409,'The snapshot changed. Reload it before deleting.');
+  $pdo=Database::connection();$pdo->beginTransaction();try{$q=$pdo->prepare('DELETE FROM river_gauge_snapshots WHERE id=? AND organization_id=? AND snapshot_sha256=?');$q->execute([$id,$snapshot['organization_id'],$expectedHash]);if($q->rowCount()!==1)throw new HttpException(409,'This snapshot was already removed or changed.');Audit::log('river_gauge.snapshot_deleted','river_gauge_snapshot',$id,['organization_id'=>(int)$snapshot['organization_id'],'station_id'=>(int)$snapshot['station_id'],'title'=>$snapshot['title'],'snapshot_sha256'=>$expectedHash,'saved_sitrep_copies_preserved'=>true]);$pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}return (int)$snapshot['station_id'];
  }
  private static function readable(array $row):bool
  {

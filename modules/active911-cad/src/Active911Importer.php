@@ -26,6 +26,7 @@ final class Active911Importer
         $result=['scanned'=>0,'imported'=>0,'updated'=>0,'unchanged'=>0,'waiting'=>0,'errors'=>0,'message'=>'Active911 read-only poll completed.'];
         $seenAccounts=[];
         foreach($connections as $connection){
+            if(!\App\Core\AgencyAutomation::allows('active911',(int)$connection['organization_id']))continue;
             if(!\App\Core\AgencyModules::connectionNeeded((int)$connection['id'],(int)$connection['organization_id']))continue;
             try {
                 $account=$this->accountFingerprint($connection);

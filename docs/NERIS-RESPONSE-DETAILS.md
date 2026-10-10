@@ -20,7 +20,7 @@ Upload the package contents directly to the site root. Apply any missing Core up
 
 The existing agency/incident manager permissions, CSRF checks and audit logging apply. A unit entry is limited to its agency's report. A stale edit is rejected if another user saved a newer revision. Saves reset local validation. Passing local checks captures the agency response and its separately stored unit entries in an immutable JSON snapshot, which remains schema-unverified and non-submittable.
 
-Pinned production OpenAPI 1.5.1 checked October 7, 2026: DispatchUnitResponsePayload / IncidentUnitResponsePayload, ActionTacticPayload / ActionPayload, AidPayload and related enums. Reference excerpt/provenance: app/data/neris/response-reference-1.5.1.json. Official source: https://api.neris.fsri.org/v1/docs.
+Pinned production OpenAPI 1.5.1 checked October 7, 2026: DispatchUnitResponsePayload / IncidentUnitResponsePayload, ActionTacticPayload / ActionPayload, AidPayload and related enums. Reference excerpt/provenance: modules/neris-reporting/data/response-reference-1.5.1.json. Official source: https://api.neris.fsri.org/v1/docs.
 
 Only a subset of the official unit fields is captured. Staging, transport, patient/medical response details, geographic points, full action union mapping, external timestamp offsets/seconds/DST ambiguity, full schema/conditional validation, department/unit registry verification, approval and external submission remain future work. No Active911 device/response requests or credentials are used. Existing free-text aid and action summaries remain working notes and are not silently converted into official structured facts.
 

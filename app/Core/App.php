@@ -30,7 +30,7 @@ final class App
         Session::start(); $path = Request::path();
         if (!Config::installed()) { (new InstallerController())->handle($path); return; }
         ModuleRegistry::boot();
-        AgencyPreview::guard($path);
+        AgencyPreview::guard($path);AgencyWorkspace::guard($path);
         if($path==='/admin/agency-preview/stop'&&Request::isPost()){(new \App\Controllers\AgencyPreviewController())->stop();return;}
         if (str_starts_with($path, '/install')) { Url::redirect(''); }
         // A successful password check with 2FA enabled creates a pending
@@ -48,6 +48,14 @@ final class App
         if(Auth::check()&&!empty(Auth::realUser()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
         if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
         $routes = [
+            'GET /workspaces' => [\App\Controllers\WorkspaceController::class,'index'],
+            'POST /workspaces' => [\App\Controllers\WorkspaceController::class,'select'],
+            'GET /agency-admin/access' => [\App\Controllers\WorkspaceController::class,'members'],
+            'POST /agency-admin/access' => [\App\Controllers\WorkspaceController::class,'saveRole'],
+            'GET /agency-admin/automation' => [\App\Controllers\AgencyAutomationController::class,'index'],
+            'POST /agency-admin/automation' => [\App\Controllers\AgencyAutomationController::class,'save'],
+            'GET /agency-admin/report-branding' => [\App\Controllers\WorkspaceController::class,'branding'],
+            'POST /agency-admin/report-branding' => [\App\Controllers\WorkspaceController::class,'saveBranding'],
             'GET /agency-admin/modules' => [\App\Controllers\AgencyModuleController::class,'index'],
             'POST /agency-admin/modules' => [\App\Controllers\AgencyModuleController::class,'save'],
             'GET /admin/agency-preview' => [\App\Controllers\AgencyPreviewController::class,'index'],

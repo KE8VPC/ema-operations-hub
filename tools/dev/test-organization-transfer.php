@@ -6,7 +6,7 @@ set_exception_handler(static function(Throwable $e):void{fwrite(STDERR,(string)$
 if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only.');
 $pdo=Database::connection();$tag=bin2hex(random_bytes(6));$orgs=[];$uid=0;$inc=0;$report=0;$rule=0;$connection=0;
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "PASS $label\n";}
-function actor(array $user):void{(new ReflectionProperty(Auth::class,'user'))->setValue(null,$user);(new ReflectionProperty(Auth::class,'permissions'))->setValue(null,null);(new ReflectionProperty(AgencyScope::class,'organizationCache'))->setValue(null,[]);}
+function actor(array $user):void{\App\Core\AgencyWorkspace::reset();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$user);(new ReflectionProperty(Auth::class,'permissions'))->setValue(null,null);(new ReflectionProperty(AgencyScope::class,'organizationCache'))->setValue(null,[]);}
 function rejected(callable $action,int $status,string $label):void{try{$action();throw new RuntimeException($label);}catch(HttpException $e){check($e->status===$status,$label);}}
 $admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();actor($admin);
 $table='transfer_fixture_'.$tag;

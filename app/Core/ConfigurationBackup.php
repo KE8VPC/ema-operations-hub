@@ -82,7 +82,7 @@ final class ConfigurationBackup
   if($count>50000||!isset($b['tables']['organizations']))throw new HttpException(422,'The backup has no agency configuration or exceeds the entry limit.');
   foreach($b['settings'] as $key=>$value)if(!is_string($key)||!self::settingAllowed($key)||(!is_scalar($value)&&$value!==null)||strlen((string)$value)>100000)throw new HttpException(422,'Unsupported site setting.');
   $seen=[];foreach($b['modules'] as $module)if(!is_array($module)||!is_string($module['id']??null)||!is_bool($module['enabled']??null)||isset($seen[$module['id']]))throw new HttpException(422,'Invalid module configuration.');else $seen[$module['id']]=true;
-  $orgIds=array_column($b['tables']['organizations'],'id');if(!in_array($b['source_admin_organization_id']??0,$orgIds))throw new HttpException(422,'The source administrator agency is missing.');
+  $orgIds=array_column($b['tables']['organizations'],'id');if((int)($b['source_admin_organization_id']??0)>0&&!in_array($b['source_admin_organization_id'],$orgIds))throw new HttpException(422,'The source administrator agency is missing.');
   if(($b['version']===2)!==isset($b['access']))throw new HttpException(422,'The account transfer section does not match this backup version.');
   if(isset($b['access'])){if(!is_array($b['access']))throw new HttpException(422,'Invalid account transfer.');AccessTransfer::validate($b['access'],$orgIds);}
  }
@@ -108,10 +108,10 @@ final class ConfigurationBackup
    $q=$pdo->prepare('SELECT id FROM users WHERE id=?'.($pdo->getAttribute(\PDO::ATTR_DRIVER_NAME)==='mysql'?' FOR UPDATE':''));$q->execute([$adminId]);if(!$q->fetchColumn())throw new HttpException(403,'The setup administrator was not found.');
    if(self::freshErrors($pdo))throw new HttpException(409,'The installation changed after preview. Preview again.');
    foreach(array_reverse(array_keys($backup['tables'])) as $table)if($table!=='organizations'&&self::exists($pdo,$table))$pdo->exec('DELETE FROM `'.$table.'`');
-   $orgMap=[];$now=date('Y-m-d H:i:s');
+   $orgMap=[];$now=date('Y-m-d H:i:s');if(!$adminOrganization)$adminOrganization=(int)$pdo->query('SELECT id FROM organizations LIMIT 1')->fetchColumn();$sourceSetup=(int)($backup['source_admin_organization_id']?:($backup['tables']['organizations'][0]['id']??0));
    $agencyRows=$backup['tables']['organizations'];usort($agencyRows,fn($a,$b)=>((int)$b['id']===(int)$backup['source_admin_organization_id'])<=>((int)$a['id']===(int)$backup['source_admin_organization_id']));
    foreach($agencyRows as $row){$source=(int)$row['id'];unset($row['id']);$row['created_at']=$now;$row['updated_at']=$now;
-    if($source===(int)$backup['source_admin_organization_id']){$cols=array_keys($row);$pdo->prepare('UPDATE organizations SET '.implode(',',array_map(fn($c)=>'`'.$c.'`=?',$cols)).' WHERE id=?')->execute([...array_values($row),$adminOrganization]);$orgMap[$source]=$adminOrganization;}
+    if($adminOrganization>0&&$source===$sourceSetup){$cols=array_keys($row);$pdo->prepare('UPDATE organizations SET '.implode(',',array_map(fn($c)=>'`'.$c.'`=?',$cols)).' WHERE id=?')->execute([...array_values($row),$adminOrganization]);$orgMap[$source]=$adminOrganization;}
     else{$orgMap[$source]=self::insert($pdo,'organizations',$row);}
    }
    foreach($backup['tables'] as $table=>$rows){if($table==='organizations'||!self::exists($pdo,$table))continue;

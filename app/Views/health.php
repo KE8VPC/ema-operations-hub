@@ -50,3 +50,15 @@ $checkColumns=[array_values(array_filter($checks,static fn($row)=>!in_array($row
 <p class="text-secondary small mt-3">Detailed diagnostics are limited to users with the <code>health.view</code> permission.</p>
 
 <details class="card card-body mb-4"><summary>Time synchronization details</summary><dl class="mt-3 mb-0"><?php foreach($clockDetails as [$label,$value,$ok]):?><dt><?=View::e($label)?></dt><dd><?=View::e($value)?> - <?=$ok?'Pass':'Check'?></dd><?php endforeach;?></dl></details>
+
+<?php if(Auth::isSystemAdmin()):?>
+<details class="card card-body mb-4"><summary>Database storage details<?php if($databaseFootprint):?> - <?=number_format($databaseFootprint['total']/1048576,2)?> MiB<?php endif;?></summary>
+<p class="small text-secondary mt-3">Read-only estimates for this installation. Data and indexes can include allocated space; row counts are estimates, especially for InnoDB. These figures do not prove that a table contains unnecessary data. A downloaded SQL backup can have a different size.</p>
+<?php if($databaseFootprintUnavailable):?><p>Database storage details could not be read. Review the protected application log.</p>
+<?php elseif($databaseFootprint):?>
+<p><?=count($databaseFootprint['tables'])?> tables · Data: <?=number_format($databaseFootprint['data']/1048576,2)?> MiB · Indexes: <?=number_format($databaseFootprint['indexes']/1048576,2)?> MiB</p>
+<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Table</th><th>Estimated rows</th><th>Data (MiB)</th><th>Indexes (MiB)</th><th>Total (MiB)</th></tr></thead><tbody>
+<?php foreach($databaseFootprint['tables'] as $row):?><tr><td><?=View::e($row['name'])?></td><td><?=$row['rows']===null?'Unavailable':number_format($row['rows'])?></td><td><?=number_format($row['data']/1048576,2)?></td><td><?=number_format($row['indexes']/1048576,2)?></td><td><?=number_format($row['total']/1048576,2)?></td></tr><?php endforeach;?>
+</tbody></table></div><p class="small text-secondary mb-0">Largest tables appear first. No records are deleted or tables rebuilt by this check.</p>
+<?php endif;?></details>
+<?php endif;?>

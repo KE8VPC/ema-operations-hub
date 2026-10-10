@@ -9,6 +9,8 @@ final class OperationalNotifications
         try {
             $restrictedPermission = $restricted ? " AND EXISTS(SELECT 1 FROM user_roles rur JOIN role_permissions rrp ON rrp.role_id=rur.role_id JOIN permissions rp ON rp.id=rrp.permission_id AND rp.slug='incidents.view_restricted' WHERE rur.user_id=u.id)" : '';
             $sql = "SELECT DISTINCT u.id,u.name,u.email FROM users u WHERE u.is_active=1 AND u.email_verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM user_roles ur JOIN role_permissions rpr ON rpr.role_id=ur.role_id JOIN permissions p ON p.id=rpr.permission_id AND p.slug='incidents.view' WHERE ur.user_id=u.id) AND (EXISTS(SELECT 1 FROM user_organizations uo WHERE uo.user_id=u.id AND uo.organization_id=? AND uo.is_active=1 AND uo.can_view_incidents=1) OR EXISTS(SELECT 1 FROM user_roles sur JOIN roles sr ON sr.id=sur.role_id WHERE sur.user_id=u.id AND sr.slug='system-admin')){$restrictedPermission}";
+            $sql=str_replace("EXISTS(SELECT 1 FROM user_roles ur JOIN role_permissions rpr ON rpr.role_id=ur.role_id JOIN permissions p ON p.id=rpr.permission_id AND p.slug='incidents.view' WHERE ur.user_id=u.id)",AgencyWorkspace::permissionSql('u.id',(string)$organizationId,'incidents.view'),$sql);
+            $sql=str_replace("EXISTS(SELECT 1 FROM user_roles rur JOIN role_permissions rrp ON rrp.role_id=rur.role_id JOIN permissions rp ON rp.id=rrp.permission_id AND rp.slug='incidents.view_restricted' WHERE rur.user_id=u.id)",AgencyWorkspace::permissionSql('u.id',(string)$organizationId,'incidents.view_restricted'),$sql);
             $stmt = Database::connection()->prepare($sql);
             $stmt->execute([$organizationId]);
             $url = Url::to('incidents/view?id=' . $incidentId);
@@ -31,6 +33,8 @@ final class OperationalNotifications
             if (!$incident) return;
             $restrictedPermission = !empty($incident['is_restricted']) ? " AND EXISTS(SELECT 1 FROM user_roles rur JOIN role_permissions rrp ON rrp.role_id=rur.role_id JOIN permissions rp ON rp.id=rrp.permission_id AND rp.slug='incidents.view_restricted' WHERE rur.user_id=u.id)" : '';
             $sql = "SELECT DISTINCT u.id,u.name,u.email FROM users u WHERE u.is_active=1 AND u.email_verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM user_roles ur JOIN role_permissions rpr ON rpr.role_id=ur.role_id JOIN permissions p ON p.id=rpr.permission_id AND p.slug='incidents.view' WHERE ur.user_id=u.id) AND (EXISTS(SELECT 1 FROM user_organizations uo WHERE uo.user_id=u.id AND uo.organization_id=? AND uo.is_active=1 AND uo.can_view_incidents=1) OR EXISTS(SELECT 1 FROM user_roles sur JOIN roles sr ON sr.id=sur.role_id WHERE sur.user_id=u.id AND sr.slug='system-admin')){$restrictedPermission}";
+            $sql=str_replace("EXISTS(SELECT 1 FROM user_roles ur JOIN role_permissions rpr ON rpr.role_id=ur.role_id JOIN permissions p ON p.id=rpr.permission_id AND p.slug='incidents.view' WHERE ur.user_id=u.id)",AgencyWorkspace::permissionSql('u.id',(string)$organizationId,'incidents.view'),$sql);
+            $sql=str_replace("EXISTS(SELECT 1 FROM user_roles rur JOIN role_permissions rrp ON rrp.role_id=rur.role_id JOIN permissions rp ON rp.id=rrp.permission_id AND rp.slug='incidents.view_restricted' WHERE rur.user_id=u.id)",AgencyWorkspace::permissionSql('u.id',(string)$organizationId,'incidents.view_restricted'),$sql);
             $stmt = Database::connection()->prepare($sql);
             $stmt->execute([$organizationId]);
             $url = Url::to('incidents/view?id=' . $incidentId);
