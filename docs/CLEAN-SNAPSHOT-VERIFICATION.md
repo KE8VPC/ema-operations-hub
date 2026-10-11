@@ -15,4 +15,4 @@ Release: EMA Operations Hub 1.3.1 clean-install snapshot
 
 The release archive is built directly from the reviewed workspace with explicit exclusions. Its entries are compared byte-for-byte to the source files and checked for missing or unexpected entries. Required paths, empty protected storage directories, configuration absence, migration ordering, and archive readability are also checked.
 
-PHP and MySQL are not installed in the local workspace. PHP language linting, executing the installer, MySQL migration execution, authentication, sessions, 2FA, and Pager Audio runtime behavior therefore require DreamHost verification. Follow the acceptance checklist in `CLEAN-INSTALL-1.3.1.md` before replacing the working installation or enabling any scanner schedule.
+PHP and MySQL are not installed in the local workspace. PHP language linting, executing the installer, MySQL migration execution, authentication, sessions, 2FA, and Pager Audio runtime behavior therefore require verification on the target host. Follow the acceptance checklist in `CLEAN-INSTALL-1.3.1.md` before replacing the working installation or enabling any scanner schedule.

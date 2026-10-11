@@ -58,7 +58,7 @@ final class InstallerController
                 1044=>'The database user does not have permission to access the selected database. In your hosting control panel, assign this MySQL user to this database, then check the exact database name and try installation again.',
                 1045=>'MySQL did not accept the database login. Check the database username and password and confirm that this user is allowed to connect from the website server.',
                 1049=>'MySQL could not find the selected database. Create the database in your hosting control panel and enter its exact name.',
-                2002,2003=>'The website could not connect to MySQL. Check the database hostname and port supplied by your host. On DreamHost, use your MySQL hostname rather than assuming localhost.',
+                2002,2003=>'The website could not connect to MySQL. Check the database hostname and port supplied by your host. Use the database hostname supplied by your hosting provider rather than assuming localhost.',
                 default=>null,
             };
             if($message===null)throw $e;

@@ -10,6 +10,6 @@ Validation: all 130 changed/new PHP files linted and git diff whitespace checks 
 
 117 source deletions exactly match the documented obsolete-file list: duplicate NERIS Core references, unreferenced historical package instructions, unminified editor script duplicates and unused TypeScript definitions. Current reference copies, minified editor assets and license notices remain. Hosted one-time obsolete-file cleanup execution has not been confirmed.
 
-Next: measure large GIS viewport query, payload and browser-rendering costs before changing storage. Preserve full-resolution source geometry and label edits. Complete mobile/print/recovery/role regression checks before a release candidate; NERIS official submission acceptance and clinical ePCR compliance are not established. No approved development budget; continue low-cost efficient PHP/MySQL/DreamHost work.
+Next: measure large GIS viewport query, payload and browser-rendering costs before changing storage. Preserve full-resolution source geometry and label edits. Complete mobile/print/recovery/role regression checks before a release candidate; NERIS official submission acceptance and clinical ePCR compliance are not established. No approved development budget; continue low-cost efficient PHP/MySQL/shared-hosting work.
 
 Generated exports, installed configuration, credentials, logs, uploads and local databases are excluded from Git. See ROADMAP-SUMMARY.md for current priorities.

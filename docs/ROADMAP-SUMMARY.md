@@ -26,7 +26,7 @@ Updated October 10, 2026. This is the current short roadmap. Historical implemen
 ## Next development priorities
 
 1. **Large GIS layer performance:** measure viewport query time, returned geometry size and browser rendering for parcels, floodplain and watersheds. Optimize the measured bottleneck while preserving original geometries, labels and permissions. Alternative snapshot storage is an investigation, not an approved rewrite.
-2. **Release-candidate readiness:** focused mobile, two-factor recovery, agency access, module-off behavior, backup/restore and upgrade checks. Complete efficient PHP/MySQL/DreamHost regression work; fix measured problems.
+2. **Release-candidate readiness:** focused mobile, two-factor recovery, agency access, module-off behavior, backup/restore and upgrade checks. Complete efficient PHP/MySQL/shared-hosting regression work; fix measured problems.
 3. **NERIS completion and acceptance:** finish agency/unit reporting validation and authorized reporting-provider integration; verify schema/version mapping and submission lifecycle before claiming compliance.
 
 ## Later / blocked work
@@ -39,4 +39,4 @@ Updated October 10, 2026. This is the current short roadmap. Historical implemen
 - Optional reviewed audio transcription, OpenFEMA data research and MARPLOT/CAMEO mapping integration.
 - Ohio EOP/reporting guidance and sourced suggested next steps; ongoing plain-English help and About maintenance.
 
-Cost principle: no approved development budget. Prioritize low-cost/open-source solutions, efficient PHP/MySQL, DreamHost compatibility and existing functionality. Inventory Management, Building Inspections and Rig Checks remain outside the current scope.
+Cost principle: no approved development budget. Prioritize low-cost/open-source solutions, efficient PHP/MySQL, shared-hosting compatibility and existing functionality. Inventory Management, Building Inspections and Rig Checks remain outside the current scope.

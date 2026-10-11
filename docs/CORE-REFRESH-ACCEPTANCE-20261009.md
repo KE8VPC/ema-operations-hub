@@ -28,4 +28,4 @@ Core-only and all-module installations completed against separate disposable MyS
 
 Rendered compact Home/System Health, grouped permission-aware navigation, module-job eligibility, disabled Help filtering, six backup-health checks, 36 email-template checks and 35 module recovery checks passed. A third fresh destination received an encrypted configuration transfer with custom roles, passwords, portable authenticator material, unused recovery hashes, membership restrictions and notification preferences. Its setup administrator credentials remained unchanged and jobs remained off. Tests sent no email or live provider requests.
 
-These results are local. DreamHost installation, actual hosted backup transfer, email delivery, provider behavior and mobile/browser usability still require acceptance.
+These results are local. Hosted installation, actual hosted backup transfer, email delivery, provider behavior and mobile/browser usability still require acceptance.

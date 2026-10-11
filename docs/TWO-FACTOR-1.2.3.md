@@ -38,7 +38,7 @@ The setup page also displays the standard `otpauth://` enrollment address for co
 
 Administrators can change role enforcement, grace period, challenge lifetime, and attempt limit at `/admin/security`. A user who is inside the grace period is directed to Account Security after login and must enroll before the deadline. An administrator reset requires immediate re-enrollment.
 
-## DreamHost acceptance test
+## Hosted acceptance test
 
 1. Back up the database and `config/app.php`.
 2. Apply `005_two_factor_authentication.sql` through **Updates**.
@@ -50,4 +50,4 @@ Administrators can change role enforcement, grace period, challenge lifetime, an
 8. From a second administrator account, reset a test user's 2FA with a reason and confirm the test user's sessions are revoked and re-enrollment is required.
 9. Review audit events. Confirm no secret or one-time code is recorded.
 
-Do not make the site public until these checks pass on DreamHost. Server time must be accurate because authenticator codes are time-based.
+Do not make the site public until these checks pass on the target host. Server time must be accurate because authenticator codes are time-based.

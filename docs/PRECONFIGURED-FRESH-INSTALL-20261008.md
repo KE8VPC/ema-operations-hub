@@ -21,7 +21,7 @@ Save documents/logos separately if needed. Download approved GIS snapshot backup
 ## Fresh installation
 
 1. Extract **opshub-core-refresh-fresh-install-20261009-r2.zip** into a new empty site directory. Protected storage/cache, storage/logs and storage/uploads placeholders are included. No local configuration, credentials or operational data are included.
-2. Create a new empty MySQL database and give the database user access to it in DreamHost. Use the exact database name and host supplied by hosting. Complete setup with your named timezone, HTTPS address/path and a new administrator login. Select modules needed for the source configuration; Help remains core.
+2. Create a new empty MySQL database and give the database user access to it in your hosting control panel. Use the exact database name and host supplied by hosting. Complete setup with your named timezone, HTTPS address/path and a new administrator login. Select modules needed for the source configuration; Help remains core.
 3. Open Configuration backup and preview the encrypted transfer file. Resolve missing module storage or permissions before applying it. The destination must still have only its setup account/agency, empty operational tables and all scheduled jobs off.
 4. Review the agency and account counts. Type RESTORE and apply. Source agency/user/role IDs are remapped. The exporting administrator maps to the new setup administrator; that account keeps its new login credentials and authenticator. Other accounts retain their password hashes and transferred security settings.
 5. Check accounts, custom roles, agency memberships and denials. Check Active911 ownership, routes and keywords, pager schedules, dashboards and appearance. Reupload required logos/documents and restore saved GIS backups for review. Re-enter the correct pager audio server folder.
@@ -34,4 +34,4 @@ Use a full encrypted site backup when preserving operational records. The includ
 
 ## Acceptance boundary
 
-Use CORE-REFRESH-ACCEPTANCE-20261009.md for the hosted checks. Local clean-install verification does not establish DreamHost, mobile, email/provider or live-ingestion acceptance. This package is a Core Refresh testing build; no new release milestone or version bump is declared.
+Use CORE-REFRESH-ACCEPTANCE-20261009.md for the hosted checks. Local clean-install verification does not establish hosted, mobile, email/provider or live-ingestion acceptance. This package is a Core Refresh testing build; no new release milestone or version bump is declared.

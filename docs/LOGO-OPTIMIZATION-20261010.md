@@ -12,6 +12,6 @@ GD is optional: unavailable GD/codec, inadequate memory, failed cache writes or 
 
 Validation: four changed PHP files linted; 15 GD resizing, transparency, cache identity/reuse, unchanged-original and fallback checks passed, plus two checks without GD. Synthetic PNG: 8,004 bytes original, 2,088 navigation, 6,218 report. These are fixture results, not measurements of hosted agency logos. The older appearance test fixture could not run because its mock lacks the newer AgencyWorkspace dependency; no full appearance-suite pass is claimed.
 
-Hosted checks: after upload, open an agency-branded page twice, check the report logo, then replace a test logo and confirm navigation updates. Inspect Network response size/cache behavior when available. Original recovery copies remain. Report image quality and actual DreamHost GD support require hosted acceptance.
+Hosted checks: after upload, open an agency-branded page twice, check the report logo, then replace a test logo and confirm navigation updates. Inspect Network response size/cache behavior when available. Original recovery copies remain. Report image quality and actual hosted GD support require hosted acceptance.
 
 GIS clarification recorded: the follow-up concern is large-layer load time. Future GIS work should profile viewport query time, geometry payload and browser rendering; this update does not move GIS storage or simplify boundaries.
