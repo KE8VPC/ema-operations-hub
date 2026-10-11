@@ -8,7 +8,7 @@ final class AgencyAdminController
 {
     public function index():void
     {
-        Auth::requirePermission('agency_admin.manage');$organization=$this->organization();$pdo=Database::connection();
+        Auth::requirePermission('agency_admin.manage');if(Auth::isSystemAdmin()&&empty(Auth::user()['organization_id']))Url::redirect('workspaces');$organization=$this->organization();$pdo=Database::connection();
         $counts=['maps'=>0,'documents'=>0,'connections'=>0];
         foreach(['operational_map_workspaces'=>['maps','owner_organization_id'],'help_local_procedures'=>['documents','organization_id'],'cad_provider_connections'=>['connections','organization_id']] as $table=>[$key,$organizationColumn]){try{$q=$pdo->prepare("SELECT COUNT(*) FROM $table WHERE $organizationColumn=?");$q->execute([(int)$organization['id']]);$counts[$key]=(int)$q->fetchColumn();}catch(\Throwable){}}
         $q=$pdo->prepare("SELECT external_entity_id,enrollment_status,reporting_enabled FROM reporting_system_entities WHERE organization_id=? AND reporting_system='neris'");$q->execute([(int)$organization['id']]);$nerisIdentity=$q->fetch()?:null;
@@ -47,6 +47,6 @@ final class AgencyAdminController
     }
     private function organization():array
     {
-        $user=Auth::user();$id=(int)($user['organization_id']??0);$q=Database::connection()->prepare('SELECT * FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$organization=$q->fetch();if(!$organization)throw new HttpException(403,'Your account does not have an active owning agency.');if(!Auth::isSystemAdmin()){$membership=Database::connection()->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$membership->execute([(int)$user['id'],$id]);if(!$membership->fetchColumn())throw new HttpException(403,'Your active agency membership does not permit agency administration.');}return $organization;
+        $user=Auth::user();$id=(int)($user['organization_id']??0);$q=Database::connection()->prepare('SELECT * FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$organization=$q->fetch();if(!$organization)throw new HttpException(403,'Your account does not have an active owning agency.');if(!\App\Core\AgencyWorkspace::canManage($id))throw new HttpException(403,'Your active agency membership does not permit agency administration.');return $organization;
     }
 }

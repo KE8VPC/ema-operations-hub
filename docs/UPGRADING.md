@@ -49,9 +49,9 @@ Version 1.3.6 adds explicitly scoped organization user administration. Upload wi
 
 ## Version 1.3.1 upgrade
 
-Version 1.3.1 adds multiple agency memberships, cross-agency incident sharing and related incidents, automatic participating-agency access, Pager Audio agency discovery and reprocessing, printable EOC activations, and an optional pseudo-cron scheduler. Before uploading, temporarily disable the existing DreamHost Pager Audio cron job so it cannot start while files and migrations are changing. Upload over the existing application without deleting `config/app.php` or `storage/`, then apply Core migrations `009_multi_agency_sharing.sql`, `010_background_scheduler.sql`, and `011_release_1_3_1.sql` through **Updates**. Open **Modules** and apply Pager Audio migration `002_agency_candidates.sql`. Review user agency memberships, agency relationships, Pager Audio pending agencies, and scheduled-job settings before resuming the DreamHost cron job.
+Version 1.3.1 adds multiple agency memberships, cross-agency incident sharing and related incidents, automatic participating-agency access, Pager Audio agency discovery and reprocessing, printable EOC activations, and an optional pseudo-cron scheduler. Before uploading, temporarily disable the existing server Pager Audio cron job so it cannot start while files and migrations are changing. Upload over the existing application without deleting `config/app.php` or `storage/`, then apply Core migrations `009_multi_agency_sharing.sql`, `010_background_scheduler.sql`, and `011_release_1_3_1.sql` through **Updates**. Open **Modules** and apply Pager Audio migration `002_agency_candidates.sql`. Review user agency memberships, agency relationships, Pager Audio pending agencies, and scheduled-job settings before resuming the server cron job.
 
-Pseudo-cron is disabled by default. A real DreamHost cron job remains the preferred reliable trigger; pseudo-cron is an optional fallback for installations without cron access. Do not run both at aggressive intervals until the Pager Audio job history confirms shared locking prevents overlap. Complete the staging and acceptance steps in `docs/RELEASE-1.3.1.md` before treating the upgrade as production-ready.
+Pseudo-cron is disabled by default. A real server cron job remains the preferred reliable trigger; pseudo-cron is an optional fallback for installations without cron access. Do not run both at aggressive intervals until the Pager Audio job history confirms shared locking prevents overlap. Complete the staging and acceptance steps in `docs/RELEASE-1.3.1.md` before treating the upgrade as production-ready.
 
 ## Version 1.3.0 upgrade
 
@@ -59,7 +59,7 @@ Version 1.3.0 adds the disabled-by-default Pager Audio integration plugin and ch
 
 ## Version 1.2.5 upgrade
 
-Version 1.2.5 adds the public **What’s New** page, administrator-managed changelog entries, explicit Planned/In Development/Ready for Testing/Released states, public-visibility safeguards, pinned releases, seeded historical summaries, and server-side Audit Log pagination. Apply `007_changelog.sql` through **Updates**. Review the seeded history under **Changelog**, add release dates if desired, and keep the 1.2.5 entry private until the release has been uploaded and accepted on DreamHost. Public release notes are available at `/changelog` under the configured base path.
+Version 1.2.5 adds the public **What’s New** page, administrator-managed changelog entries, explicit Planned/In Development/Ready for Testing/Released states, public-visibility safeguards, pinned releases, seeded historical summaries, and server-side Audit Log pagination. Apply `007_changelog.sql` through **Updates**. Review the seeded history under **Changelog**, add release dates if desired, and keep the 1.2.5 entry private until the release has been uploaded and accepted on the target host. Public release notes are available at `/changelog` under the configured base path.
 
 ## Version 1.2.4 upgrade
 
@@ -71,7 +71,7 @@ Existing Incidents and EOC code remains in its working legacy locations for this
 
 Version 1.2.3 adds authenticator-app TOTP, encrypted enrollment secrets, hashed single-use recovery codes, replay protection, challenge throttling, role-based enforcement, administrative reset controls, and emergency SSH recovery. Apply `005_two_factor_authentication.sql` through **Updates**. Before enrolling the first administrator, verify Sodium, the application encryption key, HTTPS, and server time on **System Health**, then follow `docs/TWO-FACTOR-1.2.3.md`.
 
-Keep a DreamHost SSH session available during the first administrator enrollment. The release retains administrator-controlled account creation; it does not enable public registration, email codes, or SMS codes.
+Keep a hosting SSH session available during the first administrator enrollment. The release retains administrator-controlled account creation; it does not enable public registration, email codes, or SMS codes.
 
 ## Version 1.2.2 upgrade
 
@@ -95,7 +95,7 @@ After uploading, visit `/ema/admin/updates` (adjusting `/ema` to the configured 
 
 ## Emergency administrator recovery
 
-From DreamHost SSH, change into the application directory and run:
+From hosting SSH, change into the application directory and run:
 
 ```text
 php tools/admin-recovery.php

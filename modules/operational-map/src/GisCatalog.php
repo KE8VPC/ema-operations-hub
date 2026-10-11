@@ -3,11 +3,6 @@ declare(strict_types=1);
 namespace Modules\OperationalMap;
 final class GisCatalog
 {
-    public const DEFAULT_SOURCES=[
-        'townships'=>['name'=>'Auglaize township boundaries','url'=>'https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Boundary/MapServer/17'],
-        'roads'=>['name'=>'Auglaize road centerlines','url'=>'https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Roads/MapServer/1'],
-        'parcels'=>['name'=>'Auglaize parcels','url'=>'https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Parcels/MapServer/0'],
-    ];
     public static function normalizeDiscoveryUrl(string $url):string
     {
         $parts=parse_url(trim($url));$host=strtolower((string)($parts['host']??''));

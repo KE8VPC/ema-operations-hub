@@ -33,7 +33,7 @@ The PHP account still needs filesystem read access. Never use permissions `777`.
 7. Open **Pager Audio → Importer settings**, enter the absolute folder, choose an active service user, set a completion delay, and initially leave imports disabled.
 8. Protect the source folder and verify direct HTTP access is forbidden.
 9. Enable the importer and run one manual SSH scan from the application directory: `php tools/scan-pager-audio.php`.
-10. Add a five-minute DreamHost cron only after manual acceptance succeeds and the correct PHP executable is confirmed by SSH.
+10. Add a five-minute server cron only after manual acceptance succeeds and the correct PHP executable is confirmed by SSH.
 
 ## Acceptance matrix
 
@@ -57,4 +57,4 @@ Test with synthetic, non-sensitive audio:
 16. Plugin disable removes its routes/navigation while preserving metadata, files, migration history, and incidents.
 17. Login, 2FA, Incidents, EOC, Changelog, Modules, System Health, and Audit pagination remain operational.
 
-Do not publish the 1.3.0 changelog entry until these checks pass on DreamHost.
+Do not publish the 1.3.0 changelog entry until these checks pass on the target host.

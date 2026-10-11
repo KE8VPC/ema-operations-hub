@@ -77,6 +77,6 @@ final class OperationalMetrics
     }
     private static function canManageUsers(int $organizationId):bool
     {
-        if(Auth::isSystemAdmin())return true;$statement=Database::connection()->prepare('SELECT COUNT(*) FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$statement->execute([(int)Auth::user()['id'],$organizationId]);return(bool)$statement->fetchColumn();
+        if(Auth::isSystemAdmin())return true;if(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active())return \App\Core\AgencyWorkspace::canManage($organizationId);$statement=Database::connection()->prepare('SELECT COUNT(*) FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$statement->execute([(int)Auth::user()['id'],$organizationId]);return(bool)$statement->fetchColumn();
     }
 }

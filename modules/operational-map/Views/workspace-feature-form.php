@@ -1,6 +1,6 @@
 <?php
 use App\Core\Csrf;use App\Core\Url;use App\Core\View;
-$editing=(int)$feature['id']>0;$initialGeometry=$feature['geometry_json']!==''?$feature['geometry_json']:'null';$defaultCenter=[(float)($workspace['default_longitude']??-84.2),(float)($workspace['default_latitude']??40.6)];$defaultZoom=(float)($workspace['default_zoom']??9);$visibleFeatures=[];
+$editing=(int)$feature['id']>0;$initialGeometry=$feature['geometry_json']!==''?$feature['geometry_json']:'null';$initialView=\Modules\OperationalMap\MapInitialView::resolve($workspace);$defaultCenter=[$initialView['longitude'],$initialView['latitude']];$defaultZoom=$initialView['zoom'];$visibleFeatures=[];
 foreach($existingFeatures as $existing)$visibleFeatures[]=['id'=>(int)$existing['id'],'name'=>(string)$existing['name'],'category'=>(string)$existing['category'],'color'=>(string)$existing['color'],'geometry'=>$existing['geometry']];
 ?>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">

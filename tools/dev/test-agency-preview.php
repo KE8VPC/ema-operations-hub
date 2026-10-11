@@ -12,6 +12,7 @@ try{
  $pdo->prepare('INSERT INTO roles(name,slug,is_system,created_at) VALUES(?,?,0,NOW())')->execute(['Preview fixture role','preview-'.$suffix]);$role=(int)$pdo->lastInsertId();$pdo->prepare('INSERT INTO user_roles(user_id,role_id) VALUES(?,?)')->execute([$target,$role]);
  $pdo->prepare("INSERT INTO role_permissions(role_id,permission_id) SELECT ?,id FROM permissions WHERE slug IN ('agency_admin.manage','incidents.view')")->execute([$role]);
  $pdo->prepare('INSERT INTO user_organizations(user_id,organization_id,is_primary,is_active,can_view_incidents,can_manage_users,created_at,updated_at) VALUES(?,?,1,1,1,1,NOW(),NOW())')->execute([$target,$org]);
+ if(\App\Core\AgencyWorkspace::ready())$pdo->prepare('INSERT INTO agency_user_roles(user_id,organization_id,role_id,updated_at) VALUES(?,?,?,NOW())')->execute([$target,$org,$role]);
  try{AgencyPreview::begin($org,1);$check(false,'Administrator target accepted');}catch(HttpException $e){$check($e->status===422,'Administrator target blocked');}
  try{AgencyPreview::begin($org+100000,$target);$check(false,'Wrong agency target accepted');}catch(HttpException $e){$check($e->status===422,'Wrong agency target blocked');}
  $csrfBefore=(string)Session::get('_csrf');AgencyPreview::begin($org,$target);

@@ -27,7 +27,7 @@ final class AgencyPreview
     {
         $real=Auth::realUser();if(!$real||!Auth::isSystemAdmin((int)$real['id'])||self::active())throw new HttpException(403,'Only a Site Administrator outside preview mode can start an agency preview.');
         $q=Database::connection()->prepare('SELECT 1 FROM users u JOIN organizations o ON o.id=u.organization_id WHERE u.id=? AND u.organization_id=? AND u.is_active=1 AND o.is_active=1');$q->execute([$user,$organization]);if(!$q->fetchColumn()||Auth::isSystemAdmin($user))throw new HttpException(422,'Choose an active non-Site-Administrator account belonging to the selected agency.');
-        Session::put('agency_preview',['actor_id'=>(int)$real['id'],'user_id'=>$user,'organization_id'=>$organization,'expires_at'=>time()+1800]);Session::put('_csrf',bin2hex(random_bytes(32)));Auth::refresh();
+        Session::forget('agency_workspace_id');Session::forget('agency_workspace_support');Session::put('agency_preview',['actor_id'=>(int)$real['id'],'user_id'=>$user,'organization_id'=>$organization,'expires_at'=>time()+1800]);Session::put('_csrf',bin2hex(random_bytes(32)));Auth::refresh();
         Audit::log('admin.agency_preview_started','user',$user,['organization_id'=>$organization,'mode'=>'delegated_edit']);
     }
 }

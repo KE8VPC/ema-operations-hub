@@ -23,7 +23,7 @@ This is a file-only maintenance overlay for EMA Operations Hub 1.3.1. It does no
 7. Remove only the uploaded ZIP after successful extraction.
 8. Sign out and back in once, then hard-refresh the Pager Audio, incident, Pager Rules, and System Health pages with Ctrl+F5.
 
-## DreamHost syntax checks
+## Hosted syntax checks
 
 Run from the application directory:
 

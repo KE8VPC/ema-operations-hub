@@ -58,7 +58,7 @@ final class InstallerController
                 1044=>'The database user does not have permission to access the selected database. In your hosting control panel, assign this MySQL user to this database, then check the exact database name and try installation again.',
                 1045=>'MySQL did not accept the database login. Check the database username and password and confirm that this user is allowed to connect from the website server.',
                 1049=>'MySQL could not find the selected database. Create the database in your hosting control panel and enter its exact name.',
-                2002,2003=>'The website could not connect to MySQL. Check the database hostname and port supplied by your host. On DreamHost, use your MySQL hostname rather than assuming localhost.',
+                2002,2003=>'The website could not connect to MySQL. Check the database hostname and port supplied by your host. Use the database hostname supplied by your hosting provider rather than assuming localhost.',
                 default=>null,
             };
             if($message===null)throw $e;
@@ -79,12 +79,12 @@ final class InstallerController
             $stmt=$pdo->prepare('SELECT id FROM organizations WHERE slug=? LIMIT 1'); $stmt->execute([$slug]); $org=(int)($stmt->fetchColumn()?:0);
             if(!$org){$pdo->prepare('INSERT INTO organizations(name,slug,type,is_active,created_at,updated_at) VALUES(?,?,?,1,NOW(),NOW())')->execute([$organization,$slug,'Emergency Management']);$org=(int)$pdo->lastInsertId();}
             $stmt=$pdo->prepare('SELECT id FROM users WHERE LOWER(email)=LOWER(?) LIMIT 1'); $stmt->execute([$email]); $uid=(int)($stmt->fetchColumn()?:0);
-            if($uid){$pdo->prepare('UPDATE users SET organization_id=?,name=?,password_hash=?,is_active=1,updated_at=NOW() WHERE id=?')->execute([$org,$name,password_hash($password,PASSWORD_DEFAULT),$uid]);}
-            else{$pdo->prepare('INSERT INTO users(organization_id,name,email,password_hash,is_active,created_at,updated_at) VALUES(?,?,?,?,1,NOW(),NOW())')->execute([$org,$name,$email,password_hash($password,PASSWORD_DEFAULT)]);$uid=(int)$pdo->lastInsertId();}
+            if($uid){$pdo->prepare('UPDATE users SET organization_id=?,name=?,password_hash=?,is_active=1,updated_at=NOW() WHERE id=?')->execute([null,$name,password_hash($password,PASSWORD_DEFAULT),$uid]);}
+            else{$pdo->prepare('INSERT INTO users(organization_id,name,email,password_hash,is_active,created_at,updated_at) VALUES(?,?,?,?,1,NOW(),NOW())')->execute([null,$name,$email,password_hash($password,PASSWORD_DEFAULT)]);$uid=(int)$pdo->lastInsertId();}
             $pdo->prepare("INSERT IGNORE INTO organization_capability_assignments(organization_id,capability_id,is_primary,created_by,created_at) SELECT ?,id,1,?,NOW() FROM organization_capabilities WHERE slug='emergency-management'")->execute([$org,$uid]);
             $pdo->prepare("INSERT IGNORE INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE slug='system-admin'")->execute([$uid]);
-            $pdo->prepare("INSERT INTO user_organizations(user_id,organization_id,membership_role,is_primary,is_active,can_view_incidents,can_create_incidents,can_update_incidents,can_view_restricted,created_by,updated_by,created_at,updated_at) VALUES(?,?,'primary',1,1,1,1,1,1,?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE is_primary=1,is_active=1,can_view_incidents=1,can_create_incidents=1,can_update_incidents=1,can_view_restricted=1,updated_by=VALUES(updated_by),updated_at=NOW()")->execute([$uid,$org,$uid,$uid]);
-            $pdo->prepare("INSERT INTO audit_logs(user_id,organization_id,action,entity_type,entity_id,ip_address,details,created_at) VALUES(?,?,'system.installed','user',?,?,?,NOW())")->execute([$uid,$org,$uid,$_SERVER['REMOTE_ADDR']??null,json_encode(['base_url'=>$baseUrl,'recovery'=>$uid>0])]);
+            // The setup administrator is a platform account; agency memberships are assigned separately.
+            $pdo->prepare("INSERT INTO audit_logs(user_id,organization_id,action,entity_type,entity_id,ip_address,details,created_at) VALUES(?,?,'system.installed','user',?,?,?,NOW())")->execute([$uid,null,$uid,$_SERVER['REMOTE_ADDR']??null,json_encode(['base_url'=>$baseUrl,'recovery'=>$uid>0])]);
             $pdo->commit();
             $this->installSelectedExtensions($pdo,$uid,$selectedExtensions);
             // Core migrations run before the explicitly selected extension migrations.

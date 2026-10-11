@@ -9,7 +9,7 @@ final class AgencyGoogleController
     {
         Auth::requirePermission('agency_admin.manage');if(!Auth::isSystemAdmin()&&!\App\Core\AgencyModules::forUser('damage-assessment')&&!\App\Core\AgencyModules::forUser('eoc-coordination'))throw new HttpException(409,'Google export modules are off for your agency.');$id=Auth::isSystemAdmin()?(int)Request::input('organization_id',Auth::user()['organization_id']??0):(int)(Auth::user()['organization_id']??0);
         $q=Database::connection()->prepare('SELECT * FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$agency=$q->fetch();if(!$agency)throw new HttpException(403,'Choose an active agency.');
-        if(!Auth::isSystemAdmin()){$q=Database::connection()->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$q->execute([(int)Auth::user()['id'],$id]);if(!$q->fetchColumn())throw new HttpException(403,'Your membership does not allow agency administration.');}
+        if(!\App\Core\AgencyWorkspace::canManage($id))throw new HttpException(403,'Your membership does not allow agency administration.');
         if(!\App\Core\ConfigurationBackup::exists(Database::connection(),'agency_google_export_settings'))throw new HttpException(409,'Apply System Update 104 for agency Google exports.');return $agency;
     }
     private function settings(int $org):array{$q=Database::connection()->prepare('SELECT * FROM agency_google_export_settings WHERE organization_id=?');$q->execute([$org]);return $q->fetch()?:['client_id'=>'','encrypted_client_secret'=>'','picker_api_key'=>'','project_number'=>''];}

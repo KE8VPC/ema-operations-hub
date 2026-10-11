@@ -198,7 +198,12 @@ final class HomeController
             $modules[] = $module;
         }
         $theme = ThemeRegistry::active();
-        View::render('health', compact('checks', 'modules', 'theme', 'clockDetails'));
+        $databaseFootprint=null;$databaseFootprintUnavailable=false;
+        if(Auth::isSystemAdmin()){
+            try{$databaseFootprint=\App\Core\DatabaseFootprint::read(Database::connection());}
+            catch(\Throwable $e){\App\Core\ErrorHandler::log($e,'database-footprint');$databaseFootprintUnavailable=true;}
+        }
+        View::render('health', compact('checks', 'modules', 'theme', 'clockDetails','databaseFootprint','databaseFootprintUnavailable'));
     }
 
     private function iniBytes(string $value): int

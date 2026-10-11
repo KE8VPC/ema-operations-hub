@@ -1,6 +1,6 @@
 # NERIS reporting locations
 
-Built October 7, 2026 against the official OpenAPI 1.5.1 LocationPayload and CrossStreetPayload reference. The pinned excerpt records its source and checksum in app/data/neris/location-reference-1.5.1.json.
+Built October 7, 2026 against the official OpenAPI 1.5.1 LocationPayload and CrossStreetPayload reference. The pinned excerpt records its source and checksum in modules/neris-reporting/data/location-reference-1.5.1.json.
 
 Open an incident, choose NERIS report readiness, then Edit reporting location. Each reporting agency keeps its own reviewed location facts. The existing shared incident address is displayed for reference and remains independently editable on Edit incident.
 

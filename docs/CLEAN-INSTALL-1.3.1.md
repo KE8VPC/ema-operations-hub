@@ -1,4 +1,4 @@
-# EMA Operations Hub 1.3.1 — Clean DreamHost Installation
+# EMA Operations Hub 1.3.1 — Clean Hosted Installation
 
 This snapshot is for a new installation with no previous users, incidents, organizations, Pager Audio records, or other application data. The installer deliberately refuses to run against a database containing tables.
 
@@ -6,9 +6,9 @@ This snapshot is for a new installation with no previous users, incidents, organ
 
 1. Download a backup of the current application files and keep the existing database unchanged as a rollback copy.
 2. Back up every MP3 currently in the recorder upload folder.
-3. Leave DreamHost cron disabled.
+3. Leave server cron disabled.
 4. Empty the live audio intake directory only after confirming the MP3 backup opens correctly. The Pager Audio scanner does not recurse into subfolders, but an archive outside the intake directory is safest.
-5. In DreamHost, create a **new empty MySQL database**, a database user, and a MySQL hostname. Do not reuse the current application's database.
+5. In your hosting control panel, create a **new empty MySQL database**, a database user, and a MySQL hostname. Do not reuse the current application's database.
 
 ## Recommended staging location
 
@@ -19,14 +19,14 @@ Install first in a temporary private location such as `/ema-clean/` or a staging
 1. Extract the ZIP on your computer. Confirm that it contains `index.php`, `.htaccess`, `app`, `config`, `database`, `plugins`, `public`, `storage`, and `tools`.
 2. Upload the **contents** of the extracted folder to the selected web directory. Enable display of hidden files in the FTP program so all `.htaccess` files upload.
 3. Do not copy `config/app.php` from an older installation. It is intentionally absent from this snapshot and is created by setup.
-4. Confirm these directories exist and are writable by PHP: `config`, `storage`, `storage/logs`, `storage/cache`, and `storage/uploads`. Typical DreamHost permissions are 755 for directories and 644 for files; do not use 777.
+4. Confirm these directories exist and are writable by PHP: `config`, `storage`, `storage/logs`, `storage/cache`, and `storage/uploads`. Typical shared-hosting permissions are 755 for directories and 644 for files; do not use 777.
 
 ## First-run setup
 
 1. Visit the exact public installation URL over HTTPS, for example `https://example.org/ema-clean/`.
 2. Confirm all setup health checks say **Ready**.
 3. Verify the detected Base URL and Base path. For `/ema-clean/`, use a Base path of `/ema-clean`. At a domain or subdomain root, leave Base path blank.
-4. Enter the exact DreamHost MySQL hostname, new empty database name, database user, and database password.
+4. Enter the exact hosting-provider MySQL hostname, new empty database name, database user, and database password.
 5. Enter the initial organization and administrator information, then run setup once.
 
 Setup creates the complete Core 1.3.1 schema, records all Core migrations, installs and enables the Pager Audio plugin schema, creates the administrator and primary organization membership, and writes `config/app.php`. Pager Audio importing remains disabled and its audio path remains blank.
@@ -54,7 +54,7 @@ After the application checks pass and the old MP3s are safely backed up:
 5. Use **Run scanner now** and confirm the recording appears once, with the expected organization key and timestamp.
 6. Configure and review the corresponding Pager rule before allowing it to create incidents.
 7. Test a duplicate, an ignored pager-test time, manual incident linking, playback, and unlinking.
-8. Enable the importer only after those checks pass. Leave DreamHost cron off until manual scans behave correctly; later use either DreamHost cron or pseudo-cron, not overlapping scanners.
+8. Enable the importer only after those checks pass. Leave server cron off until manual scans behave correctly; later use either server cron or pseudo-cron, not overlapping scanners.
 
 ## Moving from staging to `/ema/`
 

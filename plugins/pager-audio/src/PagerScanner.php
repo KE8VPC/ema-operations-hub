@@ -35,7 +35,7 @@ final class PagerScanner
             if ($result['scanned'] >= $limit) break;
             if (!$file->isFile() || $file->isLink() || strtolower($file->getExtension()) !== 'mp3') continue;
             // Agency opt-outs must not use the scan budget needed by enabled agencies.
-            try{$preview=$this->parse($file->getFilename(),(string)($settings['source_timezone']??Config::get('app.timezone','America/New_York')));$rules=$preview?FilenameProfiles::matchingRules($preview['agency_key'],$this->filenameRules):[];if($rules&&!array_filter($rules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id']))){$result['waiting']++;continue;}}catch(\Throwable){}
+            try{$preview=$this->parse($file->getFilename(),(string)($settings['source_timezone']??Config::get('app.timezone','America/New_York')));$rules=$preview?FilenameProfiles::matchingRules($preview['agency_key'],$this->filenameRules):[];if($rules&&!array_filter($rules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id'])&&\App\Core\AgencyAutomation::allows('audio',(int)$r['organization_id']))){$result['waiting']++;continue;}}catch(\Throwable){}
             $result['scanned']++;
             try {
                 if (time() - $file->getMTime() < $age) {
@@ -111,8 +111,8 @@ final class PagerScanner
         $status = 'review';
         $reason = null;
         $matchedRules = $parsed ? FilenameProfiles::matchingRules($parsed['agency_key'], $this->filenameRules) : [];
-        if($parsed&&$matchedRules&&count(array_filter($matchedRules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id'])))===0)return false;
-        $matchedRules=array_values(array_filter($matchedRules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id'])));
+        if($parsed&&$matchedRules&&count(array_filter($matchedRules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id'])&&\App\Core\AgencyAutomation::allows('audio',(int)$r['organization_id'])))===0)return false;
+        $matchedRules=array_values(array_filter($matchedRules,static fn($r)=>\App\Core\AgencyModules::allows('pager-audio',(int)$r['organization_id'])&&\App\Core\AgencyAutomation::allows('audio',(int)$r['organization_id'])));
         if (!$parsed) {
             $status = $this->filenameStatus === 'unmatched' ? 'malformed' : 'review';
             $reason = match ($this->filenameStatus) {
@@ -185,7 +185,7 @@ final class PagerScanner
     private function queueDetectionNotices(int $audioId, int $organizationId, string $ruleName, string $fileName, string $status, string $sourcePublicUrl): void
     {
         try {
-            $sql = "SELECT DISTINCT u.id,u.name,u.email FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN role_permissions rp ON rp.role_id=ur.role_id JOIN permissions p ON p.id=rp.permission_id AND p.slug='pager_audio.view' WHERE u.is_active=1 AND u.email_verified_at IS NOT NULL AND (EXISTS(SELECT 1 FROM user_organizations uo WHERE uo.user_id=u.id AND uo.organization_id=? AND uo.is_active=1) OR EXISTS(SELECT 1 FROM user_roles sur JOIN roles sr ON sr.id=sur.role_id WHERE sur.user_id=u.id AND sr.slug='system-admin'))";
+            $sql = "SELECT DISTINCT u.id,u.name,u.email FROM users u WHERE u.is_active=1 AND u.email_verified_at IS NOT NULL AND ".\App\Core\AgencyWorkspace::permissionSql('u.id',(string)$organizationId,'pager_audio.view')." AND (EXISTS(SELECT 1 FROM user_organizations uo WHERE uo.user_id=u.id AND uo.organization_id=? AND uo.is_active=1) OR EXISTS(SELECT 1 FROM user_roles sur JOIN roles sr ON sr.id=sur.role_id WHERE sur.user_id=u.id AND sr.slug='system-admin'))";
             $stmt = Database::connection()->prepare($sql);
             $stmt->execute([$organizationId]);
             $agencyQuery = Database::connection()->prepare('SELECT name FROM organizations WHERE id=?');

@@ -7,6 +7,8 @@ final class OrganizationTransfer
 {
     private const DUPLICATES=[
         'user_organizations'=>['organization_id','user_id'],
+        'agency_automation_preferences'=>['organization_id','automation_key'],
+        'agency_user_roles'=>['organization_id','user_id','role_id'],
         'organization_capability_assignments'=>['organization_id','capability_id'],
         'agency_relationships'=>['owner_organization_id','partner_organization_id'],
         'incident_organizations'=>['incident_id','organization_id'],
@@ -107,6 +109,7 @@ final class OrganizationTransfer
             $pdo->query("SELECT job_key FROM scheduled_jobs WHERE job_key IN ('active911_alert_poll','pager_audio_scan','pager_audio_reconcile','pager_audio_purge','gis_snapshot_step') ORDER BY job_key FOR UPDATE")->fetchAll();
             $preview=self::preview($sourceId,$destinationId);if($preview['errors'])throw new HttpException(409,implode(' ',$preview['errors']));$plan=$preview['plan'];
             if($fingerprint!==null&&!hash_equals($preview['fingerprint'],$fingerprint))throw new HttpException(409,'The agencies or affected counts changed after preview. Preview the transfer again before applying.');
+            $agencyRoles=[];if(AgencyWorkspace::ready()){$q=$pdo->prepare('SELECT user_id,role_id FROM agency_user_roles WHERE organization_id=?');$q->execute([$sourceId]);$agencyRoles=$q->fetchAll();$pdo->prepare('DELETE FROM agency_user_roles WHERE organization_id=?')->execute([$sourceId]);unset($plan['agency_user_roles']);}
             if(isset($plan['cad_provider_connections'])){
                 $q=$pdo->prepare('UPDATE cad_provider_connections SET is_enabled=0,updated_at=NOW() WHERE organization_id=?');$q->execute([$sourceId]);
                 $q=$pdo->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='cad_provider_adapter_states'");if($q->fetchColumn())$pdo->prepare('UPDATE cad_provider_adapter_states s JOIN cad_provider_connections c ON c.id=s.connection_id SET s.polling_enabled=0 WHERE c.organization_id=?')->execute([$sourceId]);
@@ -131,6 +134,7 @@ final class OrganizationTransfer
             }
             $pdo->prepare('UPDATE organizations SET is_active=0,updated_at=NOW() WHERE id=?')->execute([$sourceId]);
             Audit::log('admin.organization_transferred','organization',$sourceId,['source_name'=>$preview['source']['name'],'destination_id'=>$destinationId,'destination_name'=>$preview['destination']['name'],'reason'=>$reason,'moved_rows'=>$preview['rows'],'duplicate_links'=>$preview['duplicates'],'reporting_identity_merges'=>$preview['entityMerges'],'source_deleted'=>false]);
+            if($agencyRoles){$existing=[];foreach($agencyRoles as $row){$u=(int)$row['user_id'];if(!array_key_exists($u,$existing)){$q=$pdo->prepare('SELECT 1 FROM agency_user_roles WHERE user_id=? AND organization_id=? LIMIT 1');$q->execute([$u,$destinationId]);$existing[$u]=(bool)$q->fetchColumn();}if(!$existing[$u])$pdo->prepare('INSERT IGNORE INTO agency_user_roles(user_id,organization_id,role_id,updated_by,updated_at) VALUES(?,?,?,?,NOW())')->execute([$u,$destinationId,$row['role_id'],Auth::realUser()['id']]);}}
             $pdo->commit();return $preview;
         }catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();if($error instanceof \PDOException&&in_array((int)($error->errorInfo[1]??0),[1062,1451,1452],true))throw new HttpException(409,'A linked record conflicts with this transfer. Nothing was moved. Refresh the preview and resolve the conflicting settings first.');throw $error;}
     }

@@ -14,7 +14,7 @@ Based on saved final types, the page prompts review of applicable fire, structur
 
 ## Source and boundaries
 
-Production OpenAPI API 1.5.1 was checked October 7, 2026: IncidentPayload requires base, incident_types and dispatch; IncidentBasePayload requires department_neris_id, incident_number and location; DispatchPayload requires incident_number, call_arrival, call_answered, call_create, location and unit_responses, with the three call timestamps ordered. Module review prompts are derived from the same API descriptions. The pinned excerpt with source/hash is app/data/neris/readiness-reference-1.5.1.json. Official reference: https://api.neris.fsri.org/v1/docs.
+Production OpenAPI API 1.5.1 was checked October 7, 2026: IncidentPayload requires base, incident_types and dispatch; IncidentBasePayload requires department_neris_id, incident_number and location; DispatchPayload requires incident_number, call_arrival, call_answered, call_create, location and unit_responses, with the three call timestamps ordered. Module review prompts are derived from the same API descriptions. The pinned excerpt with source/hash is modules/neris-reporting/data/readiness-reference-1.5.1.json. Official reference: https://api.neris.fsri.org/v1/docs.
 
 This is a focused readiness guide, not a complete conditional-field validator. Structured unit responses, locations, actions/tactics, aid, clinical/fire/hazard modules, approval and submission still need implementation. A source timezone is retained with local minute-resolution inputs; full external timestamp precision/offset and daylight-saving ambiguity handling remain an export-validation requirement. No provider calls or credentials are used by the new form.
 

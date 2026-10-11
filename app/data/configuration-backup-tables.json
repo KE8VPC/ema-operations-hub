@@ -453,5 +453,12 @@
     "is_enabled",
     "updated_by",
     "updated_at"
+  ],
+  "agency_automation_preferences": [
+    "organization_id",
+    "automation_key",
+    "is_enabled",
+    "updated_by",
+    "updated_at"
   ]
 }

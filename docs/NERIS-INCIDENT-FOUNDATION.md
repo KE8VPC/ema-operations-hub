@@ -4,7 +4,7 @@ Built October 7, 2026. Hosted migration and acceptance pending. This is a local 
 
 ## Included
 
-- Pinned API 1.5.1 incident catalog: 140 recorded identifiers, 139 selectable current types. Rechecked against the production OpenAPI on October 7, 2026; enum equality confirmed. Runtime catalog is shipped in app/data/neris and does not require an external request.
+- Pinned API 1.5.1 incident catalog: 140 recorded identifiers, 139 selectable current types. Rechecked against the production OpenAPI on October 7, 2026; enum equality confirmed. Runtime catalog is shipped in modules/neris-reporting/data and does not require an external request.
 - Searchable plain-English selectors for up to three different reporting types and exactly one primary when selections are present. Empty classifications are allowed in drafts. UNDETERMINED is not offered as a final type; unknown outcome can remain an unclassified draft.
 - Official identifier, display-label provenance and catalog version retained. Deprecated values cannot be selected for new reporting records. Older free-text values remain readable and require review before local validation.
 - Local incident type and original linked dispatch/audio information remain separate. No routing, keyword, provider polling or incident-title changes. Local draft snapshots include selected reporting types, catalog version and the local operational type; snapshots remain schema-unverified and non-submittable.

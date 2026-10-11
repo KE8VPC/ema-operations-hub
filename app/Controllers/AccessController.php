@@ -200,7 +200,7 @@ final class AccessController
         $publicId=(int)Settings::get('public_home.organization_id','0');$public=Settings::get('public_home.show_logo','0')==='1'&&$id===$publicId;if(!Auth::check()&&!$public)throw new HttpException(404,'Organization logo not found.');
         $file=basename((string)$organization['logo_file']);$path=ROOT_PATH.'/storage/uploads/organization-logos/'.$file;$real=realpath($path);$root=realpath(ROOT_PATH.'/storage/uploads/organization-logos');if(!$real||!$root||dirname($real)!==$root||!is_file($real))throw new HttpException(404,'Organization logo file not found.');
         $allowed=['jpg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp'];$extension=strtolower(pathinfo($file,PATHINFO_EXTENSION));if(!isset($allowed[$extension])||$allowed[$extension]!==$organization['logo_mime'])throw new HttpException(404,'Organization logo file not found.');$size=filesize($real);if(!is_int($size)||$size<1)throw new HttpException(404,'Organization logo file not found.');
-        header('Content-Type: '.$allowed[$extension]);header('Content-Length: '.$size);header('Cache-Control: public, max-age=3600');header('X-Content-Type-Options: nosniff');header('Content-Disposition: inline; filename="organization-logo-'.(int)$id.'.'.$extension.'"');readfile($real);exit;
+        \App\Core\LogoImage::serve($real,$allowed[$extension],(string)Request::input('size','report'),$public);exit;
     }
 
     public function saveFacility(): void

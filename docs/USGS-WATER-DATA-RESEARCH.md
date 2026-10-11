@@ -36,7 +36,7 @@ These are OPSHUB design recommendations, not provider requirements:
 1. Site Administrator configures one shared provider key. Agencies select gauges using plain-English station names, state/county search and a map. Allow upstream gauges outside the agency county.
 2. Share a server-side cache across agencies. Start with a configurable 10-minute scheduled check; refresh history less often. Viewing a dashboard does not make a provider request.
 3. Show station name, water level, streamflow, observation time, rising/falling trend and data-quality status. Provide map pins and 24/48/72-hour charts.
-4. Retain the last successful reading during outages, visibly marked stale. Bound request time, response size, station batches, pagination and retry frequency for DreamHost.
+4. Retain the last successful reading during outages, visibly marked stale. Bound request time, response size, station batches, pagination and retry frequency for shared hosting.
 5. Allow optional agency thresholds with notification deduplication and reset rules. Clearly identify locally configured thresholds. Do not automatically create incidents by default.
 6. Stop polling, notifications, routes and administration when the module is disabled. Include its checks under module health.
 

@@ -1,6 +1,6 @@
 # NERIS core fire response details
 
-Built October 7, 2026 from the official OpenAPI 1.5.1 FirePayload and structure/outside location-detail schemas. The checked reference and source checksum are in app/data/neris/fire-reference-1.5.1.json.
+Built October 7, 2026 from the official OpenAPI 1.5.1 FirePayload and structure/outside location-detail schemas. The checked reference and source checksum are in modules/neris-reporting/data/fire-reference-1.5.1.json.
 
 After selecting and saving a Fire reporting type on an agency response, open Edit fire details. Record the agency's water supply, formal-investigation decision, investigation participants and suppression tools. Choose Structure fire or Outside fire only after confirming the appropriate fire-location detail.
 

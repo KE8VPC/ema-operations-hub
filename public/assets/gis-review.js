@@ -5,7 +5,7 @@
  const el=id=>document.getElementById('gis-review-'+id),status=el('status');
  if(!window.maplibregl){status.textContent='The map library could not load. Check your connection and reload.';return;}
  const main=el('primary'),detail=el('secondary'),localMain=el('manual-primary'),localDetail=el('manual-secondary');
- const map=new maplibregl.Map({container:'gis-review-map',style:'https://tiles.openfreemap.org/styles/liberty',center:[-84.2,40.55],zoom:9});
+ const map=new maplibregl.Map({container:'gis-review-map',style:'https://tiles.openfreemap.org/styles/liberty',center:[0,0],zoom:1});
  map.addControl(new maplibregl.NavigationControl());
  if(window.ResizeObserver)new ResizeObserver(()=>map.resize()).observe(el('map'));
  let features=[],selected=null,bounds=null,popup=null,request=null,generation=0,timer=null,manualDirty=false;

@@ -32,9 +32,9 @@ final class Appearance
         $show=(string)Settings::get('appearance.site.show_logo','1');
         if($id>0){$value=(string)Settings::get('appearance.agency.'.$id.'.show_logo','inherit');if(in_array($value,['0','1'],true))$show=$value;
             $q=Database::connection()->prepare('SELECT name,logo_file,logo_updated_at FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$organization=$q->fetch();
-            if($organization){$appearance['agency_name']=$organization['name'];if($show==='1'&&!empty($organization['logo_file']))$appearance['logo_url']=Url::to('organization-logo?id='.$id.'&v='.rawurlencode((string)$organization['logo_updated_at']));}
+            if($organization){$appearance['agency_name']=$organization['name'];if($show==='1'&&!empty($organization['logo_file']))$appearance['logo_url']=Url::to('organization-logo?id='.$id.'&size=nav&v='.rawurlencode((string)$organization['logo_file']));}
         }
-        if($show==='1'&&$appearance['logo_url']===null&&Settings::get('appearance.site.logo_file','')!=='')$appearance['logo_url']=Url::to('appearance/logo?v='.rawurlencode((string)Settings::get('appearance.site.logo_file','')));
+        if($show==='1'&&$appearance['logo_url']===null&&Settings::get('appearance.site.logo_file','')!=='')$appearance['logo_url']=Url::to('appearance/logo?size=nav&v='.rawurlencode((string)Settings::get('appearance.site.logo_file','')));
         return $appearance;
     }
     public static function uploadedLogo(?array $upload,string $directory):?array

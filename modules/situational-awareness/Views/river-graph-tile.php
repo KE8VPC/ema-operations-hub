@@ -1,0 +1,2 @@
+<?php use App\Core\{Url,View};$riverData=\Modules\SituationalAwareness\RiverMonitor::graph(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,\Modules\SituationalAwareness\RiverMonitor::selected((int)$tile['id']),\Modules\SituationalAwareness\RiverMonitor::hours((int)$tile['id']));?>
+<div class="saw-weather" data-river-monitor data-river-url="<?=Url::to('situational-awareness/river-gauges?tile='.(int)$tile['id'])?>"><div data-river-content><?php require __DIR__.'/river-graph-content.php';?></div></div>

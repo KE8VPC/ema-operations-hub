@@ -4,11 +4,13 @@ namespace App\Core;
 final class AgencyModules
 {
     private static ?array $preferences=null;
-    public static function reset():void{self::$preferences=null;}
+    private static bool $schemaReady=false;
+    public static function reset():void{self::$preferences=null;self::$schemaReady=false;}
+    private static function schemaReady():bool{if(self::$schemaReady)return true;return self::$schemaReady=ConfigurationBackup::exists(Database::connection(),'agency_module_preferences');}
     private static function preferences():array
     {
         if(self::$preferences!==null)return self::$preferences;
-        if(!ConfigurationBackup::exists(Database::connection(),'agency_module_preferences'))return self::$preferences=[];
+        if(!self::schemaReady())return self::$preferences=[];
         $rows=Database::connection()->query('SELECT organization_id,module_id,is_enabled FROM agency_module_preferences')->fetchAll();self::$preferences=[];foreach($rows as $row)self::$preferences[(int)$row['organization_id']][$row['module_id']]=(bool)$row['is_enabled'];return self::$preferences;
     }
     public static function allows(string $module,int $organization,array $seen=[]):bool
@@ -30,7 +32,7 @@ final class AgencyModules
     }
     public static function sql(string $module,string $organizationColumn):string
     {
-        if(!ConfigurationBackup::exists(Database::connection(),'agency_module_preferences'))return '1=1';
+        if(!self::schemaReady())return '1=1';
         if(!preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/D',$organizationColumn)||!preg_match('/^[a-z0-9-]+$/D',$module))throw new \LogicException('Invalid agency module SQL identifier');
         return "NOT EXISTS(SELECT 1 FROM agency_module_preferences amp WHERE amp.organization_id=$organizationColumn AND amp.module_id='$module' AND amp.is_enabled=0)";
     }
@@ -38,7 +40,10 @@ final class AgencyModules
     public static function notificationAllowed(?int $user,string $category,?string $dedupe=null):bool
     {
         $module=match($category){'pager_detected'=>'pager-audio','river_alert','river_alert_external'=>'river-gauges','weather_alert'=>'weather-alerts',default=>null};if(!$module)return true;
-        if($user){if(Auth::isSystemAdmin($user))return true;$q=Database::connection()->prepare('SELECT organization_id FROM users WHERE id=?');$q->execute([$user]);return self::allows($module,(int)$q->fetchColumn());}
+        if($user){if(Auth::isSystemAdmin($user))return true;
+            if(preg_match('/^river-alert-([0-9]+)-/', $dedupe??'', $match)){$q=Database::connection()->prepare('SELECT s.organization_id FROM river_gauge_alert_events e JOIN river_gauge_stations s ON s.id=e.station_id WHERE e.id=?');$q->execute([(int)$match[1]]);$org=$q->fetchColumn();if($org===false)return false;return self::allows($module,(int)$org)&&(bool)Database::connection()->query('SELECT '.AgencyWorkspace::permissionSql((string)$user,(string)(int)$org,'river_gauges.view'))->fetchColumn();}
+            if(preg_match('/^pager-detected-([0-9]+)-/', $dedupe??'', $match)){$q=Database::connection()->prepare('SELECT organization_id FROM pager_audio_files WHERE id=?');$q->execute([(int)$match[1]]);$org=$q->fetchColumn();if(!$org)return false;return self::allows($module,(int)$org)&&(bool)Database::connection()->query('SELECT '.AgencyWorkspace::permissionSql((string)$user,(string)(int)$org,'pager_audio.view'))->fetchColumn();}
+            $q=Database::connection()->prepare('SELECT organization_id FROM users WHERE id=?');$q->execute([$user]);return self::allows($module,(int)$q->fetchColumn());}
         if($category==='river_alert_external'&&preg_match('/^river-alert-external-([0-9]+)-/',$dedupe??'',$match)){$q=Database::connection()->prepare('SELECT s.organization_id FROM river_gauge_alert_events e JOIN river_gauge_stations s ON s.id=e.station_id WHERE e.id=?');$q->execute([(int)$match[1]]);$org=$q->fetchColumn();return $org!==false&&self::allows($module,(int)$org);}return true;
     }
     public static function connectionNeeded(int $connection,int $owner):bool

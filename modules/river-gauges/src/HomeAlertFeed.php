@@ -14,7 +14,8 @@ final class HomeAlertFeed
    $where='s.is_enabled=1 AND o.is_active=1';$args=[];
    if($ids){$where.=' AND s.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=$ids;}
    $q=Database::connection()->prepare('SELECT s.*,o.name agency_name FROM river_gauge_stations s JOIN organizations o ON o.id=s.organization_id WHERE '.$where.' AND EXISTS(SELECT 1 FROM river_gauge_alert_rules r WHERE r.station_id=s.id AND r.is_enabled=1) ORDER BY s.id LIMIT 101');$q->execute($args);$stations=$q->fetchAll();$result['limited']=count($stations)>100;$rank=['critical'=>3,'warning'=>2,'advisory'=>1];
-   foreach(array_slice($stations,0,100) as $station){$status=AlertStatus::evaluate($station,AlertStatus::latest((int)$station['id']),AlertStatus::rules((int)$station['id']));if($status['uncertain'])$result['uncertain']++;
+   $visibleStations=array_slice($stations,0,100);$batch=AlertStatus::forStations(array_column($visibleStations,'id'));
+   foreach($visibleStations as $station){$status=AlertStatus::evaluate($station,$batch['readings'][(int)$station['id']],$batch['rules'][(int)$station['id']]);if($status['uncertain'])$result['uncertain']++;
     if(!isset($rank[$status['state']]))continue;
     $levels=[];foreach($status['rules'] as $rule)if($rule['state']==='current'&&$rule['triggered'])$levels[]=$rule['name'];
     $result['alerts'][]=['id'=>(int)$station['id'],'name'=>$station['name'],'agency'=>$station['agency_name'],'severity'=>$status['state'],'label'=>$status['label'],'levels'=>$levels];

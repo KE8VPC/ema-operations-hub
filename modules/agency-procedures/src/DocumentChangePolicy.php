@@ -7,6 +7,7 @@ final class DocumentChangePolicy
 {
     public static function memberships():array
     {
+        if(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active())return \App\Core\AgencyScope::organizationIds();
         $q=Database::connection()->prepare('SELECT u.organization_id FROM user_organizations u JOIN organizations o ON o.id=u.organization_id WHERE u.user_id=? AND u.is_active=1 AND o.is_active=1');$q->execute([(int)Auth::user()['id']]);return array_map('intval',$q->fetchAll(\PDO::FETCH_COLUMN));
     }
     public static function owner(int $organizationId):bool{return Auth::isSystemAdmin()||in_array($organizationId,self::memberships(),true);}

@@ -19,6 +19,9 @@ $situationalEnabled = isset(ModuleRegistry::available()['situational-awareness']
 </div>
 
 <div class="row g-4 mb-4">
+<div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">Member roles</h2><p class="small text-secondary">Set this agency's role for each existing member.</p><a class="btn btn-outline-primary" href="<?=Url::to('agency-admin/access')?>">Manage agency roles</a></div></div></div>
+<div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">Automatic tasks</h2><p class="small text-secondary">Pause or enable your agency intake and weekly backups.</p><a class="btn btn-outline-primary" href="<?=Url::to('agency-admin/automation')?>">Manage automatic tasks</a></div></div></div>
+<div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">Report branding</h2><p class="small text-secondary">Set your agency's report header and footer text.</p><a class="btn btn-outline-primary" href="<?=Url::to('agency-admin/report-branding')?>">Edit report text</a></div></div></div>
     <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column"><h2 class="h5">Module availability</h2><p class="text-secondary small mb-3">Choose which optional modules this agency uses. Other agencies are unaffected.</p><a class="btn btn-outline-primary align-self-start mt-auto" href="<?=Url::to('agency-admin/modules')?>">Choose agency modules</a></div></div></div>
 
     <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column"><h2 class="h5">Themes and branding</h2><p class="text-secondary small mb-3">Choose your agency style, navigation layout and logo, or follow the site defaults.</p><a class="btn btn-outline-primary align-self-start mt-auto" href="<?=Url::to('agency-admin/appearance')?>">Choose appearance</a></div></div></div>

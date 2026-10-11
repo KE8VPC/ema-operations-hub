@@ -21,7 +21,7 @@ final class KeywordRuleController
         else{
             Auth::requirePermission('agency_admin.manage');$user=Auth::user();$own=(int)($user['organization_id']??0);
             if(!$own||($id&&$id!==$own))throw new HttpException(403,'Keyword rules can be managed only for your own agency.');$id=$own;
-            $q=$pdo->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$q->execute([(int)$user['id'],$id]);if(!$q->fetchColumn())throw new HttpException(403,'Your active agency membership does not permit agency administration.');
+            if(!\App\Core\AgencyWorkspace::canManage($id))throw new HttpException(403,'Your active agency membership does not permit agency administration.');
         }
         $q=$pdo->prepare('SELECT id,name FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$organization=$q->fetch();if(!$organization)throw new HttpException(404,'Active agency not found.');return $organization;
     }

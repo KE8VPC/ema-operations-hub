@@ -11,7 +11,7 @@ final class AppearanceController
         $id=$site?(int)Request::input('organization_id',0):(int)(Auth::user()['organization_id']??0);
         if($site&&$id===0)return null;
         $q=Database::connection()->prepare('SELECT * FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$organization=$q->fetch();if(!$organization)throw new HttpException(403,'Choose an active agency you administer.');
-        if(!Auth::isSystemAdmin()){$q=Database::connection()->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$q->execute([(int)Auth::user()['id'],$id]);if(!$q->fetchColumn())throw new HttpException(403,'Your active agency membership does not allow appearance changes.');}
+        if(!\App\Core\AgencyWorkspace::canManage($id))throw new HttpException(403,'Your active agency membership does not allow appearance changes.');
         return $organization;
     }
     public function site():void{$this->index(true);}
@@ -55,6 +55,7 @@ final class AppearanceController
     {
         Auth::requireLogin();$file=(string)Settings::get('appearance.site.logo_file','');if(!preg_match('/^[a-f0-9]{48}\.(png|jpg|webp)$/',$file))throw new HttpException(404,'Site logo not found.');
         $path=ROOT_PATH.'/storage/uploads/site-logos/'.$file;if(!is_file($path))throw new HttpException(404,'Site logo not found.');$types=['png'=>'image/png','jpg'=>'image/jpeg','webp'=>'image/webp'];
-        header('Content-Type: '.$types[pathinfo($file,PATHINFO_EXTENSION)]);header('X-Content-Type-Options: nosniff');header('Cache-Control: private, max-age=3600');readfile($path);
+        $real=realpath($path);$root=realpath(ROOT_PATH.'/storage/uploads/site-logos');if(!$real||!$root||dirname($real)!==$root)throw new HttpException(404,'Site logo not found.');
+        \App\Core\LogoImage::serve($real,$types[pathinfo($file,PATHINFO_EXTENSION)],(string)Request::input('size','report'));
     }
 }

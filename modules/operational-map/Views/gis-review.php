@@ -26,4 +26,4 @@ $action=Url::to('admin/operational-map/gis');
  </form></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
-<script src="<?=View::e(Url::to('public/assets/gis-review.js?v=1'))?>" defer></script>
+<script src="<?=View::e(Url::to('public/assets/gis-review.js?v='.substr(hash_file('sha256',ROOT_PATH.'/public/assets/gis-review.js'),0,12)))?>" defer></script>

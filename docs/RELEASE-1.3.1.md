@@ -1,4 +1,4 @@
-# EMA Operations Hub 1.3.1 — DreamHost upgrade and acceptance
+# EMA Operations Hub 1.3.1 — Hosted upgrade and acceptance
 
 This is an upgrade milestone for an existing 1.3.0 installation. It preserves the generated `config/app.php`, private storage, users, incidents, EOC activations, Pager Audio records, and module migration history.
 
@@ -6,7 +6,7 @@ This is an upgrade milestone for an existing 1.3.0 installation. It preserves th
 
 1. Back up the MySQL database, `config/app.php`, `storage/uploads/`, and any recorder MP3 folder that is not independently backed up.
 2. Confirm at least one active System Administrator can sign in and complete 2FA.
-3. Temporarily disable the DreamHost cron entry that runs `php tools/scan-pager-audio.php`.
+3. Temporarily disable the server cron entry that runs `php tools/scan-pager-audio.php`.
 4. Record the current Pager Audio settings and verify the recorder continues uploading complete MP3 files while the scanner is paused.
 
 ## Upload and migrate
@@ -18,7 +18,7 @@ This is an upgrade milestone for an existing 1.3.0 installation. It preserves th
 5. Open **System** and confirm application version 1.3.1, zero pending Core migrations, database connectivity, base-path detection, required extensions, and writable storage.
 6. From SSH in the application directory, run the host-native syntax check described below before resuming automated imports.
 
-## DreamHost native syntax check
+## Hosted native syntax check
 
 From the directory that contains `index.php`, run:
 
@@ -39,7 +39,7 @@ Every file must report `No syntax errors detected`. If the domain uses a version
 7. Link a recording to an incident. Confirm it appears and plays on the incident page, then unlink it with a reason and confirm it returns to review.
 8. Print an EOC activation and inspect the browser print preview for activation details, operational periods, linked incidents, and revision footer.
 9. Open **Scheduled Jobs**, leave pseudo-cron disabled initially, and run Pager Audio manually. Confirm a completed job-history row and no duplicate incident or MP3 record.
-10. Re-enable the DreamHost cron job and allow one scheduled scan to finish. Confirm its job history and protected log contain no error.
+10. Re-enable the server cron job and allow one scheduled scan to finish. Confirm its job history and protected log contain no error.
 11. Only if real cron is unavailable, disable the real cron job first, enable pseudo-cron, browse normal GET pages after the configured interval, and confirm one due job runs. MP3 playback requests must not trigger pseudo-cron.
 
 ## Security acceptance
@@ -49,7 +49,7 @@ Every file must report `No syntax errors detected`. If the domain uses a version
 3. Submit duplicate user and changelog values and confirm friendly validation appears instead of a 500 error.
 4. Attempt direct access to the recorder `/audio/` folder and private upload paths; Apache must deny those requests.
 5. Verify a user without incident access cannot download its attachment or play its linked Pager Audio recording.
-6. Review `storage/logs/` and the DreamHost error log after the acceptance run.
+6. Review `storage/logs/` and the hosting server error log after the acceptance run.
 
 ## Rollback boundary
 
@@ -57,4 +57,4 @@ Do not try to reverse the database migrations by deleting tables or columns. If 
 
 ## Readiness statement
 
-The release package can be structurally checked off-host, but production readiness is established only after DreamHost runs the PHP syntax check, applies both Core and plugin migrations, and passes the operational and security acceptance tests above.
+The release package can be structurally checked off-host, but production readiness is established only after the target host runs the PHP syntax check, applies both Core and plugin migrations, and passes the operational and security acceptance tests above.

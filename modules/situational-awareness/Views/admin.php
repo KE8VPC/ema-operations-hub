@@ -158,6 +158,7 @@ $d=$selected??null;
 <select class="form-select" name="tile_type">
 <option value="external">External sources</option>
 <option value="rss_feed">RSS feed</option>
+<option value="river_graph">River gauge graph</option>
 <option value="river_gauges">River gauge monitoring</option>
 <option value="weather_alerts">Internal Weather &amp; Alerts</option>
 <option value="call_volume">Operational Metrics · Call volume</option>
@@ -254,6 +255,7 @@ $d=$selected??null;
 <select class="form-select" name="tile_type" aria-label="Tile type">
 <option value="external" <?=($tile['tile_type']??'external')==='external'?'selected':''?>>External sources</option>
 <option value="rss_feed" <?=($tile['tile_type']??'')==='rss_feed'?'selected':''?>>RSS feed</option>
+<option value="river_graph" <?=($tile['tile_type']??'')==='river_graph'?'selected':''?>>River gauge graph</option>
 <option value="river_gauges" <?=($tile['tile_type']??'')==='river_gauges'?'selected':''?>>River gauge monitoring</option>
 <option value="weather_alerts" <?=($tile['tile_type']??'external')==='weather_alerts'?'selected':''?>>Weather &amp; Alerts</option>
 <option value="call_volume" <?=($tile['tile_type']??'')==='call_volume'?'selected':''?>>Operational Metrics · Call volume</option>
@@ -439,7 +441,7 @@ $d=$selected??null;
 </div>
 <script>
 (()=>{
- const organizationTypes=new Set(['call_volume','road_closures','active_users','river_gauges']);
+ const organizationTypes=new Set(['call_volume','road_closures','active_users','river_gauges','river_graph']);
  document.querySelectorAll('[data-tile-form]').forEach(form=>{
   const type=form.querySelector('[name="tile_type"]');
   if(!type)return;
