@@ -17,6 +17,7 @@
                 'river_gauge_poll'=>'river-gauges',
                 'pager_audio_scan','pager_audio_reconcile','pager_audio_purge'=>'admin/pager-audio',
                 'weather_alert_poll'=>'admin/weather-alerts',
+                'cocorahs_daily_poll'=>'weather/cocorahs',
                 'gis_snapshot_step'=>'admin/operational-map/gis',
                 'email_queue_delivery'=>'admin/email',
                 'core_weekly_backup'=>'admin/backups',

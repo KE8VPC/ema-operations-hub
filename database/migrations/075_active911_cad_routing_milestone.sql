@@ -7,7 +7,7 @@ VALUES
  'released','2026-09-25',
  'Disabled organization-owned and multi-agency connection records\nShared-account agencies, pagegroups, sub-teams, and units\nExact agency, pagegroup, unit, and CAD-code routing\nReviewed fallback routing\nPer-connection observations and cross-feed event consolidation',
  'Every fictional import records its selected organization, resolution type, matched rule or catalog member, and a plain-language reason. Administrator Help now documents subgroup hierarchy, routing priority, fallback behavior, fictional testing, and the protected review workflow.',
- 'Hosted acceptance confirmed agency routing to Auglaize All call, pagegroup routing to CERT, unmatched fallback routing to Dev Test, and duplicate provider-event consolidation without creating an additional review event.',
+ 'Hosted acceptance confirmed routing to the selected test agency, team pagegroup routing, unmatched fallback routing to a separate test agency, and duplicate provider-event consolidation without creating an additional review event.',
  'All connections remain disabled with credential state none. The milestone performs no provider request, mailbox poll, scheduled import, outbound alert, automatic incident creation, or access grant.',
  1,1,0,NOW(),NOW())
 ON DUPLICATE KEY UPDATE

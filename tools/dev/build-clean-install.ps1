@@ -1,35 +1,44 @@
-param([switch]$StageOnly,[string]$Label = 'opshub-core-refresh-fresh-install-20261009')
+param([switch]$StageOnly,[switch]$InventoryOnly,[string]$Label = 'opshub-clean-install')
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if($Label -notmatch '^(ema-operations-hub|opshub)-[a-zA-Z0-9.-]+$'){throw 'Invalid package label.'}
 $output = Join-Path $repo 'outputs'
 $stage = Join-Path $output ($label + '-files')
-if (Test-Path -LiteralPath $stage) { throw 'Output already exists; choose a new build timestamp.' }
-New-Item -ItemType Directory -Path $stage -Force | Out-Null
+if (!$InventoryOnly) {
+    if (Test-Path -LiteralPath $stage) { throw 'Output already exists; choose a new build timestamp.' }
+    New-Item -ItemType Directory -Path $stage -Force | Out-Null
+}
 $paths = [Collections.Generic.List[string]]::new()
 foreach ($dir in @('app','database','modules','plugins','public','themes')) {
     foreach ($f in (Get-ChildItem -LiteralPath (Join-Path $repo $dir) -Recurse -File -Force)) {
         $rel = [IO.Path]::GetRelativePath($repo,$f.FullName).Replace('\','/')
         if ($rel -like 'modules/developer-example/*') { continue }
+        if ($f.Extension -eq '.md' -and $f.Name -notmatch '(?i)^(licen[sc]e|notice|copying)([-.]|$)') { continue }
+        if ($rel -eq 'public/neris-actions-preview.html') { continue }
         if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked file: $rel" }
         if ($f.Name -ne '.htaccess' -and $f.Extension -notin @('.php','.sql','.json','.css','.md','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html','.ts')) { throw "Unreviewed file type: $rel" }
         if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$' -and $rel -notlike 'public/assets/vendor/tinymce/*') { throw "Private/generated path: $rel" }
         $paths.Add($rel)
     }
 }
-foreach ($rel in @('index.php','.htaccess','robots.txt','site.webmanifest','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/import-gis-snapshots.php','tools/process-email-queue.php','tools/run-scheduled-jobs.php','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','INSTALL.md','README.md','docs/PRECONFIGURED-FRESH-INSTALL-20261008.md','docs/OPTIONAL-REPORTING-MODULES-20261008.md')) { $paths.Add($rel) }
-foreach ($rel in @('tools/restore-site-backup.php','docs/INSTALLER-RECOVERY-20261008.md','docs/CORE-REFRESH.md','docs/CORE-REFRESH-ACCEPTANCE-20261009.md','docs/ACCOUNT-AND-ROLE-TRANSFER.md','docs/DATA-BACKUPS.md','docs/EMAIL-TEMPLATE-EDITOR.md','docs/THIRD-PARTY-NOTICES.md','docs/SITE-ADMINISTRATOR-RECOVERY-REVIEW.md','docs/CORE-MODULE-RECOVERY.md','docs/ORGANIZATION-RECOVERY.md','docs/INCIDENT-ADMINISTRATIVE-DELETION.md','docs/INCIDENT-OWNING-AGENCY-CORRECTION.md','docs/EOC-ADMINISTRATIVE-RECOVERY.md','docs/DOCUMENT-ADMINISTRATIVE-RECOVERY.md','docs/GIS-ADMINISTRATIVE-RECOVERY.md','docs/CAPABILITY-RECOVERY.md','docs/DASHBOARD-ADMINISTRATIVE-DELETION.md')) { $paths.Add($rel) }
+# Essential operational documentation only. Development history stays in Git.
+foreach ($rel in @('index.php','.htaccess','robots.txt','site.webmanifest','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/import-gis-snapshots.php','tools/process-email-queue.php','tools/run-scheduled-jobs.php','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','tools/restore-site-backup.php','INSTALL.md','README.md','docs/HOSTING.md','docs/UPGRADING.md','docs/DATA-BACKUPS.md','docs/ACCOUNT-AND-ROLE-TRANSFER.md','docs/THIRD-PARTY-NOTICES.md')) { $paths.Add($rel) }
+$sourceOverrides = @{ 'README.md' = 'docs/DISTRIBUTION-README.md'; 'docs/UPGRADING.md' = 'docs/DISTRIBUTION-UPGRADING.md' }
 $manifest = @()
 foreach ($rel in ($paths | Sort-Object -Unique)) {
-    $source = Join-Path $repo $rel
+    $sourceRel = if ($sourceOverrides.ContainsKey($rel)) { $sourceOverrides[$rel] } else { $rel }
+    $source = Join-Path $repo $sourceRel
     if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing required file: $rel" }
     if ((Get-Item -LiteralPath $source).Length -eq 0 -and $rel -notlike '*/.gitkeep') { throw "Empty runtime file: $rel" }
     $destination = Join-Path $stage $rel
-    New-Item -ItemType Directory -Path (Split-Path $destination) -Force | Out-Null
-    Copy-Item -LiteralPath $source -Destination $destination
+    if (!$InventoryOnly) {
+        New-Item -ItemType Directory -Path (Split-Path $destination) -Force | Out-Null
+        Copy-Item -LiteralPath $source -Destination $destination
+    }
     $manifest += [ordered]@{path=$rel;bytes=(Get-Item -LiteralPath $source).Length;sha256=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()}
 }
 if ($manifest.Count -lt 250) { throw 'Incomplete source inventory.' }
+if ($InventoryOnly) { $manifest | ConvertTo-Json -Depth 3; exit }
 if ($StageOnly) { Write-Output $stage; exit }
 $archivePath = Join-Path $output ($label + '.zip')
 Add-Type -AssemblyName System.IO.Compression.FileSystem

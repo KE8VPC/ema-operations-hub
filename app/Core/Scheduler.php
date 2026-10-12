@@ -4,7 +4,7 @@ namespace App\Core;
 
 final class Scheduler
 {
-    private const MODULE_JOBS=['river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
+    private const MODULE_JOBS=['cocorahs_daily_poll'=>'weather-alerts','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
     public static function pauseReason(string $jobKey): ?string
     {
         $id=self::MODULE_JOBS[$jobKey]??null;
@@ -75,6 +75,7 @@ final class Scheduler
     private static function execute(string $jobKey): array
     {
         ModuleRegistry::boot();
+        if ($jobKey === 'cocorahs_daily_poll') return (new \Modules\WeatherAlerts\CoCoRaHSImporter())->poll();
         if ($jobKey === 'river_gauge_poll') return (new \Modules\RiverGauges\Poller())->poll();
         if ($jobKey === 'gis_snapshot_step') {
             $module = ModuleRegistry::get('operational-map');

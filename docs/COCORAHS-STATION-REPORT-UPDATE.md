@@ -1,0 +1,13 @@
+# CoCoRaHS station reports and reporting snapshots
+
+Upload the ZIP into the site root. Apply Weather migration `009_cocorahs_reporting_snapshots.sql` through System Updates. Earlier CoCoRaHS 007 and 008 migrations and files are included; apply those only if still pending.
+
+Click a monitored station card to view one station. Choose 7, 30 or 90 days, with an optional historical start date. The graph uses saved precipitation reports only. Missing dates are not filled with zero. Trace and missing fields remain distinct; values remain provider units because the export does not declare them. Printable station report includes the graph, readings, current branding and the shared generated date/time footer. Printing an agency snapshot uses its owning agency header/footer and logo rather than another viewer agency.
+
+Open Save a reporting snapshot with this graph. Enter a title, choose an authorized agency and optionally select a linked incident belonging to that agency. Snapshot creation requires Weather management and agency update access; linked incidents additionally require incident update and restricted access where applicable. The server captures trusted saved data, not client-posted graph content. Snapshots are hashed and retain frozen graph SVG, source fields, local/GMT times and date range. Snapshot data is limited to 512 KiB per capture.
+
+Linked incidents show their available snapshots, including on printable incident reports. In a SITREP, open Include saved CoCoRaHS station snapshots and choose snapshots owned by the reporting agency. Save the SITREP to keep independent copies in its report details/revisions. Copies are limited to 20 snapshots and 2 MiB total. Restricted copies require restricted distribution. Charts are placed at the end, alongside reporting attachments. Frozen SITREP copies remain printable if live Weather data is disabled or removed; new selection requires Weather access.
+
+Deleting live station data preserves saved reporting snapshots and SITREP copies. No automatic incident creation, thresholds, notification changes or Google chart export are included in this update.
+
+Local evidence: 16 guarded database/service checks passed for report periods, actual stored observations, numeric/trace/missing charts, escaped chart labels, snapshot capture and integrity, owning-agency and restricted-distribution checks, preservation after live station deletion, independent report copies and foreign-agency denial. Station print and frozen SITREP rendering checks passed. Chrome displayed the branded local report with actual downloaded observations. Hosted CoCoRaHS verification was confirmed complete by the user on October 11, 2026. This confirmation does not establish a fresh installation test.

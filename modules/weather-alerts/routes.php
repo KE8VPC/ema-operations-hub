@@ -1,6 +1,16 @@
 <?php
 return [
+ ['GET','/weather/cocorahs/station',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'station','weather_alerts.view'],
+ ['GET','/weather/cocorahs/station/print',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'printStation','weather_alerts.view'],
+ ['POST','/weather/cocorahs/snapshot',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'capture','weather_alerts.manage'],
+ ['GET','/weather/cocorahs/snapshot',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'snapshot','weather_alerts.view'],
  ['GET','/weather/cocorahs',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'index','weather_alerts.view'],
+ ['POST','/weather/cocorahs/settings',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'save','weather_alerts.manage'],
+ ['POST','/weather/cocorahs/run',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'run','weather_alerts.manage'],
+ ['POST','/weather/cocorahs/discover',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'discover','weather_alerts.manage'],
+ ['POST','/weather/cocorahs/stations',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'saveStations','weather_alerts.manage'],
+ ['POST','/weather/cocorahs/county/remove',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'removeCounty','weather_alerts.manage'],
+ ['POST','/weather/cocorahs/station/delete',Modules\WeatherAlerts\Controllers\CoCoRaHSController::class,'deleteStation','weather_alerts.manage'],
  ['GET','/weather-alerts',Modules\WeatherAlerts\Controllers\WeatherAlertController::class,'index','weather_alerts.view'],
  ['GET','/admin/weather-alerts',Modules\WeatherAlerts\Controllers\WeatherAlertController::class,'settings','weather_alerts.manage'],
  ['POST','/admin/weather-alerts/settings',Modules\WeatherAlerts\Controllers\WeatherAlertController::class,'saveSettings','weather_alerts.manage'],

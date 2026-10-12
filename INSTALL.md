@@ -1,9 +1,9 @@
-# EMA Operations Hub - first installation
+# OPSHUB — first installation
 
 Use this guide for a new, empty installation. Do not use it to overwrite an existing site.
 
 1. Create a new empty MySQL/MariaDB database and database user at the host.
-2. Upload the contents of this release into the final website folder. That folder may be the domain document root or a subfolder such as `public_html/eochub`. Preserve `.htaccess` files and the directory structure.
+2. Upload the contents of this release into the final website folder. That folder may be the domain document root or a subfolder such as `public_html/opshub`. Preserve `.htaccess` files and the directory structure.
 3. Make `config/`, `storage/`, `storage/cache/`, `storage/logs/`, and `storage/uploads/` writable by the PHP process. Do not use world-writable permissions.
 4. Visit the final HTTPS site URL. The installer detects whether the installation is at the domain root or in a subfolder.
 5. Complete server checks, application/database details, and the first System Administrator account.
