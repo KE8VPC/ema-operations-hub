@@ -27,7 +27,7 @@ final class ConfigurationBackup
   return array_column($pdo->query('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(\PDO::FETCH_ASSOC),'Field');
  }
  private static function settingAllowed(string $key):bool {
-  return (bool)preg_match('/^(appearance\.|footer\.|public_home\.|email\.|security\.2fa\.|mapping\.|weather_alerts\.|situational_awareness\.|active911\.|damage_assessment\.|damage_street_sheets\.|gis\.|scheduler\.check_interval_seconds$)/',$key)
+  return (bool)preg_match('/^(appearance\.|footer\.|public_home\.|email\.|security\.2fa\.|mapping\.|weather_alerts\.|weather\.|situational_awareness\.|active911\.|damage_assessment\.|damage_street_sheets\.|gis\.|scheduler\.check_interval_seconds$)/',$key)
    &&!preg_match('/(?:^|\.)(last_|next_|lease_|checkpoint|backoff|eoc_verified|weather_updated)/',$key)
    &&$key!=='appearance.site.logo_file';
  }
@@ -48,7 +48,7 @@ final class ConfigurationBackup
     $tables[$table]=$rows;
    }
    $settings=[];foreach($pdo->query('SELECT setting_key,setting_value FROM app_settings')->fetchAll(\PDO::FETCH_ASSOC) as $row){$key=(string)$row['setting_key'];if(!self::settingAllowed($key))continue;$value=$row['setting_value'];$purpose=self::SETTING_SECRETS[$key]??null;if($purpose){if(!$credentials)continue;if($value)$value=SecretBox::decrypt((string)$value,$purpose);}elseif(is_string($value)&&str_starts_with($value,'v1:'))continue;$settings[$key]=$value;}
-   $modules=array_map(static fn($m)=>['id'=>$m['id'],'enabled'=>(bool)$m['enabled']],array_values(ModuleRegistry::all()));
+   $modules=array_map(static fn($m)=>['id'=>$m['id'],'enabled'=>(bool)$m['enabled']],array_values(ModuleRegistry::catalog()));
    $access=$accounts?AccessTransfer::export($pdo,$adminId):null;
    if($accounts)AccessTransfer::validate($access,array_column($tables['organizations']??[],'id'));
    $pdo->commit();

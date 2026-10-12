@@ -1,6 +1,8 @@
 <?php
 namespace App\Core {
  class ModuleRegistry {public static function get($id){return ['enabled'=>true,'path'=>dirname(__DIR__,2).'/modules/reports-analytics'];}}
+ class ReportBranding {public static function fromData($data){return [];}}
+ class AgencyPreview {public static function active(){return false;}}
  class Config {public static function get($key){return 'Operations Hub';}}
  class Url {public static function to($path){return '/EOCHUB/'.$path;}}
 }
@@ -11,7 +13,8 @@ namespace {
  $count=0;set_error_handler(static function($level,$message,$file,$line){throw new \ErrorException($message,0,$level,$file,$line);});
  foreach(['bar','pie','donut','table'] as $style)foreach(['populated','empty','numeric'] as $scenario){$report=$base;$report['filters']['chart_style']=$style;if($scenario==='empty'){foreach($report['groups'] as &$group)$group=[];unset($group);$report['rows']=[];}elseif($scenario==='numeric'){foreach($report['groups'] as &$group)$group=[123=>3,999=>1];unset($group);}
   ob_start();try{\App\Core\View::renderModule('reports-analytics','incident-print',compact('report'),'print');$html=ob_get_clean();}catch(\Throwable $e){while(ob_get_level())ob_end_clean();throw $e;}
-  if(!str_contains($html,'Incident Volume and Response-Time Report'))throw new \RuntimeException('Missing report heading');if($scenario==='populated'&&(!str_contains($html,'Agency &lt;A&gt;')||!str_contains($html,'Test call')))throw new \RuntimeException('Missing escaped category or incident');if($style==='bar'&&$scenario==='populated'&&!str_contains($html,'background:#dc3545'))throw new \RuntimeException('Second category color missing');$count++;
+  if($style==='bar'&&$scenario==='populated')file_put_contents($root.'/outputs/print-review-fixture.html',$html);
+  if(!str_contains($html,'Incident Volume and Response-Time Report'))throw new \RuntimeException('Missing report heading');if($scenario==='populated'&&(!str_contains($html,'Agency &lt;A&gt;')||str_contains($html,'Test call')))throw new \RuntimeException('Missing escaped category or unexpected incident listing');if($style==='bar'&&$scenario==='populated'&&!str_contains($html,'background:#dc3545'))throw new \RuntimeException('Second category color missing');$count++;
  }
  restore_error_handler();echo "$count incident print cases passed through the real module renderer and print layout.\n";
 }

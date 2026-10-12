@@ -4,7 +4,7 @@ namespace App\Core;
 
 final class Scheduler
 {
-    private const MODULE_JOBS=['cocorahs_daily_poll'=>'weather-alerts','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
+    private const MODULE_JOBS=['cocorahs_daily_poll'=>'cocorahs','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
     public static function pauseReason(string $jobKey): ?string
     {
         $id=self::MODULE_JOBS[$jobKey]??null;
@@ -38,6 +38,7 @@ final class Scheduler
         if (!in_array($source, ['pseudo_cron', 'cron', 'manual'], true)) throw new \InvalidArgumentException('Invalid scheduler trigger source.');
         if(($reason=self::pauseReason($jobKey))!==null)return ['status'=>'skipped','message'=>$reason];
         $pdo = Database::connection();
+        $intervalQuery=$pdo->prepare('SELECT interval_seconds FROM scheduled_jobs WHERE job_key=?');$intervalQuery->execute([$jobKey]);$configuredInterval=max(1,(int)($intervalQuery->fetchColumn()?:300));
         $token = bin2hex(random_bytes(16));
         $claim = $pdo->prepare('UPDATE scheduled_jobs SET lease_token=?,lease_expires_at=DATE_ADD(NOW(),INTERVAL 10 MINUTE),last_started_at=NOW(),updated_at=NOW() WHERE job_key=? AND is_enabled=1 AND (lease_expires_at IS NULL OR lease_expires_at<NOW())');
         $claim->execute([$token, $jobKey]);
@@ -51,7 +52,8 @@ final class Scheduler
             $summary = self::summary($result);
             $runtime = (int) round((microtime(true) - $started) * 1000);
             $pdo->prepare('UPDATE scheduled_job_runs SET completed_at=NOW(),status=?,result_summary=?,result_data=?,runtime_ms=? WHERE id=?')->execute([$status, $summary, json_encode($result, JSON_UNESCAPED_SLASHES), $runtime, $runId]);
-            $pdo->prepare("UPDATE scheduled_jobs SET next_run_at=DATE_ADD(NOW(),INTERVAL interval_seconds SECOND),last_completed_at=NOW(),last_success_at=IF(?='success',NOW(),last_success_at),last_result=?,consecutive_failures=IF(?='success',0,consecutive_failures+1),lease_token=NULL,lease_expires_at=NULL,updated_at=NOW() WHERE job_key=? AND lease_token=?")->execute([$status, $summary, $status, $jobKey, $token]);
+            $nextDelay=$jobKey==='cocorahs_daily_poll'&&isset($result['next_delay_seconds'])?max(60,min(86400,(int)$result['next_delay_seconds'])):$configuredInterval;
+            $pdo->prepare("UPDATE scheduled_jobs SET next_run_at=DATE_ADD(NOW(),INTERVAL ? SECOND),last_completed_at=NOW(),last_success_at=IF(?='success',NOW(),last_success_at),last_result=?,consecutive_failures=IF(?='success',0,consecutive_failures+1),lease_token=NULL,lease_expires_at=NULL,updated_at=NOW() WHERE job_key=? AND lease_token=?")->execute([$nextDelay, $status, $summary, $status, $jobKey, $token]);
             return ['status' => $status, 'message' => $summary, 'result' => $result];
         } catch (\Throwable $error) {
             ErrorHandler::log($error, 'scheduler-' . $jobKey);
@@ -75,7 +77,7 @@ final class Scheduler
     private static function execute(string $jobKey): array
     {
         ModuleRegistry::boot();
-        if ($jobKey === 'cocorahs_daily_poll') return (new \Modules\WeatherAlerts\CoCoRaHSImporter())->poll();
+        if ($jobKey === 'cocorahs_daily_poll') return (new \Modules\CoCoRaHS\CoCoRaHSImporter())->poll();
         if ($jobKey === 'river_gauge_poll') return (new \Modules\RiverGauges\Poller())->poll();
         if ($jobKey === 'gis_snapshot_step') {
             $module = ModuleRegistry::get('operational-map');

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-require $argv[1].'/app/bootstrap.php';foreach(['CoCoRaHSImporter','CoCoRaHSReport','CoCoRaHSSnapshots'] as $file)require dirname(__DIR__,2).'/modules/weather-alerts/src/'.$file.'.php';
-use App\Core\{Auth,Config,Database,HttpException,Settings};use Modules\WeatherAlerts\{CoCoRaHSImporter,CoCoRaHSReport,CoCoRaHSSnapshots};
+require $argv[1].'/app/bootstrap.php';foreach(['CoCoRaHSImporter','CoCoRaHSReport','CoCoRaHSSnapshots'] as $file)require dirname(__DIR__,2).'/modules/cocorahs/src/'.$file.'.php';
+use App\Core\{Auth,Config,Database,HttpException,Settings};use Modules\CoCoRaHS\{CoCoRaHSImporter,CoCoRaHSReport,CoCoRaHSSnapshots};
 if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only.');
-$pdo=Database::connection();Database::executeScript($pdo,file_get_contents(dirname(__DIR__,2).'/modules/weather-alerts/migrations/009_cocorahs_reporting_snapshots.sql'));
+$pdo=Database::connection();Database::executeScript($pdo,file_get_contents(dirname(__DIR__,2).'/modules/cocorahs/migrations/003_reporting_snapshots.sql'));
 $admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);$q=$pdo->query("SELECT setting_key,setting_value FROM app_settings WHERE setting_key IN ('cocorahs.state','cocorahs.counties')");$original=$q->fetchAll(PDO::FETCH_KEY_PAIR);
 $count=0;$check=static function(bool $ok)use(&$count):void{if(!$ok)throw new RuntimeException('Check '.($count+1).' failed');$count++;};$station='ZZ-REPORT-1';$id=null;$importer=new CoCoRaHSImporter();
 try{
@@ -19,7 +19,7 @@ try{
  $pdo->prepare('UPDATE cocorahs_snapshots SET is_restricted=1 WHERE id=?')->execute([$id]);try{CoCoRaHSSnapshots::copySelection([$id],[],'internal',1);$check(false);}catch(HttpException $e){$check($e->status===422);}$pdo->prepare('UPDATE cocorahs_snapshots SET is_restricted=0 WHERE id=?')->execute([$id]);
  $pdo->prepare("UPDATE cocorahs_snapshots SET snapshot_json=CONCAT(snapshot_json,' ') WHERE id=?")->execute([$id]);try{CoCoRaHSSnapshots::find($id);$check(false);}catch(HttpException $e){$check($e->status===409);}$pdo->prepare('UPDATE cocorahs_snapshots SET snapshot_json=? WHERE id=?')->execute([$snapshot['snapshot_json'],$id]);
  $importer->deleteStation($station);$check(CoCoRaHSSnapshots::find($id)['data']['rows']===$data['rows']);$check(CoCoRaHSSnapshots::copySelection([$id],$copies,'internal',1)[0]['data']['graph_svg']===$data['graph_svg']);
- (new ReflectionProperty(Auth::class,'user'))->setValue(null,['id'=>99999999,'organization_id'=>99999999]);(new ReflectionProperty(Auth::class,'permissions'))->setValue(null,['weather_alerts.view'=>true]);(new ReflectionProperty(Auth::class,'systemAdmin'))->setValue(null,[]);App\Core\AgencyScope::resetCaches();try{CoCoRaHSSnapshots::find($id);$check(false);}catch(HttpException $e){$check($e->status===404);}
+ (new ReflectionProperty(Auth::class,'user'))->setValue(null,['id'=>99999999,'organization_id'=>99999999]);(new ReflectionProperty(Auth::class,'permissions'))->setValue(null,['cocorahs.view'=>true]);(new ReflectionProperty(Auth::class,'systemAdmin'))->setValue(null,[]);App\Core\AgencyScope::resetCaches();try{CoCoRaHSSnapshots::find($id);$check(false);}catch(HttpException $e){$check($e->status===404);}
 }finally{
  (new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);(new ReflectionProperty(Auth::class,'permissions'))->setValue(null,null);(new ReflectionProperty(Auth::class,'systemAdmin'))->setValue(null,[]);App\Core\AgencyScope::resetCaches();
  if($id)$pdo->prepare('DELETE FROM cocorahs_snapshots WHERE id=?')->execute([$id]);$importer->deleteStation($station);

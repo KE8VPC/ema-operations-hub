@@ -4,15 +4,12 @@ PREPARE gis_source_name_statement FROM @gis_source_name_sql;
 EXECUTE gis_source_name_statement;
 DEALLOCATE PREPARE gis_source_name_statement;
 
+-- Supply neutral names only when a source has no saved display name.
+-- Agencies configure their own service URLs; preserve existing names and URLs.
 UPDATE gis_snapshot_sources
 SET display_name=CASE catalog_key
-  WHEN 'townships' THEN 'Auglaize township boundaries'
-  WHEN 'roads' THEN 'Auglaize road centerlines'
-  WHEN 'parcels' THEN 'Auglaize parcels'
-  ELSE display_name END,
-service_url=CASE catalog_key
-  WHEN 'townships' THEN 'https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Boundary/MapServer/17'
-  WHEN 'roads' THEN 'https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Roads/MapServer/1'
-  WHEN 'parcels' THEN 'https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Parcels/MapServer/0'
-  ELSE service_url END
-WHERE display_name='' OR service_url='';
+  WHEN 'townships' THEN 'Township boundaries'
+  WHEN 'roads' THEN 'Road centerlines'
+  WHEN 'parcels' THEN 'Parcels'
+  ELSE display_name END
+WHERE display_name='';

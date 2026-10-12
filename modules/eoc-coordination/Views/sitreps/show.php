@@ -8,3 +8,5 @@
 <?php if(array_filter([$linkedContext['formal_status'],$linkedContext['activation'],$linkedContext['period'],$linkedContext['incident']])):?><?php require __DIR__.'/linked-context.php';?><?php endif;?>
 
 <?php require __DIR__.'/river-snapshot-graphs.php';require __DIR__.'/cocorahs-snapshot-report.php';require __DIR__.'/photo-report.php';?>
+
+<?php $weatherTargetType='sitrep';$weatherTargetId=(int)$report['id'];$weatherCanAttach=\App\Core\Auth::can('sitreps.update')&&$report['workflow_status']==='draft';require ROOT_PATH.'/app/Views/partials/weather-evidence.php';?>

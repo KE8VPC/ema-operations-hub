@@ -225,6 +225,7 @@
     "updated_at"
   ],
   "cad_provider_connections": [
+    "coordinate_source",
     "credential_fingerprint",
     "id",
     "provider_profile_id",
@@ -240,6 +241,19 @@
     "is_enabled",
     "created_by",
     "updated_by",
+    "created_at",
+    "updated_at"
+  ],
+  "cad_unit_agency_rules": [
+    "id",
+    "connection_id",
+    "match_kind",
+    "unit_value",
+    "range_start",
+    "range_end",
+    "organization_id",
+    "outside_agency_name",
+    "created_by",
     "created_at",
     "updated_at"
   ],
@@ -459,6 +473,18 @@
     "automation_key",
     "is_enabled",
     "updated_by",
+    "updated_at"
+  ],
+  "weather_agency_settings": [
+    "organization_id",
+    "section_key",
+    "settings_json",
+    "updated_by",
+    "updated_at"
+  ],
+  "weather_station_selections": [
+    "organization_id",
+    "station_number",
     "updated_at"
   ]
 }

@@ -367,7 +367,7 @@ final class AccessController
     private function permissionGroups(array $permissions): array
     {
         $extensionPermissions = []; $groups = [];
-        foreach (ModuleRegistry::all() as $extension) {
+        foreach (ModuleRegistry::catalog() as $extension) {
             $key = 'extension:' . $extension['id'];
             $groups[$key] = ['key'=>$key,'name'=>$extension['name'],'type'=>ucfirst($extension['type']),'version'=>$extension['version'],'enabled'=>$extension['enabled'],'permissions'=>[]];
             foreach ($extension['permissions'] ?? [] as $definition) if (!empty($definition['slug'])) $extensionPermissions[(string)$definition['slug']] = $key;

@@ -1,0 +1,60 @@
+{
+  "id": "weather",
+  "name": "Weather",
+  "version": "0.1.0-preview",
+  "type": "module",
+  "description": "Agency-configured NWS alerts, river gauges and CoCoRaHS monitoring with saved reporting evidence.",
+  "minimum_core_version": "1.3.55",
+  "namespace": "Modules\\Weather\\",
+  "dependencies": [],
+  "permissions": [
+    {
+      "name": "View weather alerts",
+      "slug": "weather_alerts.view",
+      "description": "View internally stored weather alerts and provider status"
+    },
+    {
+      "name": "Manage weather alerts",
+      "slug": "weather_alerts.manage",
+      "description": "Configure NWS monitoring and run approved alert polling"
+    },
+    {
+      "name": "View river gauge readings",
+      "slug": "river_gauges.view",
+      "description": "View USGS and manual observations for authorized agencies"
+    },
+    {
+      "name": "Manage river gauges",
+      "slug": "river_gauges.manage",
+      "description": "Manage agency gauges and manual reports"
+    },
+    {
+      "name": "Configure USGS polling",
+      "slug": "river_gauges.configure",
+      "description": "Site Administrator provider key and polling"
+    },
+    {
+      "name": "View CoCoRaHS",
+      "slug": "cocorahs.view",
+      "description": "View saved precipitation observations, graphs and authorized snapshots"
+    },
+    {
+      "name": "Manage CoCoRaHS",
+      "slug": "cocorahs.manage",
+      "description": "Configure precipitation monitoring and manage authorized snapshots"
+    },
+    {
+      "name": "View Weather workspace",
+      "slug": "weather.view",
+      "description": "View the agency Weather workspace and authorized saved evidence"
+    },
+    {
+      "name": "Save Weather snapshots",
+      "slug": "weather.snapshots",
+      "description": "Save and attach authorized Weather evidence"
+    }
+  ],
+  "routes": "routes.php",
+  "navigation": "navigation.php",
+  "health": "health.php"
+}

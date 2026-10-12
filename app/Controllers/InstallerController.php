@@ -29,7 +29,7 @@ final class InstallerController
     {
         $checks=$this->checks(); $ready=!in_array(false,array_column($checks,1),true); $detectedPath=Url::detectBasePath();
         $scheme=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http'; $detectedUrl=$scheme.'://'.($_SERVER['HTTP_HOST']??'localhost').$detectedPath;
-        $extensions=ModuleRegistry::all();
+        $extensions=ModuleRegistry::catalog();
         View::render('installer',compact('checks','ready','detectedPath','detectedUrl','extensions'),'installer');
     }
     private function install(): void
@@ -121,7 +121,7 @@ final class InstallerController
     {
         $requested=Request::input('extensions',[]);
         if(!is_array($requested)) throw new HttpException(422,'Select valid setup capabilities.');
-        $all=ModuleRegistry::all(); $selected=[];
+        $all=ModuleRegistry::catalog(); $selected=[];
         foreach($all as $id=>$module)if(!empty($module['core']))$selected[$id]=$module;
         foreach($requested as $id){
             if(!is_string($id)||!isset($all[$id])) throw new HttpException(422,'A selected setup capability was not detected.');
@@ -137,7 +137,7 @@ final class InstallerController
     }
     private function installSelectedExtensions(\PDO $pdo,int $userId,array $selected): void
     {
-        $optional=array_filter(ModuleRegistry::all(),static fn($module)=>empty($module['core']));
+        $optional=array_filter(ModuleRegistry::catalog(),static fn($module)=>empty($module['core']));
         foreach($optional as $id=>$module)if(!isset($selected[$id]))$pdo->prepare('UPDATE modules SET is_enabled=0 WHERE module_id=?')->execute([$id]);
         $remaining=$selected; $activated=[];
         while($remaining){

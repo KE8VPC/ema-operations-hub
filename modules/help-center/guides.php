@@ -17,7 +17,7 @@ return [
  ]],
  ['title'=>'Agency module availability: turn off modules your agency does not use','permission'=>'agency_admin.manage','steps'=>[
  'Open My agency, Module availability. Turn an optional module off for your agency or enable it again. Help and core account/agency administration remain available. Site Administrators control installation and site-wide activation; enabling an agency preference cannot activate a site-disabled module.',
- 'Turning a module off hides its navigation, agency settings and related help, and blocks direct module URLs for your agency accounts. Your records, roles, saved settings and approved report copies remain intact. This does not change other agencies. NWS Weather and River Gauge Data have separate switches.',
+ 'Turning a module off hides its navigation, agency settings and related help, and blocks direct module URLs for your agency accounts. Your records, roles, saved settings and approved report copies remain intact. This does not change other agencies. Weather is one module. Agency Weather settings provide separate Alerts, River gauges and CoCoRaHS switches.',
  'Agency-owned river polling and alert actions pause. Audio intake skips matching rules for opted-out agencies without consuming the scan budget needed by other agencies. Shared Active911 connections continue when an enabled routed agency still needs them. Disabled agencies are excluded from new automatic ownership, participation and module-origin sharing. If a primary route agency opted out, only an enabled additional route participant with shared-dispatch creation consent can replace it.',
  'Shared site-wide NWS and GIS feeds continue for enabled agencies; they are not separate agency feeds. Module emails are filtered for opted-out recipient agencies, and pending module messages are cancelled when processed if they are no longer eligible. Existing incident records are retained.',
  'Re-enable to resume using saved settings. Pending audio files may be processed when intake resumes. Required module dependencies must also be available. A Site Administrator can inspect or repair configuration without changing your opt-out preference.'
@@ -262,7 +262,7 @@ return [
       'Open an incident and choose NERIS report readiness. Shared facts such as incident name and location stay on the incident page. Choose the reporting agency whose response you are recording; each agency keeps a separate draft.',
       'Add a separate page for every unit that responded for that agency. Enter the unit local name or number, then record its staffing, response times, assigned task, actions and notes. The official NERIS Unit ID is separate from a department Entity ID and FDID. Leave an unknown official ID or staffing number blank.',
       'Enter known dispatch, en route, on scene, canceled en route and unit clear times on that unit page. Leave unknown times blank. Times must follow the response sequence. A canceled-en-route unit cannot also have an on-scene time, and a unit unable to dispatch should not have response times.',
-      'Choose whether this unit took action. Actions taken shows a search box, suggested shortcuts and this unitâ€™s selected actions. Search by name or click a suggestion to add an action. Remove corrects a choice. All actions opens the complete searchable picker, full-screen on phones. Done returns to the form; Save unit response keeps the changes.',
+      'Choose whether this unit took action. Actions taken shows a search box, suggested shortcuts and this unit’s selected actions. Search by name or click a suggestion to add an action. Remove corrects a choice. All actions opens the complete searchable picker, full-screen on phones. Done returns to the form; Save unit response keeps the changes.',
       'Suggested actions follow the final reporting types currently selected above, including changes not yet saved. Multiple types combine suggestions without duplicates; no selected type gives general shortcuts. Nothing is selected automatically. Record only what was actually done, regardless of what is suggested.',
       'No action taken shows reason choices. Not yet confirmed leaves the decision open. Switching away from Actions taken keeps its selections temporarily on this page; saving that new decision clears them from the draft. A no-action reason is saved only when No action taken is chosen.',
       'Confirm whether aid was given or received. Hub incident sharing alone is not aid. For each aid entry, enter the other agency, its official NERIS Entity ID when known, the direction relative to the selected reporting agency, and the official nature of aid agreed by the agency.',
@@ -385,7 +385,7 @@ return [
   [
     'title' => 'Roles, audit history, and public settings',
     'permission' => 'roles.manage',
-    'steps' => ['Roles determine what a person may do; agency memberships determine which agency records they may reach. Give the smallest role that supports the personâ€™s job.','Audit history records actions after they occur. Use filters to investigate a record or configuration change; do not rely on it as permission to make a change.','Public-home settings control only specifically approved public information. Review every public label, filter, and source before publishing.']
+    'steps' => ['Roles determine what a person may do; agency memberships determine which agency records they may reach. Give the smallest role that supports the person’s job.','Audit history records actions after they occur. Use filters to investigate a record or configuration change; do not rely on it as permission to make a change.','Public-home settings control only specifically approved public information. Review every public label, filter, and source before publishing.']
   ],
   [
     'title' => 'Operational maps and local closures',
@@ -527,7 +527,7 @@ return [
     'title' => 'Agency Administration',
     'permission' => 'agency_admin.manage',
     'steps' => [
-      'Agency Administration is limited to the agencies your account is authorized to manage. It does not grant access to site-wide settings or another agencyâ€™s records.',
+      'Agency Administration is limited to the agencies your account is authorized to manage. It does not grant access to site-wide settings or another agency’s records.',
       'Use the cards to manage your agency profile, users, documents, maps, dashboards, and any enabled agency-specific integrations.',
       'Changes made there affect the selected agency. Review names, ownership, sharing, and visibility before saving.',
       'Ask a Site Administrator for help with shared scheduled services, global email delivery, module activation, or a setting that is not shown in Agency Administration.'
@@ -559,6 +559,12 @@ return [
       'Create one call rule for each page group, provider agency, unit, or call code that should go to a different local agency. Copy the matching value exactly from a saved call.',
       'For a page group covering multiple agencies, choose one primary receiving agency and add the others under Also share this call with. If a receiving agency is missing, create its agency record first. The owner remains the primary agency for the local incident. Use call details and classification rules to decide the call type separately from its page group.',
       'If a saved call was routed incorrectly, correct the rule first. A Site Administrator can then use Recheck routing on that saved call. This is a local operation and does not contact Active911.',
+      'Open Which agency owns each unit? to add an exact identifier or a numeric range. Choose the local agency, or leave it as Outside agency and enter its name. Outside agencies do not need an account. Edit and Delete controls are available on each saved assignment.',
+      'In saved-call review, Agency participation and reporting separates the routing, dispatched participation, incident access and agency draft. New shared-route incidents grant configured participants participation access if no share already exists. Existing revoked, expired or limited shares are preserved. An incident manager with assignment and sharing permissions can use Review / add participation for a routed agency; it does not create or submit a report. Restricted incidents use the normal sharing controls.',
+      'A receiving agency must enable shared dispatch incident creation before another agency account can create its incidents automatically. Each agency retains its own reporting draft and unit entries. Separate provider alerts remain separate even when their run numbers match. Link related calls to an authorized existing incident, or use Related incidents and Same event for separate incident records; arrival order does not choose their agency.',
+      'For explicit response times, link the call to the incident and open the reporting agency individual unit page. On a new unit page, Use explicit unit times from a linked Active911 call offers only units mapped to that agency. Select the source, review the editable dates and times, confirm actual response separately, then save. The source block is retained. Existing unit entries are not overwritten.',
+      'Only Dispatched, Enroute and On Scene directly below a standalone bracketed unit heading are used. Metadata or narrative ends the block. Repeated conflicting times stay blank. ACK/ONS shorthand is not parsed. Dates come from the saved call dispatch date; check midnight transitions yourself. Missing dates cannot be guessed.',
+      'Exact unit assignments override numeric ranges. Overlapping ranges that identify different agencies are flagged rather than guessed. These assignments do not route calls automatically. Call review shows dispatched units, their identified agencies, unresolved assignments, and agencies missing from the current routing. Dispatched does not mean the unit responded or arrived.',
       'Use Delete setup only for a duplicate or abandoned connection. It removes connection-only call records and protected credentials, while existing Hub incidents remain.'
     ]
   ],
@@ -566,11 +572,12 @@ return [
     'title' => 'Weather alert settings and monitored areas',
     'permission' => 'weather_alerts.manage',
     'steps' => [
-      'Choose the state or territory first. Then select a listed county or forecast zone, or type one official NWS code, and choose Add area. The selected code should appear as a blue tag before you save.',
-      'Keep only the counties and forecast zones the agency actually monitors. An empty list retains every active alert for the selected state, so it is usually better to add the specific areas you need.',
-      'Use the administrative contact email required by NWS. It identifies the application to the provider and is not shown to the public.',
-      'Enable polling only after the selected areas are correct. Run now performs one read-only provider check; it cannot issue a warning, create an incident, or activate the EOC.',
-      'Public-home settings are separate. Turn them on only when the agency deliberately wants qualifying active alerts on the public page. Expired alerts and stale provider data are never published.'
+      'Open Agency administration, Weather settings. Enable Alerts for your agency, enter the state code and the official county or forecast-zone codes separated by commas, then save. Blank county or zone codes monitor the whole selected state.',
+      'Each agency owns its monitored areas and automatic-check choice. Other agencies are unchanged. Site Administration supplies the NWS contact email and controls the shared polling interval and scheduled job.',
+      'Open Weather, Alerts for the saved alerts matching your agency area. Use Saved snapshots to freeze an alert under your agency and attach it to an incident, draft SITREP or EOC activation. Saved evidence includes the provider ID, alert details, instructions and capture time.',
+      'A snapshot does not issue a warning, send a notification, create an incident or activate an EOC. Return a SITREP to Draft before attaching or removing evidence. Removing an attachment leaves the original Weather snapshot available.',
+      'Site-wide public-home publication settings are separate from agency monitoring. Site Administration controls qualifying alerts on the public page.'
+
     ]
   ],
   [
@@ -714,14 +721,13 @@ return [
   ]
 ,
   [
-    'title'=>'Weather sections and CoCoRaHS',
-    'permission'=>'weather_alerts.view',
+    'title'=>'Weather - CoCoRaHS',
+    'permission'=>'cocorahs.view',
     'steps'=>[
       'Open Weather in the main navigation. Alerts shows official NWS alerts; River gauges shows USGS and manual observations when enabled and your role permits access.',
       'CoCoRaHS is a preview of saved volunteer daily precipitation observations. Open Weather, CoCoRaHS for the latest report per station, saved history and recent import results. Missing readings stay separate from zero and trace readings. Values remain in provider units; the current XML export does not declare its units.',
-      'Site Administrators configure the shared CoCoRaHS feed from Site Administration. Open Shared feed setup and daily checks, enter a State and up to five County codes from daily export links, enable imports and Add counties and save schedule. New county entries are added to the existing list. Expand Choose stations to monitor, discover each county, check wanted stations and Save that county station choices before Check now. Each save affects only its own county. Discovery only saves station names and latest report times; new stations start unchecked. Unchecking a station stops its imports and hides it without deleting history. Remove county is a separate button that stops that county and retains its readings. Delete a saved station and its history requires choosing a station and typing DELETE; it permanently removes the station, observations and revisions. Discovery can list a deleted station again, unchecked. Click a monitored station card for its saved reports and precipitation graph. Choose 7, 30 or 90 days and an optional historical start date; this reads saved data without a provider request. Printable station report uses current branding and the standard generated date/time footer. Save a reporting snapshot freezes the readings and graph under an agency you manage; an optional linked incident must belong to that agency. Saved snapshots appear on linked incidents and their printable reports. In a SITREP, open Include saved CoCoRaHS station snapshots and choose copies owned by the reporting agency. Saved SITREP copies stay unchanged by later provider corrections or station deletion, and their charts print at the end. Daily checks request today and the previous nine days, preserve corrections and avoid duplicates. No provider login is required. Hosting cron or enabled global pseudo-cron is needed for automatic checks. Turning Weather off pauses the job; agency Weather opt-outs also hide the preview.',
-      'River gauges remains an optional Weather component. Activate Weather first, then Weather - River Gauges in Modules. Existing gauge records and permissions remain unchanged.',
-      'To disable Weather, disable its River Gauges component first. Disabled components stop their pages, administration routines and scheduled checks; saved records are retained.'
+      'Open Agency administration, Weather settings. Enable CoCoRaHS, enter your state and up to five county codes from provider export links, then save. Discover each county, choose stations and save that county. Other counties and agencies stay unchanged. Unchecking a station stops your monitoring and retains history. Removing a county from your saved list removes its selections for your agency. Station discovery lists recent reports; a station with no recent report may not appear. Shared automatic checks request today and the previous nine days and preserve corrections. Site Administration controls the shared schedule. Click a station for saved history, graph, printing or a fixed reporting snapshot.',
+      'Weather is one module with independent agency section choices. Turning CoCoRaHS off preserves history and snapshots; Alerts and River gauges remain available when enabled. Choose Saved snapshots to attach a frozen copy to an incident, draft SITREP or EOC activation owned by that agency. Approved SITREPs require a return to Draft before evidence changes.'
     ]
   ]
 ,

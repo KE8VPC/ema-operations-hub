@@ -17,9 +17,10 @@ final class AgencyModules
     {
         if($organization<=0)return true;$manifest=ModuleRegistry::get($module);if(!$manifest||!empty($manifest['core']))return true;
         if(in_array($module,$seen,true))return false;$seen[]=$module;
-        if((self::preferences()[$organization][$module]??true)===false)return false;
+        if((self::preferences()[$organization][$module]??true)===false)return false;if(!empty($manifest['component_of'])&&!self::allows($manifest['component_of'],$organization,$seen))return false;
         foreach($manifest['dependencies'] as $dependency)if(!self::allows($dependency,$organization,$seen))return false;return true;
     }
+    public static function preference(string $module,int $organization):bool{return self::preferences()[$organization][$module]??true;}
     public static function forUser(string $module):bool
     {
         $user=Auth::user();return !$user||Auth::isSystemAdmin()||self::allows($module,(int)($user['organization_id']??0));
@@ -34,7 +35,7 @@ final class AgencyModules
     {
         if(!self::schemaReady())return '1=1';
         if(!preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/D',$organizationColumn)||!preg_match('/^[a-z0-9-]+$/D',$module))throw new \LogicException('Invalid agency module SQL identifier');
-        return "NOT EXISTS(SELECT 1 FROM agency_module_preferences amp WHERE amp.organization_id=$organizationColumn AND amp.module_id='$module' AND amp.is_enabled=0)";
+        return "NOT EXISTS(SELECT 1 FROM agency_module_preferences amp WHERE amp.organization_id=$organizationColumn AND amp.module_id IN ('".$module."'".(!empty(ModuleRegistry::get($module)['component_of'])?",'weather'":'').") AND amp.is_enabled=0)";
     }
     public static function anyAgency(string $module):bool{$rows=Database::connection()->query('SELECT id FROM organizations WHERE is_active=1')->fetchAll(\PDO::FETCH_COLUMN);foreach($rows as $org)if(self::allows($module,(int)$org))return true;return false;}
     public static function notificationAllowed(?int $user,string $category,?string $dedupe=null):bool

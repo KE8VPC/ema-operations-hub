@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require $argv[1].'/app/bootstrap.php';require dirname(__DIR__,2).'/modules/weather-alerts/src/CoCoRaHSImporter.php';
-use App\Core\{Config,Database,Settings};use Modules\WeatherAlerts\CoCoRaHSImporter;
+require $argv[1].'/app/bootstrap.php';require dirname(__DIR__,2).'/modules/cocorahs/src/CoCoRaHSImporter.php';
+use App\Core\{Config,Database,Settings};use Modules\CoCoRaHS\CoCoRaHSImporter;
 if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only.');
 $pdo=Database::connection();$q=$pdo->query("SELECT setting_key,setting_value FROM app_settings WHERE setting_key IN ('cocorahs.state','cocorahs.counties')");$original=$q->fetchAll(PDO::FETCH_KEY_PAIR);$count=0;$check=static function(bool $ok)use(&$count):void{if(!$ok)throw new RuntimeException('Check '.($count+1).' failed');$count++;};$importer=new CoCoRaHSImporter();
 $row=CoCoRaHSImporter::parse(file_get_contents(dirname(__DIR__,2).'/outputs/cocorahs-observations-20261002-20261011.xml'),'OH','AZ')[0];$a=$row;$a['station']='ZZ-TEST-1';$b=$row;$b['station']='ZZ-OTHER-1';

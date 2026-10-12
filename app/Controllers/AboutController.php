@@ -25,12 +25,12 @@ final class AboutController
             'reports-analytics'=>'Incident reporting, charts and printable summaries.',
             'safety-references'=>'NIOSH safety-reference search and incident links.',
             'situational-awareness'=>'Agency dashboards with maps, cameras and other sources.',
-            'weather-alerts'=>'Weather alerts, river monitoring and a planned CoCoRaHS precipitation section.',
+            'weather'=>'Agency-configured alerts, river gauges and precipitation monitoring with saved reporting evidence.',
             'river-gauges'=>'Weather river monitoring with USGS readings and manual reports.',
             'epcr'=>'Initial agency response drafts; clinical charting and external reporting remain planned.',
         ];
         $extensions=['module'=>[],'plugin'=>[]];
-        foreach(ModuleRegistry::all() as $module){if(!empty($module['core']))continue;$module['brief']=$summaries[$module['id']]??mb_strimwidth((string)($module['description']??'Optional installed extension.'),0,140,'...');$module['usable']=isset(ModuleRegistry::enabled()[$module['id']]);$extensions[$module['type']][]=$module;}
+        foreach(ModuleRegistry::catalog() as $module){if(!empty($module['core']))continue;$module['brief']=$summaries[$module['id']]??mb_strimwidth((string)($module['description']??'Optional installed extension.'),0,140,'...');$module['usable']=isset(ModuleRegistry::enabled()[$module['id']]);$extensions[$module['type']][]=$module;}
         foreach($extensions as &$items)usort($items,static fn($a,$b)=>strcasecmp($a['name'],$b['name']));unset($items);
         View::render('about',compact('notices','extensions'));
     }

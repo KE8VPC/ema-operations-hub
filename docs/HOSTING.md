@@ -1,6 +1,6 @@
 # Standard hosting deployment
 
-EMA Operations Hub requires PHP 8.1 or newer, MySQL 8 or a compatible MariaDB release, Apache-compatible rewrite rules, HTTPS, PDO MySQL, Mbstring, OpenSSL, Sodium, JSON, and Fileinfo.
+OPSHUB requires PHP 8.1 or newer, MySQL 8 or a compatible MariaDB release, Apache-compatible rewrite rules, HTTPS, PDO MySQL, Mbstring, OpenSSL, Sodium, JSON, and Fileinfo.
 
 ## Prepare hosting
 
@@ -15,7 +15,7 @@ EMA Operations Hub requires PHP 8.1 or newer, MySQL 8 or a compatible MariaDB re
 
 1. Visit the uploaded application URL.
 2. Review every health check. Correct missing extensions or unwritable directories before continuing.
-3. Confirm the detected base URL and base path. A root installation uses a blank base path; a subfolder installation uses a value such as `/ema`.
+3. Confirm the detected base URL and base path. A root installation uses a blank base path; a subfolder installation uses a value such as `/opshub`.
 4. Enter the database connection values assigned by the hosting provider.
 5. Create the initial organization and administrator account.
 6. Complete two-factor enrollment and save the recovery codes offline.

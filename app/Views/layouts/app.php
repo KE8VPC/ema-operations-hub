@@ -27,7 +27,7 @@ foreach([
 ] as $settingsItem){if(in_array($settingsItem['module_id'],$enabledNavigationModules,true)&&Auth::can($settingsItem['permission']))$moduleSettingsNavigation[]=$settingsItem;}
 $helpNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='help-center'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
-$weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['weather-alerts','river-gauges'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
+$weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['weather','weather-alerts','river-gauges','cocorahs'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
 $damageNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='damage-assessment'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $incidentToolNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['active911-cad','pager-audio','epcr','neris-reporting'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
 $resourceNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['safety-references','emergency-response-guidebook','agency-procedures'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
@@ -61,7 +61,7 @@ $showAdminMenu=$showOrganizations||$showAgencyAdmin||$showAdministration||$showS
 $coreUpdateCount=0;$moduleUpdateCount=0;$updateStatusError=false;
 if(Auth::isSystemAdmin()){
     try{$coreUpdateCount=count(Migrations::pending());}catch(\Throwable){$updateStatusError=true;}
-    try{foreach(ModuleRegistry::available() as $module)$moduleUpdateCount+=count(ModuleMigrator::pending($module,false));}catch(\Throwable){$updateStatusError=true;}
+    try{foreach(ModuleRegistry::availableCatalog() as $module)$moduleUpdateCount+=count(ModuleMigrator::pending($module,false));}catch(\Throwable){$updateStatusError=true;}
 }
 $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 ?>
@@ -96,7 +96,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
                         <li class="nav-item"><a class="nav-link <?=$nioshActive?'active':''?>" <?=$nioshActive?'aria-current="page"':''?> href="<?=Url::to($nioshNavigation[0]['url'])?>">NIOSH</a></li>
                         <?php endif; ?>
-                    <?php elseif(in_array(($item['module_id']??''),['weather-alerts','river-gauges'],true)): ?>
+                    <?php elseif(in_array(($item['module_id']??''),['weather','weather-alerts','river-gauges','cocorahs'],true)): ?>
                         <?php if(!$weatherRendered&&$weatherNavigation):$weatherRendered=true; ?>
                         <?php if(count($weatherNavigation)===1):$weatherItem=$weatherNavigation[0]; ?>
                         <li class="nav-item"><a class="nav-link <?=$weatherActive?'active':''?>" <?=$weatherActive?'aria-current="page"':''?> href="<?=Url::to($weatherItem['url'])?>"><?=View::e($weatherItem['label'])?></a></li>

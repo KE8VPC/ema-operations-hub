@@ -10,5 +10,5 @@ $_SESSION=['_csrf'=>'local-smoke-test'];
 $_POST=['_csrf'=>'local-smoke-test','db_host'=>'127.0.0.1','db_port'=>33317,'db_name'=>$database,'db_user'=>'root','db_password'=>'','timezone'=>$zone,'base_url'=>$baseUrl,'base_path'=>$basePath,'admin_name'=>'Disposable Acceptance Admin','admin_email'=>'acceptance@example.invalid','admin_password'=>bin2hex(random_bytes(24)),'organization_name'=>'Disposable Acceptance Agency'];
 register_shutdown_function(static function()use($stage):void{if(!is_file($stage.'/config/app.php')){fwrite(STDERR,"FAIL: installer did not write config\n");exit(1);}});
 require $stage.'/app/bootstrap.php';
-if(($argv[6]??'')==='all')$_POST['extensions']=array_keys(App\Core\ModuleRegistry::all());
+if(($argv[6]??'')==='all')$_POST['extensions']=array_keys(App\Core\ModuleRegistry::catalog());
 (new App\Controllers\InstallerController())->handle('/install/run');

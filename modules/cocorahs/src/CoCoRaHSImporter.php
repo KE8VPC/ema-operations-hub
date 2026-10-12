@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Modules\WeatherAlerts;
+namespace Modules\CoCoRaHS;
 use App\Core\{AgencyModules,Database,Settings};
 
 final class CoCoRaHSImporter
@@ -99,19 +99,22 @@ final class CoCoRaHSImporter
  }
  public function selectedRows(array $rows,string $state,string $county):array
  {
-  $q=Database::connection()->prepare('SELECT station_number FROM cocorahs_stations WHERE state_code=? AND county_code=? AND is_monitored=1');$q->execute([$state,$county]);$wanted=array_fill_keys($q->fetchAll(\PDO::FETCH_COLUMN),true);
+  $q=Database::connection()->prepare('SELECT s.station_number FROM cocorahs_stations s WHERE s.state_code=? AND s.county_code=? AND '.\App\Core\WeatherPreferences::stationClause('s',0));$q->execute([$state,$county]);$wanted=array_fill_keys($q->fetchAll(\PDO::FETCH_COLUMN),true);
   return array_values(array_filter($rows,static fn(array $row):bool=>isset($wanted[$row['station']])));
  }
  public function poll():array
  {
-  if(!AgencyModules::anyAgency('weather-alerts'))return ['errors'=>0,'message'=>'CoCoRaHS check skipped: all agencies opted out of Weather.'];
-  [$state,$counties]=self::regions();$result=['scanned'=>0,'imported'=>0,'updated'=>0,'unchanged'=>0,'errors'=>0,'message'=>'CoCoRaHS selected-station check completed.','counties'=>[]];
-  foreach($counties as $county){
-   $q=Database::connection()->prepare('SELECT COUNT(*) FROM cocorahs_stations WHERE state_code=? AND county_code=? AND is_monitored=1');$q->execute([$state,$county]);
-   if(!(int)$q->fetchColumn()){$result['counties'][$county]=['status'=>'skipped','message'=>'No stations selected.'];continue;}
-   try{$rows=$this->fetch($state,$county,5);$this->discover($rows,$state,$county);$saved=$this->store($this->selectedRows($rows,$state,$county),$state,$county);foreach(['scanned','imported','updated','unchanged'] as $key)$result[$key]+=$saved[$key];$result['counties'][$county]=['status'=>'success','saved'=>$saved['imported']+$saved['updated']];}
-   catch(\Throwable $e){\App\Core\ErrorHandler::log($e,'cocorahs-'.$state.'-'.$county);$result['errors']++;$result['counties'][$county]=['status'=>'failed','message'=>$e->getMessage()];}
+  \App\Core\ModuleRegistry::requireActive('cocorahs');
+  if(!AgencyModules::anyAgency('cocorahs'))return ['errors'=>0,'message'=>'CoCoRaHS check skipped: all agencies opted out of CoCoRaHS.'];
+  $regions=\App\Core\WeatherPreferences::ready()?\App\Core\WeatherPreferences::stationRegions():array_map(static fn($county)=>['state_code'=>self::regions()[0],'county_code'=>$county],self::regions()[1]);$result=['scanned'=>0,'imported'=>0,'updated'=>0,'unchanged'=>0,'errors'=>0,'message'=>'CoCoRaHS selected-station check completed.','counties'=>[]];
+  $total=count($regions);$offset=$total?(int)Settings::get('weather.cocorahs.region_cursor','0')%$total:0;$batch=array_slice($regions,$offset,5);
+  foreach($batch as $region){$state=$region['state_code'];$county=$region['county_code'];
+   $q=Database::connection()->prepare('SELECT COUNT(*) FROM cocorahs_stations s WHERE state_code=? AND county_code=? AND '.\App\Core\WeatherPreferences::stationClause('s',0).'');$q->execute([$state,$county]);
+   if(!(int)$q->fetchColumn()){$result['counties'][$state.'/'.$county]=['status'=>'skipped','message'=>'No stations selected.'];continue;}
+   try{$rows=$this->fetch($state,$county,5);$this->discover($rows,$state,$county);$saved=$this->store($this->selectedRows($rows,$state,$county),$state,$county);foreach(['scanned','imported','updated','unchanged'] as $key)$result[$key]+=$saved[$key];$result['counties'][$state.'/'.$county]=['status'=>'success','saved'=>$saved['imported']+$saved['updated']];}
+   catch(\Throwable $e){\App\Core\ErrorHandler::log($e,'cocorahs-'.$state.'-'.$county);$result['errors']++;$result['counties'][$state.'/'.$county]=['status'=>'failed','message'=>$e->getMessage()];}
   }
+  if($total){$next=$offset+count($batch);Settings::set('weather.cocorahs.region_cursor',(string)($next<$total?$next:0),null);if($next<$total){$result['next_delay_seconds']=60;$result['message'].=' Remaining counties will continue in the next scheduled batch.';}}
   if($result['errors'])$result['message'].=' Failed counties: '.implode(', ',array_keys(array_filter($result['counties'],static fn(array $r):bool=>$r['status']==='failed'))).'.';
   if(!$result['scanned']&&!$result['errors'])$result['message'].=' No new reports for selected stations, or no stations selected.';
   return $result;

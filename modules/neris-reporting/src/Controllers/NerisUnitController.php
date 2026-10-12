@@ -9,7 +9,17 @@ final class NerisUnitController
     {
         Auth::requirePermission('neris_reports.view');[$incident,$agency]=$this->context();$pdo=Database::connection();$report=NerisAgencyReports::report($pdo,(int)$incident['id'],(int)$agency['id']);$unit=null;
         if($id=(int)Request::input('unit_id')){$stmt=$pdo->prepare('SELECT * FROM neris_unit_responses WHERE id=? AND neris_report_id=?');$stmt->execute([$id,$report['id']??0]);$unit=$stmt->fetch();if(!$unit)throw new HttpException(404,'Unit entry not found.');}
-        $unitData=$unit?json_decode($unit['data_json'],true,32,JSON_THROW_ON_ERROR):[];View::render('neris/unit',compact('incident','agency','report','unit','unitData'));
+        $unitData=$unit?json_decode($unit['data_json'],true,32,JSON_THROW_ON_ERROR):[];$cadSuggestions=[];$cadPrefill=null;
+        if(!$unit&&!empty($agency['can_edit'])&&Auth::can('neris_reports.edit')){
+            $cadSuggestions=$this->cadSuggestions((int)$incident['id'],(int)$agency['id']);
+            if($sourceId=(int)Request::input('cad_event_id')){if(!$cadSuggestions)throw new HttpException(422,'No authorized Active911 unit source is available.');$cadPrefill=\Modules\Active911Cad\UnitTimeSuggestions::selected($cadSuggestions,$sourceId,(string)Request::input('cad_unit'));if(!$cadPrefill)throw new HttpException(422,'This unit source is no longer available for this agency. Reopen the unit page.');$unitData=['unit'=>array_merge(['reported_unit_id'=>$cadPrefill['unit']],$cadPrefill['times']),'timezone'=>\App\Core\Config::get('app.timezone','America/New_York')];}
+        }
+        View::render('neris/unit',compact('incident','agency','report','unit','unitData','cadSuggestions','cadPrefill'));
+    }
+    private function cadSuggestions(int $incident,int $agency):array
+    {
+        if(!isset(\App\Core\ModuleRegistry::available()['active911-cad'])||!Auth::can('active911.view'))return [];
+        return \Modules\Active911Cad\UnitTimeSuggestions::forIncident(Database::connection(),$incident,$agency);
     }
     private function normalize():array
     {
@@ -17,12 +27,18 @@ final class NerisUnitController
         if(count($response['units'])!==1)throw new HttpException(422,'Enter one identified unit on this unit page.');
         $result=['catalog_version'=>'1.5.1','timezone'=>$response['timezone'],'unit'=>$response['units'][0],'action_status'=>$response['action_status'],'actions'=>$response['actions'],'no_action_reason'=>$response['no_action_reason'],'agency_confirmed'=>Request::input('agency_confirmed')==='1'];
         foreach(['assigned_task'=>300,'unit_notes'=>4000] as $key=>$limit){$value=$input[$key]??'';if(!is_string($value)||mb_strlen(trim($value))>$limit)throw new HttpException(422,'Keep the unit task and notes within their displayed limits.');$result[$key]=trim($value);}
+        if(!Request::input('unit_id')&&(int)Request::input('cad_event_id')){
+            $suggestions=$this->cadSuggestions((int)Request::input('incident_id'),(int)Request::input('organization_id'));if(!$suggestions)throw new HttpException(409,'The Active911 source is unavailable. Reopen a blank unit page or restore access before saving.');$source=\Modules\Active911Cad\UnitTimeSuggestions::selected($suggestions,(int)Request::input('cad_event_id'),(string)Request::input('cad_unit'));
+            if(!$source||!hash_equals($source['hash'],(string)Request::input('cad_prefill_hash')))throw new HttpException(409,'The dispatch data or unit assignment changed. Reload the prefilling source before saving.');
+            if(mb_strtolower((string)$result['unit']['reported_unit_id'])!==mb_strtolower($source['unit']))throw new HttpException(422,'Keep the mapped unit identifier when using dispatch prefilling, or reopen a blank unit page for manual entry.');
+            $result['active911_source']=$source;
+        }
         return $result;
     }
     private function write(\PDO $pdo,int $reportId,array $data,int $id=0,int $revision=0):int
     {
         $local=$data['unit']['reported_unit_id']??null;$official=$data['unit']['unit_neris_id']??null;$keys=[$local===null?null:hash('sha256',mb_strtolower($local)),$official===null?null:hash('sha256',$official)];$user=(int)Auth::user()['id'];
-        if($id){$stmt=$pdo->prepare('UPDATE neris_unit_responses SET local_unit_key=?,neris_unit_key=?,data_json=?,revision=revision+1,updated_by=?,updated_at=NOW() WHERE id=? AND neris_report_id=? AND revision=?');$stmt->execute([$keys[0],$keys[1],json_encode($data,JSON_THROW_ON_ERROR),$user,$id,$reportId,$revision]);if($stmt->rowCount()!==1)throw new HttpException(409,'This unit changed since you opened it. Reopen its page before saving.');return $id;}
+        if($id){$old=$pdo->prepare('SELECT data_json FROM neris_unit_responses WHERE id=? AND neris_report_id=? AND revision=? FOR UPDATE');$old->execute([$id,$reportId,$revision]);$stored=$old->fetchColumn();if($stored===false)throw new HttpException(409,'This unit changed. Reopen its page.');$previous=json_decode($stored,true,32,JSON_THROW_ON_ERROR);if(isset($previous['active911_source']))$data['active911_source']=$previous['active911_source'];$stmt=$pdo->prepare('UPDATE neris_unit_responses SET local_unit_key=?,neris_unit_key=?,data_json=?,revision=revision+1,updated_by=?,updated_at=NOW() WHERE id=? AND neris_report_id=? AND revision=?');$stmt->execute([$keys[0],$keys[1],json_encode($data,JSON_THROW_ON_ERROR),$user,$id,$reportId,$revision]);if($stmt->rowCount()!==1)throw new HttpException(409,'This unit changed since you opened it. Reopen its page before saving.');return $id;}
         $stmt=$pdo->prepare('SELECT COUNT(*) FROM neris_unit_responses WHERE neris_report_id=?');$stmt->execute([$reportId]);if((int)$stmt->fetchColumn()>=50)throw new HttpException(422,'This agency response supports up to 50 units.');
         $pdo->prepare('INSERT INTO neris_unit_responses(neris_report_id,local_unit_key,neris_unit_key,data_json,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,NOW(),NOW())')->execute([$reportId,$keys[0],$keys[1],json_encode($data,JSON_THROW_ON_ERROR),$user,$user]);return (int)$pdo->lastInsertId();
     }

@@ -132,7 +132,7 @@ final class HomeController
             if(($weatherFeed['state']??'')==='stale'&&!empty($weatherFeed['can_open']))$attention[]=['label'=>'Weather provider sync is delayed','detail'=>'No unexpired alerts are stored, but the provider poll is overdue. Review provider status.','url'=>'weather-alerts','level'=>'warning'];
             if(Auth::isSystemAdmin()){
                 try{
-                    $moduleUpdates=0;foreach(ModuleRegistry::enabled() as $module)$moduleUpdates+=count(ModuleMigrator::pending($module,false));
+                    $moduleUpdates=0;foreach(ModuleRegistry::catalog() as $module)if($module['enabled'])$moduleUpdates+=count(ModuleMigrator::pending($module,false));
                     if($moduleUpdates)$attention[]=['label'=>$moduleUpdates.' module update'.($moduleUpdates===1?'':'s').' pending','detail'=>'Apply pending module migrations before relying on updated features.','url'=>'admin/modules','level'=>'warning'];
                     if(Auth::can('scheduler.manage')){$failed=(int)$pdo->query('SELECT COUNT(*) FROM scheduled_jobs WHERE is_enabled=1 AND consecutive_failures>0'.\App\Core\Scheduler::eligibilitySql())->fetchColumn();if($failed)$attention[]=['label'=>$failed.' scheduled job'.($failed===1?' has':'s have').' failures','detail'=>'Review the latest protected job results.','url'=>'admin/scheduled-jobs','level'=>'danger'];}
                     if(isset($enabledModules['operational-map'])&&Auth::can('mapping.import')){$gisReview=(int)$pdo->query("SELECT COUNT(*) FROM gis_snapshot_runs WHERE state='review'")->fetchColumn();if($gisReview)$attention[]=['label'=>$gisReview.' GIS snapshot'.($gisReview===1?'':'s').' awaiting review','detail'=>'Approval is required before a snapshot becomes the active map reference.','url'=>'admin/operational-map/gis','level'=>'info'];}
@@ -191,7 +191,7 @@ final class HomeController
             ['Uploads writable', is_writable(ROOT_PATH . '/storage/uploads') ? 'Yes' : 'No', is_writable(ROOT_PATH . '/storage/uploads')],
         ];
         $modules = [];
-        foreach (ModuleRegistry::all() as $module) {
+        foreach (ModuleRegistry::catalog() as $module) {
             try { $module['pending_count'] = count(ModuleMigrator::pending($module)); }
             catch (\Throwable $error) { $module['pending_count'] = -1; $module['last_error'] = $error->getMessage(); }
             $module['health'] = ModuleRegistry::health($module);

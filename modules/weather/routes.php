@@ -1,0 +1,19 @@
+<?php
+use Modules\Weather\Controllers\WorkspaceController;
+use Modules\Weather\Controllers\EvidenceController;
+return [
+ ['GET','/weather',WorkspaceController::class,'index','weather.view'],
+ ['GET','/agency-admin/weather',WorkspaceController::class,'settings','agency_admin.manage'],
+ ['POST','/agency-admin/weather',WorkspaceController::class,'save','agency_admin.manage'],
+ ['POST','/agency-admin/weather/discover',WorkspaceController::class,'discover','cocorahs.manage'],
+ ['POST','/agency-admin/weather/stations',WorkspaceController::class,'stations','cocorahs.manage'],
+ ['GET','/admin/weather',WorkspaceController::class,'site','modules.manage'],
+ ['POST','/admin/weather',WorkspaceController::class,'saveSite','modules.manage'],
+ ['GET','/weather/snapshots',EvidenceController::class,'index','weather.view'],
+ ['POST','/weather/snapshots/import',EvidenceController::class,'import','weather.snapshots'],
+ ['POST','/weather/snapshots/alert',EvidenceController::class,'alert','weather.snapshots'],
+ ['POST','/weather/snapshots/attach',EvidenceController::class,'attach','weather.snapshots'],
+ ['POST','/weather/snapshots/detach',EvidenceController::class,'detach','weather.snapshots'],
+ ['POST','/weather/snapshots/delete',EvidenceController::class,'delete','weather.snapshots'],
+ ['GET','/weather/snapshots/view',EvidenceController::class,'view','weather.view'],
+];

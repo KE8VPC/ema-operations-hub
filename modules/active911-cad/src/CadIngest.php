@@ -9,6 +9,7 @@ final class CadIngest
     public function fixture(string $payload,string $format,int $userId,?int $connectionId=null,array $context=[]):array
     {
         $parsed=(new CadParser())->parse($payload,$format);$pdo=Database::connection();
+        if($connectionId){$location=$pdo->prepare('SELECT coordinate_source FROM cad_provider_connections WHERE id=?');$location->execute([$connectionId]);$parsed=DispatchCoordinates::apply($parsed,(string)($location->fetchColumn()?:'provider'));}
         $profile=$pdo->query("SELECT id FROM cad_provider_profiles WHERE provider_key='active911' LIMIT 1")->fetchColumn();
         if(!$profile)throw new \RuntimeException('The Active911/CAD provider profile is missing. Apply module migrations.');
         $decision=null;if($connectionId){$decision=(new RouteResolver())->resolve($pdo,$connectionId,$parsed,$context);$organizationId=$decision['organization_id'];}
@@ -22,8 +23,8 @@ final class CadIngest
         $canonical=json_encode($parsed,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);$hash=hash('sha256',$payload);
         $existing=$pdo->prepare('SELECT id FROM cad_events WHERE provider_profile_id=? AND payload_hash=?');$existing->execute([$profile,$hash]);$id=$existing->fetchColumn();
         if($id){
-            // A repeated provider payload can still need a fresh local routing decision after an administrator corrects a rule. Keep source payload immutable, but update the local owner when a current rule supplies one.
-            $pdo->prepare('UPDATE cad_events SET organization_id=COALESCE(?,organization_id),last_seen_at=NOW() WHERE id=?')->execute([$organizationId,(int)$id]);
+            // A repeated provider payload can still need a fresh local routing decision after an administrator corrects a rule. Keep source payload immutable, but refresh local routing and coordinates, including an unmatched decision.
+            $pdo->prepare('UPDATE cad_events SET organization_id=?,latitude=?,longitude=?,normalized_json=?,last_seen_at=NOW() WHERE id=?')->execute([$organizationId,$parsed['latitude'],$parsed['longitude'],$canonical,(int)$id]);
             $this->syncAgencyProposals($pdo,(int)$id,(int)$profile,(string)($parsed['external_agency_key']??''),$organizationId?(int)$organizationId:null);
             $this->syncRouteParticipants($pdo,(int)$id,$decision);
             $this->recordSourceAndDecision($pdo,(int)$id,$connectionId,$parsed,$hash,$decision);
@@ -31,14 +32,13 @@ final class CadIngest
         }
         $identity=null;
         if($parsed['provider_event_id']||$parsed['cad_number']){
-            $same=$pdo->prepare('SELECT id,review_state,review_note FROM cad_events WHERE provider_profile_id=? AND ((provider_event_id IS NOT NULL AND provider_event_id=?) OR (cad_number IS NOT NULL AND cad_number=?)) ORDER BY id DESC LIMIT 1');
-            $same->execute([$profile,$parsed['provider_event_id'],$parsed['cad_number']]);$identity=$same->fetch()?:null;
+            $identity=DispatchIdentity::find($pdo,(int)$profile,$parsed['provider_event_id'],$parsed['cad_number']);
         }
         $pdo->beginTransaction();
         try{
             if($identity){
                 $id=(int)$identity['id'];$review=$identity['review_state']==='linked'?'linked':(($identity['review_state']==='dismissed'&&($identity['review_note']??'')==='Site Administrator deleted linked incident')?'dismissed':'pending');
-                $sql='UPDATE cad_events SET provider_event_id=COALESCE(?,provider_event_id),cad_number=COALESCE(?,cad_number),external_agency_key=COALESCE(?,external_agency_key),organization_id=COALESCE(?,organization_id),event_type=COALESCE(?,event_type),priority=COALESCE(?,priority),place_name=COALESCE(?,place_name),address=COALESCE(?,address),city=COALESCE(?,city),map_reference=COALESCE(?,map_reference),unit_text=COALESCE(?,unit_text),details=COALESCE(?,details),latitude=COALESCE(?,latitude),longitude=COALESCE(?,longitude),dispatched_at=COALESCE(?,dispatched_at),lifecycle_state=?,review_state=?,parse_status=?,payload_hash=?,normalized_json=?,raw_payload=?,last_seen_at=NOW() WHERE id=?';
+                $sql='UPDATE cad_events SET provider_event_id=COALESCE(?,provider_event_id),cad_number=COALESCE(?,cad_number),external_agency_key=COALESCE(?,external_agency_key),organization_id=?,event_type=COALESCE(?,event_type),priority=COALESCE(?,priority),place_name=COALESCE(?,place_name),address=COALESCE(?,address),city=COALESCE(?,city),map_reference=COALESCE(?,map_reference),unit_text=COALESCE(?,unit_text),details=COALESCE(?,details),latitude=COALESCE(?,latitude),longitude=COALESCE(?,longitude),dispatched_at=COALESCE(?,dispatched_at),lifecycle_state=?,review_state=?,parse_status=?,payload_hash=?,normalized_json=?,raw_payload=?,last_seen_at=NOW() WHERE id=?';
                 $pdo->prepare($sql)->execute([$parsed['provider_event_id'],$parsed['cad_number'],$parsed['external_agency_key'],$organizationId,$parsed['event_type'],$parsed['priority'],$parsed['place_name'],$parsed['address'],$parsed['city'],$parsed['map_reference'],$parsed['unit_text'],$parsed['details'],$parsed['latitude'],$parsed['longitude'],$parsed['dispatched_at'],$parsed['lifecycle_state']==='new'?'updated':$parsed['lifecycle_state'],$review,$parsed['parse_status'],$hash,$canonical,$payload,$id]);$state='updated';
             }else{
                 $sql='INSERT INTO cad_events(provider_profile_id,provider_event_id,cad_number,external_agency_key,organization_id,event_type,priority,place_name,address,city,map_reference,unit_text,details,latitude,longitude,dispatched_at,lifecycle_state,review_state,parse_status,payload_hash,normalized_json,raw_payload,first_seen_at,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())';
@@ -64,9 +64,10 @@ final class CadIngest
     private function syncRouteParticipants(\PDO $pdo,int $eventId,array $decision):void
     {
         $ids=array_values(array_unique(array_filter(array_map('intval',(array)($decision['participant_organization_ids']??[])))));
+        $retired=$pdo->prepare("UPDATE cad_event_agency_proposals SET proposal_state='rejected',reviewed_by=NULL,reviewed_at=NULL WHERE cad_event_id=? AND external_agency_key='Shared route' AND proposal_state='pending'".($ids?' AND organization_id NOT IN ('.implode(',',array_fill(0,count($ids),'?')).')':''));$retired->execute([$eventId,...$ids]);
         if(!$ids)return;
         $valid=$pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');
-        $insert=$pdo->prepare("INSERT INTO cad_event_agency_proposals(cad_event_id,external_agency_key,organization_id,proposal_role,proposal_state) VALUES(?,?,?,'participant','pending') ON DUPLICATE KEY UPDATE proposal_state=IF(proposal_state='rejected','rejected','pending')");
+        $insert=$pdo->prepare("INSERT INTO cad_event_agency_proposals(cad_event_id,external_agency_key,organization_id,proposal_role,proposal_state) VALUES(?,?,?,'participant','pending') ON DUPLICATE KEY UPDATE proposal_state=CASE WHEN proposal_state='accepted' THEN 'accepted' WHEN proposal_state='rejected' AND reviewed_by IS NOT NULL THEN 'rejected' ELSE 'pending' END");
         foreach($ids as $organizationId){$valid->execute([$organizationId]);if($valid->fetchColumn())$insert->execute([$eventId,'Shared route',(int)$organizationId]);}
     }
     private function recordSourceAndDecision(\PDO $pdo,int $eventId,?int $connectionId,array $parsed,string $hash,array $decision):void

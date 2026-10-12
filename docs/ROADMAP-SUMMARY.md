@@ -31,6 +31,7 @@ Updated October 10, 2026. This is the current short roadmap. Historical implemen
 
 ## Later / blocked work
 
+- **Utility outage feeds and optional SitRep dashboard tile:** earmarked October 12, 2026. AES Ohio XML and Midwest/Pioneer county JSON verified in a separate live sample. Plan 15-minute collection, partial-coverage totals and stale/unknown states; AEP/Mid-Ohio adapters and municipal coverage remain investigation. See [source registry and tile plan](UTILITY-OUTAGE-INTEGRATION-PLAN.md). OPSHUB implementation has not started.
 - Active911 devices/responses and run-time ingestion after authorized access is available; continue live keyword acceptance meanwhile.
 - CoCoRaHS weather ingestion; expanded state/territory county and zone selectors.
 - Site-to-agency and agency-to-member email, maintenance/status banner and shared-dispatch opt-out.

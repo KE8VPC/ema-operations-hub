@@ -33,6 +33,7 @@
 /work/
 
 # Local development state
+/.codex-remote-attachments/
 /tmp/
 __pycache__/
 *.pyc
