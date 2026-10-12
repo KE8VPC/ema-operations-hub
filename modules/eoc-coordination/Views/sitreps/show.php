@@ -7,4 +7,4 @@
 <div class="card shadow-sm"><div class="card-header fw-semibold">Revision history</div><div class="list-group list-group-flush"><?php foreach($revisions as $revision):?><div class="list-group-item"><strong>Revision <?=$revision['revision_number']?></strong><br><small><?=View::e($revision['created_at'].' · '.$revision['changed_by_name'])?></small><div><?=View::e($revision['change_reason'])?></div><code class="small text-break"><?=View::e($revision['snapshot_sha256'])?></code></div><?php endforeach;?><?php if(!$revisions):?><div class="list-group-item text-secondary">No prior revisions.</div><?php endif;?></div></div></div></div>
 <?php if(array_filter([$linkedContext['formal_status'],$linkedContext['activation'],$linkedContext['period'],$linkedContext['incident']])):?><?php require __DIR__.'/linked-context.php';?><?php endif;?>
 
-<?php require __DIR__.'/river-snapshot-graphs.php';require __DIR__.'/photo-report.php';?>
+<?php require __DIR__.'/river-snapshot-graphs.php';require __DIR__.'/cocorahs-snapshot-report.php';require __DIR__.'/photo-report.php';?>

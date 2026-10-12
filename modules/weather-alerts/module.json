@@ -1,9 +1,9 @@
 {
   "id": "weather-alerts",
   "name": "Weather",
-  "version": "0.4.1-alpha",
+  "version": "0.6.0-preview",
   "type": "module",
-  "description": "NWS weather alerts, river monitoring navigation and a planned CoCoRaHS precipitation section.",
+  "description": "NWS weather alerts, river monitoring navigation and a saved CoCoRaHS daily precipitation preview.",
   "minimum_core_version": "1.3.18",
   "namespace": "Modules\\WeatherAlerts\\",
   "dependencies": [],

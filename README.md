@@ -1,4 +1,4 @@
-# EMA Operations Hub — Beta
+# OPSHUB
 
 A modular-monolith PHP 8.1+ and MySQL 8/MariaDB emergency-management operations platform designed for standard shared or managed hosting. Organization identity is configurable, and the application supports the domain root, a subfolder such as `/ema/`, or a subdomain without code changes.
 

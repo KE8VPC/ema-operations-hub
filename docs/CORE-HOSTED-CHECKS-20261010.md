@@ -31,3 +31,22 @@ Used the existing Agency Administrator through agency access mode on October 10.
 Returned to Site Administrator; the page explicitly confirmed access restored and System/Core settings navigation returned. Screenshot: outputs/agency-acceptance-returned-20261010.png.
 
 Two fictional organizations were created: Acceptance Test A (18) and Acceptance Test B (19), with Other as the primary capability. Three account forms were prepared but not submitted: agency administrator for A, operator for A and B, and viewer for B. Password entry and submission remain a user handoff. No authentication settings were changed. All three forms remain open in Chrome. Separate login, secondary membership and lower-role checks remain pending.
+
+## Normal incognito account checks - October 11, 2026
+
+The user signed in using the saved test credentials; no credentials or two-factor settings were changed by the agent. Acceptance Operator had only Test A and Test B workspace choices, switched A to B and back successfully, and received 403 for agency role management and global module administration. Its dashboard included the Create incident link.
+
+Acceptance Viewer had only Test B in its workspace list. Its dashboard omitted incident creation, and direct incident creation, agency role management and global module administration returned 403. Left the Viewer on Test B's dashboard. Evidence: outputs/operator-incognito-20261011.png and outputs/viewer-incognito-20261011.png.
+
+These checks establish navigation and direct GET restrictions for the normal sessions. Existing-record edit denial, write request authorization, record-level cross-agency isolation, and the secondary membership roster still require additional fixtures/checks; no incident was created in this pass.
+
+## Local backup recovery checks - October 11, 2026
+
+Used current application files in the guarded local smoke installation (127.0.0.1:33317, ema_smoke_ database names only). Backup vault round-trip passed 16 checks: encryption/wrong-password denial, upload and recovery configuration inclusion, Unicode/binary/decimal preservation, disabled recovered jobs, agency parent/child scope, secret exclusion, site configuration exclusion, unrelated-file exclusion and retention cleanup. Recovery CLI passed three checks: empty-target recovery, disabled recovered jobs and refusal to overwrite a populated database. Retained recovery database ema_smoke_backuprestore_20b994d373 and local recovery installation opshub-backup-cli-f2cc848604 for inspection.
+
+The legacy backup-access fixture stopped at the new agency administration plus backups.manage_agency permission guard. This is an unresolved fixture/authorization acceptance check, not evidence of a runtime failure or completed permission validation. No hosted database restoration, hosted backup download, provider call or source-runtime change occurred.
+
+Hosted Test B EOC module availability was temporarily disabled and restored. Viewer navigation and EOC status disappeared, SITREP direct route returned an agency-disabled 409 message, and EOC Help guides were absent. Test A remained enabled. Normal Site Administrator workspace was restored. This does not establish site-wide module-off scheduler acceptance.
+
+
+Backup access fixture updated for agency-scoped roles; seven local checks passed, including owned scope, foreign/site scope denial, CSRF and membership management removal. Viewer incident badge now displays View access when its agency relationship is manager but its role lacks incident update permission. Existing action gates are unchanged. Hosted badge acceptance pending.

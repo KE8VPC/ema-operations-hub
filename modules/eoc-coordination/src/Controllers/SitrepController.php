@@ -43,9 +43,11 @@ final class SitrepController
         $stmt=$pdo->prepare("SELECT op.id,op.activation_id,op.period_number,op.start_at,op.end_at,e.activation_number FROM operational_periods op JOIN eoc_activations e ON e.id=op.activation_id WHERE e.voided_at IS NULL AND $eocScope ORDER BY op.start_at DESC LIMIT 200");$stmt->execute($eocArgs);$periods=$stmt->fetchAll();
         $riverSnapshotOptions=null;$riverSnapshotSelected=[];$previousRiver=SitrepDetails::decode($report['reporting_details_json']??null)['river_snapshots']??[];
         if(isset(\App\Core\ModuleRegistry::enabled()['river-gauges'])&&Auth::can('river_gauges.view')&&\Modules\RiverGauges\Snapshots::ready()){$riverSnapshotOptions=\Modules\RiverGauges\Snapshots::choices();foreach($previousRiver as $copy){$riverSnapshotSelected[]=(int)$copy['id'];if(!in_array((int)$copy['id'],array_map(static fn($s)=>(int)$s['id'],$riverSnapshotOptions),true))$riverSnapshotOptions[]=$copy;}}
+        $cocorahsSnapshotOptions=null;$cocorahsSnapshotSelected=[];$previousCoCoRaHS=SitrepDetails::decode($report['reporting_details_json']??null)['cocorahs_snapshots']??[];
+        if(isset(\App\Core\ModuleRegistry::available()['weather-alerts'])&&Auth::can('weather_alerts.view')&&\Modules\WeatherAlerts\CoCoRaHSSnapshots::ready()){$cocorahsSnapshotOptions=\Modules\WeatherAlerts\CoCoRaHSSnapshots::choices();foreach($previousCoCoRaHS as $copy){$cocorahsSnapshotSelected[]=(int)$copy['id'];if(!in_array((int)$copy['id'],array_map(static fn($s)=>(int)$s['id'],$cocorahsSnapshotOptions),true))$cocorahsSnapshotOptions[]=$copy;}}
         $photoCopies=SitrepDetails::decode($report['reporting_details_json']??null)['photos']??[];$photoOptions=\Modules\EocCoordination\Core\SitrepPhotos::choices((int)($report['primary_incident_id']??0));
         $linkedContext=$report?$this->linkedContext($report):[];
-        View::render('sitreps/form',compact('report','organizations','activations','incidents','periods','linkedContext','riverSnapshotOptions','riverSnapshotSelected','photoCopies','photoOptions'));
+        View::render('sitreps/form',compact('report','organizations','activations','incidents','periods','linkedContext','riverSnapshotOptions','riverSnapshotSelected','photoCopies','photoOptions','cocorahsSnapshotOptions','cocorahsSnapshotSelected'));
     }
 
     public function store():void{$this->save(null);}
@@ -61,6 +63,9 @@ final class SitrepController
         try{$pdo->query('SELECT reporting_details_json FROM situation_reports LIMIT 0');}catch(\PDOException $error){throw new HttpException(409,'Apply System Updates before saving the expanded situation report.');}
         $details=SitrepDetails::validate(Request::input('details',SitrepDetails::decode($current['reporting_details_json']??null)));$details['river_snapshots']=SitrepDetails::decode($current['reporting_details_json']??null)['river_snapshots']??[];
         if(Request::input('river_snapshot_selection')==='1')$details['river_snapshots']=\Modules\RiverGauges\Snapshots::copySelection(Request::input('river_snapshot_ids',[]),$details['river_snapshots'],$distribution);
+        $details['cocorahs_snapshots']=SitrepDetails::decode($current['reporting_details_json']??null)['cocorahs_snapshots']??[];
+        if(Request::input('cocorahs_snapshot_selection')==='1')$details['cocorahs_snapshots']=\Modules\WeatherAlerts\CoCoRaHSSnapshots::copySelection(Request::input('cocorahs_snapshot_ids',[]),$details['cocorahs_snapshots'],$distribution,$organizationId);
+        foreach($details['cocorahs_snapshots'] as $copy){if((int)$copy['organization_id']!==$organizationId)throw new HttpException(422,'Remove CoCoRaHS snapshots belonging to another agency before changing the reporting agency.');if(!empty($copy['is_restricted'])&&$distribution!=='restricted')throw new HttpException(422,'Restricted CoCoRaHS snapshots require restricted SITREP distribution.');}
         foreach($details['river_snapshots'] as $copy)if(!empty($copy['is_restricted'])&&$distribution!=='restricted')throw new HttpException(422,'Restricted gauge snapshots require restricted SITREP distribution.');
         $details['photos']=SitrepDetails::decode($current['reporting_details_json']??null)['photos']??[];
         if(Request::input('photo_selection')==='1')$details['photos']=\Modules\EocCoordination\Core\SitrepPhotos::copySelection(Request::input('photo_ids',[]),Request::input('photo_captions',[]),Request::input('photo_orders',[]),$details['photos'],$incidentId,$distribution);

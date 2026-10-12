@@ -10,7 +10,7 @@ return [
         'base_url' => '',
         'base_path' => '',
         'timezone' => 'America/New_York',
-        'session_name' => 'county_ema_session',
+        'session_name' => 'opshub_session',
         'key' => '',
         'theme' => 'default',
     ],

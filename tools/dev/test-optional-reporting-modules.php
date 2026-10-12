@@ -12,15 +12,15 @@ define('ROOT_PATH',dirname(__DIR__,2));
 require ROOT_PATH.'/app/Core/HttpException.php';require ROOT_PATH.'/app/Core/ModuleRegistry.php';
 spl_autoload_register(static function($class){if(str_starts_with($class,'App\\')){$file=ROOT_PATH.'/app/'.str_replace('\\','/',substr($class,4)).'.php';if(is_file($file))require_once $file;}});
 spl_autoload_register([App\Core\ModuleRegistry::class,'autoload']);
-$pdo=new PDO('sqlite::memory:');$pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);$pdo->sqliteCreateFunction('NOW',fn()=>date('Y-m-d H:i:s'));App\Core\Database::$pdo=$pdo;
+$pdo=method_exists(PDO::class,'connect')?PDO::connect('sqlite::memory:'):new PDO('sqlite::memory:');$pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);if($pdo instanceof \Pdo\Sqlite){$pdo->createFunction('NOW',fn()=>date('Y-m-d H:i:s'));}else{$pdo->sqliteCreateFunction('NOW',fn()=>date('Y-m-d H:i:s'));}App\Core\Database::$pdo=$pdo;
 $pdo->exec('CREATE TABLE modules(module_id TEXT PRIMARY KEY,module_type TEXT,installed_version TEXT,is_enabled INTEGER,failure_count INTEGER,last_error TEXT,last_error_at TEXT,disabled_by INTEGER,disabled_at TEXT,updated_at TEXT)');
 foreach(['neris-reporting','eoc-coordination','help-center'] as $id)$pdo->prepare('INSERT INTO modules(module_id,is_enabled,failure_count) VALUES(?,1,0)')->execute([$id]);
 $pdo->exec("CREATE TABLE retained_records(kind TEXT,content TEXT);INSERT INTO retained_records VALUES('neris','preserved draft'),('eoc','preserved activation'),('sitrep','preserved revision')");
 $n=0;function check($ok,$label){global $n;if(!$ok)throw new RuntimeException($label);$n++;}
 function resetRegistry(){(new ReflectionProperty(App\Core\ModuleRegistry::class,'manifests'))->setValue(null,null);}
 App\Core\ModuleRegistry::boot();$routes=App\Core\ModuleRegistry::routes();
-check(count(array_filter($routes,fn($r)=>$r[3]==='neris-reporting'))===37,'All NERIS routes registered');
-check(count(array_filter($routes,fn($r)=>$r[3]==='eoc-coordination'))===34,'All EOC/SITREP routes registered');
+foreach(['neris-reporting','eoc-coordination'] as $moduleId){$manifest=json_decode(file_get_contents(ROOT_PATH.'/modules/'.$moduleId.'/module.json'),true,512,JSON_THROW_ON_ERROR);$declared=require ROOT_PATH.'/modules/'.$moduleId.'/'.$manifest['routes'];$expected=array_map(fn($r)=>strtoupper((string)$r[0]).' /'.trim((string)$r[1],'/'),$declared);$registered=array_keys(array_filter($routes,fn($r)=>$r[3]===$moduleId));sort($expected);sort($registered);check($registered===$expected,'All declared routes registered: '.$moduleId);}
+
 foreach($routes as $key=>$route)check(class_exists($route[0])&&method_exists($route[0],$route[1]),'Handler loads: '.$key);
 check($routes['GET /eoc/report'][2]==='eoc.print'&&$routes['GET /sitreps/report'][2]==='sitreps.print','Print permissions preserved');
 $original=$pdo->query('SELECT * FROM retained_records')->fetchAll();
