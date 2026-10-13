@@ -23,4 +23,3 @@ CREATE TABLE IF NOT EXISTS utility_snapshot_links (
  INDEX utility_evidence_target(target_type,target_id),
  CONSTRAINT utility_evidence_snapshot_fk FOREIGN KEY(snapshot_id) REFERENCES utility_snapshots(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
