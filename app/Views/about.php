@@ -46,6 +46,7 @@
   <li>Configured GIS publishers &mdash; imported reference layers. Each layer retains its publisher and recorded reuse terms; local edits are separate from the original source.</li>
   <li><a href="https://www.cdc.gov/niosh/">CDC / NIOSH</a> and <a href="https://www.phmsa.dot.gov/hazmat/erg/emergency-response-guidebook-erg">U.S. DOT / PHMSA Emergency Response Guidebook</a> &mdash; safety reference material. Consult the original source and edition for authoritative guidance.</li>
   <li><a href="https://ema.ohio.gov/">Ohio EMA</a> and <a href="https://www.fema.gov/">FEMA</a> &mdash; planning and damage-assessment references where used. Templates and guidance retain their source and date.</li>
+  <li><a href="https://myprofile.aes-ohio.com/Outages/Outages.html">AES Ohio</a>, <a href="https://midwestrec.outagemap.coop/">Midwest Electric</a> and <a href="https://pioneerec.outagemap.coop/">Pioneer Electric</a> &mdash; optional public utility outage feeds. Provider coverage is partial and outage locations are approximate; their data and services retain their own terms.</li>
   <li><a href="https://www.active911.com/">Active911</a> and <a href="https://developers.google.com/">Google</a> &mdash; optional authorized integrations. Their services remain governed by their own terms and agency permissions.</li>
  </ul>
  <p class="small">This credit list does not grant permission to reuse third-party data, images or services. Additional imported layers and external dashboard sources remain subject to their publisher's terms and attribution requirements.</p>
@@ -53,5 +54,5 @@
  <p class="small mt-3 mb-0">Expand a component below to read its copyright and license notice. TinyMCE uses GPL-2.0-or-later; its notice and the full GPL version 2 text are included below. Its source is bundled with the editor. Other components retain their own licenses and included dependency notices.</p>
  <?php foreach($notices as $name=>$notice):?><details class="mt-3"><summary><?=View::e($name)?></summary><pre class="small mt-2" style="white-space:pre-wrap;overflow-wrap:anywhere"><?=View::e($notice)?></pre></details><?php endforeach;?>
  </details></section>
- <p class="small text-secondary">Project overview updated October 8, 2026. Review this overview when capabilities or dependencies change, and during release preparation.</p>
+ <p class="small text-secondary">Project overview updated October 13, 2026. Review this overview when capabilities or dependencies change, and during release preparation.</p>
 </article>

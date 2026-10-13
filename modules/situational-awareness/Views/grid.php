@@ -13,7 +13,8 @@ $tiles=$dashboard['tiles']??[];$columns=max(1,min(6,(int)$dashboard['grid_column
 <div class="saw-grid <?=$fillScreen?'saw-fill-screen':''?>" style="--saw-cols:<?=$columns?>" data-saw-auto-refresh="<?=$autoRefresh?'1':'0'?>">
 <?php foreach($tiles as $tile):$sources=$tile['sources'];$fit=in_array($tile['fit_mode'],['cover','contain','fill'],true)?$tile['fit_mode']:'cover';?>
 <article class="saw-tile" style="--saw-fit:<?=$fit?>" data-saw-tile <?=$isWallboard?'data-saw-expandable tabindex="0" role="button" aria-expanded="false"':''?> data-rotation="<?=(int)$tile['rotation_seconds']?>" data-refresh="<?=(int)$tile['refresh_seconds']?>"><strong class="saw-tile-title"><?=View::e($tile['title'])?></strong><?php if($isWallboard):?><button class="saw-expand" type="button" data-saw-expand aria-label="Enlarge <?=View::e($tile['title'])?>" aria-expanded="false">Enlarge</button><?php endif;?>
-<?php if(($tile['tile_type']??'external')==='river_graph'):?><?php View::renderModulePartial('situational-awareness','river-graph-tile',['tile'=>$tile]);?>
+<?php if(($tile['tile_type']??'external')==='utility_outages'):?><?php View::renderModulePartial('situational-awareness','utility-tile',['tile'=>$tile]);?>
+<?php elseif(($tile['tile_type']??'external')==='river_graph'):?><?php View::renderModulePartial('situational-awareness','river-graph-tile',['tile'=>$tile]);?>
 <?php elseif(($tile['tile_type']??'external')==='river_gauges'):?><?php View::renderModulePartial('situational-awareness','river-tile',['tile'=>$tile]);?>
 <?php elseif(($tile['tile_type']??'external')==='weather_alerts'):?><?php View::renderModulePartial('situational-awareness','weather-tile',['tile'=>$tile]);?>
 <?php elseif(($tile['tile_type']??'external')==='call_volume'):?><?php View::renderModulePartial('situational-awareness','call-volume-tile',['tile'=>$tile]);?>

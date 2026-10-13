@@ -31,7 +31,7 @@ Updated October 10, 2026. This is the current short roadmap. Historical implemen
 
 ## Later / blocked work
 
-- **Utility outage feeds and optional SitRep dashboard tile:** earmarked October 12, 2026. AES Ohio XML and Midwest/Pioneer county JSON verified in a separate live sample. Plan 15-minute collection, partial-coverage totals and stale/unknown states; AEP/Mid-Ohio adapters and municipal coverage remain investigation. See [source registry and tile plan](UTILITY-OUTAGE-INTEGRATION-PLAN.md). OPSHUB implementation has not started.
+- **Utility outage feeds and optional SitRep dashboard tile:** earmarked October 12, 2026. AES Ohio XML and Midwest/Pioneer county JSON verified in a separate live sample. Plan 15-minute collection, partial-coverage totals and stale/unknown states; AEP/Mid-Ohio adapters and municipal coverage remain investigation. See [source registry and tile plan](UTILITY-OUTAGE-INTEGRATION-PLAN.md). The initial optional OPSHUB module is implemented and accepted; reporting snapshot integration is the next update.
 - Active911 devices/responses and run-time ingestion after authorized access is available; continue live keyword acceptance meanwhile.
 - CoCoRaHS weather ingestion; expanded state/territory county and zone selectors.
 - Site-to-agency and agency-to-member email and shared-dispatch opt-out. Site notice banner built October 12, 2026; hosted acceptance pending.
@@ -52,3 +52,7 @@ Cost principle: no approved development budget. Prioritize low-cost/open-source 
 ## Optional Incidents and Weather administration — October 12, 2026
 
 Incidents moved to an optional platform/agency module with manual and automatic creation guards. Weather agency administration now has a landing page and separate Alerts, River gauges and CoCoRaHS settings pages. Local validation completed; hosted acceptance pending. Existing records are retained.
+
+## Utility Power Outages preview - October 13, 2026
+
+Implemented an optional agency-controlled module for AES Ohio, Midwest Electric and Pioneer Electric county feeds, a cached map, manual observations, dashboard totals and source status. No provider or location is selected by default. Module migration and hosted acceptance remain required. Next update implements fixed outage evidence for incidents, SITREPs and EOC activations, including a provider count chart. Initial module accepted; this reporting update awaits hosted acceptance. Future work: notifications, automatic incident creation, historical charts and additional providers after their feed and usage terms are verified.

@@ -486,5 +486,11 @@
     "organization_id",
     "station_number",
     "updated_at"
+  ],
+  "utility_agency_settings": [
+    "organization_id",
+    "settings_json",
+    "updated_by",
+    "updated_at"
   ]
 }

@@ -27,4 +27,4 @@ use App\Core\View;
 <?php require __DIR__.'/staffing.php';?>
 <?php require __DIR__.'/handoffs.php';?>
 
-<?php $weatherTargetType='eoc';$weatherTargetId=(int)$activation['id'];$weatherCanAttach=\App\Core\Auth::can('eoc.manage');require ROOT_PATH.'/app/Views/partials/weather-evidence.php';?>
+<?php $weatherTargetType='eoc';$weatherTargetId=(int)$activation['id'];$weatherCanAttach=\App\Core\Auth::can('eoc.manage');require ROOT_PATH.'/app/Views/partials/weather-evidence.php';require ROOT_PATH.'/app/Views/partials/utility-evidence.php';?>

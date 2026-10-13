@@ -4,7 +4,7 @@ namespace App\Core;
 
 final class OrganizationDeletion
 {
-    private const METADATA=['agency_automation_preferences','agency_module_preferences','agency_google_export_settings','agency_google_export_folders','agency_google_sheets_connections','organization_capability_assignments','organization_facilities','reporting_system_entities'];
+    private const METADATA=['utility_agency_settings','agency_automation_preferences','agency_module_preferences','agency_google_export_settings','agency_google_export_folders','agency_google_sheets_connections','organization_capability_assignments','organization_facilities','reporting_system_entities'];
     public static function preview(int $id): array
     {
         $pdo=Database::connection();

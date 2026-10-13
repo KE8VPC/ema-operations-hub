@@ -1,0 +1,2 @@
+# Preserve exact bytes for utility module migration checksums across checkouts.
+modules/utility-outages/migrations/*.sql -text

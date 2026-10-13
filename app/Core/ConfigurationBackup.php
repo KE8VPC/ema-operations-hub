@@ -27,7 +27,7 @@ final class ConfigurationBackup
   return array_column($pdo->query('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(\PDO::FETCH_ASSOC),'Field');
  }
  private static function settingAllowed(string $key):bool {
-  return (bool)preg_match('/^(appearance\.|footer\.|public_home\.|email\.|security\.2fa\.|mapping\.|weather_alerts\.|weather\.|situational_awareness\.|active911\.|damage_assessment\.|damage_street_sheets\.|gis\.|scheduler\.check_interval_seconds$)/',$key)
+  return (bool)preg_match('/^(appearance\.|footer\.|public_home\.|email\.|security\.2fa\.|mapping\.|weather_alerts\.|weather\.|utility_outages\.defaults$|situational_awareness\.|active911\.|damage_assessment\.|damage_street_sheets\.|gis\.|scheduler\.check_interval_seconds$)/',$key)
    &&!preg_match('/(?:^|\.)(last_|next_|lease_|checkpoint|backoff|eoc_verified|weather_updated)/',$key)
    &&$key!=='appearance.site.logo_file';
  }
