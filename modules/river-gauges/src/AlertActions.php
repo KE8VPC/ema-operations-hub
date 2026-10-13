@@ -28,7 +28,7 @@ final class AlertActions
     if($triggered&&(!$state||!$state['is_triggered'])){
      $pdo->prepare('INSERT INTO river_gauge_alert_events(rule_id,station_id,level_name,severity,value_text,unit,observed_at,created_at) VALUES(?,?,?,?,?,?,?,NOW())')->execute([$rule['id'],$stationId,$rule['name'],$rule['severity'],$reading['value_text'],$reading['unit'],$reading['observed_at']]);$event=(int)$pdo->lastInsertId();
      $incident=null;
-     if(!empty($rule['incident_enabled']))$incident=self::incident($station,$rule,$reading,$event);
+     if(!empty($rule['incident_enabled'])&&\App\Core\IncidentAvailability::forAgency((int)$station['organization_id']))$incident=self::incident($station,$rule,$reading,$event);
      if(!empty($rule['email_enabled']))self::notify($station,$rule,$reading,$event,$incident);
      self::notifyOutside($station,$rule,$reading,$event);
      EventBus::publish('river_gauge.alert_triggered','river_gauge',$stationId,(int)$station['organization_id'],['alert_event_id'=>$event,'level_name'=>$rule['name'],'severity'=>$rule['severity'],'incident_id'=>$incident]);
@@ -45,6 +45,7 @@ final class AlertActions
 
  public static function canCreate(int $user,int $organization):bool
  {
+  if(!\App\Core\IncidentAvailability::forAgency($organization))return false;
   if(\App\Core\AgencyWorkspace::ready()){$sql=\App\Core\AgencyWorkspace::permissionSql('u.id','o.id','incidents.create').' AND '.\App\Core\AgencyWorkspace::permissionSql('u.id','o.id','river_gauges.manage');$q=Database::connection()->prepare("SELECT 1 FROM users u JOIN organizations o ON o.id=? AND o.is_active=1 AND o.can_own_incidents=1 WHERE u.id=? AND u.is_active=1 AND $sql AND (EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.slug='system-admin') OR EXISTS(SELECT 1 FROM user_organizations m WHERE m.user_id=u.id AND m.organization_id=o.id AND m.is_active=1 AND m.can_create_incidents=1 AND m.can_update_incidents=1))");$q->execute([$organization,$user]);return (bool)$q->fetchColumn();}
   $q=Database::connection()->prepare("SELECT 1 FROM users u JOIN organizations o ON o.id=? AND o.is_active=1 AND o.can_own_incidents=1 WHERE u.id=? AND u.is_active=1 AND (EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.slug='system-admin') OR ((SELECT COUNT(DISTINCT p.slug) FROM user_roles ur JOIN role_permissions rp ON rp.role_id=ur.role_id JOIN permissions p ON p.id=rp.permission_id WHERE ur.user_id=u.id AND p.slug IN ('incidents.create','river_gauges.manage'))=2 AND EXISTS(SELECT 1 FROM user_organizations m WHERE m.user_id=u.id AND m.organization_id=o.id AND m.is_active=1 AND m.can_create_incidents=1 AND m.can_update_incidents=1)))");$q->execute([$organization,$user]);return (bool)$q->fetchColumn();
  }

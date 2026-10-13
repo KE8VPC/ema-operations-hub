@@ -45,6 +45,7 @@ final class AgencyScope
 
     public static function incidentSql(string $alias = 'i'): array
     {
+        if(!IncidentAvailability::forUser())return ['1=0',[]];
         if (Auth::isSystemAdmin()) return ['1=1', []];
         if(AgencyWorkspace::ready()){
             $ids=self::organizationIds();if(!$ids)return ['1=0',[]];$id=$ids[0];return ["($alias.organization_id=? OR EXISTS(SELECT 1 FROM incident_shares ish WHERE ish.incident_id=$alias.id AND ish.organization_id=? AND ish.revoked_at IS NULL AND (ish.expires_at IS NULL OR ish.expires_at>NOW())))",[$id,$id]];
@@ -56,6 +57,7 @@ final class AgencyScope
 
     public static function incidentAccess(int $incidentId): ?string
     {
+        if(!IncidentAvailability::forUser())return null;
         if (Auth::isSystemAdmin()) return 'manager';
         if(AgencyWorkspace::ready()){
             $ids=self::organizationIds();if(!$ids)return null;$id=$ids[0];$q=Database::connection()->prepare("SELECT organization_id FROM incidents WHERE id=?");$q->execute([$incidentId]);$owner=$q->fetchColumn();if($owner===false)return null;if((int)$owner===$id)return self::ownsOrganization($id,'update')?'manager':'view';
@@ -70,6 +72,7 @@ final class AgencyScope
 
     public static function incidentCan(int $incidentId, string $required): bool
     {
+        if($required!=='view'){$q=Database::connection()->prepare('SELECT organization_id FROM incidents WHERE id=?');$q->execute([$incidentId]);if(!IncidentAvailability::forAgency((int)$q->fetchColumn()))return false;}
         $levels = ['view' => 1, 'participate' => 2, 'collaborate' => 3, 'manager' => 4];
         $actual = self::incidentAccess($incidentId);
         return $actual !== null && ($levels[$actual] ?? 0) >= ($levels[$required] ?? PHP_INT_MAX);

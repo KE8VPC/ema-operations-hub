@@ -232,6 +232,7 @@ final class PagerScanner
     private function resolve(int $audioId, array $rule, \DateTimeImmutable $pagedAt, string $requested): string
     {
         $pdo = Database::connection();
+        if(!\App\Core\IncidentAvailability::forAgency((int)$rule['organization_id'])){$pdo->prepare("UPDATE pager_audio_files SET status='review',decision_reason='Incidents is turned off for this agency; audio retained without incident actions',updated_at=NOW() WHERE id=?")->execute([$audioId]);return 'review';}
         $window = max(1, (int) $rule['extended_window_minutes']);
         $cutoff = $pagedAt->modify('-' . $window . ' minutes')->format('Y-m-d H:i:s');
         $through = $pagedAt->modify('+' . $window . ' minutes')->format('Y-m-d H:i:s');

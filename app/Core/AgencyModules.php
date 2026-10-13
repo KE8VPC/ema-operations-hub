@@ -28,6 +28,7 @@ final class AgencyModules
     public static function requireForUser(string $module):void{if(!self::forUser($module))throw new HttpException(409,'This module is turned off for your agency. An Agency Administrator can re-enable it under Agency module availability.');}
     public static function permissionAllowed(string $permission,int $organization):bool
     {
+        if(preg_match('/^(incidents|incident_activity|incident_narratives|incident_config)\./',$permission)&&(!isset(ModuleRegistry::enabled()['incidents'])||!self::allows('incidents',$organization)))return false;
         if($permission==='pager_config.manage'&&!self::allows('pager-audio',$organization))return false;
         foreach(ModuleRegistry::all() as $id=>$module)foreach($module['permissions']??[] as $item)if(($item['slug']??'')===$permission&&!self::allows($id,$organization))return false;return true;
     }

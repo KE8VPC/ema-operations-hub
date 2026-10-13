@@ -8,13 +8,8 @@ use App\Controllers\InstallerController;
 use App\Controllers\AccessController;
 use App\Controllers\SystemController;
 use App\Controllers\AccountController;
-use App\Controllers\IncidentController;
-use App\Controllers\IncidentConfigController;
 use App\Controllers\PagerConfigController;
 use App\Controllers\SettingsController;
-use App\Controllers\NarrativeController;
-use App\Controllers\RecordLifecycleController;
-use App\Controllers\ReportController;
 use App\Controllers\TwoFactorController;
 use App\Controllers\SecurityController;
 use App\Controllers\ModuleController;
@@ -118,27 +113,28 @@ final class App
             'GET /admin/updates' => [SystemController::class,'updates'], 'POST /admin/updates' => [SystemController::class,'apply'],
             'GET /admin/email/templates' => [EmailController::class,'templates'], 'POST /admin/email/templates' => [EmailController::class,'templates'], 'GET /admin/email' => [EmailController::class,'settings'], 'POST /admin/email' => [EmailController::class,'saveSettings'], 'POST /admin/email/test' => [EmailController::class,'test'], 'POST /admin/email/run' => [EmailController::class,'runQueue'],
             'GET /admin/scheduled-jobs' => [SystemController::class,'scheduler'], 'POST /admin/scheduled-jobs' => [SystemController::class,'saveScheduler'], 'POST /admin/scheduled-jobs/job' => [SystemController::class,'saveJob'], 'POST /admin/scheduled-jobs/run' => [SystemController::class,'runJob'],
-            'GET /incidents' => [IncidentController::class,'index'], 'GET /incidents/create' => [IncidentController::class,'create'], 'POST /incidents/create' => [IncidentController::class,'store'],
-            'GET /incidents/edit' => [IncidentController::class,'edit'], 'POST /incidents/edit' => [IncidentController::class,'update'], 'GET /incidents/view' => [IncidentController::class,'show'],
-            'POST /incidents/activity' => [IncidentController::class,'addActivity'], 'POST /incidents/participant' => [IncidentController::class,'addParticipant'], 'POST /incidents/assignment' => [IncidentController::class,'addAssignment'],
-            'POST /incidents/share/revoke' => [IncidentController::class,'revokeShare'],
-            'POST /incidents/relationship' => [IncidentController::class,'addRelationship'],
-            'POST /incidents/activity/correct' => [IncidentController::class,'correctActivity'], 'POST /incidents/assignment/complete' => [IncidentController::class,'completeAssignment'],
-            'POST /incidents/classify' => [IncidentController::class,'classify'],
-            'POST /incidents/upload' => [IncidentController::class,'upload'], 'GET /incidents/download' => [IncidentController::class,'download'],
-            'GET /admin/incident-config/delete' => [IncidentConfigController::class,'remove'], 'POST /admin/incident-config/delete' => [IncidentConfigController::class,'remove'], 'GET /admin/incident-config' => [IncidentConfigController::class,'index'], 'POST /admin/incident-config' => [IncidentConfigController::class,'save'],
+
+
+
+
+
+
+
+
+
             'GET /admin/pager-rules' => [PagerConfigController::class,'index'], 'POST /admin/pager-rules/save' => [PagerConfigController::class,'saveRule'], 'POST /admin/pager-schedules/save' => [PagerConfigController::class,'saveSchedule'],
             'GET /admin/pager-rules/delete' => [PagerConfigController::class,'deleteRule'], 'POST /admin/pager-rules/delete' => [PagerConfigController::class,'deleteRule'],
+            'GET /admin/site-notice' => [\App\Controllers\SiteNoticeController::class,'index'], 'POST /admin/site-notice' => [\App\Controllers\SiteNoticeController::class,'save'],
             'GET /admin/footer-settings' => [SettingsController::class,'footer'], 'POST /admin/footer-settings' => [SettingsController::class,'saveFooter'],
             'GET /admin/public-home' => [SettingsController::class,'publicHome'], 'POST /admin/public-home' => [SettingsController::class,'savePublicHome'],
             'GET /admin/security' => [SecurityController::class,'index'], 'POST /admin/security' => [SecurityController::class,'savePolicy'], 'POST /admin/security/reset' => [SecurityController::class,'resetUser'], 'POST /admin/security/clear-required' => [SecurityController::class,'clearUserRequirement'],
             'GET /admin/configuration-backup' => [\App\Controllers\ConfigurationBackupController::class,'index'], 'POST /admin/configuration-backup/download' => [\App\Controllers\ConfigurationBackupController::class,'download'], 'POST /admin/configuration-backup/preview' => [\App\Controllers\ConfigurationBackupController::class,'preview'], 'POST /admin/configuration-backup/restore' => [\App\Controllers\ConfigurationBackupController::class,'restore'], 'POST /admin/configuration-backup/cancel' => [\App\Controllers\ConfigurationBackupController::class,'cancel'],
             'GET /admin/modules' => [ModuleController::class,'index'], 'POST /admin/modules/activate' => [ModuleController::class,'activate'], 'POST /admin/modules/deactivate' => [ModuleController::class,'deactivate'], 'POST /admin/modules/migrate' => [ModuleController::class,'migrate'],
-            'GET /incidents/narrative' => [NarrativeController::class,'form'], 'POST /incidents/narrative/save' => [NarrativeController::class,'save'],
-            'POST /incidents/void' => [RecordLifecycleController::class,'voidIncident'], 'POST /incidents/restore' => [RecordLifecycleController::class,'restoreIncident'],
-            'GET /admin/incidents/delete' => [\App\Controllers\IncidentRecoveryController::class,'delete'], 'POST /admin/incidents/delete' => [\App\Controllers\IncidentRecoveryController::class,'delete'],
-            'GET /admin/incidents/reassign' => [\App\Controllers\IncidentRecoveryController::class,'reassign'], 'POST /admin/incidents/reassign' => [\App\Controllers\IncidentRecoveryController::class,'reassign'],
-            'GET /incidents/report' => [ReportController::class,'incident'],
+
+
+
+
+
         ];
         $routes += ModuleRegistry::routes($routes);
         $key = Request::method() . ' ' . $path;

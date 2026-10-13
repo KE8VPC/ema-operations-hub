@@ -12,6 +12,7 @@ final class IncidentSharing
         $insert = $pdo->prepare("INSERT INTO incident_shares(incident_id,organization_id,access_level,share_source,reason,shared_by,shared_at,updated_at) VALUES(?,?,?,'agency_relationship','Automatically shared by configured agency relationship',?,NOW(),NOW()) ON DUPLICATE KEY UPDATE access_level=VALUES(access_level),share_source=VALUES(share_source),reason=VALUES(reason),shared_by=VALUES(shared_by),shared_at=NOW(),expires_at=NULL,revoked_by=NULL,revoked_at=NULL,revocation_reason=NULL,updated_at=NOW()");
         $count = 0;
         foreach ($rules->fetchAll() as $rule) {
+            if(!IncidentAvailability::forAgency((int)$rule['partner_organization_id']))continue;
             if($sourceModule&&!AgencyModules::allows($sourceModule,(int)$rule['partner_organization_id']))continue;
             $insert->execute([$incidentId, $rule['partner_organization_id'], $rule['default_access_level'], $sharedBy]);
             OperationalNotifications::incidentSharedToOrganization($incidentId, (int) $rule['partner_organization_id'], $sharedBy);

@@ -3,11 +3,15 @@ use Modules\Weather\Controllers\WorkspaceController;
 use Modules\Weather\Controllers\EvidenceController;
 return [
  ['GET','/weather',WorkspaceController::class,'index','weather.view'],
+ ['GET','/agency-admin/weather/alerts',WorkspaceController::class,'alertsSettings','agency_admin.manage'],
+ ['GET','/agency-admin/weather/river-gauges',WorkspaceController::class,'riverSettings','agency_admin.manage'],
+ ['GET','/agency-admin/weather/cocorahs',WorkspaceController::class,'cocoSettings','agency_admin.manage'],
  ['GET','/agency-admin/weather',WorkspaceController::class,'settings','agency_admin.manage'],
  ['POST','/agency-admin/weather',WorkspaceController::class,'save','agency_admin.manage'],
  ['POST','/agency-admin/weather/discover',WorkspaceController::class,'discover','cocorahs.manage'],
  ['POST','/agency-admin/weather/stations',WorkspaceController::class,'stations','cocorahs.manage'],
  ['GET','/admin/weather',WorkspaceController::class,'site','modules.manage'],
+ ['POST','/admin/weather/defaults',WorkspaceController::class,'saveDefaults','modules.manage'],
  ['POST','/admin/weather',WorkspaceController::class,'saveSite','modules.manage'],
  ['GET','/weather/snapshots',EvidenceController::class,'index','weather.view'],
  ['POST','/weather/snapshots/import',EvidenceController::class,'import','weather.snapshots'],

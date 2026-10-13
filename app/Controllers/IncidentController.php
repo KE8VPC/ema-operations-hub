@@ -106,6 +106,7 @@ final class IncidentController
             $stmt->execute([(int)($incident['organization_id']??0),...$ids]);
             $organizations = $stmt->fetchAll();
         }
+        $organizations=array_values(array_filter($organizations,static fn($org)=>\App\Core\IncidentAvailability::forAgency((int)$org['id'])));
         View::render('incidents/form', compact('incident', 'types', 'statuses', 'priorities', 'organizations'));
     }
 
@@ -121,6 +122,7 @@ final class IncidentController
         if ($current) $this->requireOwner($current);
         $organizationId = (int) Request::input('organization_id');
         if($current&&$organizationId!==(int)$current['organization_id'])throw new HttpException(409,'Use Correct owning agency on the incident page. A Site Administrator must preview the linked records and sharing changes before moving this incident.');
+        \App\Core\IncidentAvailability::requireAgency($organizationId);
         $capability = $id ? 'update' : 'create';
         if (!$organizationId || !AgencyScope::ownsOrganization($organizationId, $capability)) throw new HttpException(403, 'Select an agency membership authorized to own this incident.');
         $eligibleOwner=$pdo->prepare('SELECT can_own_incidents FROM organizations WHERE id=? AND is_active=1');$eligibleOwner->execute([$organizationId]);if(!(int)$eligibleOwner->fetchColumn() && (!$current || $organizationId!==(int)$current['organization_id']))throw new HttpException(422,'The selected organization is not eligible to own new incidents.');

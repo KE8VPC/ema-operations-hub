@@ -34,10 +34,21 @@ Updated October 10, 2026. This is the current short roadmap. Historical implemen
 - **Utility outage feeds and optional SitRep dashboard tile:** earmarked October 12, 2026. AES Ohio XML and Midwest/Pioneer county JSON verified in a separate live sample. Plan 15-minute collection, partial-coverage totals and stale/unknown states; AEP/Mid-Ohio adapters and municipal coverage remain investigation. See [source registry and tile plan](UTILITY-OUTAGE-INTEGRATION-PLAN.md). OPSHUB implementation has not started.
 - Active911 devices/responses and run-time ingestion after authorized access is available; continue live keyword acceptance meanwhile.
 - CoCoRaHS weather ingestion; expanded state/territory county and zone selectors.
-- Site-to-agency and agency-to-member email, maintenance/status banner and shared-dispatch opt-out.
-- Installation profiles: IT administration, multi-agency and single-agency preconfiguration without invented credentials or automatic external actions.
+- Site-to-agency and agency-to-member email and shared-dispatch opt-out. Site notice banner built October 12, 2026; hosted acceptance pending.
+- **Installer profiles and first-account workflow:** clarified October 12, 2026 after fresh-install review. Show an explicit Single agency / Multi-agency choice before collecting administrator details. See the requested workflow below. Not implemented.
 - Standalone river gauges using SQLite/local execution; retain OPSHUB module support. Not built.
 - Optional reviewed audio transcription, OpenFEMA data research and MARPLOT/CAMEO mapping integration.
 - Ohio EOP/reporting guidance and sourced suggested next steps; ongoing plain-English help and About maintenance.
 
+## Installer profile workflow — requested October 12, 2026
+
+- **Single agency:** the person installing creates one administrator account with site administration privileges. After installation, guide that person through creating their agency and automatically assign the same account its Agency Administrator membership/role. Separate site and agency responsibilities still exist, but the installer does not need a second account to manage their own agency.
+- **Multi-agency:** the installer creates the Site Administrator account with site administration credentials. Do not require or silently create a "first agency" during installation, and do not automatically assign this account to an agency. After setup, guide the administrator through creating agencies and their separate Agency Administrator accounts/memberships. Existing administrator assistance remains available for agency setup and support.
+- Save the selected installation mode as a site setting and explain the resulting account responsibilities in plain English before setup is submitted. Keep provider connections, scheduled jobs and external delivery off until explicitly configured. Preserve authorization checks and audit attribution in either mode.
+- Acceptance must cover both modes on empty databases, the post-install agency creation/assignment step, and the absence of an unexpected initial agency. Existing installations must retain their users, memberships and permissions; this TODO does not authorize changing the current site or installer yet.
+
 Cost principle: no approved development budget. Prioritize low-cost/open-source solutions, efficient PHP/MySQL, shared-hosting compatibility and existing functionality. Inventory Management, Building Inspections and Rig Checks remain outside the current scope.
+
+## Optional Incidents and Weather administration — October 12, 2026
+
+Incidents moved to an optional platform/agency module with manual and automatic creation guards. Weather agency administration now has a landing page and separate Alerts, River gauges and CoCoRaHS settings pages. Local validation completed; hosted acceptance pending. Existing records are retained.

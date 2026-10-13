@@ -41,7 +41,7 @@ $pathActive=static function(array $paths)use($currentPath):bool{
 };
 $organizationsActive=$pathActive(['/admin/organizations','/admin/organization-capabilities','/admin/agency-relationships','/admin/users','/admin/roles']);
 $agencyAdminActive=$pathActive(['/agency-admin']);
-$administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings','/admin/appearance','/admin/public-home','/admin/situational-awareness']);
+$administrationActive=$pathActive(['/admin/incident-config','/admin/security','/admin/modules','/admin/changelog','/admin/audit','/admin/footer-settings','/admin/site-notice','/admin/appearance','/admin/public-home','/admin/situational-awareness']);
 $systemActive=$pathActive(['/health','/admin/scheduled-jobs','/admin/updates','/admin/email']);
 $administrationActive=$administrationActive||$pathActive(['/admin/eoc-status'])||$pathActive(array_map(static fn(array $item):string=>'/'.trim((string)$item['url'],'/'),$moduleSettingsNavigation));
 $accountActive=$pathActive(['/account']);
@@ -176,6 +176,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 
 <?php if(\App\Core\AgencyWorkspace::ready()):?><aside class="<?=\App\Core\AgencyWorkspace::support()?'alert alert-warning':'bg-body-tertiary border-bottom'?> py-2 px-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2"><span><strong><?=View::e($user['organization_name']?:'Site Administration')?></strong><?=\App\Core\AgencyWorkspace::support()?' · Site Administrator assisting this agency (30 minutes)':''?></span><a class="btn btn-sm btn-outline-secondary" href="<?=Url::to('workspaces')?>">Change workspace</a></aside><?php endif;?>
 <?php if(\App\Core\AgencyPreview::active()):?><aside class="alert alert-warning rounded-0 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2" aria-label="Agency preview status"><div><strong>Agency access mode</strong> · <?=View::e($user['organization_name'])?> · <?=View::e($user['name'])?><span class="d-block small">Using this account's actual permissions. Editing is enabled; audit entries identify the Site Administrator. Applies to all tabs in this browser session.</span></div><form method="post" action="<?=Url::to('admin/agency-preview/stop')?>"><?=Csrf::field()?><button class="btn btn-dark">Return to Site Administrator</button></form></aside><?php endif;?>
+<?php require ROOT_PATH.'/app/Views/partials/site-notice.php';?>
 <main id="main-content" tabindex="-1" class="container py-4 app-main">
     <?php if($m=Session::pullFlash('success')): ?><div class="alert alert-success"><?=View::e($m)?></div><?php endif; ?>
     <?php if($m=Session::pullFlash('error')): ?><div class="alert alert-danger"><?=View::e($m)?></div><?php endif; ?>

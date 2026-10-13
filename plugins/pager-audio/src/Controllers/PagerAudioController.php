@@ -282,6 +282,7 @@ final class PagerAudioController
         $record = $this->manageableRecord((int) Request::input('id'));
         if ($record['incident_id']) $this->queueFail('Unlink this recording before using it to create another incident.');
         if (!$record['pager_rule_id'] || !$record['organization_id'] || !$record['paged_at']) $this->queueFail('Map this recording to an active agency rule before creating an incident.');
+        \App\Core\IncidentAvailability::requireAgency((int)$record['organization_id']);
         if (!AgencyScope::ownsOrganization((int) $record['organization_id'], 'create')) throw new HttpException(403, 'You cannot create incidents for this agency.');
         $pdo = Database::connection();
         $stmt = $pdo->prepare('SELECT * FROM pager_mp3_rules WHERE id=?');

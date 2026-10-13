@@ -16,11 +16,11 @@ use App\Core\View;
 <?php if(!$updateRequired):?>
 <?php require __DIR__.'/future-module-cards.php'; ?>
 <div class="row g-3">
-    <div class="col-lg-8"><div class="card shadow-sm"><div class="card-header fw-semibold">Latest activity</div><div class="list-group list-group-flush">
+    <?php if(Auth::can('incidents.view')):?><div class="col-lg-8"><div class="card shadow-sm"><div class="card-header fw-semibold">Latest activity</div><div class="list-group list-group-flush">
         <?php foreach($recent as $a):?><a class="list-group-item list-group-item-action" href="<?=Url::to('incidents/view?id='.$a['incident_id'])?>"><div class="d-flex justify-content-between"><strong><?=View::e(View::incidentLabel($a['incident_number'],$a['incident_name']))?></strong><small><?=View::e(View::dateTime($a['created_at']))?></small></div><div><?=View::e($a['content'])?></div><small class="text-secondary"><?=View::e($a['activity_type'])?> · <?=View::e($a['author_name'])?></small></a><?php endforeach;?>
         <?php if(!$recent):?><div class="list-group-item text-secondary">No incident activity yet.</div><?php endif;?>
     </div></div></div>
-    <div class="col-lg-4">
+    <?php endif;?><div class="<?=Auth::can('incidents.view')?'col-lg-4':'col-12'?>">
         <?php if(isset(\App\Core\ModuleRegistry::available()['eoc-coordination'])):?><div class="card shadow-sm mb-3"><div class="card-header fw-semibold">EOC status</div><div class="card-body">
             <?php if($formalStatus):?><div class="d-flex align-items-start gap-2 mb-2"><span class="badge" style="background:<?=View::e($formalStatus['level_color'])?>"><?=View::e($formalStatus['display_code'])?></span><div><h2 class="h5 mb-1"><?=View::e($formalStatus['level_title'])?></h2><p class="text-secondary small mb-0"><?=View::e($formalStatus['profile_name'])?> · Effective <?=View::e(View::dateTime($formalStatus['effective_at']))?></p></div></div><?php endif;?>
             <?php if($activeEoc):?><h3 class="<?= $formalStatus?'h6 mt-3':'h5' ?>"><?=View::e($activeEoc['name'])?></h3><?php if(!$formalStatus):?><span class="badge text-bg-danger"><?=View::e($activeEoc['activation_level'])?></span><?php endif;?><p class="mt-2 mb-0"><?=View::e($activeEoc['location'])?></p><a href="<?=Url::to('eoc/view?id='.$activeEoc['id'])?>">Open activation</a><?php elseif(!$formalStatus):?><p class="text-secondary mb-0">No active EOC activation or authorized status.</p><?php endif;?>

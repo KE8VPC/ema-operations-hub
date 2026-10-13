@@ -6,6 +6,7 @@ final class DispatchParticipation
 {
     public static function addReviewed(\PDO $pdo,int $event,int $incident,int $agency,int $user):void
     {
+        \App\Core\IncidentAvailability::requireAgency($agency);
         $pdo->beginTransaction();
         try{
             $lock=$pdo->getAttribute(\PDO::ATTR_DRIVER_NAME)==='mysql'?' FOR UPDATE':'';
@@ -27,7 +28,7 @@ final class DispatchParticipation
         $exists=$pdo->prepare('SELECT 1 FROM incident_shares WHERE incident_id=? AND organization_id=?');
         $member=$pdo->prepare('SELECT 1 FROM incident_organizations io JOIN organizations o ON o.id=io.organization_id WHERE io.incident_id=? AND io.organization_id=? AND o.is_active=1');
         $insert=$pdo->prepare("INSERT INTO incident_shares(incident_id,organization_id,access_level,share_source,reason,shared_by,shared_at,updated_at) VALUES(?,?,'participate','active911_route','Participation access from reviewed/configured Active911 dispatch',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
-        foreach($ids as $id){$member->execute([$incident,$id]);if(!$member->fetchColumn())continue;$exists->execute([$incident,$id]);if($exists->fetchColumn())continue;$insert->execute([$incident,$id,$user]);}
+        foreach($ids as $id){if(!\App\Core\IncidentAvailability::forAgency($id))continue;$member->execute([$incident,$id]);if(!$member->fetchColumn())continue;$exists->execute([$incident,$id]);if($exists->fetchColumn())continue;$insert->execute([$incident,$id,$user]);}
     }
     public static function review(\PDO $pdo,int $incident,array $proposals,int $callOwner=0):array
     {

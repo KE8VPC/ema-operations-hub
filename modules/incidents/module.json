@@ -1,0 +1,103 @@
+{
+  "id": "incidents",
+  "name": "Incidents",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Agency incident entry, activity, sharing and printable incident reports. Optional for agencies using only monitoring and dashboards.",
+  "minimum_core_version": "1.3.55",
+  "dependencies": [],
+  "permissions": [
+    {
+      "slug": "incident_activity.correct",
+      "name": "Incident activity correct",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incident_activity.create",
+      "name": "Incident activity create",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incident_config.manage",
+      "name": "Incident config manage",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incident_narratives.create",
+      "name": "Incident narratives create",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incident_narratives.review",
+      "name": "Incident narratives review",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incident_narratives.view",
+      "name": "Incident narratives view",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.assign",
+      "name": "Incidents assign",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.assign_complete",
+      "name": "Incidents assign complete",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.close",
+      "name": "Incidents close",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.create",
+      "name": "Incidents create",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.print",
+      "name": "Incidents print",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.relate",
+      "name": "Incidents relate",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.restore",
+      "name": "Incidents restore",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.share",
+      "name": "Incidents share",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.update",
+      "name": "Incidents update",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.view",
+      "name": "Incidents view",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.view_restricted",
+      "name": "Incidents view restricted",
+      "description": "Existing incident permission; agency availability also applies."
+    },
+    {
+      "slug": "incidents.void",
+      "name": "Incidents void",
+      "description": "Existing incident permission; agency availability also applies."
+    }
+  ],
+  "routes": "routes.php",
+  "navigation": "navigation.php"
+}

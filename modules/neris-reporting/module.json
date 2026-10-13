@@ -6,7 +6,9 @@
   "description": "Optional agency and unit incident reporting, official-reference catalogs, local checks, agency review and saved report packages. Disabling preserves all reporting data. Provider submission remains pending.",
   "minimum_core_version": "1.3.55",
   "namespace": "Modules\\NerisReporting\\",
-  "dependencies": [],
+  "dependencies": [
+    "incidents"
+  ],
   "permissions": [
     {
       "slug": "neris_reports.view",

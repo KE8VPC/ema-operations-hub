@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+namespace App\Core {class IncidentAvailability {public static function forAgency(int $id):bool{return true;}public static function requireAgency(int $id):void{}}}
+namespace {
 require dirname(__DIR__,2).'/modules/active911-cad/src/DispatchParticipation.php';
 use Modules\Active911Cad\DispatchParticipation;
 $p=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
@@ -20,3 +22,5 @@ DispatchParticipation::addReviewed($p,1,9,4,1);check($p->query('SELECT revoked_a
 foreach([[1,9,1],[1,99,7],[1,9,6]] as [$event,$incident,$agency]){try{DispatchParticipation::addReviewed($p,$event,$incident,$agency,1);throw new RuntimeException('Expected participation rejection');}catch(InvalidArgumentException){check(true);}}
 $p->exec('UPDATE incidents SET is_restricted=1');try{DispatchParticipation::addReviewed($p,1,9,7,1);throw new RuntimeException('Expected restricted rejection');}catch(InvalidArgumentException){check(true);}
 echo "$n participant sharing, ownership, access-preservation, and review checks passed.\n";
+
+}

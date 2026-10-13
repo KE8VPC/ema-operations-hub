@@ -1,0 +1,8 @@
+<?php use App\Core\{Csrf,Url,View};?>
+<h1 class="h2">Site notice</h1><p class="text-secondary">Display a message across the signed-in hub for every agency. Turning it off keeps the saved text. This notice does not block access or send email, and it is excluded from printable reports.</p>
+<form method="post" action="<?=Url::to('admin/site-notice')?>" class="card card-body" style="max-width:850px"><?=Csrf::field()?>
+<div class="form-check form-switch mb-3"><input class="form-check-input" id="notice-enabled" type="checkbox" name="enabled" value="1" <?=$values['enabled']?'checked':''?>><label class="form-check-label" for="notice-enabled">Show this notice to all signed-in users</label></div>
+<label class="form-label" for="notice-title">Title (optional)</label><input class="form-control mb-3" id="notice-title" name="title" maxlength="190" value="<?=View::e($values['title'])?>">
+<label class="form-label" for="notice-message">Message</label><textarea class="form-control mb-2" id="notice-message" name="message" maxlength="3000" rows="5"><?=View::e($values['message'])?></textarea><p class="form-text">Plain text only. Line breaks are preserved. A message is required when the notice is turned on.</p>
+<label class="form-label" for="notice-style">Appearance</label><select class="form-select mb-3" id="notice-style" name="style"><?php foreach(['info'=>'Information','warning'=>'Attention','danger'=>'Important'] as $key=>$label):?><option value="<?=View::e($key)?>" <?=$values['style']===$key?'selected':''?>><?=View::e($label)?></option><?php endforeach;?></select>
+<div><button class="btn btn-primary">Save site notice</button></div></form>

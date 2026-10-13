@@ -19,7 +19,7 @@ final class GaugeController
  public function administration(?array $discovery=null):void
  {
   if(!Auth::can('river_gauges.manage')&&!(Auth::isSystemAdmin()&&Auth::can('river_gauges.configure')))throw new HttpException(403,'River gauge management permission is required.');
-  $ids=AgencyScope::organizationIds(null,'update');$pdo=Database::connection();$organizations=Auth::isSystemAdmin()?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():($ids?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 AND id IN ('.implode(',',array_map('intval',$ids)).') ORDER BY name')->fetchAll():[]);
+  $ids=AgencyScope::organizationIds(null,'update');$pdo=Database::connection();$organizations=Auth::isSystemAdmin()?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1'.((int)Request::input('organization_id')>0?' AND id='.(int)Request::input('organization_id'):'').' ORDER BY name')->fetchAll():($ids?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 AND id IN ('.implode(',',array_map('intval',$ids)).') ORDER BY name')->fetchAll():[]);
   $job=$pdo->query("SELECT * FROM scheduled_jobs WHERE job_key='river_gauge_poll'")->fetch();$hasKey=Settings::get('river_gauges.api_key','')!=='';View::renderModule('river-gauges','admin',compact('organizations','job','hasKey','discovery'));
  }
  public function discover():void

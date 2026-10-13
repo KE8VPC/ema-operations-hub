@@ -27,7 +27,7 @@
  <h3 class="h6 mt-2"><?=View::e($heading)?></h3><ul class="mb-2">
  <?php foreach($extensions[$type] as $extension):?><li class="mb-2"><strong><?=View::e($extension['name'])?></strong> &mdash; <?=View::e($extension['brief'])?> <span class="badge text-bg-<?=$extension['usable']?'success':'secondary'?>"><?=$extension['usable']?'Enabled':'Disabled / unavailable'?></span></li><?php endforeach;?>
  </ul><?php endforeach;?>
- <p class="small mb-0">Accounts, agencies, shared incidents and Help and How-To are core features.</p></section>
+ <p class="small mb-0">Accounts, agencies and Help and How-To are core features. Incident entry and sharing are provided by the optional Incidents module.</p></section>
 
 
  <section class="card card-body mb-4" aria-labelledby="about-credits"><h2 id="about-credits" class="h5">Project credits</h2>

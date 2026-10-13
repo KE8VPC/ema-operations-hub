@@ -86,9 +86,7 @@ final class HomeController
             $active = $pdo->prepare("SELECT COALESCE(SUM(s.is_closed=0),0) active_count,COALESCE(SUM(s.is_closed=0 AND p.level=?),0) critical_count FROM incidents i JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id WHERE $visible");
             $active->execute([$criticalLevel,...$incidentArgs,...$restrictionArgs]);
             $incidentCounts=$active->fetch()?:['active_count'=>0,'critical_count'=>0];
-            $metrics = [
-                'Active incidents' => (int)$incidentCounts['active_count'],
-            ];
+            $metrics = Auth::can('incidents.view') ? ['Active incidents'=>(int)$incidentCounts['active_count']] : [];
             $eocModuleEnabled=isset(ModuleRegistry::enabled()['eoc-coordination']);
             if($eocModuleEnabled){
             [$eocScope, $eocArgs] = AgencyScope::eocSql('e');

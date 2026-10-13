@@ -1,0 +1,3 @@
+<?php use App\Core\{SiteNotice,View};$siteNotice=SiteNotice::current();if(!empty($siteNotice['enabled'])&&trim((string)$siteNotice['message'])!==''):$noticeStyle=in_array($siteNotice['style'],['info','warning','danger'],true)?$siteNotice['style']:'info';?>
+<aside class="alert alert-<?=View::e($noticeStyle)?> rounded-0 mb-0 d-print-none" aria-label="Site notice"><div class="container"><?php if($siteNotice['title']!==''):?><strong class="d-block mb-1"><?=View::e($siteNotice['title'])?></strong><?php endif;?><div style="white-space:pre-wrap;overflow-wrap:anywhere"><?=View::e($siteNotice['message'])?></div></div></aside>
+<?php endif;?>

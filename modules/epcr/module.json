@@ -6,7 +6,9 @@
   "description": "Agency-scoped non-clinical response drafts with run numbers, units, response times and outcomes. Clinical charting and provider submission remain planned.",
   "minimum_core_version": "1.3.55",
   "namespace": "Modules\\Epcr\\",
-  "dependencies": [],
+  "dependencies": [
+    "incidents"
+  ],
   "permissions": [
     {
       "name": "View ePCR drafts",
