@@ -24,13 +24,24 @@ final class Client
  }
  public function request(string $path):array
  {
+  if(preg_match('~^/points/(-?[0-9.]+),(-?[0-9.]+)$~D',$path,$point)){
+   [$latitude,$longitude]=self::location($point[1],$point[2]);
+   $format=static fn(float $value):string=>rtrim(rtrim(number_format($value,4,'.',''),'0'),'.');
+   $path='/points/'.$format($latitude).','.$format($longitude);
+  }
   if(!preg_match('~^/(?:points/-?[0-9.]+,-?[0-9.]+|stations/[A-Z0-9]{3,12}(?:/observations/latest)?|gridpoints/[A-Z]{3}/[0-9]+,[0-9]+/(?:stations|forecast/hourly))$~D',$path))throw new \InvalidArgumentException('Unsupported NWS request.');
   $host='api.weather.gov';$ips=gethostbynamel($host)?:[];if(!$ips)throw new \RuntimeException('NWS cannot be reached.');
   foreach($ips as $ip)if(!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4|FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE))throw new \RuntimeException('NWS address validation failed.');
   $body='';$large=false;$curl=curl_init('https://'.$host.$path);$protocol=defined('CURLOPT_PROTOCOLS_STR')?[constant('CURLOPT_PROTOCOLS_STR')=>'HTTPS']:[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS];
   curl_setopt_array($curl,[CURLOPT_RESOLVE=>[$host.':443:'.$ips[0]],CURLOPT_PROXY=>'',CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>8,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_USERAGENT=>'OPSHUB Wind Conditions',CURLOPT_HTTPHEADER=>['Accept: application/geo+json'],CURLOPT_WRITEFUNCTION=>static function($h,$chunk)use(&$body,&$large){if(strlen($body)+strlen($chunk)>2097152){$large=true;return 0;}$body.=$chunk;return strlen($chunk);}] + $protocol);
   if(PHP_OS_FAMILY==='Windows'&&defined('CURLSSLOPT_NATIVE_CA'))curl_setopt($curl,CURLOPT_SSL_OPTIONS,CURLSSLOPT_NATIVE_CA);
-  try{if(curl_exec($curl)===false||$large||(int)curl_getinfo($curl,CURLINFO_HTTP_CODE)!==200)throw new \RuntimeException('NWS check failed. Previously saved readings remain.');$data=json_decode($body,true,64,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('NWS returned unreadable data.');return $data;}finally{unset($curl);}
+  try{
+   $result=curl_exec($curl);$status=(int)curl_getinfo($curl,CURLINFO_HTTP_CODE);
+   if($large)throw new \RuntimeException('NWS returned more data than the supported limit. Saved readings remain.');
+   if($result===false){error_log('Wind NWS request '.$path.': cURL '.curl_errno($curl).' '.curl_error($curl));throw new \RuntimeException('The NWS connection failed or timed out. Try again shortly. Saved readings remain.');}
+   if($status!==200)throw new \RuntimeException('NWS returned HTTP '.$status.'. Try again shortly. Saved readings remain.');
+   $data=json_decode($body,true,64,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('NWS returned unreadable data.');return $data;
+  }finally{unset($curl);}
  }
  public static function linkedPath(string $url,string $kind):string
  {

@@ -14,7 +14,9 @@ namespace App\Core {
 }
 namespace Modules\WindConditions {
  function gethostbynamel($host){return ['8.8.8.8'];}
- function curl_init($url){return (object)['url'=>$url,'options'=>[]];}
+ function curl_init($url){$GLOBALS['wind_last_url']=$url;return (object)['url'=>$url,'options'=>[]];}
+ function curl_errno($h){return 28;}
+ function curl_error($h){return 'Fixture timeout';}
  function curl_setopt_array($h,$options){$h->options=$options;return true;}
  function curl_setopt($h,$key,$value){return true;}
  function curl_exec($h){$GLOBALS['wind_requests']++;if(!empty($GLOBALS['wind_fail']))return false;($h->options[CURLOPT_WRITEFUNCTION])($h,json_encode($GLOBALS['wind_fixture']));return true;}
@@ -26,6 +28,7 @@ namespace {
  \App\Core\Config::load();$checks=0;$check=static function($ok,$why)use(&$checks){if(!$ok)throw new \RuntimeException($why);$checks++;};$reject=static function($run,$why)use($check){try{$run();}catch(\Throwable){$check(true,$why);return;}$check(false,$why);};
  $station=['id'=>'KAAA','name'=>'Test station','latitude'=>40.5,'longitude'=>-84.4];
  $GLOBALS['wind_requests']=0;$GLOBALS['wind_fixture']=['properties'=>['timestamp'=>gmdate('Y-m-d\TH:i:s\Z'),'windSpeed'=>['value'=>10,'unitCode'=>'wmoUnit:km_h-1'],'windGust'=>['value'=>20,'unitCode'=>'wmoUnit:km_h-1'],'windDirection'=>['value'=>0,'unitCode'=>'wmoUnit:degree_(angle)'],'temperature'=>['value'=>20,'unitCode'=>'wmoUnit:degC']]];
+ (new \Modules\WindConditions\Client())->request('/points/40.12345678,-84.12345678');$check($GLOBALS['wind_last_url']==='https://api.weather.gov/points/40.1235,-84.1235','Normalize point precision before NWS request');$GLOBALS['wind_requests']=0;
  $r=\Modules\WindConditions\Client::observation($GLOBALS['wind_fixture'],$station);$check(abs($r['speed_mph']-6.21371192)<0.0001,'Convert km/h to mph');$check($r['direction_degrees']===0.0&&$r['direction_status']==='Known','North is known, not missing');
  $missing=['properties'=>['timestamp'=>gmdate('Y-m-d\TH:i:s\Z')]];$unknown=\Modules\WindConditions\Client::observation($missing,$station);$check($unknown['speed_mph']===null&&$unknown['direction_status']==='Unknown','Missing readings are not zero');
  $calm=$GLOBALS['wind_fixture'];$calm['properties']['windSpeed']['value']=0;$c=\Modules\WindConditions\Client::observation($calm,$station);$check($c['direction_status']==='Calm'&&$c['direction_degrees']===null,'Calm does not imply a wind bearing');
