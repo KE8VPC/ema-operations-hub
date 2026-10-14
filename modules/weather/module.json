@@ -1,9 +1,9 @@
 {
   "id": "weather",
   "name": "Weather",
-  "version": "0.1.0-preview",
+  "version": "0.2.0-preview",
   "type": "module",
-  "description": "Agency-configured NWS alerts, river gauges and CoCoRaHS monitoring with saved reporting evidence.",
+  "description": "Agency-configured alerts, river gauges, CoCoRaHS and wind conditions, with fixed reporting evidence.",
   "minimum_core_version": "1.3.55",
   "namespace": "Modules\\Weather\\",
   "dependencies": [],

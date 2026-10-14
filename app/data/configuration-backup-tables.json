@@ -492,5 +492,15 @@
     "settings_json",
     "updated_by",
     "updated_at"
+  ],
+  "wind_stations": [
+    "station_id",
+    "name",
+    "latitude",
+    "longitude"
+  ],
+  "wind_agency_stations": [
+    "organization_id",
+    "station_id"
   ]
 }

@@ -26,7 +26,7 @@ final class AboutController
             'safety-references'=>'NIOSH safety-reference search and incident links.',
             'situational-awareness'=>'Agency dashboards with maps, cameras and other sources.',
             'utility-outages'=>'Agency outage maps, manual observations and fixed reporting snapshots. Provider coverage is partial.',
-            'weather'=>'Agency-configured alerts, river gauges and precipitation monitoring with saved reporting evidence.',
+            'weather'=>'Agency alerts, river and precipitation monitoring, wind observations and forecasts, with saved reporting evidence.',
             'river-gauges'=>'Weather river monitoring with USGS readings and manual reports.',
             'epcr'=>'Initial agency response drafts; clinical charting and external reporting remain planned.',
         ];

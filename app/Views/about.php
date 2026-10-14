@@ -54,5 +54,5 @@
  <p class="small mt-3 mb-0">Expand a component below to read its copyright and license notice. TinyMCE uses GPL-2.0-or-later; its notice and the full GPL version 2 text are included below. Its source is bundled with the editor. Other components retain their own licenses and included dependency notices.</p>
  <?php foreach($notices as $name=>$notice):?><details class="mt-3"><summary><?=View::e($name)?></summary><pre class="small mt-2" style="white-space:pre-wrap;overflow-wrap:anywhere"><?=View::e($notice)?></pre></details><?php endforeach;?>
  </details></section>
- <p class="small text-secondary">Project overview updated October 13, 2026. Review this overview when capabilities or dependencies change, and during release preparation.</p>
+ <p class="small text-secondary">Project overview updated October 14, 2026. Review this overview when capabilities or dependencies change, and during release preparation.</p>
 </article>

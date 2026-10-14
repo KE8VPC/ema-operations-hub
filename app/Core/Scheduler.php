@@ -4,7 +4,7 @@ namespace App\Core;
 
 final class Scheduler
 {
-    private const MODULE_JOBS=['utility_outage_poll'=>'utility-outages','cocorahs_daily_poll'=>'cocorahs','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
+    private const MODULE_JOBS=['wind_observation_poll'=>'wind-conditions','utility_outage_poll'=>'utility-outages','cocorahs_daily_poll'=>'cocorahs','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
     public static function pauseReason(string $jobKey): ?string
     {
         $id=self::MODULE_JOBS[$jobKey]??null;
@@ -78,6 +78,7 @@ final class Scheduler
     {
         ModuleRegistry::boot();
         if ($jobKey === 'cocorahs_daily_poll') return (new \Modules\CoCoRaHS\CoCoRaHSImporter())->poll();
+        if ($jobKey === 'wind_observation_poll') return (new \Modules\WindConditions\Store())->poll();
         if ($jobKey === 'utility_outage_poll') return (new \Modules\UtilityOutages\Store())->poll();
         if ($jobKey === 'river_gauge_poll') return (new \Modules\RiverGauges\Poller())->poll();
         if ($jobKey === 'gis_snapshot_step') {

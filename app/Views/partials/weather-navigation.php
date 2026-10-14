@@ -3,6 +3,7 @@ use App\Core\{Auth,ModuleRegistry,Request,Url,View};
 $weatherLinks=[];if(isset(ModuleRegistry::available()['weather'])&&Auth::can('weather.view'))$weatherLinks[]=['Overview','weather'];
 if(isset(ModuleRegistry::available()['weather-alerts'])&&Auth::can('weather_alerts.view')){$weatherLinks[]=['Alerts','weather-alerts'];}
 if(isset(ModuleRegistry::available()['cocorahs'])&&Auth::can('cocorahs.view'))$weatherLinks[]=['CoCoRaHS','weather/cocorahs'];
+if(isset(ModuleRegistry::available()['wind-conditions'])&&Auth::can('wind.view'))$weatherLinks[]=['Wind and conditions','weather/wind'];
 if(isset(ModuleRegistry::available()['river-gauges'])&&Auth::can('river_gauges.view'))$weatherLinks[]=['River gauges','river-gauges'];
 if(isset(ModuleRegistry::available()['weather'])&&Auth::can('weather.view'))$weatherLinks[]=['Saved snapshots','weather/snapshots'];
 ?>

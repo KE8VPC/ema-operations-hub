@@ -4,6 +4,7 @@ namespace App\Core;
 final class AgencyAutomation
 {
  public const ITEMS=[
+  'wind'=>['name'=>'NWS wind observation checks','module'=>'wind-conditions','job'=>'wind_observation_poll','help'=>'Checks selected agency NWS stations. Forecast checks and manual observations are separate.'],
   'utility'=>['name'=>'Utility outage checks','module'=>'utility-outages','job'=>'utility_outage_poll','help'=>'Reads selected provider county totals. Manual observations remain separate.'],
   'active911'=>['name'=>'Active911 automatic intake','module'=>'active911-cad','job'=>'active911_alert_poll','help'=>'Uses your saved connection and its check interval. Pausing a shared dispatch account also pauses intake for agencies receiving calls from that account.'],
   'river'=>['name'=>'USGS gauge checks','module'=>'river-gauges','job'=>'river_gauge_poll','help'=>'Checks enabled USGS stations owned by your agency. Manual gauges and saved readings are unchanged.'],
@@ -31,6 +32,7 @@ final class AgencyAutomation
  {
   $pdo=Database::connection();
   [$table,$query]=match($key){
+   'wind'=>['wind_agency_stations','SELECT CONVERT_TZ(MAX(s.last_success_at_utc),\'+00:00\',@@session.time_zone) FROM wind_agency_stations a JOIN wind_stations s ON s.station_id=a.station_id WHERE a.organization_id=?'],
    'utility'=>['utility_agency_settings','SELECT MAX(last_checked_at) FROM utility_agency_settings WHERE organization_id=?'],
    'active911'=>['cad_provider_adapter_states','SELECT MAX(s.last_check_at) FROM cad_provider_adapter_states s JOIN cad_provider_connections c ON c.id=s.connection_id WHERE c.organization_id=?'],
    'river'=>['river_gauge_stations','SELECT MAX(last_checked_at) FROM river_gauge_stations WHERE organization_id=? AND usgs_id IS NOT NULL'],

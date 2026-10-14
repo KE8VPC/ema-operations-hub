@@ -56,3 +56,9 @@ Incidents moved to an optional platform/agency module with manual and automatic 
 ## Utility Power Outages preview - October 13, 2026
 
 Implemented an optional agency-controlled module for AES Ohio, Midwest Electric and Pioneer Electric county feeds, a cached map, manual observations, dashboard totals and source status. No provider or location is selected by default. Module migration and hosted acceptance remain required. Next update implements fixed outage evidence for incidents, SITREPs and EOC activations, including a provider count chart. Initial module accepted; this reporting update awaits hosted acceptance. Future work: notifications, automatic incident creation, historical charts and additional providers after their feed and usage terms are verified.
+
+## Wind and conditions - October 14, 2026
+
+Implemented the Wind and conditions subsection of Weather: agency-selected NWS stations, observed speed/direction/gusts and available temperature, separate hourly forecasts, manual observations, station maps with downwind arrows, saved speed/gust history graphs, dashboard monitoring and fixed Weather reporting evidence. Polling remains opt-in and respects agency/module deactivation. No default location is chosen and no chemical threat zones are calculated. Local validation and live NWS parser checks completed; hosted acceptance awaits upload.
+
+Future chemical work remains: validate real ALOHA KML exports and preserve scenario inputs, hazard thresholds and modeled zones. Independent dispersion modeling requires a separately validated engine and release/chemical/atmospheric inputs beyond wind data. Additional weather sources, including direct aviation observations and agency instruments, remain future adapters.

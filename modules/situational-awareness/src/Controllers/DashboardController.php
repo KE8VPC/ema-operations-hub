@@ -12,6 +12,13 @@ use Modules\SituationalAwareness\DashboardRepository;
 
 final class DashboardController
 {
+    public function wind():void
+    {
+        if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
+        $tile=DashboardRepository::tile((int)Request::input('tile'));$dashboard=$tile?DashboardRepository::find((int)$tile['dashboard_id']):null;
+        if(!$tile||($tile['tile_type']??'')!=='wind_conditions'||empty($tile['is_enabled'])||!$dashboard||empty($dashboard['is_enabled'])||!DashboardRepository::canAccess($dashboard))throw new \App\Core\HttpException(404,'Wind tile not found.');
+        header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');View::renderModulePartial('situational-awareness','wind-content',compact('tile'));
+    }
     public function riverGauges():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');

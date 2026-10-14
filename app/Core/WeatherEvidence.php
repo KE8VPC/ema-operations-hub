@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Core;
 final class WeatherEvidence
 {
- public static function label(string $kind):string{return match($kind){'nws'=>'NWS alert','river'=>'River gauge','cocorahs'=>'CoCoRaHS',default=>'Weather'};}
+ public static function label(string $kind):string{return match($kind){'nws'=>'NWS alert','river'=>'River gauge','cocorahs'=>'CoCoRaHS','wind'=>'Wind and conditions',default=>'Weather'};}
  public static function ready():bool{return ConfigurationBackup::exists(Database::connection(),'weather_snapshots');}
  public static function choices(?int $org=null):array
  {
@@ -20,7 +20,7 @@ final class WeatherEvidence
  }
  public static function archive(string $kind,?int $source,int $org,string $title,array $data,bool $restricted=false):int
  {
-  if(!self::ready())throw new HttpException(409,'Apply the Weather workspace update first.');if(!in_array($kind,['nws','river','cocorahs'],true)||trim($title)===''||mb_strlen($title)>190)throw new HttpException(422,'Choose a source and enter a title up to 190 characters.');if(!AgencyScope::ownsOrganization($org,'update')||($restricted&&!AgencyScope::canViewRestricted($org)))throw new HttpException(403,'Choose a snapshot agency you can manage.');
+  if(!self::ready())throw new HttpException(409,'Apply the Weather workspace update first.');if(!in_array($kind,['nws','river','cocorahs','wind'],true)||trim($title)===''||mb_strlen($title)>190)throw new HttpException(422,'Choose a source and enter a title up to 190 characters.');if(!AgencyScope::ownsOrganization($org,'update')||($restricted&&!AgencyScope::canViewRestricted($org)))throw new HttpException(403,'Choose a snapshot agency you can manage.');
   $owner=Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$owner->execute([$org]);if(!$owner->fetchColumn())throw new HttpException(422,'Choose an active snapshot agency.');$json=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);if(strlen($json)>2097152)throw new HttpException(422,'Reduce the snapshot period to keep evidence under 2 MiB.');$q=Database::connection()->prepare('INSERT INTO weather_snapshots(organization_id,source_kind,source_id,title,is_restricted,snapshot_json,snapshot_sha256,created_by,captured_at) VALUES(?,?,?,?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)');$q->execute([$org,$kind,$source,trim($title),$restricted?1:0,$json,hash('sha256',$json),(int)Auth::user()['id']]);$id=(int)Database::connection()->lastInsertId();Audit::log('weather.snapshot_saved','weather_snapshot',$id,['organization_id'=>$org,'source_kind'=>$kind]);return $id;
  }
  public static function importNative(string $kind,int $id):int

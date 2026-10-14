@@ -1,2 +1,4 @@
 # Preserve exact bytes for utility module migration checksums across checkouts.
 modules/utility-outages/migrations/*.sql -text
+modules/wind-conditions/migrations/*.sql -text
+modules/weather/migrations/wind-conditions--*.sql -text
