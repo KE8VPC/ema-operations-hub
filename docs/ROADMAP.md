@@ -8,6 +8,10 @@ Operational Mapping 1.27.0-alpha through 1.31.1-alpha completed hosted acceptanc
 
 ## Current development priority
 
+### Full security audit before release candidate - October 14, 2026
+
+Planned review of core, modules and plugins, followed by fixes for validated findings and separate hosted verification. Cover authentication/2FA, agency and role isolation, administrator agency switching, uploads/downloads, backups/restores, injection and request forgery, external requests/secrets, scheduled jobs, disabled-module access and installation/update paths. Produce severity-ranked findings with evidence and verification results. Distinguish local review from hosted acceptance; this is not a compliance certification. See ROADMAP-SUMMARY.md for the detailed scope. No audit or hosted probing is started by this planning entry.
+
 ### Future optional modules requested October 9, 2026
 
 - **River gauge data:** show gauge locations, current level and available trends, with publisher, units, observation time and stale/unavailable status. Evaluate official gauge data sources, local threshold configuration, optional alerts, and map/situational-dashboard integration. Preserve source provenance and distinguish observed values from forecasts. Scope, providers and polling policy remain to be researched.
