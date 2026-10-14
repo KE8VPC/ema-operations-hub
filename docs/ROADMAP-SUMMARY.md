@@ -1,6 +1,6 @@
 # OPSHUB — condensed progress and roadmap
 
-Updated October 10, 2026. This is the current short roadmap. Historical implementation notes and the larger backlog remain in [ROADMAP.md](ROADMAP.md) and the individual feature guides. Built and uploaded do not necessarily mean fully accepted on the host.
+Updated October 14, 2026. This is the current short roadmap. Historical implementation notes and the larger backlog remain in [ROADMAP.md](ROADMAP.md) and the individual feature guides. Built and uploaded do not necessarily mean fully accepted on the host.
 
 ## Current progress
 
@@ -24,6 +24,8 @@ Updated October 10, 2026. This is the current short roadmap. Historical implemen
 3. Next development: profile slow large GIS layers before changing storage or simplifying geometry.
 
 ## Next development priorities
+
+- **Full security audit before release candidate:** review the current core, modules and plugins together, fix validated findings, and complete separate hosted security verification. See the audit scope below. This is planned work, not a completed audit.
 
 1. **Large GIS layer performance:** measure viewport query time, returned geometry size and browser rendering for parcels, floodplain and watersheds. Optimize the measured bottleneck while preserving original geometries, labels and permissions. Alternative snapshot storage is an investigation, not an approved rewrite.
 2. **Release-candidate readiness:** focused mobile, two-factor recovery, agency access, module-off behavior, backup/restore and upgrade checks. Complete efficient PHP/MySQL/shared-hosting regression work; fix measured problems.
@@ -62,3 +64,15 @@ Implemented an optional agency-controlled module for AES Ohio, Midwest Electric 
 Implemented the Wind and conditions subsection of Weather: agency-selected NWS stations, observed speed/direction/gusts and available temperature, separate hourly forecasts, manual observations, station maps with downwind arrows, saved speed/gust history graphs, dashboard monitoring and fixed Weather reporting evidence. Polling remains opt-in and respects agency/module deactivation. No default location is chosen and no chemical threat zones are calculated. Local validation and live NWS parser checks completed; hosted acceptance awaits upload.
 
 Future chemical work remains: validate real ALOHA KML exports and preserve scenario inputs, hazard thresholds and modeled zones. Independent dispersion modeling requires a separately validated engine and release/chemical/atmospheric inputs beyond wind data. Additional weather sources, including direct aviation observations and agency instruments, remain future adapters.
+
+## Full security audit - planned October 14, 2026
+
+Treat this as a release-candidate gate. Existing focused fixes and permission tests do not establish a completed repository-wide audit.
+
+- Review login, sessions, two-factor authentication, password recovery, agency isolation, secondary memberships, custom roles and Site Administrator agency switching.
+- Review uploads, previews, downloads, public links, backups/restores, installation and updates; SQL injection, cross-site scripting and request-forgery protection; external requests, credentials, scheduled jobs, disabled-module access and sensitive logging.
+- Produce a written findings report with severity, affected files, evidence, fixes and verification results. Separate validated vulnerabilities from hardening suggestions and unresolved questions.
+- Verify fixes with focused regression checks. Track hosted role/access and deployment configuration checks separately from local code review; use authorized development accounts and fictional records.
+- Record remaining risks before release. This audit does not establish HIPAA, NERIS or other compliance certification.
+
+Status: planned. No audit, hosted probing or runtime changes are authorized by this roadmap entry alone.
