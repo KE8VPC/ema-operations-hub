@@ -43,6 +43,7 @@ final class App
         if(Auth::check()&&!empty(Auth::realUser()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
         if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
         $routes = [
+            'GET /search' => [\App\Controllers\SearchController::class,'index'],
             'GET /workspaces' => [\App\Controllers\WorkspaceController::class,'index'],
             'POST /workspaces' => [\App\Controllers\WorkspaceController::class,'select'],
             'GET /agency-admin/access' => [\App\Controllers\WorkspaceController::class,'members'],

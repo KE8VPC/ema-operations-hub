@@ -6,6 +6,10 @@ The project is intended to serve jurisdictions and participating organizations a
 
 Ops Hub aims to offer a lower-cost, flexible alternative to commercial platforms such as ESO, Emergency Networking / Tyler, WebEOC and Station Boss for the workflows an installation needs. Optional modules, documented integration interfaces and portable data exchange should let agencies expand gradually and connect other applications. Affordability is a design goal; feature parity and total-cost savings have not been established.
 
+## HazMat tools and shared search
+
+The optional HazMat module combines permission-aware local NIOSH / ERG lookup with clearly labeled official CAMEO Chemicals and MARPLOT resources. Core Search finds accessible incidents, approved agency documents and policies, EOC activations and enabled chemical reference indexes. See [setup, source attribution and verification limits](docs/HAZMAT-AND-HUB-SEARCH.md).
+
 ## Product scope and comparison
 
 See [Ops Hub compared with Station Boss, ESO and Emergency Networking / Tyler](docs/PRODUCT-COMPARISON.md) for a dated capability comparison, current gaps and the proposed coordination role alongside fire/EMS records systems.

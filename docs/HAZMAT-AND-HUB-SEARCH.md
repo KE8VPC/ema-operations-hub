@@ -1,0 +1,55 @@
+# HazMat tools and OPSHUB search
+
+Built October 15, 2026. Local verification completed; hosted acceptance and MARPLOT desktop file exchange remain pending. No hosted deployment was performed.
+
+## Install and permissions
+
+1. Back up the site files and database, then extract the update ZIP into the site root with paths preserved.
+2. Open Module administration. Detect HazMat, apply its `001_hazmat_permissions.sql` migration, then activate HazMat. The migration adds one permission and grants it to the existing Site Administrator and Agency Administrator role templates. It adds no operational tables and is safe to retry. Custom roles require an explicit `hazmat.view` grant.
+3. Agency Administrators choose whether HazMat is available under Agency module availability. Resources > HazMat appears only when the module and permission are available in the current workspace.
+4. To use local lookup, enable the existing NIOSH / safety references and ERG modules, apply their existing migrations, and import/verify the catalogs as usual. Grant `safety_references.view` and/or `erg.view`. HazMat does not enable dependencies or import catalogs automatically.
+5. MARPLOT file exchange requires Operational Mapping and the relevant `mapping.view`, `mapping.import` or `mapping.export` permissions. Existing agency scope, import review and approval still apply.
+6. Search is a core page at `/search`, shown after Home when at least one searchable category is available. No new Search permission or core migration is needed; each source retains its own viewing permission and module availability.
+
+## What is local and what is external
+
+- **NIOSH Pocket Guide:** local imported reference index and authorized detail pages are reused. The official CDC Pocket Guide is also linked separately. Local completeness depends on the installed catalogs and their verification status.
+- **ERG:** existing edition-pinned material lookup supports chemical names, UN/NA numbers and guide numbers. Reference pages retain edition/source status and existing incident-link permissions. No new guidance text or isolation-distance calculation is generated.
+- **CAMEO Chemicals:** opens the official NOAA website. Its chemical search and reactivity tools run there, not inside OPSHUB. No incident payload or query is automatically sent.
+- **MARPLOT:** a separate desktop application. Export objects as KML from MARPLOT, import/review the file through Operational Mapping, and approve only the intended features with appropriate agency visibility. For the other direction, export authorized OPSHUB map KML and import it in MARPLOT. Existing parser limits apply; application-specific styling, folders, metadata and all desktop object types are not guaranteed to round-trip. Test with a fictional point/polygon first. Native DBZ databases, live synchronization and plume modeling are not implemented.
+- All external links are fixed official URLs, open only on selection, and suppress the referrer. No external requests, scheduled jobs or credentials are added by this update.
+
+## Search coverage and access
+
+Search requires login and uses the effective current workspace, permissions and agency module choices. Owning-agency filters only narrow already-authorized records. Agency choices are built from accessible records/document organizations; guessing another agency ID does not widen access.
+
+| Source | Matched fields | Visibility |
+| --- | --- | --- |
+| Incidents | Name and incident number | Existing agency/share and restricted-record checks; voided records excluded |
+| Documents, policies and plans | Approved title, body, summary, tags and code | Existing Document Library organization scope and restricted permission; draft-only, deleted, archived and superseded records excluded |
+| EOC activations | Name | Existing EOC agency scope; voided activations excluded |
+| ERG | Chemical name, UN/NA number, guide number | Enabled material and edition, with module/view permission |
+| NIOSH / safety references | Title, CAS number, keywords, analytes | Enabled record and catalog, with module/view permission |
+
+A document undergoing modification is matched against its approved revision, not its unpublished working copy. Missing approved snapshots do not appear. Matching occurs before the 51-row query limit, so older matches beyond the library's 250-row display cap can be found. The page displays 50 matches per category and indicates when refinement is needed. Global reference catalogs are omitted when an owning-agency filter is selected.
+
+This is read-through search with prepared queries, not a separate public search index. There is no OCR or attachment-content indexing. Uploaded PDF/Word files, private notes, clinical records and other unsupported sources are not searched. Large installations may need measured query/index optimization later. Responses use private/no-store caching; record detail controllers recheck access when a result is opened.
+
+## Verification
+
+- 27 access, query and rendering checks passed with SQLite fixtures, including SQL syntax treated literally, cross-agency denials, active/revoked/expired sharing, restricted/void records, workspace switching, module/permission exclusions and approved revision matching beyond 250 records.
+- 28 checks passed against disposable local MySQL 8.4 with native prepared statements, including retry-safe HazMat permission migration and admin-only template grants.
+- 20 existing document approval checks passed after updating its stale module-registry test double. No production approval workflow changed.
+- Core-only and all-module clean-schema checks passed: 110 core migrations, 18 selected extensions, 20 checks. Provider reference seeding that requires an installer account remains deferred by the existing test harness.
+- Headless Chrome fragment previews passed at 1366 and 390 pixels with Bootstrap loaded, no horizontal overflow and no script errors. These are local fixtures, not the hosted login sessions.
+- Hosted acceptance still needs Site/Agency/Viewer access checks, agency opt-out, direct-route denial, catalog searches and actual MARPLOT KML exchange. No live accounts or operational data were changed by these checks. This work is not the planned full security audit.
+
+## Official sources checked October 15, 2026
+
+- CDC/NIOSH: [Pocket Guide](https://www.cdc.gov/niosh/npg/default.html) and [official search](https://www.cdc.gov/niosh/npg/search.html).
+- NOAA: [CAMEO Chemicals](https://cameochemicals.noaa.gov/).
+- EPA: [MARPLOT software](https://www.epa.gov/cameo/marplot-software) and [geospatial sources](https://www.epa.gov/cameo/geospatial-data-sources-marplot).
+- NOAA: [MARPLOT supported formats](https://cameo.noaa.gov/patch-11.21/m5.html). EPA's archived [MARPLOT release notes](https://19january2017snapshot.epa.gov/cameo/marplot-software) document KML import/export support; actual desktop round-trip acceptance remains pending.
+- PHMSA and partner agencies: [Emergency Response Guidebook](https://www.phmsa.dot.gov/training/hazmat/erg/emergency-response-guidebook-erg).
+
+These organizations own/publish the linked resources. No government endorsement or new redistribution of their software is implied. Existing locally imported catalogs retain their existing source attribution.

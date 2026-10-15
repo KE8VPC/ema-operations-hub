@@ -17,6 +17,7 @@ final class AboutController
             'active911-cad'=>'Read-only dispatch intake, call routing and incident creation.',
             'agency-procedures'=>'Agency documents, agreements, revisions and approvals.',
             'damage-assessment'=>'Damage assessments, street sheets and Google Sheets exports.',
+            'hazmat'=>'Chemical references, official CAMEO resources and reviewed MARPLOT map-file exchange.',
             'emergency-response-guidebook'=>'Hazardous-material reference lookup using the ERG.',
             'eoc-coordination'=>'EOC activations, staffing, resources and situation reports.',
             'neris-reporting'=>'Agency and unit reporting drafts, review and validation. Direct NERIS submission is planned.',

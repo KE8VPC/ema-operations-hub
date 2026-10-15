@@ -2,3 +2,4 @@
 modules/utility-outages/migrations/*.sql -text
 modules/wind-conditions/migrations/*.sql -text
 modules/weather/migrations/wind-conditions--*.sql -text
+modules/hazmat/migrations/*.sql -text

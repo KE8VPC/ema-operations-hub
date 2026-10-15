@@ -1,6 +1,6 @@
 # OPSHUB — condensed progress and roadmap
 
-Updated October 14, 2026. This is the current short roadmap. Historical implementation notes and the larger backlog remain in [ROADMAP.md](ROADMAP.md) and the individual feature guides. Built and uploaded do not necessarily mean fully accepted on the host.
+Updated October 15, 2026. This is the current short roadmap. Historical implementation notes and the larger backlog remain in [ROADMAP.md](ROADMAP.md) and the individual feature guides. Built and uploaded do not necessarily mean fully accepted on the host.
 
 ## Current progress
 
@@ -76,3 +76,7 @@ Treat this as a release-candidate gate. Existing focused fixes and permission te
 - Record remaining risks before release. This audit does not establish HIPAA, NERIS or other compliance certification.
 
 Status: planned. No audit, hosted probing or runtime changes are authorized by this roadmap entry alone.
+
+## HazMat tools and shared search - October 15, 2026
+
+Built an optional agency-controlled HazMat reference workspace using existing local NIOSH/ERG lookup, official external CAMEO resources and reviewed MARPLOT KML file-exchange links. Added core search for accessible incidents, approved documents/policies, EOC activations and enabled reference indexes, with server-side agency/role filters. Local MySQL, permission, migration and browser checks passed; hosted access and desktop MARPLOT exchange acceptance remain pending. See [setup and limits](HAZMAT-AND-HUB-SEARCH.md). Independent plume calculations and the full security audit remain separate future work.

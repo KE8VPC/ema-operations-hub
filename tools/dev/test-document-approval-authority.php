@@ -9,7 +9,7 @@ namespace App\Core {
  class Session {public static function flash($key,$value){}}
  class Redirect extends \RuntimeException {}
  class Url {public static function to($path){return '/EOCHUB/'.$path;}public static function redirect($path):never{throw new Redirect($path);}}
- class ModuleRegistry {public static function enabled(){return [];}}
+ class ModuleRegistry {public static function enabled(){return [];}public static function available(){return self::enabled();}}
  class View {public static function e($value){return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');}public static function renderModulePartial($module,$view,$data){extract($data);require dirname(__DIR__,2).'/modules/agency-procedures/Views/'.$view.'.php';}}
 }
 namespace Modules\AgencyProcedures {

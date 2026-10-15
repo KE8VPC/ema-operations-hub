@@ -22,6 +22,25 @@ final class Procedures
   if(!$manage)$sql.=" AND (p.status IN ('published','approved') OR (p.status IN ('draft','under_review') AND p.approved_revision_number IS NOT NULL))";
   if($manage&&$type!==''&&isset(self::TYPES[$type])){$sql.=' AND p.document_type=?';$args[]=$type;}if($manage&&$category){$sql.=' AND p.category_id=?';$args[]=$category;}if($manage&&$query!==''){$sql.=' AND (LOCATE(?,p.title)>0 OR LOCATE(?,p.body)>0 OR LOCATE(?,COALESCE(p.summary,\'\'))>0 OR LOCATE(?,COALESCE(p.tags,\'\'))>0 OR LOCATE(?,COALESCE(p.document_code,\'\'))>0)';array_push($args,$query,$query,$query,$query,$query);}$sql.=' ORDER BY o.name,COALESCE(c.sort_order,999),COALESCE(p.document_code,\'\'),p.title,p.id LIMIT 250';$s=Database::connection()->prepare($sql);$s->execute($args);$rows=$s->fetchAll();if(!$manage){foreach($rows as &$row)$row=self::approvedSnapshot($row);unset($row);$canRestricted=Auth::can('procedures.restricted');$rows=array_values(array_filter($rows,static function(array $row)use($query,$type,$category,$canRestricted):bool{if(($row['visibility']??'organization')==='restricted'&&!$canRestricted)return false;if($type!==''&&($row['document_type']??'')!==$type)return false;if($category&&(int)($row['category_id']??0)!==$category)return false;if($query==='')return true;$haystack=implode("\n",[(string)($row['title']??''),(string)($row['body']??''),(string)($row['summary']??''),(string)($row['tags']??''),(string)($row['document_code']??'')]);return mb_stripos($haystack,$query)!==false;}));}return $rows;
  }
+
+ public static function search(string $query,int $agency=0):array
+ {
+  Auth::requirePermission('procedures.view');
+  $ids=array_map('intval',array_column(self::organizations(),'id'));
+  if($agency)$ids=array_values(array_intersect($ids,[$agency]));
+  if(!$ids)return [];
+  // Match the approved revision, never the unpublished working copy.
+  $has='p.approved_revision_number IS NOT NULL';
+  $title="CASE WHEN $has THEN r.title ELSE p.title END";
+  $body="CASE WHEN $has THEN r.body ELSE p.body END";
+  $field=static fn(string $key):string=>"CASE WHEN $has THEN COALESCE(JSON_UNQUOTE(JSON_EXTRACT(r.metadata_json,'$.".$key."')),p.".$key.") ELSE p.".$key." END";
+  $code=$field('document_code');$visibility=$field('visibility');
+  $sql="SELECT p.id,p.organization_id,$title title,$code detail FROM help_local_procedures p LEFT JOIN document_library_revisions r ON r.document_id=p.id AND r.revision_number=p.approved_revision_number WHERE p.organization_id IN (".implode(',',array_fill(0,count($ids),'?')).") AND (p.status IN ('published','approved') OR (p.status IN ('draft','under_review') AND $has)) AND (p.approved_revision_number IS NULL OR r.document_id IS NOT NULL)";
+  if(!Auth::can('procedures.restricted'))$sql.=" AND COALESCE($visibility,'organization')<>'restricted'";
+  $fields=[$title,$body,$field('summary'),$field('tags'),$code];
+  $sql.=' AND ('.implode(' OR ',array_map(static fn($f)=>"LOCATE(?,COALESCE($f,''))>0",$fields)).') ORDER BY p.id DESC LIMIT 51';
+  $q=Database::connection()->prepare($sql);$q->execute([...$ids,...array_fill(0,count($fields),$query)]);$rows=$q->fetchAll();foreach($rows as &$row)$row['url']='procedures/view?id='.(int)$row['id'];return $rows;
+ }
  public static function document(int $id,bool $manage=false):array
  {
   $s=Database::connection()->prepare('SELECT p.*,o.name organization_name,o.logo_file organization_logo_file,o.report_header_text organization_report_header,c.name category_name,c.code category_code,parent.title parent_title,u.name approver_name FROM help_local_procedures p JOIN organizations o ON o.id=p.organization_id LEFT JOIN document_library_categories c ON c.id=p.category_id LEFT JOIN help_local_procedures parent ON parent.id=p.parent_document_id LEFT JOIN users u ON u.id=p.approved_by WHERE p.id=?');$s->execute([$id]);$row=$s->fetch();if(!$row)throw new HttpException(404,'Document not found.');if(!DocumentChangePolicy::owner((int)$row['organization_id'])&&!DocumentChangePolicy::canReviewDocument($id,(int)$row['organization_id']))throw new HttpException(404,'Document not found.');if($row['status']==='deleted'&&!$manage)throw new HttpException(404,'Document not found.');if($manage&&!empty($row['approved_revision_number'])){$v=Database::connection()->prepare('SELECT metadata_json FROM document_library_revisions WHERE document_id=? AND revision_number=?');$v->execute([$id,$row['approved_revision_number']]);$m=json_decode((string)$v->fetchColumn(),true);if(($m['visibility']??'')==='restricted'&&!Auth::can('procedures.restricted'))throw new HttpException(403,'Restricted document permission is required.');}if(!$manage){$available=in_array($row['status'],['published','approved'],true)||(in_array($row['status'],['draft','under_review'],true)&&!empty($row['approved_revision_number']));if(!$available)throw new HttpException(404,'Document not found.');$row=self::approvedSnapshot($row);}if($row['visibility']==='restricted'&&!Auth::can('procedures.restricted'))throw new HttpException(403,'You do not have permission to view this restricted document.');return $row;
