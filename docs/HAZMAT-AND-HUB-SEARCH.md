@@ -56,3 +56,11 @@ This is read-through search with prepared queries, not a separate public search 
 These organizations own/publish the linked resources. No government endorsement or new redistribution of their software is implied. Existing locally imported catalogs retain their existing source attribution.
 
 Navigation follow-up: 33 local checks passed for search, document visibility and the separate navigation entries; the earlier MySQL and clean-install checks cover the unchanged search SQL and schema. No migration is added by this navigation follow-up.
+
+## Compact navigation and live CAMEO viewer - October 15, 2026
+
+The sidebar uses 36-pixel minimum primary rows at standard desktop sizing, reduced header/separator spacing and a compact core search form instead of a separate Search row. Top navigation and mobile retain 44-pixel minimum targets. Current grouping, permissions, Document Library separation and keyboard focus indicators remain. Asset URL revision forces the updated navigation CSS to reload.
+
+HazMat accepts four-digit UN/NA numbers, optionally prefixed UN or NA, and constructs a fixed NOAA report URL. The printable UN/NA datasheet loads only after explicit submission, in a titled lazy-loaded sandboxed iframe with no referrer. There is no arbitrary URL input or server-side external fetch. Open separately / print provides a fallback. External availability and framing policy can change; no local copy is made, and this content is not automatically included in an incident, SITREP, EOC record or OPSHUB printout. Name/CAS search and reactivity remain external. Local catalog imports and immutable chemical evidence remain future work.
+
+42 local SQLite access/input/rendering checks passed, including report URL validation and rejection of malformed/array/URL input. New navigation previews passed at desktop/phone widths in sidebar and top modes: 36-pixel desktop sidebar rows, at least 44 pixels elsewhere, no horizontal overflow. Existing search/HazMat previews passed. A separate headless Chrome instance loaded the actual public UN1017 report within the new sandbox successfully. These are local and public-provider checks, not hosted OPSHUB acceptance or a full security audit. No additional migration.

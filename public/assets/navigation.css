@@ -51,3 +51,20 @@
     .app-navigation, .app-skip-link { display: none !important; }
     .app-main { max-width: none; padding: 0 !important; }
 }
+
+/* Compact primary navigation; keep touch targets at mobile sizes. */
+.app-nav-search { display:flex; gap:.35rem; margin:.25rem 0 .5rem; min-width:0; }
+.app-nav-search .form-control { min-width:0; }
+@media (min-width:992px) {
+ .app-shell[data-hub-layout="sidebar"] .app-navigation { padding:.6rem .5rem; }
+ .app-shell[data-hub-layout="sidebar"] .app-navigation .navbar-brand { margin-bottom:.4rem; padding:.35rem .5rem; }
+ .app-shell[data-hub-layout="sidebar"] .app-navigation .nav-link { min-height:36px; padding:.3rem .65rem; font-size:.9375rem; line-height:1.35; }
+ .app-shell[data-hub-layout="sidebar"] .app-navigation .dropdown-item { padding:.35rem .75rem; min-height:32px; }
+ .app-shell[data-hub-layout="sidebar"] .app-navigation .navbar-nav + .navbar-nav { padding-top:.4rem; margin-top:.5rem!important; }
+ .app-shell[data-hub-layout="sidebar"] .app-nav-search .form-control,.app-shell[data-hub-layout="sidebar"] .app-nav-search .btn { font-size:.875rem; min-height:34px; padding:.3rem .45rem; }
+ .app-shell[data-hub-layout="top"] .app-nav-search { width:13rem; flex:0 0 13rem; margin:0 .5rem 0 0; }
+}
+@media (max-width:991.98px) {
+ .app-nav-search { width:100%; margin-top:.5rem; }
+ .app-nav-search .form-control,.app-nav-search .btn { min-height:44px; }
+}
