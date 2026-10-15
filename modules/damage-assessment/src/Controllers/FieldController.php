@@ -92,12 +92,6 @@ final class FieldController
             throw new HttpException(403, 'This field device is not enrolled or its offline authorization expired. Reconnect and ask an administrator to renew it.');
         }
 
-        $stmt = $pdo->prepare('SELECT response_json FROM damage_sync_receipts WHERE idempotency_key=?');
-        $stmt->execute([$payload['idempotency_key']]);
-        if ($receipt = $stmt->fetchColumn()) {
-            return json_decode($receipt, true);
-        }
-
         $incidentId = (int) $payload['incident_id'];
         if (!AgencyScope::incidentCan($incidentId, 'manager')) {
             throw new HttpException(403, 'This device no longer has permission to submit to the selected incident.');
@@ -108,6 +102,21 @@ final class FieldController
         try {
             $stmt->execute([$payload['assessment_uuid']]);
             $existing = $stmt->fetch();
+            // A client incident ID cannot authorize an assessment belonging to another incident.
+            if ($existing && ((int) $existing['incident_id'] !== $incidentId
+                || !AgencyScope::incidentCan((int) $existing['incident_id'], 'manager'))) {
+                throw new HttpException(403, 'This device no longer has permission to update this assessment.');
+            }
+            $receiptQuery = $pdo->prepare('SELECT device_id,user_id,assessment_uuid,response_json FROM damage_sync_receipts WHERE idempotency_key=?');
+            $receiptQuery->execute([$payload['idempotency_key']]);
+            if ($receipt = $receiptQuery->fetch()) {
+                if ((int) $receipt['device_id'] !== (int) $device['id'] || (int) $receipt['user_id'] !== (int) Auth::user()['id']
+                    || $receipt['assessment_uuid'] !== $payload['assessment_uuid']) {
+                    throw new HttpException(409, 'This synchronization key belongs to a different field submission.');
+                }
+                $pdo->commit();
+                return json_decode($receipt['response_json'], true);
+            }
             if ($existing && $existing['deleted_at'] !== null) {
                 throw new HttpException(409, 'This assessment was deleted on the server. Restore it before synchronizing this field copy.');
             }

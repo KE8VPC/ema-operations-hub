@@ -17,12 +17,21 @@ final class SessionRegistry
 
     public static function rotate(int $userId, string $previousSessionId): bool
     {
+        if ($userId <= 0 || $previousSessionId === '' || session_id() === '' || $previousSessionId === session_id()) return false;
         try {
             $pdo = Database::connection();
             $pdo->beginTransaction();
-            $stmt = $pdo->prepare('INSERT INTO app_sessions(session_id,user_id,ip_address,user_agent,created_at,last_activity_at,revoked_at) VALUES(?,?,?,?,NOW(),NOW(),NULL) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id),ip_address=VALUES(ip_address),user_agent=VALUES(user_agent),last_activity_at=NOW(),revoked_at=NULL');
+            // Rotation transfers existing authority; it must never create it from a revoked cookie.
+            $lifetime = max(300, min(86400, (int) Config::get('security.session_lifetime', 7200)));
+            $previous = $pdo->prepare('SELECT revoked_at,(TIMESTAMPDIFF(SECOND,last_activity_at,NOW()) > ?) AS is_expired FROM app_sessions WHERE session_id=? AND user_id=? FOR UPDATE');
+            $previous->execute([$lifetime, $previousSessionId, $userId]);
+            $row = $previous->fetch();
+            if (!$row || $row['revoked_at'] || (bool) $row['is_expired']) { $pdo->rollBack(); return false; }
+            $stmt = $pdo->prepare('INSERT INTO app_sessions(session_id,user_id,ip_address,user_agent,created_at,last_activity_at,revoked_at) VALUES(?,?,?,?,NOW(),NOW(),NULL)');
             $stmt->execute([session_id(), $userId, self::ip(), substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500)]);
-            $pdo->prepare('UPDATE app_sessions SET revoked_at=NOW() WHERE session_id=? AND user_id=? AND revoked_at IS NULL')->execute([$previousSessionId, $userId]);
+            $retire = $pdo->prepare('UPDATE app_sessions SET revoked_at=NOW() WHERE session_id=? AND user_id=? AND revoked_at IS NULL');
+            $retire->execute([$previousSessionId, $userId]);
+            if ($retire->rowCount() !== 1) { $pdo->rollBack(); return false; }
             $pdo->commit();
             return true;
         } catch (\Throwable $error) {

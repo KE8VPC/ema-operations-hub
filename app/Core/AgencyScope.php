@@ -72,7 +72,11 @@ final class AgencyScope
 
     public static function incidentCan(int $incidentId, string $required): bool
     {
-        if($required!=='view'){$q=Database::connection()->prepare('SELECT organization_id FROM incidents WHERE id=?');$q->execute([$incidentId]);if(!IncidentAvailability::forAgency((int)$q->fetchColumn()))return false;}
+        // Ownership/share access alone does not authorize restricted incident content.
+        $q=Database::connection()->prepare('SELECT organization_id,is_restricted FROM incidents WHERE id=?');
+        $q->execute([$incidentId]);$incident=$q->fetch();
+        if(!$incident||(!empty($incident['is_restricted'])&&!self::canViewRestricted((int)$incident['organization_id'])))return false;
+        if($required!=='view'&&!IncidentAvailability::forAgency((int)$incident['organization_id']))return false;
         $levels = ['view' => 1, 'participate' => 2, 'collaborate' => 3, 'manager' => 4];
         $actual = self::incidentAccess($incidentId);
         return $actual !== null && ($levels[$actual] ?? 0) >= ($levels[$required] ?? PHP_INT_MAX);

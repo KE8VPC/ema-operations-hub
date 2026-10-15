@@ -95,7 +95,7 @@ Implemented the Wind and conditions subsection of Weather: agency-selected NWS s
 
 Future chemical work remains: validate real ALOHA KML exports and preserve scenario inputs, hazard thresholds and modeled zones. Independent dispersion modeling requires a separately validated engine and release/chemical/atmospheric inputs beyond wind data. Additional weather sources, including direct aviation observations and agency instruments, remain future adapters.
 
-## Full security audit - planned October 14, 2026
+## Full security audit - started October 15, 2026
 
 Treat this as a release-candidate gate. Existing focused fixes and permission tests do not establish a completed repository-wide audit.
 
@@ -105,7 +105,7 @@ Treat this as a release-candidate gate. Existing focused fixes and permission te
 - Verify fixes with focused regression checks. Track hosted role/access and deployment configuration checks separately from local code review; use authorized development accounts and fictional records.
 - Record remaining risks before release. This audit does not establish HIPAA, NERIS or other compliance certification.
 
-Status: planned. No audit, hosted probing or runtime changes are authorized by this roadmap entry alone.
+Status: in progress under subsequent user authorization. The initial source review identified session-rotation revocation, shared 2FA attempt-budget and restricted damage-assessment access issues. A focused patch addresses these boundaries, including field-sync incident/assessment binding; 52 local behavioral checks, 43 default-agency checks and 13 authorization performance checks pass. Hosted acceptance, remaining repository coverage and measured site-wide optimization remain pending. This is not a completed audit or release-candidate declaration.
 
 ## HazMat tools and shared search - October 15, 2026
 
