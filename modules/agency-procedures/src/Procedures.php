@@ -4,7 +4,7 @@ namespace Modules\AgencyProcedures;
 use App\Core\Auth;use App\Core\Database;use App\Core\HttpException;
 final class Procedures
 {
- public const TYPES=['policy'=>'Policy','procedure'=>'Procedure / SOP','mou'=>'MOU / Agreement','form'=>'Form / Template','plan'=>'Emergency Plan','checklist'=>'Checklist','resource'=>'Resource Listing','code'=>'Code / Reference','training'=>'Training Document','after_action'=>'After-Action / Improvement','custom'=>'Custom'];
+ public const TYPES=['policy'=>'Policy','procedure'=>'Procedure','mou'=>'MOU / Agreement','form'=>'Form / Template','plan'=>'Emergency Plan','checklist'=>'Checklist','resource'=>'Resource Listing','code'=>'Code / Reference','training'=>'Training Document','after_action'=>'After-Action / Improvement','custom'=>'Custom'];
  public const STATUSES=['draft'=>'Draft','under_review'=>'Under review','published'=>'Published (legacy)','approved'=>'Approved','superseded'=>'Superseded','archived'=>'Archived','deleted'=>'Deleted (retained in history)'];
  private static ?array $organizations=null;
  public static function organizations():array
@@ -40,6 +40,27 @@ final class Procedures
   $fields=[$title,$body,$field('summary'),$field('tags'),$code];
   $sql.=' AND ('.implode(' OR ',array_map(static fn($f)=>"LOCATE(?,COALESCE($f,''))>0",$fields)).') ORDER BY p.id DESC LIMIT 51';
   $q=Database::connection()->prepare($sql);$q->execute([...$ids,...array_fill(0,count($fields),$query)]);$rows=$q->fetchAll();foreach($rows as &$row)$row['url']='procedures/view?id='.(int)$row['id'];return $rows;
+ }
+
+ public static function sectionPage(array $types,string $query,int $page,bool $manage=false):array
+ {
+  Auth::requirePermission('procedures.view');$manage=$manage&&Auth::can('procedures.manage');
+  if(!$types||array_diff($types,array_keys(self::TYPES)))throw new HttpException(422,'Select a valid document section.');
+  $ids=array_map('intval',array_column(self::organizations(),'id'));$empty=['rows'=>[],'total'=>0,'page'=>1,'pages'=>1];if(!$ids)return $empty;
+  $has='p.approved_revision_number IS NOT NULL';
+  $field=static fn(string $key):string=>"CASE WHEN $has THEN COALESCE(JSON_UNQUOTE(JSON_EXTRACT(r.metadata_json,'$.".$key."')),p.".$key.") ELSE p.".$key." END";
+  $title=$manage?'p.title':"CASE WHEN $has THEN r.title ELSE p.title END";
+  $body=$manage?'p.body':"CASE WHEN $has THEN r.body ELSE p.body END";
+  $type=$manage?'p.document_type':$field('document_type');$code=$manage?'p.document_code':$field('document_code');
+  $where='p.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=$ids;
+  $where.=$manage?" AND p.status IN ('draft','under_review','published','approved')":" AND (p.status IN ('published','approved') OR (p.status IN ('draft','under_review') AND $has)) AND (p.approved_revision_number IS NULL OR r.document_id IS NOT NULL)";
+  if(!Auth::can('procedures.restricted')){$where.=" AND COALESCE(".$field('visibility').",'organization')<>'restricted'";if($manage)$where.=" AND p.visibility<>'restricted'";}
+  $where.=" AND $type IN (".implode(',',array_fill(0,count($types),'?')).')';$args=[...$args,...$types];
+  if($query!==''){$where.=" AND (LOCATE(?,$title)>0 OR LOCATE(?,$body)>0 OR LOCATE(?,COALESCE($code,''))>0)";array_push($args,$query,$query,$query);}
+  $from=' FROM help_local_procedures p JOIN organizations o ON o.id=p.organization_id LEFT JOIN document_library_revisions r ON r.document_id=p.id AND r.revision_number=p.approved_revision_number WHERE '.$where;
+  $pdo=Database::connection();$q=$pdo->prepare('SELECT COUNT(*)'.$from);$q->execute($args);$total=(int)$q->fetchColumn();$pages=max(1,(int)ceil($total/20));$page=max(1,min($page,$pages));$offset=($page-1)*20;
+  $revision=$manage?'p.revision':"COALESCE(p.approved_revision_number,p.revision)";$status=$manage?'p.status':"CASE WHEN $has THEN 'approved' ELSE p.status END";
+  $q=$pdo->prepare("SELECT p.id,p.organization_id,o.name organization_name,$title title,$code document_code,$type document_type,$status status,$revision revision".$from.' ORDER BY p.id DESC LIMIT 20 OFFSET '.$offset);$q->execute($args);return ['rows'=>$q->fetchAll(),'total'=>$total,'page'=>$page,'pages'=>$pages];
  }
  public static function document(int $id,bool $manage=false):array
  {

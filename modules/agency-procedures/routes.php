@@ -1,5 +1,9 @@
 <?php
 return [
+ ['GET','/procedures/forms',Modules\AgencyProcedures\Controllers\SectionController::class,'forms','procedures.view'],
+ ['GET','/procedures/plans',Modules\AgencyProcedures\Controllers\SectionController::class,'plans','procedures.view'],
+ ['GET','/procedures/policies-procedures',Modules\AgencyProcedures\Controllers\SectionController::class,'policies','procedures.view'],
+ ['GET','/procedures/checklists',Modules\AgencyProcedures\Controllers\SectionController::class,'checklists','procedures.view'],
  ['GET','/procedures/admin-recovery',Modules\AgencyProcedures\Controllers\RecoveryController::class,'index','procedures.manage'],
  ['POST','/procedures/admin-recovery',Modules\AgencyProcedures\Controllers\RecoveryController::class,'index','procedures.manage'],
  ['GET','/procedures/change-requests',Modules\AgencyProcedures\Controllers\ChangeRequestController::class,'index','procedures.view'],
