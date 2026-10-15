@@ -6,6 +6,10 @@ Operational Mapping 1.26.0-alpha completed hosted acceptance on 2026-09-24. Agen
 
 Operational Mapping 1.27.0-alpha through 1.31.1-alpha completed hosted acceptance by 2026-09-25. Agency workspaces provide authorized live references, reviewed KML/GeoJSON snapshots, provenance, recoverable removal, printing, and separate view/collaborate sharing. Independent Viewer acceptance confirmed view-only rendering with no mutation controls and non-disclosing denials from direct editing, source-management, and import routes. Core migration 074 publishes the completed milestone as one significant public changelog entry.
 
+## Audit and optimization scope update - October 15, 2026
+
+Operator confirmed 1.3.56 migration completed. Pair the full security audit with measured site-wide optimization: PHP hot paths, database queries/indexes and pagination, rendering and static assets, logo/image caching, scheduled jobs/pseudo-cron, API polling/retries, and database/file/log/backup retention. Keep security and performance findings separate, document baselines and before/after results, and preserve agency isolation, evidence, licenses and recovery. No blanket rewrites, destructive cleanup or deployment is authorized by this planning note. Detailed scope and acceptance are in ROADMAP-SUMMARY.md.
+
 ## Priority update - October 15, 2026
 
 The concluded administrator/reference-data discussion supersedes earlier GIS-first recommendations and older full-ePCR ambitions. Follow ROADMAP-SUMMARY.md for the current order: (1) Site Administrator support access and explicitly designated Site Default Agency, (2) reviewed per-module settings copy/test/compare/apply with rollback, (3) full security audit and agency-key encryption design, (4) eligible local chemical catalogs and immutable reporting evidence, (5) direct map/graphic import and DBZ feasibility, (6) limited ePCR Notes checklist/export, (7) privacy-conscious usage analytics. GIS optimization remains lower priority.
