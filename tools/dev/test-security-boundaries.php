@@ -37,7 +37,7 @@ namespace {
  CREATE TABLE two_factor_attempts(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT,email_hash CHAR(64),ip_address VARCHAR(45),succeeded INT,created_at DATETIME,INDEX(user_id,created_at));
  CREATE TABLE two_factor_recovery_codes(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT,code_hash VARCHAR(255),used_at DATETIME NULL,created_at DATETIME);
  CREATE TABLE damage_assessments(id BIGINT PRIMARY KEY,incident_id BIGINT,deleted_at DATETIME NULL,assessment_uuid CHAR(36),record_version INT);INSERT INTO damage_assessments VALUES(1,2,NULL,'11111111-1111-1111-1111-111111111111',2);
- CREATE TABLE field_devices(id BIGINT PRIMARY KEY,device_uuid CHAR(36),user_id BIGINT,status VARCHAR(30),revoked_at DATETIME NULL,offline_authorized_until DATETIME);INSERT INTO field_devices VALUES(1,'22222222-2222-2222-2222-222222222222',1,'active',NULL,DATE_ADD(NOW(),INTERVAL 1 DAY));
+ CREATE TABLE field_devices(id BIGINT PRIMARY KEY,device_uuid CHAR(36),user_id BIGINT,organization_id BIGINT,status VARCHAR(30),revoked_at DATETIME NULL,offline_authorized_until DATETIME);INSERT INTO field_devices VALUES(1,'22222222-2222-2222-2222-222222222222',1,1,'active',NULL,DATE_ADD(NOW(),INTERVAL 1 DAY));
  CREATE TABLE damage_sync_receipts(idempotency_key CHAR(64) PRIMARY KEY,device_id BIGINT,user_id BIGINT,assessment_uuid CHAR(36),response_json TEXT);
  CREATE TABLE damage_assessment_conflicts(id BIGINT AUTO_INCREMENT PRIMARY KEY,assessment_id BIGINT,device_id BIGINT,server_version INT,client_version INT,client_payload TEXT,created_at DATETIME);
  CREATE TABLE damage_assessment_photos(id BIGINT PRIMARY KEY,assessment_id BIGINT,deleted_at DATETIME NULL,stored_name VARCHAR(255));INSERT INTO damage_assessment_photos VALUES(1,1,NULL,'must-not-be-read.jpg');");

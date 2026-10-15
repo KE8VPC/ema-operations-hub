@@ -37,10 +37,10 @@ final class FieldController
         $stmt = $pdo->prepare(
             "SELECT device_uuid, label, offline_authorized_until
              FROM field_devices
-             WHERE user_id=? AND status='active' AND revoked_at IS NULL AND offline_authorized_until>NOW()
+             WHERE user_id=? AND organization_id=? AND status='active' AND revoked_at IS NULL AND offline_authorized_until>NOW()
              ORDER BY label"
         );
-        $stmt->execute([Auth::user()['id']]);
+        $stmt->execute([Auth::user()['id'], (int) (Auth::user()['organization_id'] ?? 0)]);
         $devices = $stmt->fetchAll();
         View::renderModule('damage-assessment', 'field', compact('incidents', 'devices'));
     }
@@ -81,12 +81,14 @@ final class FieldController
         }
 
         $pdo = Database::connection();
+        $organizationId = (int) (Auth::user()['organization_id'] ?? 0);
+        if ($organizationId <= 0) throw new HttpException(409, 'Choose an agency workspace before synchronizing field records.');
         $stmt = $pdo->prepare(
             "SELECT * FROM field_devices
-             WHERE device_uuid=? AND user_id=? AND status='active' AND revoked_at IS NULL
+             WHERE device_uuid=? AND user_id=? AND organization_id=? AND status='active' AND revoked_at IS NULL
                AND offline_authorized_until>NOW()"
         );
-        $stmt->execute([$payload['device_uuid'], Auth::user()['id']]);
+        $stmt->execute([$payload['device_uuid'], Auth::user()['id'], $organizationId]);
         $device = $stmt->fetch();
         if (!$device) {
             throw new HttpException(403, 'This field device is not enrolled or its offline authorization expired. Reconnect and ask an administrator to renew it.');
@@ -410,12 +412,17 @@ final class FieldController
         );
         $stmt->execute($organizationIds);
         $devices = $stmt->fetchAll();
-        $userWhere = $organizationIds ? ' AND u.organization_id IN (' . implode(',', array_fill(0, count($organizationIds), '?')) . ')' : '';
-        $stmt = $pdo->prepare(
-            'SELECT u.id, u.name, u.organization_id, o.name organization_name
-             FROM users u LEFT JOIN organizations o ON o.id=u.organization_id
-             WHERE u.is_active=1' . $userWhere . ' ORDER BY u.name'
-        );
+        if ($organizationIds) {
+            $marks = implode(',', array_fill(0, count($organizationIds), '?'));
+            $stmt = $pdo->prepare("SELECT DISTINCT u.id,u.name,m.organization_id,o.name organization_name
+                FROM users u JOIN user_organizations m ON m.user_id=u.id AND m.is_active=1
+                JOIN organizations o ON o.id=m.organization_id AND o.is_active=1
+                WHERE u.is_active=1 AND m.organization_id IN ($marks) ORDER BY u.name");
+        } else {
+            $stmt = $pdo->prepare('SELECT u.id,u.name,u.organization_id,o.name organization_name
+                FROM users u JOIN organizations o ON o.id=u.organization_id AND o.is_active=1
+                WHERE u.is_active=1 ORDER BY u.name');
+        }
         $stmt->execute($organizationIds);
         $users = $stmt->fetchAll();
         $duration = $this->durationSettings();
@@ -497,15 +504,18 @@ final class FieldController
         if ($hours < 1 || $hours > $duration['max_hours']) {
             throw new HttpException(422, 'Authorization duration must be within the configured maximum.');
         }
-        $stmt = $pdo->prepare('SELECT organization_id FROM users WHERE id=? AND is_active=1');
-        $stmt->execute([$userId]);
-        $organizationId = (int) $stmt->fetchColumn();
-        if (!$organizationId) {
-            throw new HttpException(422, 'The selected user requires an active primary organization.');
+        if (Auth::isSystemAdmin()) {
+            // Site-wide administration retains its existing primary-agency enrollment workflow.
+            $stmt = $pdo->prepare('SELECT u.organization_id FROM users u JOIN organizations o ON o.id=u.organization_id AND o.is_active=1 WHERE u.id=? AND u.is_active=1');
+            $stmt->execute([$userId]);$organizationId = (int) $stmt->fetchColumn();
+        } else {
+            $organizationId = (int) (Auth::user()['organization_id'] ?? 0);
+            $stmt = $pdo->prepare('SELECT m.organization_id FROM user_organizations m JOIN users u ON u.id=m.user_id AND u.is_active=1 JOIN organizations o ON o.id=m.organization_id AND o.is_active=1 WHERE m.user_id=? AND m.organization_id=? AND m.is_active=1');
+            $stmt->execute([$userId, $organizationId]);
+            if (!$stmt->fetchColumn()) throw new HttpException(422, 'Choose an active member of your current agency.');
         }
-        if (!AgencyScope::ownsOrganization($organizationId, 'update')) {
-            throw new HttpException(403, 'You cannot enroll devices for the selected organization.');
-        }
+        if (!$organizationId) throw new HttpException(422, 'The selected user requires an active agency.');
+        if (!AgencyScope::ownsOrganization($organizationId, 'update')) throw new HttpException(403, 'You cannot enroll devices for the selected organization.');
         $uuid = $this->uuid();
         $pdo->prepare(
             "INSERT INTO field_devices(
