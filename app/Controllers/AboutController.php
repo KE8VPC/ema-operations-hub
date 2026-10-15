@@ -9,7 +9,7 @@ final class AboutController
     {
         Auth::requireLogin();
         $notices=[];
-        foreach(['bootstrap-5.3.8.txt'=>'Bootstrap 5.3.8 - MIT','maplibre-gl-5.12.0.txt'=>'MapLibre GL JS 5.12.0 - BSD and upstream notices','qrcode-generator-2.0.4.txt'=>'QR Code Generator 2.0.4 - MIT','tinymce-8.9.3.txt'=>'TinyMCE Community 8.9.3 - GPL-2.0-or-later','gpl-2.0.txt'=>'GNU General Public License version 2 - full license','tinymce-8.9.3-third-party.txt'=>'TinyMCE included libraries - DOMPurify, PrismJS and Prism Themes'] as $file=>$name){
+        foreach(['bootstrap-5.3.8.txt'=>'Bootstrap 5.3.8 - MIT','maplibre-gl-6.4.1.txt'=>'MapLibre GL JS 6.4.1 - BSD and upstream notices','qrcode-generator-2.0.4.txt'=>'QR Code Generator 2.0.4 - MIT','tinymce-8.9.3.txt'=>'TinyMCE Community 8.9.3 - GPL-2.0-or-later','gpl-2.0.txt'=>'GNU General Public License version 2 - full license','tinymce-8.9.3-third-party.txt'=>'TinyMCE included libraries - DOMPurify, PrismJS and Prism Themes'] as $file=>$name){
             $path=ROOT_PATH.'/app/Resources/licenses/'.$file;
             $notices[$name]=is_file($path)?(string)file_get_contents($path):'The license notice is missing from this installation. Ask the Site Administrator to upload the complete About package.';
         }

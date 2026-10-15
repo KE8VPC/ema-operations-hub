@@ -40,7 +40,7 @@
  <ul>
   <li><a href="https://getbootstrap.com/">Bootstrap</a> 5.3.8, by The Bootstrap Authors &mdash; interface components, MIT license.</li>
   <li><a href="https://www.tiny.cloud/">TinyMCE</a> Community 8.9.3, by Tiny Technologies &mdash; email template editor, GPL-2.0-or-later. License and source are included with the editor.</li>
-  <li><a href="https://maplibre.org/">MapLibre GL JS</a> 5.12.0, by MapLibre contributors &mdash; map rendering, BSD 3-Clause license, including upstream notices for Mapbox, glfx.js and d3-color.</li>
+  <li><a href="https://maplibre.org/">MapLibre GL JS</a> 6.4.1, by MapLibre contributors &mdash; map rendering, BSD 3-Clause license, including upstream notices for Mapbox, glfx.js and d3-color.</li>
   <li><a href="https://github.com/kazuhikoarase/qrcode-generator">QR Code Generator</a> 2.0.4, by Kazuhiko Arase &mdash; authenticator enrollment codes, MIT license. QR Code is a registered trademark of DENSO WAVE INCORPORATED.</li>
   <li><a href="https://openfreemap.org/">OpenFreeMap</a> &mdash; basemap hosting; &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> under the Open Database License. Map-specific attribution remains displayed on the maps.</li>
   <li><a href="https://www.weather.gov/">NOAA / National Weather Service</a> &mdash; weather and alert information; <a href="https://www.transportation.ohio.gov/">Ohio Department of Transportation / OHGO</a> &mdash; optional traffic information.</li>

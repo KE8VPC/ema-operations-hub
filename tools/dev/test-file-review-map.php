@@ -5,7 +5,7 @@ class Csrf{public static function field():string{return '<input name="csrf" valu
 class Url{public static function to(string $path):string{return 'http://file-review.test/'.$path;}}
 class View{public static function e(mixed $v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}}
 class Auth{public static function can(string $p):bool{return false;}}
-class ModuleRegistry{public static function enabled():array{return [];}}
+class ModuleRegistry{public static function enabled():array{return [];}public static function available():array{return [];}}
 }
 namespace {
 require __DIR__.'/../../app/Core/HttpException.php';require __DIR__.'/../../modules/operational-map/src/MapData.php';require __DIR__.'/../../modules/operational-map/src/ImportLabelReview.php';

@@ -8,7 +8,7 @@ $action=Url::to('admin/operational-map/gis');
 <a class="btn btn-outline-secondary mb-3" href="<?=View::e($action)?>">Back to GIS imports</a>
 <p>Click an area or line to highlight the exact feature, then choose its name. The preview changes as you type. Save before selecting another feature.</p>
 <?php if($run['state']==='approved'):?><div class="alert alert-info">Saved corrections appear on the active map after it is reloaded. Geometry and original source fields are preserved.</div><?php endif;?>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="<?=\App\Core\Url::to('public/assets/vendor/maplibre-6.4.1/maplibre-gl.css')?>">
 <div id="gis-review" data-endpoint="<?=View::e($endpoint)?>" data-object="<?=(int)Request::input('object_id')?>" data-name="<?=View::e($run['display_name'])?>" class="row g-3">
  <div class="col-lg-8"><div id="gis-review-map" style="height:60vh;min-height:350px;border:1px solid #aaa" aria-label="GIS label preview map"></div><p id="gis-review-status" class="small mt-2" role="status">Loading map…</p><button class="btn btn-outline-secondary btn-sm" type="button" id="gis-review-fit">Show whole layer</button> <label class="small"><input type="checkbox" id="gis-review-show-names" checked> Preview names on map</label><p class="small text-secondary">Names on this review map help identify features. On the operational map, these values appear in the feature popup when clicked.</p></div>
  <div class="col-lg-4">
@@ -25,5 +25,5 @@ $action=Url::to('admin/operational-map/gis');
  <details class="mt-3"><summary>Original imported fields</summary><dl id="gis-review-properties" class="small mt-2" style="overflow-wrap:anywhere"></dl></details>
  </form></div>
 </div>
-<script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
+<script src="<?=\App\Core\Url::to('public/assets/vendor/maplibre-6.4.1/maplibre-gl.js')?>"></script>
 <script src="<?=View::e(Url::to('public/assets/gis-review.js?v='.substr(hash_file('sha256',ROOT_PATH.'/public/assets/gis-review.js'),0,12)))?>" defer></script>

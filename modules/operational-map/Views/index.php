@@ -21,7 +21,7 @@ $roadClosureOrganizations=[];foreach($roadClosures as $feature)$roadClosureOrgan
 $incidentOrganizations=[];foreach($incidents as $incident)$incidentOrganizations[(string)$incident['organization_id']]=$incident['organization'];asort($incidentOrganizations,SORT_NATURAL|SORT_FLAG_CASE);
 $damageIncidents=[];foreach($damageAssessments as $assessment)$damageIncidents[(string)$assessment['incident_id']]=$assessment['incident_label'];asort($damageIncidents,SORT_NATURAL|SORT_FLAG_CASE);
 ?>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="<?=\App\Core\Url::to('public/assets/vendor/maplibre-6.4.1/maplibre-gl.css')?>">
 <?php if($showGis)require __DIR__.'/gis-overlay.php'; ?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3"><div><a class="small" href="<?=View::e(Url::to('operational-map'))?>">← All maps</a><h1 class="h2 mt-1"><?=View::e($workspaceTitle)?></h1><p class="text-secondary mb-0"><?=View::e($workspaceDescription)?></p></div><div class="d-flex flex-wrap gap-2 align-self-start"><?php if(Auth::can('mapping.import')):?><?php if(in_array($workspace,['incidents','public'],true)):?><a class="btn btn-primary" href="<?=Url::to('operational-map/road-closures/edit')?>">Add road closure</a><a class="btn btn-outline-primary" href="<?=Url::to('operational-map/road-closures')?>">Manage road closures</a><?php endif;?><a class="btn btn-outline-primary" href="<?=Url::to('operational-map/imports')?>">Import KML</a><?php endif;?><?php if(Auth::can('mapping.export')):?><a class="btn btn-outline-primary" href="<?=Url::to('operational-map/export.kml')?>">Export authorized KML</a><?php endif;?><?php if(Auth::can('mapping.manage')):?><a class="btn btn-outline-secondary" href="<?=Url::to('admin/operational-map')?>">Map settings</a><?php endif;?></div></div>
 <div class="alert alert-info py-2"><strong>Visibility is enforced by the server.</strong> Organization layers require membership; incident layers require current incident access. Hidden facilities are never mapped. KML exports contain only the same facilities and layers this account may view.</div>
@@ -60,7 +60,7 @@ $damageIncidents=[];foreach($damageAssessments as $assessment)$damageIncidents[(
 <?php if(!$facilities&&!$hydrants&&!$roadClosures&&!$operationalFeatures&&!$incidents&&!$damageAssessments&&!$weatherFeatures&&!$ohgoFeatures):?><p class="text-secondary mb-0">No authorized map records are currently available for this workspace.</p><?php endif;?></div></div></div></div><?php endif;?></div>
 <noscript><div class="alert alert-warning mt-3">JavaScript is required for the interactive map. The authorized item list remains available above.</div></noscript>
 <script type="application/json" id="operational-map-data"><?=$mapPayload?></script>
-<script src="https://unpkg.com/maplibre-gl@5.12.0/dist/maplibre-gl.js"></script>
+<script src="<?=\App\Core\Url::to('public/assets/vendor/maplibre-6.4.1/maplibre-gl.js')?>"></script>
 <script>
 (()=>{
 const dataNode=document.getElementById('operational-map-data'),message=document.getElementById('map-message'),canvas=document.getElementById('operational-map'),facilityEditBase=<?=json_encode($facilityEditBase,JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;let data;

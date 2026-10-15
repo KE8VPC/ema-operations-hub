@@ -1,12 +1,14 @@
 # Third-party software and source notices
 
-Inventory reviewed October 8, 2026 for the current browser libraries used by Ops Hub. Full upstream notices are retained in app/Resources/licenses and displayed on the authenticated About page. Do not remove them from distributions that include these integrations. This inventory does not set a license for Ops Hub itself or grant third-party data reuse rights.
+MapLibre inventory updated October 15, 2026; other inventory reviewed October 8, 2026 for the current browser libraries used by Ops Hub. Full upstream notices are retained in app/Resources/licenses and displayed on the authenticated About page. Do not remove them from distributions that include these integrations. This inventory does not set a license for Ops Hub itself or grant third-party data reuse rights.
 
 | Component | Used version | Notice source | Local notice |
 | --- | --- | --- | --- |
 | Bootstrap | 5.3.8 | https://raw.githubusercontent.com/twbs/bootstrap/v5.3.8/LICENSE | app/Resources/licenses/bootstrap-5.3.8.txt |
-| MapLibre GL JS | 5.12.0 | https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v5.12.0/LICENSE.txt | app/Resources/licenses/maplibre-gl-5.12.0.txt |
+| MapLibre GL JS | 6.4.1 | https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v6.4.1/LICENSE.txt | app/Resources/licenses/maplibre-gl-6.4.1.txt |
 | QR Code Generator by Kazuhiko Arase | 2.0.4 | https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE ; copyright/license declaration in the configured qrcode-generator script | app/Resources/licenses/qrcode-generator-2.0.4.txt |
+
+MapLibre 6.4.1 is served locally as a classic-script compatibility bundle with its separate local worker and CSS. The reproducible development builder verifies the official distribution file hashes and uses esbuild 0.25.12; no Node.js runtime is needed by the website.
 
 MapLibre's upstream notice includes Mapbox, glfx.js/Evan Wallace and d3-color/Mike Bostock notices. The QR generator notice identifies its MIT license and Kazuhiko Arase copyright; its script also identifies QR Code as a registered trademark of DENSO WAVE INCORPORATED.
 
