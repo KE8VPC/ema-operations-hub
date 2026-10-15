@@ -80,3 +80,5 @@ Status: planned. No audit, hosted probing or runtime changes are authorized by t
 ## HazMat tools and shared search - October 15, 2026
 
 Built an optional agency-controlled HazMat reference workspace using existing local NIOSH/ERG lookup, official external CAMEO resources and reviewed MARPLOT KML file-exchange links. Added core search for accessible incidents, approved documents/policies, EOC activations and enabled reference indexes, with server-side agency/role filters. Local MySQL, permission, migration and browser checks passed; hosted access and desktop MARPLOT exchange acceptance remain pending. See [setup and limits](HAZMAT-AND-HUB-SEARCH.md). Independent plume calculations and the full security audit remain separate future work.
+
+HazMat navigation follow-up: HazMat and Document Library now have separate main-navigation entries. HazMat searches accessible approved agency documents alongside chemical references; Document Library exposes type shortcuts. No additional migration.

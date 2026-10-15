@@ -6,13 +6,14 @@ Built October 15, 2026. Local verification completed; hosted acceptance and MARP
 
 1. Back up the site files and database, then extract the update ZIP into the site root with paths preserved.
 2. Open Module administration. Detect HazMat, apply its `001_hazmat_permissions.sql` migration, then activate HazMat. The migration adds one permission and grants it to the existing Site Administrator and Agency Administrator role templates. It adds no operational tables and is safe to retry. Custom roles require an explicit `hazmat.view` grant.
-3. Agency Administrators choose whether HazMat is available under Agency module availability. Resources > HazMat appears only when the module and permission are available in the current workspace.
+3. Agency Administrators choose whether HazMat is available under Agency module availability. HazMat appears only when the module and permission are available in the current workspace.
 4. To use local lookup, enable the existing NIOSH / safety references and ERG modules, apply their existing migrations, and import/verify the catalogs as usual. Grant `safety_references.view` and/or `erg.view`. HazMat does not enable dependencies or import catalogs automatically.
 5. MARPLOT file exchange requires Operational Mapping and the relevant `mapping.view`, `mapping.import` or `mapping.export` permissions. Existing agency scope, import review and approval still apply.
 6. Search is a core page at `/search`, shown after Home when at least one searchable category is available. No new Search permission or core migration is needed; each source retains its own viewing permission and module availability.
 
 ## What is local and what is external
 
+- **Navigation:** HazMat is a direct main-navigation entry for NIOSH, ERG, CAMEO and MARPLOT. Document Library remains an independent module/entry, with type shortcuts for MOUs/agreements, forms, plans, policies, procedures and checklists. HazMat search includes accessible approved library documents and a library search shortcut; it does not grant additional document permissions. Existing standalone NIOSH/ERG links remain available if HazMat is unavailable.
 - **NIOSH Pocket Guide:** local imported reference index and authorized detail pages are reused. The official CDC Pocket Guide is also linked separately. Local completeness depends on the installed catalogs and their verification status.
 - **ERG:** existing edition-pinned material lookup supports chemical names, UN/NA numbers and guide numbers. Reference pages retain edition/source status and existing incident-link permissions. No new guidance text or isolation-distance calculation is generated.
 - **CAMEO Chemicals:** opens the official NOAA website. Its chemical search and reactivity tools run there, not inside OPSHUB. No incident payload or query is automatically sent.
@@ -53,3 +54,5 @@ This is read-through search with prepared queries, not a separate public search 
 - PHMSA and partner agencies: [Emergency Response Guidebook](https://www.phmsa.dot.gov/training/hazmat/erg/emergency-response-guidebook-erg).
 
 These organizations own/publish the linked resources. No government endorsement or new redistribution of their software is implied. Existing locally imported catalogs retain their existing source attribution.
+
+Navigation follow-up: 33 local checks passed for search, document visibility and the separate navigation entries; the earlier MySQL and clean-install checks cover the unchanged search SQL and schema. No migration is added by this navigation follow-up.
