@@ -3,3 +3,4 @@ modules/utility-outages/migrations/*.sql -text
 modules/wind-conditions/migrations/*.sql -text
 modules/weather/migrations/wind-conditions--*.sql -text
 modules/hazmat/migrations/*.sql -text
+database/migrations/111_monitoring_hazmat_library_milestone.sql -text

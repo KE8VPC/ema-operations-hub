@@ -88,3 +88,7 @@ Compact navigation and HazMat follow-up: compact sidebar/search form and an expl
 Weather navigation cleanup: the monitoring overview remains under Weather; agency Weather configuration is labeled Agency Weather settings and placed in Module administration. Both admin/ and agency-admin/ module links are classified as settings, with existing module and role filters retained. No routes, data or migrations removed. Four local placement/permission checks and PHP syntax checks passed; hosted acceptance pending.
 
 Document Library section pages built October 15, 2026: Forms/templates, Plans, combined Policies and procedures, and Checklists now list existing accessible documents with search, pagination and empty states. Added landing-page shortcuts and removed SOP from procedure labels. Existing types, agency scope and approval history are preserved. No migration. See DOCUMENT-LIBRARY-SECTIONS.md; hosted acceptance pending.
+
+## Consolidated milestone 1.3.56 - October 15, 2026
+
+User authorized About/changelog refresh and source checkpoint. Core 1.3.56 and migration 111 record agency workspaces, monitoring/evidence, HazMat/Search, navigation and document sections as one development milestone. Outstanding hosted acceptance, full security audit, DBZ conversion and local chemical-reference expansion remain separate. See RELEASE-1.3.56.md. Current cumulative output replaces older generated update packages; no hosted deployment or fresh install performed.

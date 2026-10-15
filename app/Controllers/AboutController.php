@@ -15,9 +15,9 @@ final class AboutController
         }
         $summaries=[
             'active911-cad'=>'Read-only dispatch intake, call routing and incident creation.',
-            'agency-procedures'=>'Agency documents, agreements, revisions and approvals.',
+            'agency-procedures'=>'Forms, plans, policies and procedures, checklists, agreements, revisions and approvals.',
             'damage-assessment'=>'Damage assessments, street sheets and Google Sheets exports.',
-            'hazmat'=>'Chemical references, official CAMEO resources and reviewed MARPLOT map-file exchange.',
+            'hazmat'=>'Local chemical/document search, a live CAMEO UN/NA viewer and reviewed map-file exchange.',
             'emergency-response-guidebook'=>'Hazardous-material reference lookup using the ERG.',
             'eoc-coordination'=>'EOC activations, staffing, resources and situation reports.',
             'neris-reporting'=>'Agency and unit reporting drafts, review and validation. Direct NERIS submission is planned.',
