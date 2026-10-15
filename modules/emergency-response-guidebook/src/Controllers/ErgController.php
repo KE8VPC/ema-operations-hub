@@ -99,5 +99,5 @@ final class ErgController
 
     private function requireIncident(int $id):void{$stmt=Database::connection()->prepare('SELECT organization_id,is_restricted FROM incidents WHERE id=? AND voided_at IS NULL');$stmt->execute([$id]);$incident=$stmt->fetch();if(!$incident||!AgencyScope::incidentCan($id,'view')||($incident['is_restricted']&&!AgencyScope::canViewRestricted((int)$incident['organization_id'])))throw new HttpException(404,'Incident not found.');}
     private function text(string $key,int $max):?string{$value=trim((string)Request::input($key));if(mb_strlen($value)>$max)throw new HttpException(422,'Operational notes are too long.');return $value===''?null:$value;}
-    private function csvCell(mixed $value):string{$text=(string)($value??'');return $text!==''&&!is_numeric($text)&&preg_match('/^[=+\-@]/u',$text)?"'".$text:$text;}
+    private function csvCell(mixed $value):string{return \App\Core\Csv::cell($value,true);}
 }

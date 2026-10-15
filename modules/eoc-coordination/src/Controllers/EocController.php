@@ -328,7 +328,7 @@ final class EocController
         $stmt=Database::connection()->prepare('SELECT le.*,op.period_number,u.name created_by_name,superseded.entry_number superseded_entry_number FROM eoc_log_entries le LEFT JOIN operational_periods op ON op.id=le.operational_period_id JOIN users u ON u.id=le.created_by LEFT JOIN eoc_log_entries superseded ON superseded.id=le.supersedes_entry_id WHERE le.activation_id=? ORDER BY le.occurred_at,le.entry_number');$stmt->execute([$activation['id']]);return array_values(array_filter($stmt->fetchAll(),fn(array $item):bool=>$item['sensitivity']!=='restricted'||AgencyScope::canViewRestricted((int)$activation['organization_id'])));
     }
 
-    private function csvCell(mixed $value):string{$cell=(string)($value??'');return preg_match('/^[=+\-@]/',$cell)?"'".$cell:$cell;}
+    private function csvCell(mixed $value):string{return \App\Core\Csv::cell($value);}
 
     public function saveStaffingAssignment():void
     {

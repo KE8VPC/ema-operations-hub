@@ -713,11 +713,7 @@ final class DamageAssessmentController
 
     private function csvCell(mixed $value): string
     {
-        $string = (string) ($value ?? '');
-        if ($string !== '' && !is_numeric($string) && preg_match('/^[=+\-@]/u', $string)) {
-            return "'" . $string;
-        }
-        return $string;
+        return \App\Core\Csv::cell($value, true);
     }
 
     private function photoDateTime(mixed $value): ?string
