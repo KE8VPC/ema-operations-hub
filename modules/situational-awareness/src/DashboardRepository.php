@@ -13,7 +13,31 @@ final class DashboardRepository
  private static function isShared(int $dashboardId):bool{$ids=self::organizationIds();if(!$ids)return false;$marks=implode(',',array_fill(0,count($ids),'?'));$s=Database::connection()->prepare('SELECT 1 FROM situational_dashboard_agency_shares WHERE dashboard_id=? AND organization_id IN ('.$marks.')');$s->execute([$dashboardId,...$ids]);return(bool)$s->fetchColumn();}
  public static function find(int $id):?array{$s=Database::connection()->prepare('SELECT * FROM situational_dashboards WHERE id=?');$s->execute([$id]);$r=$s->fetch();return $r?:null;}
  public static function tile(int $id):?array{$s=Database::connection()->prepare('SELECT * FROM situational_dashboard_tiles WHERE id=?');$s->execute([$id]);$r=$s->fetch();return $r?:null;}
- public static function tileWithSources(int $id,bool $enabledOnly=true):?array{$tile=self::tile($id);if(!$tile)return null;foreach(self::tiles((int)$tile['dashboard_id'],$enabledOnly) as $candidate)if((int)$candidate['id']===$id)return $candidate;return null;}
- public static function tiles(int $dashboardId,bool $enabledOnly=false):array{$sql='SELECT * FROM situational_dashboard_tiles WHERE dashboard_id=?'.($enabledOnly?' AND is_enabled=1':'').' ORDER BY position_number,id';$s=Database::connection()->prepare($sql);$s->execute([$dashboardId]);$tiles=$s->fetchAll();foreach($tiles as &$tile){$tile['tile_type']=$tile['tile_type']??'external';$tile['organization_id']=$tile['organization_id']??null;$tile['metric_period']=$tile['metric_period']??'month';$tile['ranking_limit']=$tile['ranking_limit']??3;$tile['active_minutes']=$tile['active_minutes']??15;$sql='SELECT s.*,IF(s.last_checked_at IS NULL,NULL,GREATEST(0,TIMESTAMPDIFF(SECOND,s.last_checked_at,NOW()))) check_age_seconds FROM situational_dashboard_sources s WHERE s.tile_id=?'.($enabledOnly?' AND s.is_enabled=1':'').' ORDER BY s.sort_order,s.id';$q=Database::connection()->prepare($sql);$q->execute([(int)$tile['id']]);$sources=$q->fetchAll();$tile['sources']=$enabledOnly?array_values(array_filter($sources,static fn(array $source):bool=>SourceHealth::hostAllowed((string)$source['source_host']))):$sources;if($tile['tile_type']==='weather_alerts')$tile['internal_data']=self::weatherData();elseif($tile['tile_type']==='call_volume')$tile['internal_data']=OperationalMetrics::callVolume(!empty($tile['organization_id'])?(int)$tile['organization_id']:null);elseif($tile['tile_type']==='road_closures')$tile['internal_data']=OperationalMetrics::roadClosures(!empty($tile['organization_id'])?(int)$tile['organization_id']:null);elseif($tile['tile_type']==='agency_activity')$tile['internal_data']=OperationalMetrics::agencyActivity((string)$tile['metric_period'],(int)$tile['ranking_limit']);elseif($tile['tile_type']==='active_users')$tile['internal_data']=OperationalMetrics::activeUsers(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,(int)$tile['active_minutes']);}unset($tile);return $tiles;}
+ /** Viewer refreshes must authorize the parent before loading sources or computing metrics. */
+ public static function readableTile(int $id):?array
+ {
+  $tile=self::tile($id);if(!$tile||empty($tile['is_enabled']))return null;
+  $dashboard=self::find((int)$tile['dashboard_id']);
+  return $dashboard&&!empty($dashboard['is_enabled'])&&self::canAccess($dashboard)?$tile:null;
+ }
+ public static function tileWithSources(int $id,bool $enabledOnly=true):?array
+ {
+  $tile=$enabledOnly?self::readableTile($id):self::tile($id);if(!$tile)return null;
+  return self::withSources([$tile],$enabledOnly)[0];
+ }
+ private static function withSources(array $tiles,bool $enabledOnly):array
+ {
+  if(!$tiles)return [];$ids=array_map(static fn(array $tile):int=>(int)$tile['id'],$tiles);
+  $sql='SELECT s.*,IF(s.last_checked_at IS NULL,NULL,GREATEST(0,TIMESTAMPDIFF(SECOND,s.last_checked_at,NOW()))) check_age_seconds FROM situational_dashboard_sources s WHERE s.tile_id IN ('.implode(',',array_fill(0,count($ids),'?')).')'.($enabledOnly?' AND s.is_enabled=1':'').' ORDER BY s.tile_id,s.sort_order,s.id';
+  $q=Database::connection()->prepare($sql);$q->execute($ids);$sources=[];
+  foreach($q->fetchAll() as $source)if(!$enabledOnly||SourceHealth::hostAllowed((string)$source['source_host']))$sources[(int)$source['tile_id']][]=$source;
+  foreach($tiles as &$tile){$tile['tile_type']=$tile['tile_type']??'external';$tile['organization_id']=$tile['organization_id']??null;$tile['metric_period']=$tile['metric_period']??'month';$tile['ranking_limit']=$tile['ranking_limit']??3;$tile['active_minutes']=$tile['active_minutes']??15;$tile['sources']=$sources[(int)$tile['id']]??[];}unset($tile);
+  return $tiles;
+ }
+ public static function tiles(int $dashboardId,bool $enabledOnly=false):array
+ {
+  $sql='SELECT * FROM situational_dashboard_tiles WHERE dashboard_id=?'.($enabledOnly?' AND is_enabled=1':'').' ORDER BY position_number,id';$s=Database::connection()->prepare($sql);$s->execute([$dashboardId]);$tiles=self::withSources($s->fetchAll(),$enabledOnly);
+  foreach($tiles as &$tile){if($tile['tile_type']==='weather_alerts')$tile['internal_data']=self::weatherData();elseif($tile['tile_type']==='call_volume')$tile['internal_data']=OperationalMetrics::callVolume(!empty($tile['organization_id'])?(int)$tile['organization_id']:null);elseif($tile['tile_type']==='road_closures')$tile['internal_data']=OperationalMetrics::roadClosures(!empty($tile['organization_id'])?(int)$tile['organization_id']:null);elseif($tile['tile_type']==='agency_activity')$tile['internal_data']=OperationalMetrics::agencyActivity((string)$tile['metric_period'],(int)$tile['ranking_limit']);elseif($tile['tile_type']==='active_users')$tile['internal_data']=OperationalMetrics::activeUsers(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,(int)$tile['active_minutes']);}unset($tile);return $tiles;
+ }
  private static function weatherData():array{try{$module=\App\Core\ModuleRegistry::get('weather-alerts');if(!$module||!$module['enabled']||!class_exists(\Modules\WeatherAlerts\DashboardAlertFeed::class))return ['state'=>'unavailable','message'=>'Weather and Alerts is not active.','count'=>0,'highest_severity'=>'Unknown','alerts'=>[],'can_open'=>false];return \Modules\WeatherAlerts\DashboardAlertFeed::current();}catch(\Throwable $error){\App\Core\ErrorHandler::log($error,'situational-weather-tile');return ['state'=>'unavailable','message'=>'Weather alert information could not be loaded.','count'=>0,'highest_severity'=>'Unknown','alerts'=>[],'can_open'=>false];}}
 }

@@ -15,15 +15,15 @@ final class DashboardController
     public function wind():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
-        $tile=DashboardRepository::tile((int)Request::input('tile'));$dashboard=$tile?DashboardRepository::find((int)$tile['dashboard_id']):null;
-        if(!$tile||($tile['tile_type']??'')!=='wind_conditions'||empty($tile['is_enabled'])||!$dashboard||empty($dashboard['is_enabled'])||!DashboardRepository::canAccess($dashboard))throw new \App\Core\HttpException(404,'Wind tile not found.');
+        $tile=DashboardRepository::readableTile((int)Request::input('tile'));
+        if(!$tile||($tile['tile_type']??'')!=='wind_conditions'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Wind tile not found.');
         header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');View::renderModulePartial('situational-awareness','wind-content',compact('tile'));
     }
     public function riverGauges():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
-        $tile=DashboardRepository::tile((int)Request::input('tile'));$dashboard=$tile?DashboardRepository::find((int)$tile['dashboard_id']):null;
-        if(!$tile||!in_array($tile['tile_type'],['river_gauges','river_graph'],true)||!$tile['is_enabled']||!$dashboard||!$dashboard['is_enabled']||!DashboardRepository::canAccess($dashboard))throw new \App\Core\HttpException(404,'River monitoring tile not found.');
+        $tile=DashboardRepository::readableTile((int)Request::input('tile'));
+        if(!$tile||!in_array($tile['tile_type'],['river_gauges','river_graph'],true)||!$tile['is_enabled'])throw new \App\Core\HttpException(404,'River monitoring tile not found.');
         header('Cache-Control: no-store, private');header('Content-Type: text/html; charset=UTF-8');if($tile['tile_type']==='river_graph'){$riverData=\Modules\SituationalAwareness\RiverMonitor::graph(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,\Modules\SituationalAwareness\RiverMonitor::selected((int)$tile['id']),\Modules\SituationalAwareness\RiverMonitor::hours((int)$tile['id']));View::renderModulePartial('situational-awareness','river-graph-content',compact('riverData'));return;}$riverData=\Modules\SituationalAwareness\RiverMonitor::current(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,\Modules\SituationalAwareness\RiverMonitor::selected((int)$tile['id']));View::renderModulePartial('situational-awareness','river-content',compact('riverData'));
     }
     public function rss():void
@@ -37,7 +37,7 @@ final class DashboardController
     public function callVolume():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
-        $tile=DashboardRepository::tile((int)Request::input('tile'));
+        $tile=DashboardRepository::readableTile((int)Request::input('tile'));
         if(!$tile||($tile['tile_type']??'')!=='call_volume'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Call-volume tile not found.');
         header('Cache-Control: no-store, private');header('Content-Type: application/json');
         echo json_encode(\Modules\SituationalAwareness\OperationalMetrics::callVolume(!empty($tile['organization_id'])?(int)$tile['organization_id']:null),JSON_THROW_ON_ERROR);
@@ -45,7 +45,7 @@ final class DashboardController
     public function roadClosures():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
-        $tile=DashboardRepository::tile((int)Request::input('tile'));
+        $tile=DashboardRepository::readableTile((int)Request::input('tile'));
         if(!$tile||($tile['tile_type']??'')!=='road_closures'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Road-closure tile not found.');
         header('Cache-Control: no-store, private');header('Content-Type: application/json');
         echo json_encode(\Modules\SituationalAwareness\OperationalMetrics::roadClosures(!empty($tile['organization_id'])?(int)$tile['organization_id']:null),JSON_THROW_ON_ERROR);
@@ -53,7 +53,7 @@ final class DashboardController
     public function agencyActivity():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
-        $tile=DashboardRepository::tile((int)Request::input('tile'));
+        $tile=DashboardRepository::readableTile((int)Request::input('tile'));
         if(!$tile||($tile['tile_type']??'')!=='agency_activity'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Agency-activity tile not found.');
         header('Cache-Control: no-store, private');header('Content-Type: application/json');
         echo json_encode(\Modules\SituationalAwareness\OperationalMetrics::agencyActivity((string)($tile['metric_period']??'month'),(int)($tile['ranking_limit']??3)),JSON_THROW_ON_ERROR);
@@ -61,7 +61,7 @@ final class DashboardController
     public function activeUsers():void
     {
         if(!Auth::can('situational_awareness.view')&&!Auth::can('situational_awareness.wallboard'))throw new \App\Core\HttpException(403,'Dashboard access required.');
-        $tile=DashboardRepository::tile((int)Request::input('tile'));
+        $tile=DashboardRepository::readableTile((int)Request::input('tile'));
         if(!$tile||($tile['tile_type']??'')!=='active_users'||empty($tile['is_enabled']))throw new \App\Core\HttpException(404,'Active-users tile not found.');
         header('Cache-Control: no-store, private');header('Content-Type: application/json');
         echo json_encode(\Modules\SituationalAwareness\OperationalMetrics::activeUsers(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,(int)($tile['active_minutes']??15)),JSON_THROW_ON_ERROR);
