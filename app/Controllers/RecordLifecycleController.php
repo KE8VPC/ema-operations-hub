@@ -30,6 +30,7 @@ final class RecordLifecycleController
         $incident = $stmt->fetch();
         if (!$incident) throw new HttpException(404, 'Incident not found.');
         if (!AgencyScope::ownsOrganization((int) $incident['organization_id'], 'update')) throw new HttpException(403, 'Only an authorized member of the owning organization can change this incident.');
+        if (!AgencyScope::incidentCan($id, 'manager')) throw new HttpException(403, 'You do not have permission to change this incident, including its restricted status.');
         if ($restore && !$incident['voided_at']) throw new HttpException(409, 'This incident is not currently voided.');
         if (!$restore && $incident['voided_at']) throw new HttpException(409, 'This incident is already voided.');
         if ($restore) Database::connection()->prepare('UPDATE incidents SET voided_at=NULL,voided_by=NULL,void_reason=NULL,restored_at=NOW(),restored_by=?,updated_at=NOW() WHERE id=? AND voided_at IS NOT NULL')->execute([Auth::user()['id'], $id]);

@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
+ final class Redirect extends \RuntimeException {}
+ final class Url {public static function redirect(string $url):void{throw new Redirect($url);}}
+ final class EventBus {public static array $events=[];public static function publish(...$args):void{self::$events[]=$args;}}
  final class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
  final class ErrorHandler {public static array $errors=[];public static function log(\Throwable $e,string $where=''):void{self::$errors[]=$e->getMessage();}}
  final class ConfigurationBackup {public static function exists(\PDO $pdo,string $table):bool{$q=$pdo->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?');$q->execute([$table]);return (bool)$q->fetchColumn();}}
@@ -71,6 +74,26 @@ namespace {
   $pdo->exec('INSERT INTO role_permissions VALUES(1,1)');Auth::refresh();$check(!AgencyScope::incidentCan(2,'view'),'Permission alone is insufficient');$pdo->exec('UPDATE user_organizations SET can_view_restricted=1 WHERE user_id=1');Auth::refresh();$check(AgencyScope::incidentCan(2,'manager'),'Authorized restricted owner retained');$check(!AgencyScope::incidentCan(4,'manager'),'Own restricted grant does not authorize shared restricted record');
   $payload['incident_id']=2;$payload['record_version']=2;$receipt->execute([$payload['idempotency_key'],1,1,$payload['assessment_uuid'],'{"status":"synced"}']);$check($process->invoke($field,$payload,null)['status']==='synced','Authorized matching field receipt replay retained');$pdo->exec('UPDATE damage_sync_receipts SET user_id=2');$deny(fn()=>$process->invoke($field,$payload,null),409,'Receipt cannot cross user binding');
   $pdo->exec('INSERT INTO user_roles VALUES(1,2)');Session::put('agency_workspace_id',0);Auth::refresh();$check(AgencyScope::incidentCan(4,'manager'),'Platform administrator access retained');
+  $pdo->exec("ALTER TABLE incidents ADD incident_number VARCHAR(40) DEFAULT 'TEST',ADD voided_at DATETIME NULL,ADD voided_by BIGINT NULL,ADD void_reason TEXT NULL,ADD restored_at DATETIME NULL,ADD restored_by BIGINT NULL,ADD updated_at DATETIME NULL; INSERT INTO permissions VALUES(2,'incidents.void'),(3,'incidents.restore'); INSERT INTO role_permissions VALUES(1,2),(1,3); DELETE FROM user_roles WHERE user_id=1 AND role_id=2; DELETE FROM role_permissions WHERE permission_id=1; UPDATE user_organizations SET can_view_restricted=0 WHERE user_id=1;");
+  Session::put('agency_workspace_id',1);Auth::refresh();
+  $life=new App\Controllers\RecordLifecycleController();
+  $act=static function(int $id,bool $restore=false)use($life):void{$_POST=['id'=>$id,'reason'=>'Fixture correction','_csrf'=>App\Core\Csrf::token()];$restore?$life->restoreIncident():$life->voidIncident();};
+  $success=static function(int $id,bool $restore=false)use($act,$check):void{try{$act($id,$restore);throw new RuntimeException('Missing redirect');}catch(App\Core\Redirect $e){$check($e->getMessage()===($restore?'incidents/view?id='.$id:'incidents'),'Authorized lifecycle redirects');}};
+  $deny(fn()=>$act(2),403,'Restricted void denied');
+  $check($pdo->query('SELECT voided_at FROM incidents WHERE id=2')->fetchColumn()===null,'Denied void preserves incident');
+  $pdo->exec('UPDATE incidents SET voided_at=NOW() WHERE id=2');
+  $deny(fn()=>$act(2,true),403,'Restricted restore denied');
+  $check((bool)$pdo->query('SELECT voided_at FROM incidents WHERE id=2')->fetchColumn(),'Denied restore preserves incident');
+  $check(count(App\Core\EventBus::$events)===0,'Denied lifecycle emits no event');
+  $success(1);$check((bool)$pdo->query('SELECT voided_at FROM incidents WHERE id=1')->fetchColumn(),'Ordinary incident voided');
+  $deny(fn()=>$act(1),409,'Duplicate void rejected');$success(1,true);
+  $check($pdo->query('SELECT voided_at FROM incidents WHERE id=1')->fetchColumn()===null,'Ordinary incident restored');
+  $deny(fn()=>$act(1,true),409,'Duplicate restore rejected');
+  $deny(fn()=>$act(3),403,'Shared manager cannot void another agency incident');
+  $pdo->exec('INSERT INTO role_permissions VALUES(1,1); UPDATE user_organizations SET can_view_restricted=1 WHERE user_id=1');Auth::refresh();
+  $success(2,true);$success(2);$check((bool)$pdo->query('SELECT voided_at FROM incidents WHERE id=2')->fetchColumn(),'Restricted authorized owner lifecycle retained');
+  $pdo->exec('INSERT INTO user_roles VALUES(1,2)');Session::put('agency_workspace_id',0);Auth::refresh();
+  $success(4);$success(4,true);$check($pdo->query('SELECT voided_at FROM incidents WHERE id=4')->fetchColumn()===null,'Platform administrator recovery retained');
   session_write_close();echo $count." security boundary regression checks passed. Disposable local MySQL; no hosted exploitation.\n";
  } finally {if(session_status()===PHP_SESSION_ACTIVE)session_write_close();$admin->exec('DROP DATABASE `'.$db.'`');}
 }
