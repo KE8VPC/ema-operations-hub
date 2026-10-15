@@ -18,8 +18,12 @@ $appearance=Appearance::current();
 $currentPath=Request::path();
 $footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.copyright','© {year}'));
 $allModuleNavigation=ModuleRegistry::navigation();
-$moduleSettingsNavigation=array_values(array_filter($allModuleNavigation,static fn(array $item):bool=>str_starts_with('/'.trim((string)($item['url']??''),'/'),'/admin/')&&(empty($item['permission'])||Auth::can($item['permission']))));
-$moduleNavigation=array_values(array_filter($allModuleNavigation,static fn(array $item):bool=>!str_starts_with('/'.trim((string)($item['url']??''),'/'),'/admin/')));
+$isModuleSettings=static function(array $item):bool{
+    $path='/'.trim((string)($item['url']??''),'/');
+    return str_starts_with($path,'/admin/')||str_starts_with($path,'/agency-admin/');
+};
+$moduleSettingsNavigation=array_values(array_filter($allModuleNavigation,static fn(array $item):bool=>$isModuleSettings($item)&&(empty($item['permission'])||Auth::can($item['permission']))));
+$moduleNavigation=array_values(array_filter($allModuleNavigation,static fn(array $item):bool=>!$isModuleSettings($item)));
 $enabledNavigationModules=array_column($allModuleNavigation,'module_id');
 foreach([
  ['module_id'=>'operational-map','label'=>'Map settings','url'=>'admin/operational-map','permission'=>'mapping.manage'],

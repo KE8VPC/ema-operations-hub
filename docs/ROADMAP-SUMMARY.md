@@ -84,3 +84,5 @@ Built an optional agency-controlled HazMat reference workspace using existing lo
 HazMat navigation follow-up: HazMat and Document Library now have separate main-navigation entries. HazMat searches accessible approved agency documents alongside chemical references; Document Library exposes type shortcuts. No additional migration.
 
 Compact navigation and HazMat follow-up: compact sidebar/search form and an explicitly requested live CAMEO UN/NA printable viewer with separate-tab fallback built October 15, 2026. Local browser/input checks and live sandboxed UN1017 loading passed; hosted acceptance pending. It is external content, not local redundancy or saved report evidence. No new migration.
+
+Weather navigation cleanup: the monitoring overview remains under Weather; agency Weather configuration is labeled Agency Weather settings and placed in Module administration. Both admin/ and agency-admin/ module links are classified as settings, with existing module and role filters retained. No routes, data or migrations removed. Four local placement/permission checks and PHP syntax checks passed; hosted acceptance pending.
