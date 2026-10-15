@@ -55,6 +55,7 @@ final class UserLifecycleController
             $deleted = (bool) $stmt->fetchColumn();
             if (($action==='delete' && $deleted) || ($action==='restore' && !$deleted)) throw new HttpException(409, 'The account state changed. Refresh the page before trying again.');
             if ($action==='delete' && in_array($id,$admins,true) && count($admins)<=1) throw new HttpException(409, 'The last active System Administrator cannot be deleted.');
+            \App\Core\EmailTokens::revokeUser($id);
             // Both operations leave the account inactive; restoration never grants access.
             $pdo->prepare('UPDATE users SET is_active=0,updated_at=NOW() WHERE id=?')->execute([$id]);
             $pdo->prepare('UPDATE app_sessions SET revoked_at=NOW() WHERE user_id=? AND revoked_at IS NULL')->execute([$id]);
