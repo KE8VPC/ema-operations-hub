@@ -6,7 +6,7 @@ Updated October 15, 2026. This is the current short roadmap. Historical implemen
 
 | Area | Progress / remaining acceptance |
 | --- | --- |
-| Core and agency hierarchy | Existing workspaces, roles and agency module/automation choices are built. New priority: practical Site Administrator support access, an explicitly designated Site Default Agency, and reviewed settings transfer. Planning only; existing hierarchy remains unchanged. |
+| Core and agency hierarchy | Existing workspaces, roles and agency module/automation choices are built. New priority: practical Site Administrator support access, an explicitly designated Site Default Agency, and reviewed settings transfer. The explicit default-agency workspace increment is built; hosted acceptance and broader support access/settings transfer remain pending. |
 | Core operations | Incidents, documents/agreements, damage assessments, reports, notifications, EOC/SITREP and agency dashboards are established. SITREP print layout and recent graph/photo/tile work confirmed by operator; broader release regression remains. |
 | Active911 | Existing intake accepted by the operator for now. Device/response expansion remains deferred until authorized access and renewed acceptance are available. |
 | GIS | Seven active layers retained; 42.20 MiB saved feature content and no cancelled cleanup candidates. Imports, backups and label review work. Large-layer loading speed is the remaining concern, not database capacity. |
@@ -122,3 +122,5 @@ Document Library section pages built October 15, 2026: Forms/templates, Plans, c
 ## Consolidated milestone 1.3.56 - October 15, 2026
 
 User authorized About/changelog refresh and source checkpoint. Core 1.3.56 and migration 111 record agency workspaces, monitoring/evidence, HazMat/Search, navigation and document sections as one development milestone. Outstanding hosted acceptance, full security audit, DBZ conversion and local chemical-reference expansion remain separate. See RELEASE-1.3.56.md. Current cumulative output replaces older generated update packages; no hosted deployment or fresh install performed.
+
+Site Default Agency first increment built October 15: explicit designation of an existing active agency, per-administrator opt-in Agency Administrator membership and untimed normal workspace, plus quick return/entry controls. Assistance and member preview remain separate; no settings publishing/transfer or broad module bypass added. Hosted validation and remaining module-specific support access review are next. See SITE-DEFAULT-AGENCY.md.

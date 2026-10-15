@@ -1,11 +1,19 @@
 <?php
 declare(strict_types=1);
 namespace App\Controllers;
-use App\Core\{AgencyWorkspace,Audit,Auth,Csrf,Database,HttpException,Request,Session,Url,View};
+use App\Core\{AgencyWorkspace,Audit,Auth,Csrf,Database,HttpException,Request,Session,SiteDefaultAgency,Url,View};
 final class WorkspaceController
 {
- public function index():void{Auth::requireLogin();$real=Auth::realUser();$site=Auth::isSystemAdmin((int)$real['id']);$agencies=AgencyWorkspace::choices($real);View::render('admin/workspaces',compact('site','agencies'));}
+ public function index():void{Auth::requireLogin();$real=Auth::realUser();$preview=\App\Core\AgencyPreview::active();$site=!$preview&&Auth::isSystemAdmin((int)$real['id']);$agencies=AgencyWorkspace::choices($preview?Auth::user():$real);$defaultAgency=$site?SiteDefaultAgency::current():null;View::render('admin/workspaces',compact('site','agencies','defaultAgency'));}
  public function select():void{Csrf::verify();AgencyWorkspace::switchTo((int)Request::input('organization_id'),Request::input('mode')==='support');Url::redirect(AgencyWorkspace::id()>0&&Auth::can('agency_admin.manage')?'agency-admin':'dashboard');}
+ public function saveDefault():void
+ {
+  Csrf::verify();$id=Request::input('organization_id','0');if(!is_string($id)||!ctype_digit($id))throw new HttpException(422,'Choose a valid agency.');SiteDefaultAgency::designate((int)$id);Session::flash('success','Site Default Agency designation saved. No agency records or memberships were moved.');Url::redirect('workspaces');
+ }
+ public function enterDefault():void
+ {
+  Csrf::verify();SiteDefaultAgency::enter();Session::flash('success','Working as Agency Administrator in the Site Default Agency. This is a normal workspace, not a timed assistance session.');Url::redirect('agency-admin');
+ }
  private function agency():array{Auth::requirePermission('agency_admin.manage');$id=(int)(Auth::user()['organization_id']??0);if(!$id||!AgencyWorkspace::canManage($id))throw new HttpException(403,'Choose an agency workspace you administer.');$q=Database::connection()->prepare('SELECT * FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);return $q->fetch()?:throw new HttpException(403,'Agency unavailable.');}
  public function members():void
  {

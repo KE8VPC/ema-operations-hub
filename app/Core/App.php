@@ -44,6 +44,8 @@ final class App
         if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
         $routes = [
             'GET /search' => [\App\Controllers\SearchController::class,'index'],
+            'POST /workspaces/default-agency/save' => [\App\Controllers\WorkspaceController::class,'saveDefault'],
+            'POST /workspaces/default-agency/enter' => [\App\Controllers\WorkspaceController::class,'enterDefault'],
             'GET /workspaces' => [\App\Controllers\WorkspaceController::class,'index'],
             'POST /workspaces' => [\App\Controllers\WorkspaceController::class,'select'],
             'GET /agency-admin/access' => [\App\Controllers\WorkspaceController::class,'members'],
