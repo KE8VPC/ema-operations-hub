@@ -27,6 +27,10 @@ final class DocumentChangePolicy
     {
         Auth::requirePermission('procedures.manage');
         if(!self::owner((int)$document['organization_id']))throw new HttpException(403,'Only the owning agency can edit this draft.');
+        if(!Auth::can('procedures.restricted')){
+            $q=Database::connection()->prepare('SELECT p.id FROM help_local_procedures p WHERE p.id=? AND '.Procedures::managementVisibilitySql('p'));$q->execute([$document['id']]);
+            if(!$q->fetchColumn())throw new HttpException(403,'Restricted document permission is required to change this document.');
+        }
         if(($document['status']??'')!=='draft')throw new HttpException(409,'Approved documents are locked. Request permission to revise before changing them.');
         if(!empty($document['approved_revision_number'])&&!self::authorization($document))throw new HttpException(409,'This replacement draft needs an externally approved revision request before it can be edited.');
     }
