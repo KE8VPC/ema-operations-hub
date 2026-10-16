@@ -41,6 +41,11 @@ namespace {
  for($i=10;$i<310;$i++)$insert->execute([$i,1,'Unrelated title','','','','','organization','approved',null]);
  Auth::$denied=['procedures.restricted','incidents.view_restricted'];
  $groups=HubSearch::search('Needle');$check(array_column($groups['incidents'],'id')===[2,1],'Own and shared incidents, no hidden/restricted/void/revoked/expired');
+ $beforeSearch=(int)$pdo->query('SELECT COUNT(*) FROM incidents')->fetchColumn();
+ foreach(["' OR 1=1 --",'" UNION SELECT 1 --',"'; DELETE FROM incidents; --",'%_'] as $literal){
+  $check(HubSearch::search($literal,0,'incidents')['incidents']===[],'SQL-shaped and wildcard search input remains literal');
+ }
+ $check((int)$pdo->query('SELECT COUNT(*) FROM incidents')->fetchColumn()===$beforeSearch,'Search cannot mutate incident rows');
  $check(array_column($groups['documents'],'id')===[1],'Approved metadata searched beyond 250 documents');$check($groups['documents'][0]['title']==='Approved policy','Approved title, not draft');
  $check(HubSearch::search('DraftOnlyLeak',0,'documents')['documents']===[],'Draft body cannot leak');
  $check(count($groups['eoc'])===1&&count($groups['erg'])===1&&count($groups['safety'])===1,'EOC scoped and enabled reference catalogs');
