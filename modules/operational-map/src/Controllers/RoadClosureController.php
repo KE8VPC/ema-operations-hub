@@ -24,7 +24,8 @@ final class RoadClosureController
         $publicationJoin=$this->publicationTableAvailable()?"LEFT JOIN operational_map_public_closures p ON p.feature_id=f.id":"";$publicationColumns=$this->publicationTableAvailable()?"p.status publication_status,p.last_verified_at,p.updated_at publication_updated_at":"NULL publication_status,NULL last_verified_at,NULL publication_updated_at";
         $statement=Database::connection()->prepare("SELECT f.id,f.name,f.organization_id,f.incident_id,f.geometry_type,f.properties_json,f.is_active,f.updated_at,o.name organization_name,i.incident_number,i.name incident_name,$publicationColumns FROM operational_map_features f JOIN organizations o ON o.id=f.organization_id LEFT JOIN incidents i ON i.id=f.incident_id $publicationJoin WHERE f.category='road_closure' AND $where ORDER BY f.is_active DESC,f.updated_at DESC,f.name");
         $statement->execute($params);
-        $closures=array_map(function(array $row):array{$properties=$this->properties($row);return array_merge($row,['description'=>(string)($properties['description']??''),'reason'=>(string)($properties['reason']??''),'effective_at'=>(string)($properties['effective_at']??''),'expected_reopen_at'=>(string)($properties['expected_reopen_at']??'')]);},$statement->fetchAll());
+        $rows=array_values(array_filter($statement->fetchAll(),static fn(array $row):bool=>$row['incident_id']===null||AgencyScope::incidentCan((int)$row['incident_id'],'view')));
+        $closures=array_map(function(array $row):array{$properties=$this->properties($row);return array_merge($row,['description'=>(string)($properties['description']??''),'reason'=>(string)($properties['reason']??''),'effective_at'=>(string)($properties['effective_at']??''),'expected_reopen_at'=>(string)($properties['expected_reopen_at']??'')]);},$rows);
         View::renderModule('operational-map','road-closures',compact('closures'));
     }
 
@@ -130,7 +131,7 @@ final class RoadClosureController
     private function closure(int $id): array
     {
         $statement=Database::connection()->prepare("SELECT * FROM operational_map_features WHERE id=? AND category='road_closure'");$statement->execute([$id]);$row=$statement->fetch();
-        if(!$row||!$this->canUpdateOrganization((int)$row['organization_id']))throw new HttpException(404,'Editable road closure not found.');
+        if(!$row||!$this->canUpdateOrganization((int)$row['organization_id'])||($row['incident_id']!==null&&!AgencyScope::incidentCan((int)$row['incident_id'],'view')))throw new HttpException(404,'Editable road closure not found.');
         try{$geometry=json_decode((string)$row['geometry_json'],true,32,JSON_THROW_ON_ERROR);}catch(\Throwable){throw new HttpException(422,'This closure has invalid map geometry.');}
         if(!in_array($geometry['type']??'', ['Point','LineString'],true))throw new HttpException(422,'Only point and line closures can be edited here.');
         $coordinates=$geometry['coordinates'];$start=$geometry['type']==='Point'?$coordinates:($coordinates[0]??[]);$end=$geometry['type']==='LineString'?($coordinates[count($coordinates)-1]??[]):[];

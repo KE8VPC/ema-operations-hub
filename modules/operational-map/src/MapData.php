@@ -486,6 +486,11 @@ final class MapData
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 
+    public static function featureMetadataVisible(array $row): bool
+    {
+        return self::rowVisible($row, array_fill_keys(AgencyScope::organizationIds(), true));
+    }
+
     private static function rowVisible(array $row, array $membershipIds): bool
     {
         if (Auth::isSystemAdmin()) {

@@ -35,6 +35,9 @@ final class OperationalMetrics
             if(!Auth::isSystemAdmin()&&!$ids)return $empty;
             $where="f.category='road_closure' AND f.is_active=1";$args=[];
             if($ids){$where.=' AND f.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=$ids;}
+            [$incidentScope,$incidentArgs]=AgencyScope::incidentSql('ci');[$restrictedScope,$restrictedArgs]=AgencyScope::restrictionSql('ci');
+            $where.=" AND (f.incident_id IS NULL OR EXISTS(SELECT 1 FROM incidents ci WHERE ci.id=f.incident_id AND $incidentScope AND $restrictedScope))";
+            $args=[...$args,...$incidentArgs,...$restrictedArgs];
             $local=$pdo->prepare("SELECT COUNT(*) FROM operational_map_features f WHERE $where");$local->execute($args);$localCount=(int)$local->fetchColumn();
             $publishedCount=0;if(isset($tables['operational_map_public_closures'])){$published=$pdo->prepare("SELECT COUNT(*) FROM operational_map_features f JOIN operational_map_public_closures p ON p.feature_id=f.id WHERE $where AND p.status='published' AND (p.expires_at IS NULL OR p.expires_at>NOW())");$published->execute($args);$publishedCount=(int)$published->fetchColumn();}
             $ohgoCount=0;if(isset($tables['ohgo_provider_records'])){$exclude=isset($tables['ohgo_provider_actions'])?' AND NOT EXISTS(SELECT 1 FROM ohgo_provider_actions a WHERE a.provider_record_id=r.id)':'';$ohgoCount=(int)$pdo->query("SELECT COUNT(*) FROM ohgo_provider_records r WHERE r.is_active=1 AND (r.end_at IS NULL OR r.end_at>NOW())$exclude")->fetchColumn();}
