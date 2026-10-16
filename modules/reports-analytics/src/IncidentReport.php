@@ -38,6 +38,8 @@ final class IncidentReport
         $pdo=Database::connection();
         [$scope,$scopeArgs]=AgencyScope::incidentSql('i');
         [$restriction,$restrictionArgs]=AgencyScope::restrictionSql('i');
+        [$narrativeRestriction,$narrativeArgs]=AgencyScope::restrictionSql('nr');
+        if(!Auth::can('incident_narratives.view')){$narrativeRestriction='1=0';$narrativeArgs=[];}
         $where=["i.voided_at IS NULL",$scope,$restriction,'i.opened_at>=?','i.opened_at<?'];
         $args=[...$scopeArgs,...$restrictionArgs,$filters['start'].' 00:00:00',(new \DateTimeImmutable($filters['end']))->modify('+1 day')->format('Y-m-d').' 00:00:00'];
         foreach(['organization_id'=>'i.organization_id','type_id'=>'i.type_id','status_id'=>'i.status_id','priority_id'=>'i.priority_id'] as $key=>$column){
@@ -51,10 +53,10 @@ final class IncidentReport
               JOIN incident_types t ON t.id=i.type_id
               JOIN incident_statuses s ON s.id=i.status_id
               JOIN incident_priorities p ON p.id=i.priority_id
-              LEFT JOIN (SELECT incident_id,MIN(response_at) first_response_at,MIN(arrival_at) first_arrival_at,MAX(clear_at) last_clear_at FROM incident_narratives GROUP BY incident_id) n ON n.incident_id=i.id
+              LEFT JOIN (SELECT nr.incident_id,MIN(nr.response_at) first_response_at,MIN(nr.arrival_at) first_arrival_at,MAX(nr.clear_at) last_clear_at FROM incident_narratives nr WHERE nr.status<>'draft' AND $narrativeRestriction GROUP BY nr.incident_id) n ON n.incident_id=i.id
               LEFT JOIN (SELECT incident_id,COUNT(*) mutual_aid_count FROM incident_organizations WHERE participation_type='mutual_aid' GROUP BY incident_id) m ON m.incident_id=i.id
               WHERE ".implode(' AND ',$where).' ORDER BY i.opened_at DESC,i.id DESC LIMIT '.(self::MAX_ROWS+1);
-        $stmt=$pdo->prepare($sql);$stmt->execute($args);$rows=$stmt->fetchAll();
+        $stmt=$pdo->prepare($sql);$stmt->execute([...$narrativeArgs,...$args]);$rows=$stmt->fetchAll();
         if(count($rows)>self::MAX_ROWS)throw new HttpException(422,'This report exceeds 10,000 incidents. Narrow the date range or filters.');
         foreach($rows as &$row){
             $reference=$row['reported_at']?:$row['opened_at'];
