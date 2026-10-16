@@ -83,6 +83,7 @@ final class MapController
 
     public function settings(): void
     {
+        $this->requireSiteSettings();
         $settings=$this->mapSettings();
         $facilities=MapData::editableFacilities();
         View::renderModule('operational-map','settings',compact('settings','facilities'));
@@ -90,6 +91,7 @@ final class MapController
 
     public function saveSettings(): void
     {
+        $this->requireSiteSettings();
         Csrf::verify();
         $basemapEnabled=Request::input('basemap_enabled')==='1';
         $style=trim((string)Request::input('openfreemap_style'));
@@ -110,6 +112,12 @@ final class MapController
         Audit::log('mapping.settings_saved','module',null,['provider'=>'openfreemap','basemap_enabled'=>$basemapEnabled,'style'=>$style,'max_zoom'=>$maxZoom,'default_coordinates'=>$defaultLatitude!==null]);
         Session::flash('success','Operational map settings saved.');
         Url::redirect('admin/operational-map');
+    }
+
+    private function requireSiteSettings(): void
+    {
+        Auth::requirePermission('mapping.manage');
+        if(!Auth::isSystemAdmin())throw new HttpException(403,'Shared map display settings require the Site Administration workspace. Agency map workspaces remain available under Maps.');
     }
 
     private function mapSettings(): array

@@ -28,7 +28,7 @@ $enabledNavigationModules=array_column($allModuleNavigation,'module_id');
 foreach([
  ['module_id'=>'operational-map','label'=>'Map settings','url'=>'admin/operational-map','permission'=>'mapping.manage'],
  ['module_id'=>'pager-audio','label'=>'Audio Intake settings','url'=>'admin/pager-audio','permission'=>'pager_audio.manage'],
-] as $settingsItem){if(in_array($settingsItem['module_id'],$enabledNavigationModules,true)&&Auth::can($settingsItem['permission']))$moduleSettingsNavigation[]=$settingsItem;}
+] as $settingsItem){if(Auth::isSystemAdmin()&&in_array($settingsItem['module_id'],$enabledNavigationModules,true)&&Auth::can($settingsItem['permission']))$moduleSettingsNavigation[]=$settingsItem;}
 $helpNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='help-center'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['weather','weather-alerts','river-gauges','cocorahs'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
