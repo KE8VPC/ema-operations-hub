@@ -15,8 +15,18 @@ final class ErrorHandler
     {
         self::log($e); $status = $e instanceof HttpException ? $e->status : 500; http_response_code($status);
         $message = $status === 500 && !Config::get('app.debug') ? 'An unexpected error occurred. The incident was logged.' : $e->getMessage();
-        try { View::render('errors/error', compact('status','message'), Config::installed() ? 'app' : 'installer'); }
-        catch (\Throwable) { echo '<h1>Application error</h1><p>' . htmlspecialchars($message) . '</p>'; }
+        $pageTitle = $status === 404 ? 'Page not found' : 'Something needs attention';
+        $bufferLevel = ob_get_level();
+        ob_start();
+        try {
+            $signedIn = Config::installed() && Auth::check();
+            $layout = !Config::installed() ? 'installer' : ($signedIn ? 'app' : 'public');
+            View::render('errors/error', compact('status','message','pageTitle','signedIn'), $layout);
+            ob_end_flush();
+        } catch (\Throwable) {
+            while (ob_get_level() > $bufferLevel) ob_end_clean();
+            echo '<h1>' . htmlspecialchars($pageTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1><p>' . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+        }
     }
     public static function log(\Throwable $e, string $channel = 'app'): void
     {
