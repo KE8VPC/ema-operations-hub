@@ -18,11 +18,11 @@ final class RssFeed
     private static function fetch(array $source,int $limit):array
     {
         if(!function_exists('curl_init')||!function_exists('simplexml_load_string'))throw new \RuntimeException('RSS dependencies are unavailable.');
-        $url=(string)$source['source_url'];$host=SourceHealth::assertAllowed($url);$ips=gethostbynamel($host)?:[];
+        $url=SourceHealth::requestUrl((string)$source['source_url']);$host=(string)parse_url($url,PHP_URL_HOST);$ips=gethostbynamel($host)?:[];
         if(!$ips)throw new \RuntimeException('RSS hostname did not resolve.');
         foreach($ips as $ip)if(!self::publicIp($ip))throw new \RuntimeException('RSS hostname resolved to a prohibited address.');
         $body='';$port=(int)(parse_url($url,PHP_URL_PORT)?:443);$ch=curl_init($url);if($ch===false)throw new \RuntimeException('RSS request initialization failed.');
-        curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>false,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>12,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_USERAGENT=>'EMA-Operations-Hub-RSS/1.0',CURLOPT_HTTPHEADER=>['Accept: application/rss+xml, application/atom+xml, application/xml, text/xml'],CURLOPT_RESOLVE=>[$host.':'.$port.':'.$ips[0]],CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk)use(&$body):int{if(strlen($body)+strlen($chunk)>self::MAX_BYTES)return 0;$body.=$chunk;return strlen($chunk);}]);
+        curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>false,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_PROXY=>'',CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>12,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_USERAGENT=>'EMA-Operations-Hub-RSS/1.0',CURLOPT_HTTPHEADER=>['Accept: application/rss+xml, application/atom+xml, application/xml, text/xml'],CURLOPT_RESOLVE=>[$host.':'.$port.':'.$ips[0]],CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk)use(&$body):int{if(strlen($body)+strlen($chunk)>self::MAX_BYTES)return 0;$body.=$chunk;return strlen($chunk);}]);
         $ok=curl_exec($ch);$error=trim((string)curl_error($ch));$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
         if($ok===false)throw new \RuntimeException($error!==''?$error:'RSS response exceeded the size limit.');
         if($status<200||$status>=300)throw new \RuntimeException('RSS provider returned HTTP '.$status.'.');

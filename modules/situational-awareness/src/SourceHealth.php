@@ -39,11 +39,19 @@ final class SourceHealth
 
     public static function assertAllowed(string $url):string
     {
+        if(strlen($url)>1000||filter_var($url,FILTER_VALIDATE_URL)===false||strtolower((string)parse_url($url,PHP_URL_SCHEME))!=='https'||preg_match('/[\x00-\x20\x7f\\\\]/',$url))throw new HttpException(422,'Source URLs must be valid HTTPS URLs without spaces, control characters or backslashes.');
         $host=strtolower(rtrim((string)parse_url($url,PHP_URL_HOST),'.'));
         $port=parse_url($url,PHP_URL_PORT);
         if($host===''||$host==='localhost'||!str_contains($host,'.')||!preg_match('/^[a-z0-9.-]+$/',$host)||filter_var($host,FILTER_VALIDATE_IP)!==false||parse_url($url,PHP_URL_USER)!==null||parse_url($url,PHP_URL_PASS)!==null||($port!==null&&(int)$port!==443))throw new HttpException(422,'Source URLs must use an approved public HTTPS hostname on the standard HTTPS port without embedded credentials.');
         if(!self::hostAllowed($host))throw new HttpException(422,'That source hostname is not in the approved-domain list.');
         return $host;
+    }
+
+    /** Keep the authority cURL uses identical to the validated DNS pin. */
+    public static function requestUrl(string $url):string
+    {
+        $host=self::assertAllowed($url);$parts=parse_url($url);
+        return 'https://'.$host.(isset($parts['port'])?':443':'').($parts['path']??'/').(isset($parts['query'])?'?'.$parts['query']:'');
     }
 
     public static function hostAllowed(string $host):bool
@@ -55,12 +63,12 @@ final class SourceHealth
     public static function check(array $source):array
     {
         if(!function_exists('curl_init'))return self::result('unavailable','PHP cURL is not available on this server.');
-        $url=(string)$source['source_url'];$host=self::assertAllowed($url);$ips=gethostbynamel($host)?:[];
+        $url=self::requestUrl((string)$source['source_url']);$host=(string)parse_url($url,PHP_URL_HOST);$ips=gethostbynamel($host)?:[];
         if(!$ips)return self::result('unavailable','The source hostname could not be resolved.');
         foreach($ips as $ip)if(!self::publicIp($ip))return self::result('blocked','The hostname resolves to a local, private, or reserved address.');
         $ip=$ips[0];$port=(int)(parse_url($url,PHP_URL_PORT)?:443);
         $ch=curl_init($url);if($ch===false)return self::result('unavailable','The source check could not be initialized.');
-        curl_setopt_array($ch,[CURLOPT_NOBODY=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_HEADER=>false,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>10,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_USERAGENT=>'EMA-Operations-Hub-Source-Check/1.0',CURLOPT_RESOLVE=>[$host.':'.$port.':'.$ip]]);
+        curl_setopt_array($ch,[CURLOPT_NOBODY=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_HEADER=>false,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_PROXY=>'',CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>10,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_USERAGENT=>'EMA-Operations-Hub-Source-Check/1.0',CURLOPT_RESOLVE=>[$host.':'.$port.':'.$ip]]);
         curl_exec($ch);$error=trim((string)curl_error($ch));$code=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$type=strtolower(trim((string)curl_getinfo($ch,CURLINFO_CONTENT_TYPE)));
         if($error!=='')return self::result('unavailable','Connection failed: '.mb_substr($error,0,430),$code,$type);
         if($code>=300&&$code<400)return self::result('blocked','The provider redirected the check. Review the source URL before following redirects.',$code,$type);
