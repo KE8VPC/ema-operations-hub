@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Core {
  class Migrations {const APP_VERSION='1.3.55';}
- class ModuleRegistry {public static function all(){return ['help-center'=>['id'=>'help-center','enabled'=>true,'compatible'=>true,'core'=>true],'active911-cad'=>['id'=>'active911-cad','enabled'=>true,'compatible'=>true]];}public static function get($id){return self::all()[$id]??null;}}
+ class ModuleRegistry {public static function all(){return ['help-center'=>['id'=>'help-center','enabled'=>true,'compatible'=>true,'core'=>true],'active911-cad'=>['id'=>'active911-cad','enabled'=>true,'compatible'=>true]];}public static function catalog(){return self::all();}public static function get($id){return self::all()[$id]??null;}}
  class ModuleMigrator {public static function pending($m){return [];}}
  class Config {public static string $key;public static function get($key,$default=null){return $key==='app.key'?self::$key:$default;}}
  class Database {public static \PDO $pdo;public static function connection(){return self::$pdo;}}
