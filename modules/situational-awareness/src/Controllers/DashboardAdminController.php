@@ -4,6 +4,11 @@ namespace Modules\SituationalAwareness\Controllers;
 use App\Core\Audit;use App\Core\Auth;use App\Core\Csrf;use App\Core\Database;use App\Core\HttpException;use App\Core\Request;use App\Core\Session;use App\Core\Settings;use App\Core\Url;use App\Core\View;use Modules\SituationalAwareness\DashboardRepository;use Modules\SituationalAwareness\SourceHealth;
 final class DashboardAdminController
 {
+ public function __construct()
+ {
+  Auth::requirePermission('situational_awareness.manage');
+  if(!Auth::isSystemAdmin())throw new HttpException(403,'Site-wide dashboard administration requires the Site Administration workspace. Use Agency administration for your agency dashboards.');
+ }
  private const TYPES=['image','video','iframe','link','rss'];private const TILE_TYPES=['wind_conditions','utility_outages','river_graph','river_gauges','external','weather_alerts','call_volume','road_closures','agency_activity','active_users','rss_feed','incidents_today','incidents_month','incidents_year','incidents_all'];private const FIT=['cover','contain','fill'];
  public function reviewDeletion():void{$preview=\Modules\SituationalAwareness\DashboardRemoval::preview((int)Request::input('id'));View::renderModule('situational-awareness','delete',compact('preview'));}
  public function deleteDashboard():void{\Modules\SituationalAwareness\DashboardRemoval::guard();Csrf::verify();\Modules\SituationalAwareness\DashboardRemoval::remove((int)Request::input('id'),(string)Request::input('fingerprint'),(string)Request::input('confirmation'),(string)Request::input('reason'));Session::flash('success','Dashboard deleted. Underlying operational records were retained.');Url::redirect('admin/situational-awareness');}
