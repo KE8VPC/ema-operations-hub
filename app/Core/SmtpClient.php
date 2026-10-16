@@ -47,7 +47,8 @@ final class SmtpClient
             $message=implode("\r\n",$headers)."\r\n\r\n".$this->normalize($body);
             $message=preg_replace('/(?m)^\./','..',$message)??$message;
             fwrite($socket,$message."\r\n.\r\n");$this->expect($socket,[250]);
-            $this->command($socket,'QUIT',[221]);
+            // DATA acceptance is final; a failed disconnect must not requeue accepted mail.
+            try{@$this->command($socket,'QUIT',[221]);}catch(\RuntimeException){}
         }finally{fclose($socket);}
     }
 
