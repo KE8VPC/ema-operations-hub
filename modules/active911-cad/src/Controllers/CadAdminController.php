@@ -6,6 +6,11 @@ use App\Core\Audit;use App\Core\Auth;use App\Core\Csrf;use App\Core\Database;use
 
 final class CadAdminController
 {
+ public function __construct()
+ {
+  Auth::requirePermission('active911.manage');
+  if(!Auth::isSystemAdmin())throw new HttpException(403,'Site-wide Active911 administration requires the Site Administration workspace. Use Agency administration for your agency setup.');
+ }
  public function settings():void
  {
   $pdo=Database::connection();$profile=$pdo->query("SELECT * FROM cad_provider_profiles WHERE provider_key='active911' LIMIT 1")->fetch();
