@@ -22,6 +22,10 @@ final class FieldController
 
     public function app(): void
     {
+        $context=\App\Core\FieldBrowserContext::current();
+        if(!$context['scope'])throw new HttpException(409,'Choose an agency workspace before opening offline field assessment.');
+        header('Cache-Control: private, no-store');
+        header('X-OPSHUB-Field-Scope: '.$context['scope']);
         $pdo = Database::connection();
         [$scope, $args] = AgencyScope::incidentSql('i');
         $stmt = $pdo->prepare(
@@ -43,6 +47,17 @@ final class FieldController
         $stmt->execute([Auth::user()['id'], (int) (Auth::user()['organization_id'] ?? 0)]);
         $devices = $stmt->fetchAll();
         View::renderModule('damage-assessment', 'field', compact('incidents', 'devices'));
+    }
+
+    public function context(): void
+    {
+        Auth::requirePermission('damage_assessment.create');Csrf::verify();
+        $context=\App\Core\FieldBrowserContext::current();
+        if(!$context['scope'])throw new HttpException(409,'Choose an agency workspace first.');
+        $q=Database::connection()->prepare("SELECT device_uuid FROM field_devices WHERE user_id=? AND organization_id=? AND status='active' AND revoked_at IS NULL AND offline_authorized_until>NOW() ORDER BY device_uuid LIMIT 500");
+        $q->execute([$context['user_id'],$context['organization_id']]);
+        header('Content-Type: application/json');header('Cache-Control: private, no-store');
+        echo json_encode(['scope'=>$context['scope'],'stamp'=>$context['stamp'],'user_id'=>$context['user_id'],'organization_id'=>$context['organization_id'],'devices'=>$q->fetchAll(\PDO::FETCH_COLUMN)],JSON_THROW_ON_ERROR);
     }
 
     public function sync(): void
@@ -83,6 +98,7 @@ final class FieldController
         $pdo = Database::connection();
         $organizationId = (int) (Auth::user()['organization_id'] ?? 0);
         if ($organizationId <= 0) throw new HttpException(409, 'Choose an agency workspace before synchronizing field records.');
+        if((isset($payload['owner_user_id'])||isset($payload['owner_organization_id']))&&((int)($payload['owner_user_id']??0)!==(int)Auth::user()['id']||(int)($payload['owner_organization_id']??0)!==$organizationId))throw new HttpException(403,'This offline draft belongs to a different account or agency. Reopen its original workspace.');
         $stmt = $pdo->prepare(
             "SELECT * FROM field_devices
              WHERE device_uuid=? AND user_id=? AND organization_id=? AND status='active' AND revoked_at IS NULL
@@ -551,12 +567,11 @@ final class FieldController
     {
         header('Content-Type: application/javascript');
         header('Service-Worker-Allowed: ' . ((string) Config::get('app.base_path', '') ?: '/') . '/');
-        $app = json_encode(Url::to('field-assessment'));
-        echo "const CACHE='ema-field-v5',APP=$app;"
-            . "self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.add(APP))));"
-            . "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ema-field-')&&k!==CACHE).map(k=>caches.delete(k))))));"
-            . "self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match(APP))))});"
-            . "self.addEventListener('sync',e=>{if(e.tag==='damage-sync')e.waitUntil(self.clients.matchAll({includeUncontrolled:true}).then(cs=>cs.forEach(c=>c.postMessage({type:'sync-requested'}))))});";
+        header('Cache-Control: no-store');
+        $app=json_encode(Url::to('field-assessment'),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
+        $cache=json_encode('opshub-field-v6-'.substr(hash('sha256',(string)Config::get('app.base_path','')),0,16));
+        echo "const FIELD_APP=$app,FIELD_CACHE=$cache;\n";
+        readfile(ROOT_PATH.'/public/assets/field-worker.js');
     }
 
     private function durationSettings(): array

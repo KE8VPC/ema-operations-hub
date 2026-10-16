@@ -73,7 +73,7 @@ use App\Core\View;
     </section>
 
     <div class="field-action-bar d-flex flex-column-reverse flex-md-row justify-content-between gap-2 mb-4">
-        <button id="clear-local" type="button" class="btn btn-outline-danger">Remove all local field data</button>
+        <button id="clear-local" type="button" class="btn btn-outline-danger">Remove this workspace’s local drafts</button>
         <div class="d-flex flex-column flex-md-row gap-2"><button id="sync" type="button" class="btn btn-outline-primary">Sync pending</button><button class="btn btn-primary">Save to device queue</button></div>
     </div>
 </form>
@@ -83,6 +83,8 @@ use App\Core\View;
     <div id="queue" class="list-group list-group-flush"><div class="list-group-item text-secondary">Loading local queue…</div></div>
 </div>
 
+<div class="alert alert-secondary mt-3" id="legacy-recovery" hidden><strong>Older unassigned drafts are preserved.</strong> <span id="legacy-count"></span><p class="mb-2">Recovery requires an online check of devices currently enrolled to your account and agency. Only matching-device drafts can be moved; other drafts and photos stay untouched. Confirm ownership before recovering.</p><button type="button" class="btn btn-outline-primary" id="recover-legacy">Review recovery for this account and agency</button><p id="legacy-result" class="mt-2 mb-0"></p></div>
+<script src="<?=View::e(Url::to('public/assets/field-queue.js?v=1'))?>"></script>
 <script>
 (() => {
     'use strict';
@@ -97,11 +99,39 @@ use App\Core\View;
     const locationStatus = document.getElementById('location-status');
     let selectedPhotos = [];
     let db;
-    const open = indexedDB.open('ema-field-assessment', 1);
-    open.onupgradeneeded = event => event.target.result.createObjectStore('records', {keyPath: 'assessment_uuid'});
-    open.onsuccess = event => { db = event.target.result; render(); };
-    open.onerror = () => alert('Offline storage could not be opened. Do not use this device for offline work.');
-    const tx = (mode = 'readonly') => db.transaction('records', mode).objectStore('records');
+    let locked=false;
+    const owner=<?=json_encode(\App\Core\FieldBrowserContext::current(),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR)?>;
+    const guard=()=>{if(locked)throw new Error('Reopen Field assessment in the current workspace. Pending drafts were preserved.');window.OPSHUBFieldContext.check(owner);};
+    function lock(error){
+        locked=true;
+        queue.textContent=error.message||'Reopen this field page in the current workspace. Drafts were preserved.';
+        form.reset();selectedPhotos=[];selectedPhotoList.innerHTML='';selectedPhotoSummary.textContent='';
+        form.querySelectorAll('input,select,textarea,button').forEach(input=>{input.disabled=true;if(input.tagName==='SELECT')input.replaceChildren();});
+        syncButton.disabled=true;document.getElementById('clear-local').disabled=true;badge.textContent='Workspace changed';
+        document.getElementById('legacy-recovery').hidden=true;
+    }
+    addEventListener('opshub-field-context-changed',()=>{try{guard();}catch(error){lock(error);}});
+    (async()=>{try{db=await new OPSHUBFieldQueue(owner,guard).open();await render();const count=await db.legacyCount();document.getElementById('legacy-count').textContent=count+' draft(s) remain in this browser.';document.getElementById('legacy-recovery').hidden=count===0;}catch(error){lock(error);}})();
+    async function onlineContext(){
+        guard();if(!navigator.onLine)throw new Error('Connect online before checking this account and agency. Drafts were preserved.');
+        const body=new FormData();body.append('_csrf',form.elements._csrf.value);
+        const response=await fetch('<?=Url::to('field-assessment/context')?>',{method:'POST',body,credentials:'same-origin',cache:'no-store',redirect:'error'});
+        if(!response.ok)throw new Error('The field session could not be verified. Reopen this page online. Drafts were preserved.');
+        const current=await response.json();guard();
+        if(current.scope!==owner.scope||current.user_id!==owner.user_id||current.organization_id!==owner.organization_id){try{const active=window.OPSHUBFieldContext.read();if(!active||current.stamp>=active.stamp)localStorage.setItem(owner.key,JSON.stringify({...owner,scope:current.scope,user_id:current.user_id,organization_id:current.organization_id,stamp:current.stamp}));window.OPSHUBFieldContext.send();dispatchEvent(new Event('opshub-field-context-changed'));}catch{}lock(new Error('Your account or agency changed. Reopen Field assessment.'));throw new Error('Workspace changed. Drafts were preserved.');}
+        return current;
+    }
+    document.getElementById('recover-legacy').addEventListener('click',async()=>{
+        const result=document.getElementById('legacy-result');
+        try{const current=await onlineContext();const rows=await db.legacyFor(current.devices);guard();
+            if(!rows.length){result.textContent='No older drafts match your currently authorized devices. Other drafts remain preserved; ask an administrator to renew the original device enrollment if needed.';return;}
+            const photos=rows.reduce((n,row)=>n+(Array.isArray(row.photos)?row.photos.length:0),0);
+            if(!confirm('I confirm these '+rows.length+' draft(s), with '+photos+' photo(s), belong to my current account and agency. Recover them into this workspace queue?'))return;
+            await db.recover(rows.map(row=>row.assessment_uuid),current.devices);guard();await render();
+            const remaining=await db.legacyCount();document.getElementById('legacy-count').textContent=remaining+' unassigned draft(s) remain in this browser.';
+            result.textContent=rows.length+' draft(s) recovered with their photos and identifiers. Review before synchronizing. Other legacy drafts were preserved.';
+        }catch(error){result.textContent='Recovery stopped. Legacy drafts were preserved. '+error.message;}
+    });
     const uuid = () => crypto.randomUUID();
     const hash = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).map(byte => byte.toString(16).padStart(2, '0')).join('');
     const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[character]));
@@ -112,6 +142,7 @@ use App\Core\View;
         return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     };
     const setAssessmentLocation = (latitude, longitude, accuracy, source, capturedAt, message) => {
+        guard();
         form.elements.latitude.value = Number(latitude).toFixed(7);
         form.elements.longitude.value = Number(longitude).toFixed(7);
         form.elements.gps_accuracy_meters.value = accuracy === null || accuracy === '' ? '' : Number(accuracy).toFixed(2);
@@ -135,11 +166,12 @@ use App\Core\View;
             }marker+=2+length;
         }return null;
     };
-    function all() { return new Promise((resolve, reject) => { const request = tx().getAll(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
-    function get(id) { return new Promise((resolve, reject) => { const request = tx().get(id); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
-    function put(value) { return new Promise((resolve, reject) => { const request = tx('readwrite').put(value); request.onsuccess = resolve; request.onerror = () => reject(request.error); }); }
-    function remove(id) { return new Promise((resolve, reject) => { const request = tx('readwrite').delete(id); request.onsuccess = resolve; request.onerror = () => reject(request.error); }); }
+    function all(){return db.all();}
+    function get(id){return db.get(id);}
+    function put(value){return db.put(value);}
+    function remove(id){return db.remove(id);}
     function renderSelectedPhotos() {
+        guard();
         const totalBytes = selectedPhotos.reduce((total, item) => total + item.file.size, 0);
         selectedPhotoSummary.textContent = selectedPhotos.length ? `${selectedPhotos.length} photo(s) selected · ${(totalBytes / 1048576).toFixed(1)} MB total` : 'No photos selected.';
         selectedPhotoList.hidden = selectedPhotos.length === 0;
@@ -173,7 +205,7 @@ use App\Core\View;
         if (category) selectedPhotos[Number(category.dataset.photoCategory)].view_category = category.value;
     });
     async function render() {
-        const rows = await all();
+        const rows = await all();guard();
         const pending = rows.filter(row => row.sync_status !== 'synced').length;
         badge.textContent = pending + ' pending';
         badge.className = 'badge text-bg-' + (pending ? 'warning' : 'success');
@@ -232,7 +264,9 @@ use App\Core\View;
             location_source: item.location_source==='photo_exif'?'photo_exif':formData.get('location_source'),
             gps_accuracy_meters: item.location_source==='photo_exif'?'':rounded(formData.get('gps_accuracy_meters'),2),
         }));
+        guard();
         const record = {
+            owner_user_id:owner.user_id,owner_organization_id:owner.organization_id,owner_scope:owner.scope,
             assessment_uuid: id, device_uuid: selectedDevice, incident_id: Number(selectedIncident), record_version: 1,
             status: formData.get('status'), assessment_type: formData.get('assessment_type'), severity: formData.get('severity'),
             address: formData.get('address'), location_description: formData.get('location_description'), latitude,
@@ -257,6 +291,7 @@ use App\Core\View;
         if (!navigator.onLine || !db || syncButton.disabled) return;
         syncButton.disabled = true;
         syncButton.textContent = 'Synchronizing…';
+        try{await onlineContext();
         for (const record of await all()) {
             if (!['pending', 'error', 'syncing'].includes(record.sync_status)) continue;
             record.sync_status = 'syncing';
@@ -273,6 +308,7 @@ use App\Core\View;
             record.photos.forEach((photo, index) => formData.append('photos[]', photo, photo.name || `field-${index}.jpg`));
             try {
                 const response = await fetch('<?= Url::to('field-assessment/sync') ?>', {method: 'POST', body: formData, credentials: 'same-origin'});
+                guard();
                 const contentType = response.headers.get('content-type') || '';
                 const result = contentType.includes('json')
                     ? await response.json()
@@ -290,9 +326,9 @@ use App\Core\View;
                 await put(record);
             }
         }
-        syncButton.disabled = false;
+        guard();syncButton.disabled = false;
         syncButton.textContent = 'Sync pending';
-        await render();
+        await render();}catch(error){try{guard();syncButton.disabled=false;syncButton.textContent='Sync pending';network.textContent=error.message;}catch(changed){lock(changed);}}
     }
     syncButton.addEventListener('click', syncAll);
     document.getElementById('gps').addEventListener('click', () => {
@@ -303,12 +339,11 @@ use App\Core\View;
     ['latitude','longitude'].forEach(name=>form.elements[name].addEventListener('input',()=>{if(form.elements.latitude.value!==''&&form.elements.longitude.value!==''){form.elements.location_source.value='manual';form.elements.location_captured_at.value=localDateTime(Date.now());locationStatus.className='alert alert-warning py-2 mb-0';locationStatus.textContent='Coordinates were entered or edited manually. Verify them before synchronization.';}}));
     document.getElementById('clear-local').addEventListener('click', async () => {
         const rows = await all();
-        if (rows.length && !confirm(`Remove ${rows.length} local record(s), including unsynchronized photos? This cannot be recovered.`)) return;
-        db.close();
-        indexedDB.deleteDatabase('ema-field-assessment');
-        location.reload();
+        if (rows.length && !confirm(`Remove ${rows.length} local record(s) from THIS account and agency, including unsynchronized photos? This cannot be recovered.`)) return;
+        await db.clear();
+        await render();
     });
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('<?= Url::to('field-assessment/service-worker.js') ?>', {scope: '<?= Url::to('field-assessment') ?>'}).then(registration => registration.sync && registration.sync.register('damage-sync')).catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('<?= Url::to('field-assessment/service-worker.js') ?>', {scope: '<?= Url::to('field-assessment') ?>'}).then(async registration => {await navigator.serviceWorker.ready;window.OPSHUBFieldContext.send();registration.active?.postMessage({type:'cache-field-shell',scope:owner.scope});return registration.sync && registration.sync.register('damage-sync');}).catch(() => {});
     navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'sync-requested') syncAll(); });
 })();
 </script>

@@ -81,7 +81,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
     <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-compact-2'))?>" rel="stylesheet">
 <link href="<?=View::e(Url::to('public/assets/appearance.css?v=8'))?>" rel="stylesheet">
-<?php require __DIR__.'/app-icons.php'; ?></head>
+<?php require __DIR__.'/app-icons.php'; ?><?php require ROOT_PATH.'/app/Views/partials/field-browser-context.php'; ?></head>
 <body class="bg-body-tertiary app-shell" data-hub-theme="<?=View::e($appearance['theme'])?>" data-hub-layout="<?=View::e($appearance['layout'])?>">
 <a class="visually-hidden-focusable app-skip-link" href="#main-content">Skip to main content</a>
 <div class="app-top-dock">

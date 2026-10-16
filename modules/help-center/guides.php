@@ -363,6 +363,10 @@ return [
     'title' => 'Field assessments and offline work',
     'permission' => 'damage_assessment.view',
     'steps' => [
+      'After an offline-field software update, save any unsaved form work to the local queue and close every pre-update Field assessment tab before changing users. Reopen online after upload. Old running tabs cannot acquire the new context checks in place; do not clear browser storage or delete pending work.',
+      'Offline drafts are separated by the signed-in user and active agency. Open the field page online in the correct workspace before leaving connectivity. Switching accounts or agencies locks older field tabs without deleting pending drafts or photos. Reopen the matching account and agency to continue.',
+      'Older unassigned drafts stay outside the normal queue. Use Review recovery while online: OPSHUB checks currently active device enrollment for your account and agency. Confirm ownership before moving matching drafts; other drafts remain untouched. Recovery keeps photos, timestamps and retry identifiers. A duplicate destination stops the move without overwriting either copy.',
+      'Queue separation is not encryption. Use an agency-controlled, screen-locked device and separate browser profiles for different operators when practical. Clearing the current workspace queue removes only its local copies; never clear pending work before successful synchronization.',
       'Choose the incident first. Every assessment belongs to that incident and remains visible only to people allowed to work with that incident and its agency.',
       'Start as Draft while collecting observations. Choose Submit for review only when the address, location, damage details, and notes are ready for an authorized reviewer.',
       'Enter the location that was observed or confirmed. GPS coordinates can help, but a missing coordinate, a broad address, or a map fallback is not a verified location.',
