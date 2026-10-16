@@ -46,10 +46,10 @@ final class EmailManager
             try{
                 $recipient=$row['user_id']?(int)$row['user_id']:null;
                 if(!IncidentNotificationAccess::allows($recipient,$row['recipient_email'],$row['category'],$row['dedupe_key']) || !AgencyModules::notificationAllowed($recipient,$row['category'],$row['dedupe_key']) || (IncidentNotificationAccess::applies($row['category'])&&!self::preference((int)$recipient,$row['category']))){
-                    $pdo->prepare("UPDATE email_queue SET status='cancelled',locked_at=NULL,last_error='Recipient access, notification preference or source availability changed',updated_at=NOW() WHERE id=?")->execute([$row['id']]);continue;
+                    $pdo->prepare("UPDATE email_queue SET status='cancelled',locked_at=NULL,last_error='Recipient access, notification preference or source availability changed',updated_at=NOW() WHERE id=? AND status='sending' AND attempts=?")->execute([$row['id'],(int)$row['attempts']+1]);continue;
                 }
-                $client->send($config,$row['recipient_email'],$row['recipient_name']??'',$row['subject'],$row['text_body'],$row['html_body']);$pdo->prepare("UPDATE email_queue SET status='sent',sent_at=NOW(),locked_at=NULL,last_error=NULL,updated_at=NOW() WHERE id=?")->execute([$row['id']]);$sent++;}
-            catch(\Throwable $e){$errors++;ErrorHandler::log($e,'email-queue');$attempts=(int)$row['attempts']+1;$status=$attempts>=5?'failed':'queued';$delay=min(3600,60*(2**min(5,$attempts)));$pdo->prepare("UPDATE email_queue SET status=?,available_at=DATE_ADD(NOW(),INTERVAL ? SECOND),locked_at=NULL,last_error=?,updated_at=NOW() WHERE id=?")->execute([$status,$delay,mb_substr($e->getMessage(),0,1000),$row['id']]);}
+                $client->send($config,$row['recipient_email'],$row['recipient_name']??'',$row['subject'],$row['text_body'],$row['html_body']);$pdo->prepare("UPDATE email_queue SET status='sent',sent_at=NOW(),locked_at=NULL,last_error=NULL,updated_at=NOW() WHERE id=? AND status='sending' AND attempts=?")->execute([$row['id'],(int)$row['attempts']+1]);$sent++;}
+            catch(\Throwable $e){$errors++;ErrorHandler::log($e,'email-queue');$attempts=(int)$row['attempts']+1;$status=$attempts>=5?'failed':'queued';$delay=min(3600,60*(2**min(5,$attempts)));$pdo->prepare("UPDATE email_queue SET status=?,available_at=DATE_ADD(NOW(),INTERVAL ? SECOND),locked_at=NULL,last_error=?,updated_at=NOW() WHERE id=? AND status='sending' AND attempts=?")->execute([$status,$delay,mb_substr($e->getMessage(),0,1000),$row['id'],$attempts]);}
         }
         return ['message'=>'Email queue processed.','sent'=>$sent,'errors'=>$errors,'waiting'=>(int)$pdo->query("SELECT COUNT(*) FROM email_queue WHERE status='queued'")->fetchColumn()];
     }
