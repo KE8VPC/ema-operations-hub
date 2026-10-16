@@ -2,13 +2,13 @@
 declare(strict_types=1);
 namespace App\Core {
  class Auth {public static function can($p){return true;}public static function isSystemAdmin(){return true;}}
- class ModuleRegistry {public static function enabled(){return [];}}
+ class ModuleRegistry {public static function enabled(){return [];}public static function available(){return [];}}
  class Url {public static function to($p){return '/EOCHUB/'.$p;}}
  class View {public static function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}}
  class Csrf {public static function field(){return '<input type="hidden" name="_csrf" value="fixture">';}}
 }
 namespace {
-$root=dirname(__DIR__,2);$checks=0;
+$root=dirname(__DIR__,2);define('ROOT_PATH',$root);require $root.'/modules/operational-map/src/MapInitialView.php';$checks=0;$settings=[];
 function check($ok,$label){global $checks;if(!$ok)throw new RuntimeException($label);$checks++;}
 foreach(['incidents','public','facilities','gis','sar','combined'] as $workspace){$renderFeatures=[];$facilities=[];$incidents=[];$damageAssessments=[];$weatherAlerts=['features'=>[]];$ohgoTraffic=['features'=>[]];$sarIncidents=[];$sarIncidentId=0;$gisSources=[];$mapPayload='{}';$facilityEditBase='';ob_start();require $root.'/modules/operational-map/Views/index.php';$html=ob_get_clean();check(str_contains($html,'Add road closure')===in_array($workspace,['incidents','public'],true),'Scoped closure button '.$workspace);}
 ob_start();require $root.'/modules/operational-map/Views/hub.php';$html=ob_get_clean();check(!str_contains($html,'Manage road closures'),'Maps landing no closure management');

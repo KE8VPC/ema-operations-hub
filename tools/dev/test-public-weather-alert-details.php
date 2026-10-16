@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Core {
  final class Auth {public static function check():bool{return false;}}
+ final class ModuleRegistry {public static function enabled():array{return [];}public static function available():array{return [];}}
  final class Url {public static function to(string $path):string{return '/ema/'.$path;}}
  final class View {public static function e(mixed $value):string{return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');}}
 }
