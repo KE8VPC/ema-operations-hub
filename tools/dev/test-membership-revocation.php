@@ -26,6 +26,12 @@ namespace {
  $count=0;$check=static function(bool $ok,string $label)use(&$count):void{if(!$ok)throw new RuntimeException($label);$count++;};
  // Auth::refresh models a new PHP request after persistent database changes.
  $context=static function(int $agency):void{Session::put('agency_workspace_id',$agency);Session::put('agency_workspace_selected',true);Auth::refresh();};
+ $platform=['modules.manage','scheduler.manage','roles.manage','users.manage','organizations.manage','security.2fa.manage','email.manage','settings.footer','settings.public_home','changelog.manage','audit.view','health.view','incident_config.manage','backups.manage_site'];
+ $insertPermission=$pdo->prepare('INSERT INTO permissions VALUES(?,?)');$assignPermission=$pdo->prepare('INSERT INTO role_permissions VALUES(1,?)');foreach($platform as $i=>$permission){$insertPermission->execute([100+$i,$permission]);$assignPermission->execute([100+$i]);}
+ $context(1);foreach($platform as $permission)$check(!Auth::can($permission),'Polluted agency role cannot grant platform permission '.$permission);
+ $pdo->exec("INSERT INTO users VALUES(8,NULL,'Site operator',1);INSERT INTO user_roles VALUES(8,3)");Session::put('user_id',8);$context(0);foreach($platform as $permission)$check(Auth::can($permission),'Site Administration retains '.$permission);
+ Session::put('agency_workspace_support',true);Session::put('agency_workspace_expires_at',time()+300);$context(1);$check(AgencyWorkspace::support()&&!Auth::isSystemAdmin(),'Support context suppresses platform bypass');foreach($platform as $permission)$check(!Auth::can($permission),'Support cannot inherit polluted platform permission '.$permission);$check(Auth::can('agency_admin.manage')&&(int)Auth::realUser()['id']===8,'Support retains agency administration and real actor');
+ Session::forget('agency_workspace_support');Session::forget('agency_workspace_expires_at');Session::put('user_id',7);
  $context(1);$check(Auth::can('agency_admin.manage'),'Active agency administrator');$check(!Auth::can('roles.manage'),'Platform role permission stripped from agency role');$check(AgencyWorkspace::canManage(1),'Current agency manageable');
  $context(2);$check(!Auth::can('agency_admin.manage'),'Admin role does not follow user to second agency');$check(Auth::can('incidents.view'),'Second agency viewer retained');$check(!AgencyWorkspace::canManage(1),'Cannot manage previous agency');
  $pdo->exec('UPDATE user_organizations SET is_active=0 WHERE organization_id=1');$context(1);
