@@ -10,8 +10,28 @@ final class Auth
  {
   $pdo=Database::connection();$stmt=$pdo->prepare('SELECT u.*,o.name organization_name,r.name role_name FROM users u LEFT JOIN organizations o ON o.id=u.organization_id LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id WHERE LOWER(u.email)=LOWER(?) LIMIT 1');$stmt->execute([trim($email)]);$user=$stmt->fetch()?:null;
   if(!$user||!$user['is_active']||($user['locked_until']&&strtotime($user['locked_until'])>time())||!password_verify($password,$user['password_hash'])){if($user){$lock=date('Y-m-d H:i:s',time()+(int)Config::get('security.lockout_seconds',900));$failure=$pdo->prepare('UPDATE users SET locked_until=CASE WHEN failed_login_attempts+1>=? THEN ? ELSE NULL END,failed_login_attempts=failed_login_attempts+1 WHERE id=?');$failure->bindValue(1,(int)Config::get('security.max_login_attempts',5),\PDO::PARAM_INT);$failure->bindValue(2,$lock);$failure->bindValue(3,(int)$user['id'],\PDO::PARAM_INT);$failure->execute();}Audit::log('auth.login_failed','user',$user['id']??null,['email'=>$email]);self::queueFailedSignInNotice($user);return false;}
-  if(!empty($user['two_factor_enabled'])){TwoFactor::begin($user);Audit::log('auth.two_factor_challenge_started','user',(int)$user['id']);return true;}
-  session_regenerate_id(true);Session::put('user_id',(int)$user['id']);if(!SessionRegistry::register((int)$user['id'])){Session::forget('user_id');Audit::log('auth.session_registration_failed','user',(int)$user['id']);return false;}self::$user=null;$pdo->prepare('UPDATE users SET failed_login_attempts=0,locked_until=NULL,last_login_at=NOW() WHERE id=?')->execute([$user['id']]);Audit::log('auth.login','user',(int)$user['id']);return true;
+  return self::completePasswordAttempt($user);
+ }
+ private static function completePasswordAttempt(array $verified):bool
+ {
+  $pdo=Database::connection();
+  // Keep expensive password verification outside the lock; recheck before granting authority.
+  $pdo->beginTransaction();$sessionChanged=false;
+  try{
+   $q=$pdo->prepare('SELECT * FROM users WHERE id=? FOR UPDATE');$q->execute([$verified['id']]);$current=$q->fetch();
+   if(!$current||!$current['is_active']||($current['locked_until']&&strtotime($current['locked_until'])>time())||!hash_equals((string)$verified['password_hash'],(string)$current['password_hash'])||strcasecmp((string)$verified['email'],(string)$current['email'])!==0){$pdo->rollBack();return false;}
+   $user=array_replace($verified,$current);$twoFactor=!empty($user['two_factor_enabled']);
+   if($twoFactor){$sessionChanged=true;TwoFactor::begin($user);}
+   else{
+    $sessionChanged=true;session_regenerate_id(true);Session::forget('user_id');
+    if(!SessionRegistry::register((int)$user['id'])){$pdo->rollBack();Audit::log('auth.session_registration_failed','user',(int)$user['id']);return false;}
+    $pdo->prepare('UPDATE users SET failed_login_attempts=0,locked_until=NULL,last_login_at=NOW() WHERE id=?')->execute([$user['id']]);
+   }
+   $pdo->commit();
+  }catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();if($sessionChanged){Session::forget('user_id');Session::forget('two_factor_pending');}throw $error;}
+  self::$user=null;
+  if(!$twoFactor)Session::put('user_id',(int)$user['id']);
+  Audit::log($twoFactor?'auth.two_factor_challenge_started':'auth.login','user',(int)$user['id']);return true;
  }
  private static function queueFailedSignInNotice(?array $user):void
  {

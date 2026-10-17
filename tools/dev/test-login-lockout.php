@@ -12,7 +12,8 @@ namespace App\Core {
 }
 namespace {
  use App\Core\{Auth,Database};require dirname(__DIR__,2).'/app/Core/Auth.php';
- $pdo=new \Pdo\Sqlite('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);Database::$pdo=$pdo;
+ final class FixturePdo extends \Pdo\Sqlite {public function prepare(string $sql,array $options=[]):\PDOStatement|false{return parent::prepare(str_replace(' FOR UPDATE','',$sql),$options);}}
+ $pdo=new FixturePdo('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);Database::$pdo=$pdo;
  $pdo->exec('CREATE TABLE users(id INT,email TEXT,name TEXT,organization_id INT,is_active INT,password_hash TEXT,locked_until TEXT,failed_login_attempts INT,email_verified_at TEXT);CREATE TABLE organizations(id INT,name TEXT);CREATE TABLE user_roles(user_id INT,role_id INT);CREATE TABLE roles(id INT,name TEXT)');
  $pdo->prepare('INSERT INTO users VALUES(1,?,?,NULL,1,?,NULL,0,NULL)')->execute(['test@example.invalid','Fixture',password_hash('Fictional-long-password',PASSWORD_DEFAULT)]);
  $n=0;for($i=1;$i<=5;$i++){if(Auth::attempt('test@example.invalid','wrong'))throw new RuntimeException('Wrong password accepted');$r=$pdo->query('SELECT * FROM users')->fetch();if((int)$r['failed_login_attempts']!==$i||($i<5&&$r['locked_until']!==null)||($i===5&&strtotime($r['locked_until'])<=time()))throw new RuntimeException('Sequential lock threshold failed');$n++;}

@@ -14,7 +14,8 @@ namespace App\Core {
 namespace {
  use App\Core\{Auth,Database,Session,SessionRegistry,Transition,TwoFactor};
  require dirname(__DIR__,2).'/app/Core/Auth.php';
- $pdo=new \Pdo\Sqlite('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);$pdo->createFunction('NOW',static fn()=>date('Y-m-d H:i:s'));Database::$pdo=$pdo;
+ final class FixturePdo extends \Pdo\Sqlite {public function prepare(string $sql,array $options=[]):\PDOStatement|false{return parent::prepare(str_replace(' FOR UPDATE','',$sql),$options);}}
+ $pdo=new FixturePdo('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);$pdo->createFunction('NOW',static fn()=>date('Y-m-d H:i:s'));Database::$pdo=$pdo;
  $pdo->exec('CREATE TABLE users(id INT,email TEXT,name TEXT,organization_id INT,is_active INT,password_hash TEXT,locked_until TEXT,failed_login_attempts INT,email_verified_at TEXT,last_login_at TEXT,two_factor_enabled INT);CREATE TABLE organizations(id INT,name TEXT);CREATE TABLE user_roles(user_id INT,role_id INT);CREATE TABLE roles(id INT,name TEXT)');
  $hash=password_hash('Fictional-old-password',PASSWORD_DEFAULT);$new=password_hash('Fictional-new-password',PASSWORD_DEFAULT);$insert=$pdo->prepare("INSERT INTO users VALUES(1,'test@example.invalid','Fixture',NULL,1,?,NULL,0,NULL,NULL,0)");
  foreach(['unchanged','password_changed','2fa_enabled','deactivated','locked'] as $kind){
