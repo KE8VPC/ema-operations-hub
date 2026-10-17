@@ -92,7 +92,23 @@ final class EmailController
     public function forgot():void{View::render('auth/forgot-password',[],'guest');}
     public function requestRecovery():void
     {
-        Csrf::verify();$email=strtolower(trim((string)Request::input('email')));if(filter_var($email,FILTER_VALIDATE_EMAIL)){$stmt=Database::connection()->prepare('SELECT id,name,email,is_active,email_verified_at FROM users WHERE LOWER(email)=LOWER(?) LIMIT 1');$stmt->execute([$email]);$user=$stmt->fetch();if($user&&$user['is_active']&&$user['email_verified_at']&&EmailManager::enabled()&&$this->tokenAllowed((int)$user['id'],'recovery')){$token=EmailTokens::issue((int)$user['id'],'recovery',60,null,(string)$user['email']);$url=Url::to('reset-password?token='.rawurlencode($token));$this->queueLink($user,'Password recovery',$url,'Use this link within 60 minutes to set a new password. If you did not request recovery, ignore this message.','security','recovery-'.$token);Audit::log('auth.password_recovery_requested','user',(int)$user['id']);}}
+        Csrf::verify();$email=strtolower(trim((string)Request::input('email')));$requested=null;
+        if(filter_var($email,FILTER_VALIDATE_EMAIL)){
+            $pdo=Database::connection();$stmt=$pdo->prepare('SELECT id FROM users WHERE LOWER(email)=LOWER(?) LIMIT 1');$stmt->execute([$email]);$id=$stmt->fetchColumn();
+            if($id){
+                // Serialize the cooldown, token replacement and queue write for this account.
+                $pdo->beginTransaction();
+                try{
+                    $stmt=$pdo->prepare('SELECT id,name,email,is_active,email_verified_at FROM users WHERE id=? FOR UPDATE');$stmt->execute([$id]);$user=$stmt->fetch();
+                    if($user&&strcasecmp((string)$user['email'],$email)===0&&$user['is_active']&&$user['email_verified_at']&&EmailManager::enabled()&&$this->tokenAllowed((int)$user['id'],'recovery')){
+                        $token=EmailTokens::issue((int)$user['id'],'recovery',60,null,(string)$user['email']);$url=Url::to('reset-password?token='.rawurlencode($token));
+                        $this->queueLink($user,'Password recovery',$url,'Use this link within 60 minutes to set a new password. If you did not request recovery, ignore this message.','security','recovery-'.$token);$requested=(int)$user['id'];
+                    }
+                    $pdo->commit();
+                }catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+            }
+        }
+        if($requested)Audit::log('auth.password_recovery_requested','user',$requested);
         Session::flash('success','If that verified active account exists and email delivery is available, a recovery message has been queued.');Url::redirect('login');
     }
     public function reset():void{$token=(string)Request::input('token');$record=EmailTokens::find($token,'recovery');View::render('auth/reset-password',compact('token','record'),'guest');}
