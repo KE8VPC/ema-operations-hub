@@ -26,7 +26,9 @@ namespace {
     try {
         foreach([null,'off','on','1'] as $https) {
             if($https===null)unset($_SERVER['HTTPS']);else $_SERVER['HTTPS']=$https;
+            ini_set('session.cache_limiter','public');
             session_id('');$_SESSION=[];Session::start();
+            $check(session_cache_limiter()==='nocache','Application overrides cacheable hosting session policy');
             $parameters=session_get_cookie_params();
             $check($parameters['secure']===($https==='on'||$https==='1'),'HTTPS cookie flag');
             $check($parameters['httponly']===true,'HttpOnly flag');

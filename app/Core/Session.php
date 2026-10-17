@@ -8,6 +8,8 @@ final class Session
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) return;
+        // Private application responses must not depend on hosting cache defaults.
+        session_cache_limiter('nocache');
         $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
         session_name((string) Config::get('app.session_name', 'county_ema_session'));
         session_set_cookie_params(['lifetime' => 0, 'path' => (string) Config::get('app.base_path', '/') ?: '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
