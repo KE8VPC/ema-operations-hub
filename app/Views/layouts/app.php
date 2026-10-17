@@ -79,7 +79,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
-    <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-compact-2'))?>" rel="stylesheet">
+    <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-compact-3'))?>" rel="stylesheet">
 <link href="<?=View::e(Url::to('public/assets/appearance.css?v=8'))?>" rel="stylesheet">
 <?php require __DIR__.'/app-icons.php'; ?><?php require ROOT_PATH.'/app/Views/partials/field-browser-context.php'; ?></head>
 <body class="bg-body-tertiary app-shell" data-hub-theme="<?=View::e($appearance['theme'])?>" data-hub-layout="<?=View::e($appearance['layout'])?>">
@@ -136,7 +136,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                 </ul>
             <ul class="navbar-nav ms-lg-2">
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle <?=$accountActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span>Account · </span><?=View::e($user['name']??'')?></a>
+                    <a class="nav-link dropdown-toggle app-account-toggle <?=$accountActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="app-account-label"><span class="app-account-prefix">Account ·</span> <?=View::e($user['name']??'')?></span></a>
                     <ul class="dropdown-menu dropdown-menu-lg-end">
                         <li><h2 class="dropdown-header"><?=View::e($user['organization_name']??'No organization')?></h2></li>
                         <li><a class="dropdown-item <?=$accountActive?'active':''?>" href="<?=Url::to('account/security')?>">My security</a></li>
@@ -144,6 +144,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                         <li><hr class="dropdown-divider"></li>
                         <li><form method="post" action="<?=Url::to('logout')?>"><?=Csrf::field()?><button class="dropdown-item" type="submit">Sign out</button></form></li>
                     </ul>
+                </li>
+            </ul>
         </div>
     </div>
 </nav>
