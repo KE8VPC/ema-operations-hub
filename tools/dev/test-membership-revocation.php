@@ -8,10 +8,10 @@ namespace App\Core {
  final class ModuleRegistry {public static function enabled():array{return ['incidents'=>[]];}}
  final class AgencyModules {public static function permissionAllowed(string $p,int $id):bool{return true;}}
  final class AgencyPreview {public static function active():bool{return false;}public static function reset():void{}public static function effectiveUser(array $u):array{return $u;}}
- final class Request {public static bool $post=false;public static function isPost():bool{return self::$post;}}
+ final class Audit {public static function log(string $action,string $entity,?int $id=null,array $details=[]):void{}}
 }
 namespace {
- $root=dirname(__DIR__,2);foreach(['HttpException','AgencyWorkspace','AgencyScope','Auth'] as $class)require $root.'/app/Core/'.$class.'.php';
+ $root=dirname(__DIR__,2);foreach(['HttpException','AgencyWorkspace','AgencyScope','Auth','Request','Csrf'] as $class)require $root.'/app/Core/'.$class.'.php';
  use App\Core\{Auth,AgencyWorkspace,AgencyScope,Database,Session,Request,HttpException};
  $pdo=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);Database::$pdo=$pdo;
  $pdo->exec("CREATE TABLE users(id INT,organization_id INT,name TEXT,is_active INT);INSERT INTO users VALUES(7,1,'Member',1);
@@ -32,6 +32,17 @@ namespace {
  $pdo->exec("INSERT INTO users VALUES(8,NULL,'Site operator',1);INSERT INTO user_roles VALUES(8,3)");Session::put('user_id',8);$context(0);foreach($platform as $permission)$check(Auth::can($permission),'Site Administration retains '.$permission);
  Session::put('agency_workspace_support',true);Session::put('agency_workspace_expires_at',time()+300);$context(1);$check(AgencyWorkspace::support()&&!Auth::isSystemAdmin(),'Support context suppresses platform bypass');foreach($platform as $permission)$check(!Auth::can($permission),'Support cannot inherit polluted platform permission '.$permission);$check(Auth::can('agency_admin.manage')&&(int)Auth::realUser()['id']===8,'Support retains agency administration and real actor');
  Session::forget('agency_workspace_support');Session::forget('agency_workspace_expires_at');Session::put('user_id',7);
+ // Real workspace switching invalidates forms from the prior agency, including
+ // the switch back to an agency whose old page is still open in another tab.
+ $context(1);$tokenA=App\Core\Csrf::token();AgencyWorkspace::switchTo(2);$tokenB=App\Core\Csrf::token();
+ $check(strlen($tokenB)===64&&ctype_xdigit($tokenB)&&$tokenA!==$tokenB,'Agency switch generates a fresh form token');
+ $rejectToken=static function(array $post,array $get=[])use($check):void{$_POST=$post;$_GET=$get;try{App\Core\Csrf::verify();throw new RuntimeException('Stale form token accepted');}catch(HttpException $e){$check($e->status===419,'Invalid context token rejected');}};
+ $rejectToken(['_csrf'=>$tokenA]);$rejectToken([]);$rejectToken(['_csrf'=>'']);
+ $_POST=['_csrf'=>$tokenB];$_GET=[];App\Core\Csrf::verify();$check(true,'Current agency token accepted');
+ $rejectToken(['_csrf'=>$tokenA],['_csrf'=>$tokenB]);
+ AgencyWorkspace::switchTo(1);$freshA=App\Core\Csrf::token();$check($freshA!==$tokenA&&$freshA!==$tokenB,'Returning to an agency does not revive previous form tokens');
+ $rejectToken(['_csrf'=>$tokenA]);$rejectToken(['_csrf'=>$tokenB]);
+ $_POST=['_csrf'=>$freshA];$_GET=[];App\Core\Csrf::verify();$check(true,'New token after return accepted');$_POST=[];
  $context(1);$check(Auth::can('agency_admin.manage'),'Active agency administrator');$check(!Auth::can('roles.manage'),'Platform role permission stripped from agency role');$check(AgencyWorkspace::canManage(1),'Current agency manageable');
  $context(2);$check(!Auth::can('agency_admin.manage'),'Admin role does not follow user to second agency');$check(Auth::can('incidents.view'),'Second agency viewer retained');$check(!AgencyWorkspace::canManage(1),'Cannot manage previous agency');
  $pdo->exec('UPDATE user_organizations SET is_active=0 WHERE organization_id=1');$context(1);
@@ -40,8 +51,8 @@ namespace {
  $context(2);$check(Auth::can('incidents.view'),'Other active membership remains usable');
  $pdo->exec('UPDATE organizations SET is_active=0 WHERE id=2');$context(2);$check((Auth::user()['organization_id']??null)===null,'Inactive agency clears effective context');$check(!Auth::can('incidents.view'),'Inactive agency permission denied');
  $pdo->exec('UPDATE organizations SET is_active=1;UPDATE user_organizations SET is_active=1');
- $context(1);Request::$post=true;$pdo->exec('DELETE FROM user_organizations WHERE organization_id=1');Auth::refresh();
- try{AgencyWorkspace::guard('/agency-admin');throw new RuntimeException('Stale form accepted');}catch(HttpException $e){$check($e->status===409,'Stale POST after membership removal fails closed');}Request::$post=false;
+ $context(1);$_SERVER['REQUEST_METHOD']='POST';$pdo->exec('DELETE FROM user_organizations WHERE organization_id=1');Auth::refresh();
+ try{AgencyWorkspace::guard('/agency-admin');throw new RuntimeException('Stale form accepted');}catch(HttpException $e){$check($e->status===409,'Stale POST after membership removal fails closed');}$_SERVER['REQUEST_METHOD']='GET';
  $pdo->exec('UPDATE users SET is_active=0');Auth::refresh();$check(Auth::user()===null,'Inactive account loses authenticated identity despite valid session adapter');
  echo "$count membership revocation checks passed (real Auth/AgencyWorkspace/AgencyScope; SQLite, session/module adapters).\n";
 }
