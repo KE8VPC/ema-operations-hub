@@ -44,7 +44,7 @@ final class SafetyReferenceController
         $stmt=$pdo->prepare('SELECT v.*,u.name verifier_name FROM safety_reference_verifications v JOIN users u ON u.id=v.verified_by WHERE v.safety_reference_id=? ORDER BY v.verified_at DESC LIMIT 20');$stmt->execute([$id]);$verifications=$stmt->fetchAll();
         [$scope,$args]=AgencyScope::incidentSql('i');
         $stmt=$pdo->prepare("SELECT i.id,i.organization_id,i.is_restricted,i.incident_number,i.name,sri.link_note,sri.linked_at FROM safety_reference_incidents sri JOIN incidents i ON i.id=sri.incident_id WHERE sri.safety_reference_id=? AND $scope ORDER BY sri.linked_at DESC");$stmt->execute([$id,...$args]);$linkedIncidents=array_values(array_filter($stmt->fetchAll(),fn(array $incident):bool=>!$incident['is_restricted']||AgencyScope::canViewRestricted((int)$incident['organization_id'])));
-        $availableIncidents=[];if(Auth::can('safety_references.link')){$stmt=$pdo->prepare("SELECT i.id,i.organization_id,i.is_restricted,i.incident_number,i.name FROM incidents i WHERE $scope ORDER BY i.opened_at DESC LIMIT 100");$stmt->execute($args);$availableIncidents=array_values(array_filter($stmt->fetchAll(),fn(array $incident):bool=>!$incident['is_restricted']||AgencyScope::canViewRestricted((int)$incident['organization_id'])));}
+        $availableIncidents=[];if(Auth::can('safety_references.link')){$stmt=$pdo->prepare("SELECT i.id,i.organization_id,i.is_restricted,i.incident_number,i.name FROM incidents i WHERE $scope ORDER BY i.opened_at DESC LIMIT 100");$stmt->execute($args);$availableIncidents=array_values(array_filter($stmt->fetchAll(),fn(array $incident):bool=>(!$incident['is_restricted']||AgencyScope::canViewRestricted((int)$incident['organization_id']))&&AgencyScope::incidentCan((int)$incident['id'],'collaborate')));}
         View::renderModule('safety-references','show',compact('reference','verifications','linkedIncidents','availableIncidents'));
     }
 
@@ -101,14 +101,14 @@ final class SafetyReferenceController
 
     public function link():void
     {
-        Csrf::verify();$referenceId=(int)Request::input('reference_id');$incidentId=(int)Request::input('incident_id');$this->requireVisibleIncident($incidentId);$note=$this->text('link_note',500);
+        Auth::requirePermission('safety_references.link');Csrf::verify();$referenceId=(int)Request::input('reference_id');$incidentId=(int)Request::input('incident_id');$this->requireVisibleIncident($incidentId,true);$note=$this->text('link_note',500);
         $stmt=Database::connection()->prepare("SELECT COUNT(*) FROM safety_references r JOIN safety_reference_catalogs c ON c.id=r.catalog_id WHERE r.id=? AND r.is_enabled=1 AND c.is_enabled=1 AND r.source_status NOT IN ('withdrawn','superseded')");$stmt->execute([$referenceId]);if(!(int)$stmt->fetchColumn())throw new HttpException(422,'Only enabled, non-withdrawn references can be linked.');
         Database::connection()->prepare('INSERT INTO safety_reference_incidents(safety_reference_id,incident_id,linked_by,link_note,linked_at) VALUES(?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE linked_by=VALUES(linked_by),link_note=VALUES(link_note),linked_at=NOW()')->execute([$referenceId,$incidentId,(int)Auth::user()['id'],$note]);Audit::log('safety_reference.linked','incident',$incidentId,['safety_reference_id'=>$referenceId]);Session::flash('success','Safety reference linked to the incident.');Url::redirect('safety-references/view?id='.$referenceId);
     }
 
     public function unlink():void
     {
-        Csrf::verify();$referenceId=(int)Request::input('reference_id');$incidentId=(int)Request::input('incident_id');$this->requireVisibleIncident($incidentId);Database::connection()->prepare('DELETE FROM safety_reference_incidents WHERE safety_reference_id=? AND incident_id=?')->execute([$referenceId,$incidentId]);Audit::log('safety_reference.unlinked','incident',$incidentId,['safety_reference_id'=>$referenceId]);Session::flash('success','Safety reference unlinked.');Url::redirect('safety-references/view?id='.$referenceId);
+        Auth::requirePermission('safety_references.link');Csrf::verify();$referenceId=(int)Request::input('reference_id');$incidentId=(int)Request::input('incident_id');$this->requireVisibleIncident($incidentId,true);Database::connection()->prepare('DELETE FROM safety_reference_incidents WHERE safety_reference_id=? AND incident_id=?')->execute([$referenceId,$incidentId]);Audit::log('safety_reference.unlinked','incident',$incidentId,['safety_reference_id'=>$referenceId]);Session::flash('success','Safety reference unlinked.');Url::redirect('safety-references/view?id='.$referenceId);
     }
 
     public function export():void
@@ -121,5 +121,5 @@ final class SafetyReferenceController
     private function url(string $key):string{$url=trim((string)Request::input($key));if(strlen($url)>1000||filter_var($url,FILTER_VALIDATE_URL)===false||strtolower((string)parse_url($url,PHP_URL_SCHEME))!=='https')throw new HttpException(422,'Enter a valid HTTPS authoritative-source URL.');return $url;}
     private function date(string $key):?string{$value=trim((string)Request::input($key));if($value==='')return null;$date=\DateTimeImmutable::createFromFormat('!Y-m-d',$value);if(!$date||$date->format('Y-m-d')!==$value)throw new HttpException(422,'Enter a valid publication date.');return $value;}
     private function csvCell(mixed $value):string{return \App\Core\Csv::cell($value,true);}
-    private function requireVisibleIncident(int $incidentId):void{$stmt=Database::connection()->prepare('SELECT organization_id,is_restricted FROM incidents WHERE id=?');$stmt->execute([$incidentId]);$incident=$stmt->fetch();if(!$incident||!AgencyScope::incidentCan($incidentId,'view')||($incident['is_restricted']&&!AgencyScope::canViewRestricted((int)$incident['organization_id'])))throw new HttpException(404,'Incident not found.');}
+    private function requireVisibleIncident(int $incidentId,bool $edit=false):void{$stmt=Database::connection()->prepare('SELECT organization_id,is_restricted FROM incidents WHERE id=?');$stmt->execute([$incidentId]);$incident=$stmt->fetch();if(!$incident||!AgencyScope::incidentCan($incidentId,'view')||($incident['is_restricted']&&!AgencyScope::canViewRestricted((int)$incident['organization_id'])))throw new HttpException(404,'Incident not found.');if($edit&&!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'Incident collaboration access is required to change HazMat references.');}
 }
