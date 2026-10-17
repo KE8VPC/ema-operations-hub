@@ -12,12 +12,13 @@ namespace App\Core {
 namespace {
  define('ROOT_PATH',dirname(__DIR__,2));spl_autoload_register(static function($class){if(str_starts_with($class,'App\\')){$f=ROOT_PATH.'/app/'.str_replace('\\','/',substr($class,4)).'.php';if(is_file($f))require $f;}});
  use App\Core\{Auth,AgencyScope,AgencyWorkspace,Config,Database,Session,SessionRegistry,TwoFactor,Totp,HttpException};
+ function verifyFixtureChallenge(array $pending,string $code,bool $recovery=false):bool{Session::put('two_factor_pending',$pending);return TwoFactor::verifyChallenge($pending,$code,$recovery);}
  Config::load();Config::merge(['app'=>['key'=>bin2hex(random_bytes(32)),'session_name'=>'opshub_security_fixture','base_path'=>'/'],'security'=>['session_lifetime'=>7200]]);
  // Child processes exercise concurrent requests against the same disposable account budget.
  if(($argv[1]??'')==='--attempt-worker'){
   $workerDb=$argv[2]??'';if(!preg_match('/^ema_smoke_security_[a-f0-9]{10}$/D',$workerDb))throw new RuntimeException('Disposable database only');
   Database::$pdo=new PDO('mysql:host=127.0.0.1;port=33317;dbname='.$workerDb,'root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
-  try{echo TwoFactor::verifyChallenge(['user_id'=>1,'email_hash'=>hash('sha256','fixture@example.invalid')],'invalid',true)?'accepted':'failed';}catch(HttpException $e){echo (string)$e->status;}exit;
+  Session::start();try{$workerUser=Database::connection()->query('SELECT * FROM users WHERE id=1')->fetch();TwoFactor::begin($workerUser);echo verifyFixtureChallenge(TwoFactor::pending(),'invalid',true)?'accepted':'failed';}catch(HttpException $e){echo (string)$e->status;}exit;
  }
  $admin=new PDO('mysql:host=127.0.0.1;port=33317;charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$db='ema_smoke_security_'.bin2hex(random_bytes(5));$admin->exec('CREATE DATABASE `'.$db.'`');
  $count=0;$check=static function(bool $ok,string $label)use(&$count):void{if(!$ok)throw new RuntimeException($label);++$count;};
@@ -44,22 +45,22 @@ namespace {
  CREATE TABLE damage_sync_receipts(idempotency_key CHAR(64) PRIMARY KEY,device_id BIGINT,user_id BIGINT,assessment_uuid CHAR(36),response_json TEXT);
  CREATE TABLE damage_assessment_conflicts(id BIGINT AUTO_INCREMENT PRIMARY KEY,assessment_id BIGINT,device_id BIGINT,server_version INT,client_version INT,client_payload TEXT,created_at DATETIME);
  CREATE TABLE damage_assessment_photos(id BIGINT PRIMARY KEY,assessment_id BIGINT,deleted_at DATETIME NULL,stored_name VARCHAR(255));INSERT INTO damage_assessment_photos VALUES(1,1,NULL,'must-not-be-read.jpg');");
-  Session::start();$newSession=static function():void{session_regenerate_id(true);};
+  $pdo->exec("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) NOT NULL DEFAULT 'fixture',ADD COLUMN locked_until DATETIME NULL");Session::start();$newSession=static function():void{session_regenerate_id(true);};
   foreach(['revoked','expired','missing','wrong-user'] as $state){$newSession();$old=session_id();if($state!=='missing'){SessionRegistry::register(1);if($state==='revoked')SessionRegistry::revokeUser(1);if($state==='expired')$pdo->prepare('UPDATE app_sessions SET last_activity_at=DATE_SUB(NOW(),INTERVAL 3 HOUR) WHERE session_id=?')->execute([$old]);}$newSession();$next=session_id();$check(!SessionRegistry::rotate($state==='wrong-user'?2:1,$old),'Reject '.$state.' predecessor');$q=$pdo->prepare('SELECT COUNT(*) FROM app_sessions WHERE session_id=?');$q->execute([$next]);$check((int)$q->fetchColumn()===0,'No successor for '.$state);}
   $newSession();SessionRegistry::register(1);$old=session_id();$check(!SessionRegistry::rotate(1,$old),'Reject identical IDs');$newSession();$check(SessionRegistry::rotate(1,$old),'Active predecessor rotates');$check(SessionRegistry::valid(1),'Successor is valid');$q=$pdo->prepare('SELECT revoked_at FROM app_sessions WHERE session_id=?');$q->execute([$old]);$check((bool)$q->fetchColumn(),'Predecessor retired');$newSession();$check(!SessionRegistry::rotate(1,$old),'Predecessor cannot rotate twice');
   $newSession();SessionRegistry::register(1);$old=session_id();$newSession();SessionRegistry::register(1);$collision=session_id();$pdo->prepare('UPDATE app_sessions SET revoked_at=NOW() WHERE session_id=?')->execute([$collision]);$check(!SessionRegistry::rotate(1,$old),'Collision does not revive successor');$q->execute([$old]);$check($q->fetchColumn()===null,'Collision rolls back predecessor');
   $newSession();Session::put('user_id',1);Session::put('_created',time()-1801);SessionRegistry::register(1);SessionRegistry::revokeUser(1);session_write_close();Session::start();$check(!Session::get('user_id'),'Full aged-session startup cannot revive revoked login');
   $secret=Totp::secret();$pdo->prepare('UPDATE users SET two_factor_secret=? WHERE id=1')->execute([TwoFactor::encrypt($secret)]);
-  $pending=['user_id'=>1,'email_hash'=>hash('sha256','fixture@example.invalid'),'attempts'=>0,'expires'=>time()+300];
-  for($i=0;$i<5;$i++)$check(!TwoFactor::verifyChallenge($pending,'not-a-code'),'Preissued challenge failure '.$i);
-  $code=Totp::at($secret,intdiv(time(),30));$deny(fn()=>TwoFactor::verifyChallenge($pending,$code),429,'Shared budget blocks correct code on another pending challenge');
+  TwoFactor::begin($pdo->query('SELECT * FROM users WHERE id=1')->fetch());$pending=TwoFactor::pending();
+  for($i=0;$i<5;$i++)$check(!verifyFixtureChallenge($pending,'not-a-code'),'Preissued challenge failure '.$i);
+  $code=Totp::at($secret,intdiv(time(),30));$deny(fn()=>verifyFixtureChallenge($pending,$code),429,'Shared budget blocks correct code on another pending challenge');
   $check((int)$pdo->query('SELECT COUNT(*) FROM two_factor_attempts WHERE succeeded=0')->fetchColumn()===5,'Failed attempts committed exactly once');
   $check($pdo->query('SELECT two_factor_last_step FROM users WHERE id=1')->fetchColumn()===null,'Throttled TOTP not consumed');
   Session::put('two_factor_pending',$pending);$check(TwoFactor::pending()!==null,'Throttle does not block pending challenge navigation');TwoFactor::cancelPending();$check(TwoFactor::pending()===null,'Cancellation remains available');
-  $pdo->exec('DELETE FROM two_factor_attempts');$check(TwoFactor::verifyChallenge($pending,$code),'Valid TOTP accepted below budget');$check(!TwoFactor::verifyChallenge($pending,$code),'TOTP replay rejected');
-  $codes=TwoFactor::recoveryCodes(1);$check(TwoFactor::verifyChallenge($pending,$codes[0],true),'Valid recovery accepted');$check(!TwoFactor::verifyChallenge($pending,$codes[0],true),'Recovery replay rejected');
-  $pdo->exec('DELETE FROM two_factor_attempts');for($i=0;$i<5;$i++)TwoFactor::verifyChallenge($pending,'bad');$deny(fn()=>TwoFactor::verifyChallenge($pending,$codes[1],true),429,'Budget protects recovery path');$check(TwoFactor::useRecoveryCode(1,$codes[1]),'Blocked recovery not consumed');
-  $pdo->exec('DELETE FROM two_factor_attempts');for($i=0;$i<4;$i++)TwoFactor::verifyChallenge($pending,'bad');
+  $pdo->exec('DELETE FROM two_factor_attempts');$check(verifyFixtureChallenge($pending,$code),'Valid TOTP accepted below budget');$check(!verifyFixtureChallenge($pending,$code),'TOTP replay rejected');
+  $codes=TwoFactor::recoveryCodes(1);$check(verifyFixtureChallenge($pending,$codes[0],true),'Valid recovery accepted');$check(!verifyFixtureChallenge($pending,$codes[0],true),'Recovery replay rejected');
+  $pdo->exec('DELETE FROM two_factor_attempts');for($i=0;$i<5;$i++)verifyFixtureChallenge($pending,'bad');$deny(fn()=>verifyFixtureChallenge($pending,$codes[1],true),429,'Budget protects recovery path');$check(TwoFactor::useRecoveryCode(1,$codes[1]),'Blocked recovery not consumed');
+  $pdo->exec('DELETE FROM two_factor_attempts');for($i=0;$i<4;$i++)verifyFixtureChallenge($pending,'bad');
   $workers=[];$workerCommand=[PHP_BINARY,'-d','extension_dir=' . ini_get('extension_dir'),'-d','extension=pdo_mysql','-d','extension=sodium',__FILE__,'--attempt-worker',$db];
   for($i=0;$i<2;$i++){$pipes=[];$proc=proc_open($workerCommand,[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);if(!is_resource($proc))throw new RuntimeException('Cannot run concurrent test');fclose($pipes[0]);$workers[]=[$proc,$pipes];}
   $out=[];foreach($workers as [$proc,$pipes]){$out[]=trim(stream_get_contents($pipes[1]));$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);if(proc_close($proc)!==0||$error!=='')throw new RuntimeException('Concurrent worker failed: '.$error);}sort($out);
