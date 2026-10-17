@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Core {
 class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
 class AgencyModules {public static function allows(string $module,int $agency):bool{return true;}}
+class ModuleRegistry {public static function enabled():array{return ['incidents'=>true];}}
 class Audit {public static function log(...$args):void{}}
 class EventBus {public static function publish(...$args):void{}}
 class OperationalNotifications {public static int $count=0;public static function incidentCreated(...$args):void{self::$count++;}}
@@ -13,10 +14,13 @@ class KeywordClassifier {public static function automaticType(...$args):array{re
 class IncidentPriority {public static function resolve(...$args):int{return 1;}}
 }
 namespace {
+require dirname(__DIR__,2).'/app/Core/IncidentAvailability.php';
 require dirname(__DIR__,2).'/modules/active911-cad/src/DispatchParticipation.php';
 require dirname(__DIR__,2).'/modules/active911-cad/src/Active911Importer.php';
 use App\Core\{Database,OperationalNotifications};
-$p=new PDO('mysql:host=127.0.0.1;port=33317;dbname=ema_smoke_final_all_88ebdb60b8','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);Database::$pdo=$p;
+$database=$argv[1]??'';
+if(!preg_match('/^ema_smoke_audit_[a-f0-9]{10}$/D',$database))throw new RuntimeException('Supply a newly created disposable audit database.');
+$p=new PDO('mysql:host=127.0.0.1;port=33317;dbname='.$database,'root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);Database::$pdo=$p;
 foreach([
 'organizations'=>'id INT,name VARCHAR(100),is_active INT,allow_shared_dispatch_incident_creation INT',
 'cad_provider_connections'=>'id INT,organization_id INT,updated_by INT',

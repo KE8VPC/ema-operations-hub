@@ -7,7 +7,9 @@ class AgencyModules {public static function allows(string $module,int $agency):b
 }
 namespace {
 foreach(['CadParser','CadIngest','DispatchCoordinates','DispatchIdentity','RouteResolver','RouteMatch'] as $class)require dirname(__DIR__,2).'/modules/active911-cad/src/'.$class.'.php';
-$p=new PDO('mysql:host=127.0.0.1;port=33317;dbname=ema_smoke_final_all_88ebdb60b8','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);\App\Core\Database::$pdo=$p;
+$database=$argv[1]??'';
+if(!preg_match('/^ema_smoke_audit_[a-f0-9]{10}$/D',$database))throw new RuntimeException('Supply a newly created disposable audit database.');
+$p=new PDO('mysql:host=127.0.0.1;port=33317;dbname='.$database,'root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);\App\Core\Database::$pdo=$p;
 foreach([
 'organizations'=>'id INT,is_active INT,allow_shared_dispatch_incident_creation INT',
 'cad_provider_profiles'=>'id INT,provider_key VARCHAR(100)',
