@@ -247,7 +247,7 @@ final class Active911Importer
     }
     private function get(string $url,string $token,int $maxBytes=0):array{return $this->request($url,'GET',null,$maxBytes,'Authorization: Bearer '.$token,'Accept: application/json');}
     /** Match Active911's documented refresh-token form POST exactly. */
-    private function post(string $url,array $fields):array{return $this->request($url,'POST',http_build_query($fields),0);}
+    private function post(string $url,array $fields):array{return $this->request($url,'POST',http_build_query($fields),2097152);}
     private function request(string $url,string $method,?string $body,int $maxBytes,string ...$headers):array
     {
         $ch=curl_init($url);if($ch===false)throw new \RuntimeException('Unable to initialize an Active911 request.');

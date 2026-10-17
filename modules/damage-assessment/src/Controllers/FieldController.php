@@ -65,7 +65,12 @@ final class FieldController
         header('Content-Type: application/json');
         try {
             Csrf::verify();
-            $payload = json_decode((string) Request::input('payload', ''), true, 64, JSON_THROW_ON_ERROR);
+            $serialized = Request::input('payload', '');
+            if (!is_string($serialized)) throw new HttpException(422, 'Invalid field payload.');
+            // Photos travel separately in multipart uploads, not inside this JSON.
+            if (strlen($serialized) > 1048576) throw new HttpException(413, 'The field record exceeds the 1 MiB synchronization limit. Photos must be uploaded separately.');
+            try { $payload = json_decode($serialized, true, 64, JSON_THROW_ON_ERROR); }
+            catch (\JsonException) { throw new HttpException(422, 'Invalid field payload.'); }
             if (!is_array($payload)) {
                 throw new HttpException(422, 'Invalid field payload.');
             }
