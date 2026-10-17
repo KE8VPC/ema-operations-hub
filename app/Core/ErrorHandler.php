@@ -32,6 +32,16 @@ final class ErrorHandler
     {
         $dir = ROOT_PATH . '/storage/logs'; if (!is_dir($dir)) @mkdir($dir, 0750, true);
         $channel=preg_replace('/[^a-z0-9-]/i','-',strtolower($channel))?:'app';
-        @error_log(sprintf("[%s] %s: %s in %s:%d\n%s\n", date('c'), get_class($e), $e->getMessage(), $e->getFile(), $e->getLine(), $e->getTraceAsString()), 3, $dir . '/'.$channel.'-' . date('Y-m-d') . '.log');
+        @error_log(sprintf("[%s] %s: %s in %s:%d\n%s\n", date('c'), get_class($e), $e->getMessage(), $e->getFile(), $e->getLine(), self::traceWithoutArguments($e)), 3, $dir . '/'.$channel.'-' . date('Y-m-d') . '.log');
+    }
+    private static function traceWithoutArguments(\Throwable $error):string
+    {
+        $lines=[];
+        foreach($error->getTrace() as $index=>$frame){
+            $location=isset($frame['file'])?$frame['file'].'('.(int)($frame['line']??0).'): ':'[internal function]: ';
+            $lines[]='#'.$index.' '.$location.($frame['class']??'').($frame['type']??'').($frame['function']??'{unknown}').'()';
+        }
+        $lines[]='#'.count($lines).' {main}';
+        return implode("\n",$lines);
     }
 }
