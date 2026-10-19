@@ -25,11 +25,13 @@ $alertAreasUrl=$alertAreasUrl??'agency-admin/weather/areas';
  whole.addEventListener('change',()=>{if(whole.checked){manual.value='';codes.value='';list.querySelectorAll('input[data-ugc]').forEach(item=>item.checked=false);}});
  manual.addEventListener('input',syncFromManual);
  state.addEventListener('input',()=>{loaded=[];list.replaceChildren();list.hidden=true;status.textContent='Load the areas for the selected state.';});
- button.addEventListener('click',async()=>{const stateCode=state.value.trim().toUpperCase();if(!/^[A-Z]{2}$/.test(stateCode)){status.textContent='Enter a two-letter state code first.';state.focus();return;}button.disabled=true;status.textContent='Loading official NWS areas…';
+ const loadAreas=async()=>{const stateCode=state.value.trim().toUpperCase();if(!/^[A-Z]{2}$/.test(stateCode)){status.textContent='Enter a two-letter state code first.';return;}button.disabled=true;status.textContent='Loading official NWS counties…';
   try{const url=new URL(<?=json_encode(\App\Core\Url::to($alertAreasUrl))?>,window.location.href);url.searchParams.set('state',stateCode);const org=document.querySelector('input[name="organization_id"]');if(org?.value)url.searchParams.set('organization_id',org.value);const response=await fetch(url,{headers:{Accept:'application/json'},credentials:'same-origin'});const body=await response.json();if(!response.ok)throw new Error(body.error||'NWS area list unavailable.');loaded=Array.isArray(body.areas)?body.areas:[];list.replaceChildren();if(!loaded.length)throw new Error('No counties or zones were returned for that state.');
    let currentType='';for(const area of loaded){if(area.type!==currentType){currentType=area.type;const heading=document.createElement('h3');heading.className='h6 mt-2';heading.textContent=currentType;list.append(heading);}const label=document.createElement('label');label.className='form-check';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.className='form-check-input';checkbox.value=area.id;checkbox.dataset.ugc='1';checkbox.checked=selected().includes(area.id);checkbox.addEventListener('change',syncFromChecks);const text=document.createElement('span');text.className='form-check-label';text.textContent=`${area.name} (${area.id})`;label.append(checkbox,text);list.append(label);}
    list.hidden=false;const chosen=selected();const unmatched=chosen.filter(code=>!loaded.some(area=>area.id===code));status.textContent=unmatched.length?`Loaded ${loaded.length} counties. Saved code(s) not in this state’s current list remain in the manual field: ${unmatched.join(', ')}.`:`Loaded ${loaded.length} official counties.`;
   }catch(error){status.textContent=error.message||'NWS area list unavailable. You can enter UGC codes manually.';}finally{button.disabled=false;}
- });
+ };
+ button.addEventListener('click',loadAreas);
+ loadAreas();
 })();
 </script>

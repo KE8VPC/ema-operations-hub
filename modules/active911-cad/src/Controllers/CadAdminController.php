@@ -10,7 +10,7 @@ final class CadAdminController
  {
   Auth::requirePermission('active911.manage');
   if(!Auth::isSystemAdmin())throw new HttpException(403,'Site-wide Active911 administration requires the Site Administration workspace. Use Agency administration for your agency setup.');
-  if(\App\Core\SingleAgencyMode::enabled())throw new HttpException(404,'Site-wide agency assistance is available only on multi-agency installations. Configure this account in Agency administration.');
+  if(\App\Core\SingleAgencyMode::enabled())Url::redirect('agency-admin/active911');
  }
  public function settings():void
  {

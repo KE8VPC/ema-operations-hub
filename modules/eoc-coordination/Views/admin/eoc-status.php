@@ -7,7 +7,7 @@ $dt=static fn($value):string=>$value?date('Y-m-d\TH:i',strtotime((string)$value)
 ?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
  <div><h1 class="h2">Formal EOC status</h1><p class="text-secondary mb-0">Internal operating posture and explicitly controlled public publication.</p></div>
- <form method="get" action="<?=Url::to('admin/eoc-status')?>"><select class="form-select" name="organization_id" onchange="this.form.submit()"><?php foreach($organizations as $organization):?><option value="<?=$organization['id']?>" <?=$organizationId===(int)$organization['id']?'selected':''?>><?=View::e($organization['name'])?></option><?php endforeach;?></select></form>
+ <?php if(count($organizations)>1):?><form method="get" action="<?=Url::to('admin/eoc-status')?>"><select class="form-select" name="organization_id" onchange="this.form.submit()"><?php foreach($organizations as $organization):?><option value="<?=$organization['id']?>" <?=$organizationId===(int)$organization['id']?'selected':''?>><?=View::e($organization['name'])?></option><?php endforeach;?></select></form><?php elseif($organizations):?><span class="badge text-bg-light border"><?=View::e($organizations[0]['name'])?></span><?php endif;?>
 </div>
 <div class="alert alert-warning"><strong>Authorization boundary:</strong> Weather, incidents, Pager Audio, assessments, and external feeds cannot declare or publish an EOC status. They may support a later recommendation workflow only.</div>
 <?php if($organizationId):?>
