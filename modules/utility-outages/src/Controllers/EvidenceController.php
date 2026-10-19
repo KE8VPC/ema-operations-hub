@@ -8,12 +8,12 @@ final class EvidenceController
  public function __construct(){ModuleRegistry::requireActive('utility-outages');}
  private function org():int
  {
-  $org=Auth::isSystemAdmin()?(int)Request::input('organization_id'):(int)(Auth::user()['organization_id']??0);
+  $org=\App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizationId():(Auth::isSystemAdmin()?(int)Request::input('organization_id'):(int)(Auth::user()['organization_id']??0));
   if($org){$q=Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$q->execute([$org]);if(!$q->fetchColumn()||!AgencyModules::allows('utility-outages',$org))throw new HttpException(403,'Choose an active agency with Utility Power Outages enabled.');}return $org;
  }
  public function index():void
  {
-  $org=$this->org();$organizations=Auth::isSystemAdmin()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];$snapshots=$org?UtilityEvidence::choices($org):[];$targets=[];
+  $org=$this->org();$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];$snapshots=$org?UtilityEvidence::choices($org):[];$targets=[];
   if($org&&Auth::can('utility_outages.manage'))foreach(['incident'=>['incidents','incidents.update','incident_number','name'],'sitrep'=>['situation_reports','sitreps.update','report_number','title'],'eoc'=>['eoc_activations','eoc.manage','activation_number','name']] as $type=>[$table,$permission,$number,$title]){
    $module=$type==='incident'?'incidents':'eoc-coordination';if(!isset(ModuleRegistry::enabled()[$module])||!Auth::can($permission)||!ConfigurationBackup::exists(Database::connection(),$table))continue;
    $q=Database::connection()->prepare("SELECT id,$number number,$title title FROM $table WHERE organization_id=? AND voided_at IS NULL".($type==='sitrep'?" AND workflow_status='draft'":'')." ORDER BY id DESC LIMIT 30");$q->execute([$org]);foreach($q->fetchAll() as $r)try{UtilityEvidence::target($type,(int)$r['id'],true);$targets[]=['value'=>$type.':'.$r['id'],'label'=>($type==='sitrep'?'SITREP':ucfirst($type)).' | '.$r['number'].' | '.$r['title']];}catch(HttpException){}

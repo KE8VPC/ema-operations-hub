@@ -8,13 +8,13 @@ final class UtilityController
  public function __construct(){ModuleRegistry::requireActive('utility-outages');}
  private function org():int
  {
-  $org=Auth::isSystemAdmin()?(int)Request::input('organization_id'):(int)(Auth::user()['organization_id']??0);
+  $org=\App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizationId():(Auth::isSystemAdmin()?(int)Request::input('organization_id'):(int)(Auth::user()['organization_id']??0));
   if(!$org)return 0;$q=Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$q->execute([$org]);
   if(!$q->fetchColumn()||!AgencyModules::allows('utility-outages',$org))throw new HttpException(403,'Choose an active agency with Utility Power Outages enabled.');return $org;
  }
  private function display(bool $settings=false,?array $discovery=null):void
  {
-  $org=$this->org();$organizations=Auth::isSystemAdmin()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
+  $org=$this->org();$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
   $config=$org?Store::settings($org):[];$summary=$org?Store::summary($org):['rows'=>[],'markers'=>[],'total'=>null,'fresh'=>0,'selected'=>0];$manual=[];
   if($org){$q=Database::connection()->prepare('SELECT * FROM utility_manual_observations WHERE organization_id=? ORDER BY observed_at DESC LIMIT 100');$q->execute([$org]);$manual=$q->fetchAll();}
   View::renderModule('utility-outages',$settings?'settings':'index',compact('org','organizations','config','summary','manual','discovery'));
