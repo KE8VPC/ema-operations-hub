@@ -98,7 +98,10 @@ def main():
         try:
             credentials.write_text('[client]\n' + ''.join(k + '=' + quoted(v) + '\n' for k, v in {'host': db['host'], 'port': db.get('port', 3306), 'user': db['user'], 'password': db['password']}.items()))
             with open(stage / 'database.sql', 'wb') as out:
-                subprocess.run([dump, '--defaults-extra-file=' + str(credentials), '--single-transaction', '--skip-lock-tables', '--routines', '--events', '--triggers', '--hex-blob', '--', db['name']], stdout=out, check=True)
+                # Shared-hosting DB users may lack PROCESS and EVENT. OPSHUB
+                # schedules jobs from tables; it does not create native events
+                # or custom tablespaces. Preserve routines and triggers.
+                subprocess.run([dump, '--defaults-extra-file=' + str(credentials), '--single-transaction', '--skip-lock-tables', '--no-tablespaces', '--routines', '--triggers', '--hex-blob', '--', db['name']], stdout=out, check=True)
         finally:
             credentials.unlink(missing_ok=True)
         if (stage / 'database.sql').stat().st_size == 0:

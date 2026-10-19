@@ -53,6 +53,8 @@ class SafetyTests(unittest.TestCase):
                 req['stage'] = str(stage)
                 def fail_dump(args, **kwargs):
                     if '--single-transaction' in args:
+                        self.assertIn('--no-tablespaces', args)
+                        self.assertNotIn('--events', args)
                         raise RuntimeError('simulated backup failure')
                 backup_info = {'db': db, 'non_innodb_tables': []}
                 with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(backup_info).encode()), patch.object(remote.subprocess, 'run', side_effect=fail_dump):
@@ -67,6 +69,8 @@ class SafetyTests(unittest.TestCase):
                 req['stage'] = str(stage)
                 def successful_backup(args, **kwargs):
                     if '--single-transaction' in args:
+                        self.assertIn('--no-tablespaces', args)
+                        self.assertNotIn('--events', args)
                         kwargs['stdout'].write(b'-- synthetic SQL backup\n')
                 with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(backup_info).encode()), patch.object(remote.subprocess, 'run', side_effect=successful_backup):
                     result = call(req)
