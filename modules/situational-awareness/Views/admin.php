@@ -1,6 +1,9 @@
 <?php
 use App\Core\Auth;use App\Core\Csrf;use App\Core\Url;use App\Core\View;
 $d=$selected??null;
+$singleAgencyMode=\App\Core\SingleAgencyMode::enabled();
+$singleAgencyId=$singleAgencyMode?\App\Core\SingleAgencyMode::organizationId():0;
+$singleAgencyName=$organizations[0]['name']??'Agency not configured';
 ?>
 <div class="situational-admin">
 <?php if($d&&Auth::isSystemAdmin()):?><a class="btn btn-outline-danger mb-3" href="<?=Url::to('admin/situational-awareness/dashboard/delete?id='.(int)$d['id'])?>">Review dashboard deletion</a><?php endif;?>
@@ -176,6 +179,7 @@ $d=$selected??null;
 <?php unset($gaugeTile);require __DIR__.'/gauge-selector.php';?>
 <div class="col-md-4" data-tile-setting="organization" hidden>
 <label class="form-label">Organization scope</label>
+<?php if($singleAgencyMode):?><p class="form-control-plaintext mb-0"><?=View::e($singleAgencyName)?></p><input type="hidden" name="organization_id" value="<?=$singleAgencyId?>"><?php else:?>
 <select class="form-select" name="organization_id">
 <option value="">Viewer's authorized agencies</option>
 <?php foreach($organizations as $organization):?>
@@ -184,6 +188,7 @@ $d=$selected??null;
 </option>
 <?php endforeach;?>
 </select>
+<?php endif;?>
 </div>
 <div class="col-md-4" data-tile-setting="ranking" hidden>
 <label class="form-label">Ranking period</label>
@@ -216,7 +221,7 @@ $d=$selected??null;
 <label class="form-label">Position</label>
 <input class="form-control" type="number" name="position_number" min="1" max="999" value="<?=count($tiles)+1?>" required>
 </div>
-<div class="col-12" data-tile-setting="organization-help" hidden><div class="form-text">Leaving organization blank follows each viewer's authorized agency scope. Viewers outside a selected agency receive no protected agency data.</div></div>
+<?php if(!$singleAgencyMode):?><div class="col-12" data-tile-setting="organization-help" hidden><div class="form-text">Leaving organization blank follows each viewer's authorized agency scope. Viewers outside a selected agency receive no protected agency data.</div></div><?php endif;?>
 <div class="col-12"><details class="border rounded p-3"><summary class="fw-semibold">Display options</summary><div class="row g-3 mt-1"><div class="col-sm-6 col-lg-4"><label class="form-label">Refresh seconds</label><input class="form-control" type="number" name="refresh_seconds" min="15" max="86400" value="300" required></div><div class="col-sm-6 col-lg-4" data-tile-setting="external-display"><label class="form-label">Rotation seconds</label><input class="form-control" type="number" name="rotation_seconds" min="5" max="86400" value="30" required></div><div class="col-sm-6 col-lg-4" data-tile-setting="external-display"><label class="form-label">Media fit</label><select class="form-select" name="fit_mode"><option value="cover">Cover</option><option value="contain">Contain</option><option value="fill">Fill</option></select></div></div></details></div>
 <div class="col-12 text-end">
 <button class="btn btn-primary">Add tile</button>
@@ -224,7 +229,7 @@ $d=$selected??null;
 </form>
 </div>
 <?php endif;?>
-<?php if($d&&Auth::isSystemAdmin()):?><form class="card shadow-sm mb-4" method="post" action="<?=Url::to('admin/situational-awareness/dashboard/shares')?>"><?=Csrf::field()?><input type="hidden" name="dashboard_id" value="<?=(int)$d['id']?>"><div class="card-header fw-semibold">Share dashboard with agencies</div><div class="card-body"><p class="small text-secondary">Selected agencies can open this dashboard. They cannot edit its site-managed layout or sources.</p><div class="row g-2"><?php foreach($organizations as $organization):?><div class="col-sm-6 col-lg-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="organization_ids[]" value="<?=(int)$organization['id']?>" <?=in_array((int)$organization['id'],$shares??[],true)?'checked':''?>> <span class="form-check-label"><?=View::e($organization['name'])?></span></label></div><?php endforeach;?></div></div><div class="card-footer"><button class="btn btn-outline-primary">Save agency sharing</button></div></form><?php endif;?><?php foreach($tiles as $tile):?>
+<?php if($d&&Auth::isSystemAdmin()&&!$singleAgencyMode):?><form class="card shadow-sm mb-4" method="post" action="<?=Url::to('admin/situational-awareness/dashboard/shares')?>"><?=Csrf::field()?><input type="hidden" name="dashboard_id" value="<?=(int)$d['id']?>"><div class="card-header fw-semibold">Share dashboard with agencies</div><div class="card-body"><p class="small text-secondary">Selected agencies can open this dashboard. They cannot edit its site-managed layout or sources.</p><div class="row g-2"><?php foreach($organizations as $organization):?><div class="col-sm-6 col-lg-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="organization_ids[]" value="<?=(int)$organization['id']?>" <?=in_array((int)$organization['id'],$shares??[],true)?'checked':''?>> <span class="form-check-label"><?=View::e($organization['name'])?></span></label></div><?php endforeach;?></div></div><div class="card-footer"><button class="btn btn-outline-primary">Save agency sharing</button></div></form><?php endif;?><?php foreach($tiles as $tile):?>
 <div class="card shadow-sm mb-3">
 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
 <strong>
@@ -274,6 +279,7 @@ $d=$selected??null;
 </div>
 <?php $gaugeTile=$tile;require __DIR__.'/gauge-selector.php';?>
 <div class="col-md-3" data-tile-setting="organization" hidden><label class="form-label">Organization scope</label>
+<?php if($singleAgencyMode):?><p class="form-control-plaintext mb-0"><?=View::e($singleAgencyName)?></p><input type="hidden" name="organization_id" value="<?=$singleAgencyId?>"><?php else:?>
 <select class="form-select" name="organization_id" aria-label="Organization scope">
 <option value="">Viewer's authorized agencies</option>
 <?php foreach($organizations as $organization):?>
@@ -282,6 +288,7 @@ $d=$selected??null;
 </option>
 <?php endforeach;?>
 </select>
+<?php endif;?>
 </div>
 <div class="col-md-3" data-tile-setting="ranking" hidden><label class="form-label">Ranking period</label>
 <select class="form-select" name="metric_period" aria-label="Ranking period">
@@ -311,7 +318,7 @@ $d=$selected??null;
 <div class="col-md-2"><label class="form-label">Position</label>
 <input class="form-control" type="number" name="position_number" min="1" max="999" value="<?=$tile['position_number']?>" aria-label="Position">
 </div>
-<div class="col-12" data-tile-setting="organization-help" hidden><div class="form-text">Leaving organization blank follows each viewer's authorized agency scope.</div></div>
+<?php if(!$singleAgencyMode):?><div class="col-12" data-tile-setting="organization-help" hidden><div class="form-text">Leaving organization blank follows each viewer's authorized agency scope.</div></div><?php endif;?>
 <div class="col-12"><details class="border rounded p-3"><summary class="fw-semibold">Display options</summary><div class="row g-3 mt-1"><div class="col-sm-6 col-lg-4"><label class="form-label">Refresh seconds</label><input class="form-control" type="number" name="refresh_seconds" min="15" max="86400" value="<?=$tile['refresh_seconds']?>"></div><div class="col-sm-6 col-lg-4" data-tile-setting="external-display"><label class="form-label">Rotation seconds</label><input class="form-control" type="number" name="rotation_seconds" min="5" max="86400" value="<?=$tile['rotation_seconds']?>"></div><div class="col-sm-6 col-lg-4" data-tile-setting="external-display"><label class="form-label">Media fit</label><select class="form-select" name="fit_mode"><?php foreach(['cover','contain','fill'] as $fit):?><option <?=$tile['fit_mode']===$fit?'selected':''?>><?=$fit?></option><?php endforeach;?></select></div></div></details></div>
 <div class="col-12 text-end"><button class="btn btn-outline-primary">Save tile</button></div>
 </form>

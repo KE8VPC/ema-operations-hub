@@ -12,7 +12,7 @@ final class DashboardRemoval
     }
     public static function preview(int $id):array
     {
-        self::guard();$pdo=Database::connection();$q=$pdo->prepare('SELECT * FROM situational_dashboards WHERE id=?');$q->execute([$id]);$dashboard=$q->fetch();if(!$dashboard)throw new HttpException(404,'Dashboard not found.');
+        self::guard();$pdo=Database::connection();$q=$pdo->prepare('SELECT * FROM situational_dashboards WHERE id=?');$q->execute([$id]);$dashboard=$q->fetch();if(!$dashboard)throw new HttpException(404,'Dashboard not found.');self::guardAgencyScope($dashboard);
         $q=$pdo->prepare('SELECT * FROM situational_dashboard_tiles WHERE dashboard_id=? ORDER BY id');$q->execute([$id]);$tiles=$q->fetchAll();
         $q=$pdo->prepare('SELECT s.* FROM situational_dashboard_sources s JOIN situational_dashboard_tiles t ON t.id=s.tile_id WHERE t.dashboard_id=? ORDER BY s.id');$q->execute([$id]);$sources=$q->fetchAll();
         $q=$pdo->prepare('SELECT * FROM situational_dashboard_agency_shares WHERE dashboard_id=? ORDER BY organization_id');$q->execute([$id]);$shares=$q->fetchAll();
@@ -28,7 +28,7 @@ final class DashboardRemoval
         self::guard();if($confirmation!=='DELETE')throw new HttpException(422,'Type DELETE to confirm.');$reason=trim($reason);if($reason===''||mb_strlen($reason)>1000)throw new HttpException(422,'Enter a reason, up to 1000 characters.');
         $pdo=Database::connection();$pdo->beginTransaction();
         try{
-            $q=$pdo->prepare('SELECT id FROM situational_dashboards WHERE id=? FOR UPDATE');$q->execute([$id]);if(!$q->fetchColumn())throw new HttpException(404,'Dashboard not found.');
+            $q=$pdo->prepare('SELECT * FROM situational_dashboards WHERE id=? FOR UPDATE');$q->execute([$id]);$dashboard=$q->fetch();if(!$dashboard)throw new HttpException(404,'Dashboard not found.');self::guardAgencyScope($dashboard);
             $q=$pdo->prepare('SELECT id FROM situational_dashboard_tiles WHERE dashboard_id=? ORDER BY id FOR UPDATE');$q->execute([$id]);$q->fetchAll();
             $q=$pdo->prepare('SELECT s.id FROM situational_dashboard_sources s JOIN situational_dashboard_tiles t ON t.id=s.tile_id WHERE t.dashboard_id=? ORDER BY s.id FOR UPDATE');$q->execute([$id]);$q->fetchAll();
             $q=$pdo->prepare('SELECT organization_id FROM situational_dashboard_agency_shares WHERE dashboard_id=? FOR UPDATE');$q->execute([$id]);$q->fetchAll();
@@ -40,4 +40,5 @@ final class DashboardRemoval
             Audit::log('situational_dashboard.administrative_deleted','situational_dashboard',$id,['name'=>$p['dashboard']['name'],'owner_organization_id'=>$p['dashboard']['owner_organization_id'],'tiles'=>$p['tiles'],'sources'=>$p['sources'],'shares'=>$p['shares'],'settings'=>$p['settings'],'reason'=>$reason]);$pdo->commit();
         }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
     }
+    private static function guardAgencyScope(array $dashboard):void{if(\App\Core\SingleAgencyMode::enabled()){$org=\App\Core\SingleAgencyMode::organizationId();if(!empty($dashboard['owner_organization_id'])&&(int)$dashboard['owner_organization_id']!==$org)throw new HttpException(404,'Dashboard not found.');}}
 }
