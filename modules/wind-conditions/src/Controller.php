@@ -7,12 +7,12 @@ final class Controller
  public function __construct(){ModuleRegistry::requireActive('wind-conditions');if(!\App\Core\ConfigurationBackup::exists(Database::connection(),'wind_readings'))throw new HttpException(409,'Apply the Wind and conditions migration through the Weather module in System Updates first.');}
  private function org(bool $required=true):int
  {
-  $org=Auth::isSystemAdmin()?(int)Request::input('organization_id'):(int)(Auth::user()['organization_id']??0);if(!$org&&!$required)return 0;
+  $org=\App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizationId():(Auth::isSystemAdmin()?(int)Request::input('organization_id',WeatherPreferences::organization()):(int)(Auth::user()['organization_id']??0));if(!$org&&!$required)return 0;
   $q=Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$q->execute([$org]);if(!$org||!$q->fetchColumn()||!AgencyScope::ownsOrganization($org)||!AgencyModules::allows('wind-conditions',$org))throw new HttpException(403,'Choose an active agency with Wind and conditions enabled.');return $org;
  }
  private function display(bool $settings=false,?array $discovery=null):void
  {
-  $org=$this->org(false);$organizations=Auth::isSystemAdmin()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
+  $org=$this->org(false);$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
   $config=$org?WeatherPreferences::settings($org,'wind'):[];$stations=$org?Store::stations($org):[];$current=$org?Store::current($org):[];$manual=$org?Store::manual($org):[];$forecast=$org?Store::forecast($org):null;$graphs=$org?Store::graphs($org):[];
   View::renderModule('wind-conditions',$settings?'settings':'index',compact('org','organizations','config','stations','current','manual','forecast','graphs','discovery'));
  }
