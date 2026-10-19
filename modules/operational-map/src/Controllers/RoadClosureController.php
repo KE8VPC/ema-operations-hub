@@ -148,7 +148,7 @@ final class RoadClosureController
     }
     private function requireIncidentAccess(int $incidentId): void{if(!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'You cannot link this closure to that incident.');}
     private function canUpdateOrganization(int $organizationId): bool{return $organizationId>0&&AgencyScope::ownsOrganization($organizationId,'update');}
-    private function ownedOrganizationCondition(string $column): array{if(Auth::isSystemAdmin())return ['1=1',[]];$ids=AgencyScope::organizationIds(null,'update');if(!$ids)return ['1=0',[]];return [$column.' IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids];}
+    private function ownedOrganizationCondition(string $column): array{if(Auth::isSystemAdmin()){if(!\App\Core\SingleAgencyMode::enabled())return ['1=1',[]];$id=\App\Core\SingleAgencyMode::organizationId();return $id>0?[$column.'=?',[$id]]:['1=0',[]];}$ids=AgencyScope::organizationIds(null,'update');if(!$ids)return ['1=0',[]];return [$column.' IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids];}
     private function manualCollection(\PDO $pdo,int $organizationId,int $userId): int
     {
         $statement=$pdo->prepare("SELECT id FROM operational_map_collections WHERE organization_id=? AND source_import_id IS NULL AND incident_id IS NULL AND category='road_closure' AND name='Manual road closures' LIMIT 1");$statement->execute([$organizationId]);$id=(int)$statement->fetchColumn();if($id)return $id;

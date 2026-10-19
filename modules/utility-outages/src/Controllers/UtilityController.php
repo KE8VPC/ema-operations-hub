@@ -14,10 +14,10 @@ final class UtilityController
  }
  private function display(bool $settings=false,?array $discovery=null):void
  {
-  $org=$this->org();$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
+  $org=$this->org();$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];$organizationName='';if($org){$q=Database::connection()->prepare('SELECT name FROM organizations WHERE id=?');$q->execute([$org]);$organizationName=(string)$q->fetchColumn();}
   $config=$org?Store::settings($org):[];$summary=$org?Store::summary($org):['rows'=>[],'markers'=>[],'total'=>null,'fresh'=>0,'selected'=>0];$manual=[];
   if($org){$q=Database::connection()->prepare('SELECT * FROM utility_manual_observations WHERE organization_id=? ORDER BY observed_at DESC LIMIT 100');$q->execute([$org]);$manual=$q->fetchAll();}
-  View::renderModule('utility-outages',$settings?'settings':'index',compact('org','organizations','config','summary','manual','discovery'));
+  View::renderModule('utility-outages',$settings?'settings':'index',compact('org','organizations','organizationName','config','summary','manual','discovery'));
  }
  public function index():void{$this->display();}
  public function settings():void{$this->display(true);}

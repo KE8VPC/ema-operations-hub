@@ -10,7 +10,7 @@ final class DocumentChangePolicy
         if(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active())return \App\Core\AgencyScope::organizationIds();
         $q=Database::connection()->prepare('SELECT u.organization_id FROM user_organizations u JOIN organizations o ON o.id=u.organization_id WHERE u.user_id=? AND u.is_active=1 AND o.is_active=1');$q->execute([(int)Auth::user()['id']]);return array_map('intval',$q->fetchAll(\PDO::FETCH_COLUMN));
     }
-    public static function owner(int $organizationId):bool{return Auth::isSystemAdmin()||in_array($organizationId,self::memberships(),true);}
+    public static function owner(int $organizationId):bool{return Auth::isSystemAdmin()?(!\App\Core\SingleAgencyMode::enabled()||$organizationId===\App\Core\SingleAgencyMode::organizationId()):in_array($organizationId,self::memberships(),true);}
     public static function ready():bool
     {
         $pdo=Database::connection();$sql=$pdo->getAttribute(\PDO::ATTR_DRIVER_NAME)==='sqlite'?"SELECT name FROM sqlite_master WHERE type='table' AND name='document_library_change_requests'":"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='document_library_change_requests'";return (bool)$pdo->query($sql)->fetchColumn();
@@ -41,7 +41,7 @@ final class DocumentChangePolicy
     }
     private static function external(array $request):bool
     {
-        if(!Auth::can('procedures.approve'))return false;if(Auth::isSystemAdmin())return true;$ids=self::memberships();return !in_array((int)$request['owner_organization_id'],$ids,true)&&!empty($request['reviewer_organization_id'])&&in_array((int)$request['reviewer_organization_id'],$ids,true);
+        if(!Auth::can('procedures.approve'))return false;if(Auth::isSystemAdmin())return !\App\Core\SingleAgencyMode::enabled()||self::owner((int)$request['owner_organization_id']);$ids=self::memberships();return !in_array((int)$request['owner_organization_id'],$ids,true)&&!empty($request['reviewer_organization_id'])&&in_array((int)$request['reviewer_organization_id'],$ids,true);
     }
     public static function canReviewDocument(int $documentId,int $owner):bool
     {

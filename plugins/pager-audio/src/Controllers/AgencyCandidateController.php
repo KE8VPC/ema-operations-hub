@@ -28,7 +28,7 @@ final class AgencyCandidateController
         $stmt=$pdo->prepare("SELECT c.*,o.name approved_organization_name,r.display_name approved_rule_name,(SELECT COUNT(*) FROM pager_audio_files p WHERE p.agency_candidate_id=c.id AND p.incident_id IS NULL AND p.status<>'duplicate') unresolved_count FROM pager_agency_candidates c LEFT JOIN organizations o ON o.id=c.approved_organization_id LEFT JOIN pager_mp3_rules r ON r.id=c.approved_rule_id WHERE c.status IN ($marks) ORDER BY FIELD(c.status,'pending','approved','mapped','alert_group','test_identifier','ignored','rejected'),c.last_detected_at DESC");
         $stmt->execute($filters[$filter]);$candidates=$stmt->fetchAll();
         $counts=['pending'=>0,'approved'=>0,'closed'=>0,'all'=>0];foreach($pdo->query('SELECT status,COUNT(*) total FROM pager_agency_candidates GROUP BY status')->fetchAll() as $row){$count=(int)$row['total'];$counts['all']+=$count;if($row['status']==='pending')$counts['pending']+=$count;elseif(in_array($row['status'],['approved','mapped'],true))$counts['approved']+=$count;else $counts['closed']+=$count;}
-        $organizations = $pdo->query('SELECT id,name,type FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        $organizations = \App\Core\SingleAgencyMode::organizations('id,name,type');
         View::renderModule('pager-audio', 'candidates', compact('candidates', 'organizations','filter','counts'));
     }
 
@@ -40,6 +40,7 @@ final class AgencyCandidateController
         $candidate = $this->candidate((int) Request::input('id'));
         if ($candidate['status'] !== 'pending') $this->fail('Only pending candidates can be approved.');
         $mode = (string) Request::input('mode');
+        if(\App\Core\SingleAgencyMode::enabled()&&$mode==='new')$this->fail('A single-agency installation cannot create another organization. Map this identifier to the installation agency or save another disposition.');
         $name = trim((string) Request::input('organization_name', $candidate['suggested_name']));
         $type = trim((string) Request::input('organization_type', 'Other'));
         $notes = trim((string) Request::input('review_notes'));
@@ -48,6 +49,7 @@ final class AgencyCandidateController
         $userId = (int) Auth::user()['id'];
         if ($mode === 'existing') {
             $organizationId = (int) Request::input('organization_id');
+            if(\App\Core\SingleAgencyMode::enabled())$organizationId=\App\Core\SingleAgencyMode::organizationId();
             $stmt = $pdo->prepare('SELECT id,name FROM organizations WHERE id=? AND is_active=1');
             $stmt->execute([$organizationId]);
             $organization = $stmt->fetch();

@@ -8,7 +8,7 @@ final class GaugeController
  public function __construct(){ModuleRegistry::requireActive('river-gauges');}
  private function scope(string $mode='view'):array
  {
-  if(Auth::isSystemAdmin())return ['1=1',[]];$ids=AgencyScope::organizationIds(null,$mode);return $ids?['s.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids]:['1=0',[]];
+  if(Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled())return ['1=1',[]];$ids=Auth::isSystemAdmin()?[\App\Core\SingleAgencyMode::organizationId()]:AgencyScope::organizationIds(null,$mode);$ids=array_values(array_filter($ids,static fn(int $id):bool=>$id>0));return $ids?['s.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids]:['1=0',[]];
  }
  private function station():array
  {
@@ -19,7 +19,7 @@ final class GaugeController
  public function administration(?array $discovery=null):void
  {
   if(!Auth::can('river_gauges.manage')&&!(Auth::isSystemAdmin()&&Auth::can('river_gauges.configure')))throw new HttpException(403,'River gauge management permission is required.');
-  $ids=AgencyScope::organizationIds(null,'update');$pdo=Database::connection();$organizations=Auth::isSystemAdmin()?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1'.((int)Request::input('organization_id')>0?' AND id='.(int)Request::input('organization_id'):'').' ORDER BY name')->fetchAll():($ids?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 AND id IN ('.implode(',',array_map('intval',$ids)).') ORDER BY name')->fetchAll():[]);
+  $ids=AgencyScope::organizationIds(null,'update');$pdo=Database::connection();$organizations=Auth::isSystemAdmin()?\App\Core\SingleAgencyMode::organizations():($ids?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 AND id IN ('.implode(',',array_map('intval',$ids)).') ORDER BY name')->fetchAll():[]);
   $job=$pdo->query("SELECT * FROM scheduled_jobs WHERE job_key='river_gauge_poll'")->fetch();$hasKey=Settings::get('river_gauges.api_key','')!=='';View::renderModule('river-gauges','admin',compact('organizations','job','hasKey','discovery'));
  }
  public function discover():void
@@ -32,7 +32,7 @@ final class GaugeController
   $hours=(int)Request::input('hours',72);if(!in_array($hours,[24,72,168],true))$hours=72;$graphEnd=time();$graphStart=$graphEnd-$hours*3600;$historyDate=trim((string)Request::input('history_date',''));if($historyDate!==''){$day=\DateTimeImmutable::createFromFormat('!Y-m-d',$historyDate,new \DateTimeZone((string)Config::get('app.timezone','America/New_York')));if(!$day||$day->format('Y-m-d')!==$historyDate||$day->getTimestamp()>time())throw new HttpException(422,'Choose a valid date that is not in the future.');$graphStart=$day->getTimestamp();$graphEnd=min(time(),$day->modify('+'.$hours.' hours')->getTimestamp());}$zone=new \DateTimeZone((string)Config::get('app.timezone','America/New_York'));$start=(new \DateTimeImmutable('@'.$graphStart))->setTimezone($zone)->format('Y-m-d H:i:s');$end=(new \DateTimeImmutable('@'.$graphEnd))->setTimezone($zone)->format('Y-m-d H:i:s');$graphs=[];$graphLimited=[];
   $gaugeStatusBatch=\Modules\RiverGauges\AlertStatus::forStations(array_column($stations,'id'));
   foreach($stations as $station){$readings[$station['id']]=$gaugeStatusBatch['readings'][(int)$station['id']];$alertRules[$station['id']]=$gaugeStatusBatch['rules'][(int)$station['id']];$alertStatuses[$station['id']]=\Modules\RiverGauges\AlertStatus::evaluate($station,$readings[$station['id']],$alertRules[$station['id']]);if(!$single)continue;$gaugeSnapshots=\Modules\RiverGauges\Snapshots::choices((int)$station['id']);$q=$pdo->prepare('SELECT * FROM river_gauge_alert_events WHERE station_id=? ORDER BY id DESC LIMIT 20');$q->execute([$station['id']]);$alertHistory[$station['id']]=$q->fetchAll();$q=$pdo->prepare('SELECT r.* FROM river_gauge_readings r WHERE station_id=? AND observed_at BETWEEN ? AND ? ORDER BY observed_at DESC,id DESC LIMIT 1001');$q->execute([$station['id'],$start,$end]);$history=$q->fetchAll();$graphLimited[$station['id']]=count($history)>1000;$graphs[$station['id']]=\Modules\RiverGauges\ReadingGraph::groups(array_slice($history,0,1000));}
-  $ids=AgencyScope::organizationIds(null,'update');$organizations=Auth::isSystemAdmin()?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():($ids?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 AND id IN ('.implode(',',array_map('intval',$ids)).') ORDER BY name')->fetchAll():[]);
+  $ids=AgencyScope::organizationIds(null,'update');$organizations=Auth::isSystemAdmin()?\App\Core\SingleAgencyMode::organizations():($ids?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 AND id IN ('.implode(',',array_map('intval',$ids)).') ORDER BY name')->fetchAll():[]);
   $job=$pdo->query("SELECT * FROM scheduled_jobs WHERE job_key='river_gauge_poll'")->fetch();$hasKey=Settings::get('river_gauges.api_key','')!=='';View::renderModule('river-gauges',$single?'detail':'index',compact('snapshotIncidents','gaugeSnapshots','incidentOptions','alertHistory','alertRules','alertStatuses','stations','readings','organizations','job','hasKey','hours','graphStart','graphEnd','graphs','graphLimited','historyDate'));
  }
  public function history():void

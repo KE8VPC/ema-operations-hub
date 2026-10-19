@@ -26,4 +26,14 @@ final class SingleAgencyMode
         if(!self::enabled())return true;
         try{return (int)Database::connection()->query('SELECT COUNT(*) FROM organizations')->fetchColumn()===0;}catch(\Throwable){return false;}
     }
+
+    /** Return only the configured agency in solo mode; otherwise return the requested organization list. */
+    public static function organizations(string $columns='id,name',bool $includeInactive=false):array
+    {
+        $allowed=['id','name','type','is_active'];$fields=array_values(array_unique(array_map('trim',explode(',',$columns))));
+        if(!$fields||array_diff($fields,$allowed))throw new \InvalidArgumentException('Unsupported organization list columns.');
+        $pdo=Database::connection();$active=$includeInactive?'':' WHERE is_active=1';
+        if(self::enabled()){$id=self::organizationId();if($id<1)return[];$query=$pdo->prepare('SELECT '.implode(',',$fields).' FROM organizations WHERE id=?'.($includeInactive?'':' AND is_active=1').' ORDER BY name');$query->execute([$id]);return$query->fetchAll();}
+        return$pdo->query('SELECT '.implode(',',$fields).' FROM organizations'.$active.' ORDER BY name')->fetchAll();
+    }
 }

@@ -10,7 +10,7 @@ final class OperationalMetrics
     {
         $empty=['state'=>'restricted','scope'=>'Restricted','open'=>null,'closed'=>null,'today'=>null,'month'=>null,'year'=>null,'monthly_average'=>null,'updated'=>null];
         if(!Auth::can('incidents.view'))return $empty;
-        if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,AgencyScope::organizationIds(null,'view'),true))return $empty;
+        if(!$organizationId&&\App\Core\SingleAgencyMode::enabled())$organizationId=\App\Core\SingleAgencyMode::organizationId();if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,AgencyScope::organizationIds(null,'view'),true))return $empty;
         try{
             $scopeLabel='Your authorized agencies';$organizationSql='';$organizationArgs=[];
             if($organizationId){$name=Database::connection()->prepare('SELECT name FROM organizations WHERE id=? AND is_active=1');$name->execute([$organizationId]);$scopeLabel=(string)$name->fetchColumn();if($scopeLabel==='')return $empty;$organizationSql=' AND i.organization_id=?';$organizationArgs=[$organizationId];}
@@ -26,6 +26,7 @@ final class OperationalMetrics
     {
         $empty=['state'=>'restricted','scope'=>'Restricted','total'=>null,'local'=>null,'published'=>null,'ohgo'=>null,'updated'=>null,'can_open'=>false];
         if(!Auth::can('mapping.view'))return $empty;
+        if(!$organizationId&&\App\Core\SingleAgencyMode::enabled())$organizationId=\App\Core\SingleAgencyMode::organizationId();
         if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,AgencyScope::organizationIds(null,'view'),true))return $empty;
         try{
             $module=\App\Core\ModuleRegistry::get('operational-map');if(!$module||empty($module['enabled'])){$empty['state']='unavailable';$empty['scope']='Operational Mapping is not active';return $empty;}
@@ -52,8 +53,8 @@ final class OperationalMetrics
         if(!Auth::isSystemAdmin()||!Auth::can('incidents.view'))return $empty;
         if(!isset(self::RANKING_PERIODS[$period])||!in_array($limit,[1,3,5],true))return $empty;
         try{
-            $where=match($period){'today'=>'i.opened_at>=CURRENT_DATE() AND i.opened_at<CURRENT_DATE()+INTERVAL 1 DAY','seven_days'=>'i.opened_at>=NOW()-INTERVAL 7 DAY','month'=>"i.opened_at>=DATE_FORMAT(NOW(),'%Y-%m-01') AND i.opened_at<DATE_FORMAT(NOW(),'%Y-%m-01')+INTERVAL 1 MONTH",'thirty_days'=>'i.opened_at>=NOW()-INTERVAL 30 DAY','year'=>'i.opened_at>=MAKEDATE(YEAR(NOW()),1) AND i.opened_at<MAKEDATE(YEAR(NOW())+1,1)'};
-            $statement=Database::connection()->prepare("SELECT o.id organization_id,o.name,COUNT(*) incident_count FROM incidents i JOIN organizations o ON o.id=i.organization_id AND o.is_active=1 WHERE i.voided_at IS NULL AND $where GROUP BY o.id,o.name ORDER BY incident_count DESC,o.name LIMIT $limit");$statement->execute();
+            $where=match($period){'today'=>'i.opened_at>=CURRENT_DATE() AND i.opened_at<CURRENT_DATE()+INTERVAL 1 DAY','seven_days'=>'i.opened_at>=NOW()-INTERVAL 7 DAY','month'=>"i.opened_at>=DATE_FORMAT(NOW(),'%Y-%m-01') AND i.opened_at<DATE_FORMAT(NOW(),'%Y-%m-01')+INTERVAL 1 MONTH",'thirty_days'=>'i.opened_at>=NOW()-INTERVAL 30 DAY','year'=>'i.opened_at>=MAKEDATE(YEAR(NOW()),1) AND i.opened_at<MAKEDATE(YEAR(NOW())+1,1)'};$args=[];if(\App\Core\SingleAgencyMode::enabled()){$where.=' AND i.organization_id=?';$args[] = \App\Core\SingleAgencyMode::organizationId();}
+            $statement=Database::connection()->prepare("SELECT o.id organization_id,o.name,COUNT(*) incident_count FROM incidents i JOIN organizations o ON o.id=i.organization_id AND o.is_active=1 WHERE i.voided_at IS NULL AND $where GROUP BY o.id,o.name ORDER BY incident_count DESC,o.name LIMIT $limit");$statement->execute($args);
             return ['state'=>'available','period'=>self::RANKING_PERIODS[$period],'limit'=>$limit,'agencies'=>array_map(static fn(array $row):array=>['organization_id'=>(int)$row['organization_id'],'name'=>(string)$row['name'],'count'=>(int)$row['incident_count']],$statement->fetchAll()),'updated'=>date('c')];
         }catch(\Throwable $error){ErrorHandler::log($error,'situational-agency-activity');$empty['state']='unavailable';$empty['period']=self::RANKING_PERIODS[$period];return $empty;}
     }
@@ -61,7 +62,7 @@ final class OperationalMetrics
     public static function activeUsers(?int $organizationId,int $minutes):array
     {
         $minutes=in_array($minutes,[5,10,15,30],true)?$minutes:15;$empty=['state'=>'restricted','scope'=>'Restricted','count'=>null,'minutes'=>$minutes,'users'=>[],'names_visible'=>false,'updated'=>null];
-        $ids=$organizationId?[$organizationId]:(Auth::isSystemAdmin()?[]:AgencyScope::organizationIds(null,'view'));
+        if(!$organizationId&&\App\Core\SingleAgencyMode::enabled())$organizationId=\App\Core\SingleAgencyMode::organizationId();$ids=$organizationId?[$organizationId]:(Auth::isSystemAdmin()?[]:AgencyScope::organizationIds(null,'view'));
         if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,AgencyScope::organizationIds(null,'view'),true))return $empty;
         if(!Auth::isSystemAdmin()&&!$ids)return $empty;
         try{
@@ -80,6 +81,6 @@ final class OperationalMetrics
     }
     private static function canManageUsers(int $organizationId):bool
     {
-        if(Auth::isSystemAdmin())return true;if(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active())return \App\Core\AgencyWorkspace::canManage($organizationId);$statement=Database::connection()->prepare('SELECT COUNT(*) FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$statement->execute([(int)Auth::user()['id'],$organizationId]);return(bool)$statement->fetchColumn();
+        if(Auth::isSystemAdmin())return !\App\Core\SingleAgencyMode::enabled()||$organizationId===\App\Core\SingleAgencyMode::organizationId();if(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active())return \App\Core\AgencyWorkspace::canManage($organizationId);$statement=Database::connection()->prepare('SELECT COUNT(*) FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1 AND can_manage_users=1');$statement->execute([(int)Auth::user()['id'],$organizationId]);return(bool)$statement->fetchColumn();
     }
 }

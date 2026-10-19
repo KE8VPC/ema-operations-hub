@@ -17,7 +17,9 @@ final class NerisAgencyReports
         $pdo=Database::connection();self::requireMigration($pdo);
         $stmt=$pdo->prepare('SELECT i.*,o.name organization_name,t.name type_name FROM incidents i JOIN organizations o ON o.id=i.organization_id JOIN incident_types t ON t.id=i.type_id WHERE i.id=? AND i.voided_at IS NULL');$stmt->execute([$incidentId]);$incident=$stmt->fetch();
         if(!$incident||$incident['is_restricted']&&!AgencyScope::canViewRestricted((int)$incident['organization_id']))throw new HttpException(404,'Incident not found.');
-        if(Auth::isSystemAdmin()){
+        if(Auth::isSystemAdmin()&&\App\Core\SingleAgencyMode::enabled()){
+            $id=\App\Core\SingleAgencyMode::organizationId();$canEdit=$id===(int)$incident['organization_id']?1:0;$stmt=$pdo->prepare('SELECT id,name,? can_edit FROM organizations WHERE id=? AND is_active=1');$stmt->execute([$canEdit,$id]);
+        }elseif(Auth::isSystemAdmin()){
             $stmt=$pdo->prepare("SELECT o.id,o.name,1 can_edit FROM organizations o WHERE (o.id=? OR EXISTS(SELECT 1 FROM incident_organizations io WHERE io.incident_id=? AND io.organization_id=o.id) OR EXISTS(SELECT 1 FROM incident_shares s WHERE s.incident_id=? AND s.organization_id=o.id AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at>NOW())) OR EXISTS(SELECT 1 FROM neris_reports r WHERE r.incident_id=? AND r.organization_id=o.id)) ORDER BY o.name");$stmt->execute([$incident['organization_id'],$incidentId,$incidentId,$incidentId]);
         }elseif(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active()){
             $id=(int)(AgencyScope::organizationIds()[0]??0);$canEdit=AgencyScope::ownsOrganization($id,'update')&&AgencyScope::incidentCan($incidentId,'participate')?1:0;$stmt=$pdo->prepare('SELECT id,name,? can_edit FROM organizations WHERE id=? AND is_active=1');$stmt->execute([$canEdit,$id]);

@@ -391,7 +391,7 @@ final class MapData
     {
         $pdo = Database::connection();
         if (Auth::isSystemAdmin()) {
-            return $pdo->query('SELECT id,name,type FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+            return \App\Core\SingleAgencyMode::organizations('id,name,type');
         }
         $ids = AgencyScope::organizationIds(null, 'update');
         if (!$ids) {

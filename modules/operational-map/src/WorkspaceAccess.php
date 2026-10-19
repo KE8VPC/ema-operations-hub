@@ -11,7 +11,13 @@ final class WorkspaceAccess
     public static function access(int $workspaceId): ?string
     {
         \App\Core\ModuleRegistry::requireActive('operational-map');
-        if (Auth::isSystemAdmin()) return 'owner';
+        if (Auth::isSystemAdmin()) {
+            if(!\App\Core\SingleAgencyMode::enabled())return 'owner';
+            $organizationId=\App\Core\SingleAgencyMode::organizationId();if($organizationId<1)return null;
+            $q=Database::connection()->prepare('SELECT owner_organization_id,is_active FROM operational_map_workspaces WHERE id=?');$q->execute([$workspaceId]);$workspace=$q->fetch();if(!$workspace||empty($workspace['is_active']))return null;
+            if((int)$workspace['owner_organization_id']===$organizationId)return 'owner';
+            $q=Database::connection()->prepare('SELECT access_level FROM operational_map_workspace_shares WHERE workspace_id=? AND organization_id=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>NOW())');$q->execute([$workspaceId,$organizationId]);$level=$q->fetchColumn();return $level==='collaborate'?'collaborate':($level==='view'?'view':null);
+        }
         if(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active()){
             $ids=AgencyScope::organizationIds();if(!$ids)return null;$org=$ids[0];$q=Database::connection()->prepare('SELECT owner_organization_id,is_active FROM operational_map_workspaces WHERE id=?');$q->execute([$workspaceId]);$w=$q->fetch();if(!$w)return null;if((int)$w['owner_organization_id']===$org)return AgencyScope::ownsOrganization($org,'update')?'owner':'view';if(!$w['is_active'])return null;
             $q=Database::connection()->prepare('SELECT access_level FROM operational_map_workspace_shares WHERE workspace_id=? AND organization_id=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>NOW())');$q->execute([$workspaceId,$org]);$level=$q->fetchColumn();if(!$level)return null;return $level==='collaborate'&&AgencyScope::ownsOrganization($org,'update')&&Auth::can('mapping.workspaces.collaborate')?'collaborate':'view';

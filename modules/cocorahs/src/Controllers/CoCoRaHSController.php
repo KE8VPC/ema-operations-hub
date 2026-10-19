@@ -22,21 +22,21 @@ final class CoCoRaHSController
  private function stationView(bool $print):void
  {
   $stationData=\Modules\CoCoRaHS\CoCoRaHSReport::load((string)Request::input('station'),(int)Request::input('days',30),(string)Request::input('start',''));
-  $appearance=\App\Core\Appearance::current();$report=['organization_id'=>Auth::isSystemAdmin()?0:(int)(Auth::user()['organization_id']??0)];
-  $organizations=[];$snapshots=[];$incidents=[];
+  $appearance=\App\Core\Appearance::current();$report=['organization_id'=>\App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizationId():(Auth::isSystemAdmin()?0:(int)(Auth::user()['organization_id']??0))];
+  $organizations=[];$snapshots=[];$incidents=[];$soloOrganizationId=\App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizationId():0;
   if(!$print&&Auth::can('cocorahs.manage')&&\Modules\CoCoRaHS\CoCoRaHSSnapshots::ready()){
    $ids=Auth::isSystemAdmin()?[]:\App\Core\AgencyScope::organizationIds(null,'update');
-   if(Auth::isSystemAdmin())$organizations=Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();elseif($ids){$q=Database::connection()->prepare('SELECT id,name FROM organizations WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).') AND is_active=1 ORDER BY name');$q->execute($ids);$organizations=$q->fetchAll();}
+   if(Auth::isSystemAdmin())$organizations=\App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizations():Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();elseif($ids){$q=Database::connection()->prepare('SELECT id,name FROM organizations WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).') AND is_active=1 ORDER BY name');$q->execute($ids);$organizations=$q->fetchAll();}
   }
   if(!$print&&$organizations&&Auth::can('incidents.view')){[$where,$args]=\App\Core\AgencyScope::incidentSql('i');$q=Database::connection()->prepare('SELECT i.id,i.organization_id,i.name,i.incident_number,i.opened_at,i.is_restricted,o.name agency_name FROM incidents i JOIN organizations o ON o.id=i.organization_id WHERE i.voided_at IS NULL AND '.$where.' ORDER BY i.opened_at DESC LIMIT 100');$q->execute($args);$incidents=array_values(array_filter($q->fetchAll(),static fn($i)=>\App\Core\AgencyScope::incidentCan((int)$i['id'],'update')&&(!$i['is_restricted']||\App\Core\AgencyScope::canViewRestricted((int)$i['organization_id']))));}
   if(Auth::isSystemAdmin()){$appearance['agency_name']='';$appearance['logo_url']=\App\Core\Settings::get('appearance.site.logo_file','')!==''?Url::to('appearance/logo'):null;}
   if(!$print)$snapshots=array_values(array_filter(\Modules\CoCoRaHS\CoCoRaHSSnapshots::choices(),static fn($s)=>$s['station_number']===$stationData['station']['station_number']));
-  View::renderModule('cocorahs','cocorahs-station',compact('stationData','appearance','report','organizations','snapshots','incidents','print'),$print?'print':'app');
+  View::renderModule('cocorahs','cocorahs-station',compact('stationData','appearance','report','organizations','snapshots','incidents','print','soloOrganizationId'),$print?'print':'app');
  }
  public function capture():void
  {
   Csrf::verify();$stationData=\Modules\CoCoRaHS\CoCoRaHSReport::load((string)Request::input('station'),(int)Request::input('days',30),(string)Request::input('start',''));
-  $id=\Modules\CoCoRaHS\CoCoRaHSSnapshots::capture($stationData,(int)Request::input('organization_id'),(int)Request::input('incident_id')?:null,trim((string)Request::input('title')));
+  $organizationId=\App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizationId():(int)Request::input('organization_id');if($organizationId<1||!\App\Core\AgencyScope::ownsOrganization($organizationId,'update'))throw new HttpException(403,'Choose an agency you can manage.');$id=\Modules\CoCoRaHS\CoCoRaHSSnapshots::capture($stationData,$organizationId,(int)Request::input('incident_id')?:null,trim((string)Request::input('title')));
   $weatherSnapshot=\App\Core\WeatherEvidence::ready()?\App\Core\WeatherEvidence::importNative('cocorahs',$id):null;Session::flash('success','Reporting snapshot saved with its readings and graph.');Url::redirect($weatherSnapshot?'weather/snapshots/view?id='.$weatherSnapshot:'weather/cocorahs/snapshot?id='.$id);
  }
  public function snapshot():void

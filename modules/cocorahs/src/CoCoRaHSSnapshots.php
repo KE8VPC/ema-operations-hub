@@ -29,7 +29,7 @@ final class CoCoRaHSSnapshots
  public static function choices(?int $incident=null):array
  {
   if(!isset(ModuleRegistry::available()['cocorahs'])||!Auth::can('cocorahs.view')||!self::ready())return [];
-  $pdo=Database::connection();$args=[];$where='1=1';if(!Auth::isSystemAdmin()){$ids=AgencyScope::organizationIds();if(!$ids)return [];$where='organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=$ids;}
+  $pdo=Database::connection();$args=[];$where='1=1';if(Auth::isSystemAdmin()&&\App\Core\SingleAgencyMode::enabled()){$id=\App\Core\SingleAgencyMode::organizationId();if($id<1)return [];$where='organization_id=?';$args=[$id];}elseif(!Auth::isSystemAdmin()){$ids=AgencyScope::organizationIds();if(!$ids)return [];$where='organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=$ids;}
   if($incident){$where.=' AND incident_id=?';$args[]=$incident;}$q=$pdo->prepare('SELECT id FROM cocorahs_snapshots WHERE '.$where.' ORDER BY id DESC LIMIT 100');$q->execute($args);$out=[];foreach($q->fetchAll(\PDO::FETCH_COLUMN) as $id){try{$out[]=self::find((int)$id);}catch(HttpException $e){if($e->status!==404)throw $e;}}return $out;
  }
  public static function copySelection(mixed $ids,array $previous,string $distribution,int $organization):array

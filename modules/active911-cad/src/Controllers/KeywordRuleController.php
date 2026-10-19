@@ -29,7 +29,7 @@ final class KeywordRuleController
     public function index():void{$organization=$this->organization();$this->render($organization);}
     private function render(?array $organization,?array $preview=null,?array $testedCall=null):void
     {
-        $pdo=Database::connection();$ready=KeywordClassifier::ready();$organizations=Auth::isSystemAdmin()?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
+        $pdo=Database::connection();$ready=KeywordClassifier::ready();$organizations=Auth::isSystemAdmin()?\App\Core\SingleAgencyMode::organizations():[];
         $rules=$organization?KeywordClassifier::rules((int)$organization['id']):[];$types=$pdo->query('SELECT id,name FROM incident_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();$editing=null;$id=$this->number('edit_id');
         if($id){foreach($rules as $rule)if((int)$rule['id']===$id)$editing=$rule;if(!$editing)throw new HttpException(404,'Keyword rule not found for this agency.');}
         $calls=[];if($organization&&Auth::can('active911.view')){[$scope,$args]=EventScope::sql('e');$q=$pdo->prepare("SELECT e.id,e.provider_event_id,e.event_type,e.address,e.city,e.dispatched_at FROM cad_events e WHERE e.organization_id=? AND $scope ORDER BY COALESCE(e.dispatched_at,e.last_seen_at) DESC,e.id DESC LIMIT 100");$q->execute([(int)$organization['id'],...$args]);$calls=$q->fetchAll();}
