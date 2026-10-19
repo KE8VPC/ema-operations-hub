@@ -59,6 +59,11 @@ final class HomeController
     {
         Auth::requireLogin();
         $pdo = Database::connection();
+        $installationProfile='';
+        if(Auth::isSystemAdmin()&&(int)(Auth::user()['organization_id']??0)===0){
+            $installationProfile=(string)\App\Core\Settings::get('installation.mode','');
+            if(!in_array($installationProfile,['single_agency','multi_agency'],true)||(int)$pdo->query('SELECT COUNT(*) FROM organizations')->fetchColumn()>0)$installationProfile='';
+        }
         $updateRequired = count(Migrations::pending()) > 0;
         $recent = [];
         $activeEoc = null;
@@ -138,7 +143,7 @@ final class HomeController
                 }catch(\Throwable $error){\App\Core\ErrorHandler::log($error,'dashboard-attention');$attention[]=['label'=>'Some administrative notices could not be checked','detail'=>'Review System Health and protected logs.','url'=>'health','level'=>'warning'];}
             }
         }
-        View::render('dashboard', compact('metrics', 'metricLinks', 'attention', 'recent', 'activeEoc', 'formalStatus', 'weatherFeed', 'riverFeed', 'updateRequired'));
+        View::render('dashboard', compact('metrics', 'metricLinks', 'attention', 'recent', 'activeEoc', 'formalStatus', 'weatherFeed', 'riverFeed', 'updateRequired','installationProfile'));
     }
 
     public function health(): void

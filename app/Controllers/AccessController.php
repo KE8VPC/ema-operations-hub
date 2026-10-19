@@ -130,8 +130,16 @@ final class AccessController
         $duplicate = $pdo->prepare('SELECT id FROM organizations WHERE slug=? AND id<>?');
         $duplicate->execute([$slug, $id]);
         if ($duplicate->fetchColumn()) throw new HttpException(409, 'Another organization already uses that name or URL key.');
+        $singleAgencyFirstSetupAdminId=0;
         $pdo->beginTransaction();
         try {
+            if(!$id&&Auth::isSystemAdmin()&&\App\Core\AgencyWorkspace::id()===0&&!\App\Core\AgencyPreview::active()){
+                $modeLock=$pdo->prepare("SELECT setting_value FROM app_settings WHERE setting_key='installation.mode' FOR UPDATE");$modeLock->execute();
+                if($modeLock->fetchColumn()==='single_agency'){
+                    $existingAgency=$pdo->query('SELECT id FROM organizations ORDER BY id LIMIT 1 FOR UPDATE')->fetchColumn();
+                    if(!$existingAgency)$singleAgencyFirstSetupAdminId=(int)(Auth::realUser()['id']??0);
+                }
+            }
             if ($id) {
                 $exists=$pdo->prepare('SELECT id FROM organizations WHERE id=? FOR UPDATE');$exists->execute([$id]);if(!$exists->fetchColumn())throw new HttpException(404,'Organization not found.');
                 $pdo->prepare('UPDATE organizations SET name=?,abbreviation=?,slug=?,type=?,response_scope=?,jurisdiction_class=?,is_external=?,notes=?,contact_name=?,non_emergency_phone=?,dispatch_phone=?,contact_email=?,website=?,mailing_address=?,physical_address=?,county=?,state=?,fire_department_state=?,fire_department_id=?,can_own_incidents=?,can_participate=?,allows_user_accounts=?,default_incident_visibility=?,is_active=?,updated_at=NOW() WHERE id=?')->execute([$name,$abbreviation?:null,$slug,$type,$scope,$jurisdictionClass,$external,$notes?:null,$contactName?:null,$nonEmergencyPhone?:null,$dispatchPhone?:null,$contactEmail?:null,$website?:null,$mailingAddress?:null,$physicalAddress?:null,$county?:null,$state?:null,$fireDepartmentState?:null,$fireDepartmentId?:null,$canOwnIncidents,$canParticipate,$allowsUserAccounts,$defaultVisibility,$active,$id]);
@@ -142,6 +150,13 @@ final class AccessController
             $pdo->prepare('DELETE FROM organization_capability_assignments WHERE organization_id=?')->execute([$id]);
             $insert=$pdo->prepare('INSERT INTO organization_capability_assignments(organization_id,capability_id,is_primary,created_by,created_at) VALUES(?,?,?,?,NOW())');
             foreach($capabilityIds as $capabilityId)$insert->execute([$id,$capabilityId,$capabilityId===$primaryCapabilityId?1:0,(int)Auth::user()['id']]);
+            if($singleAgencyFirstSetupAdminId>0){
+                $roleQuery=$pdo->query("SELECT id FROM roles WHERE slug='agency-admin' LIMIT 1");$agencyAdminRole=(int)$roleQuery->fetchColumn();
+                if(!$agencyAdminRole)throw new HttpException(409,'The Agency Administrator role is unavailable. Apply all required updates, then try again.');
+                $pdo->prepare("INSERT INTO user_organizations(user_id,organization_id,membership_role,is_primary,is_active,can_view_incidents,can_create_incidents,can_update_incidents,can_view_restricted,can_manage_users,created_by,updated_by,created_at,updated_at) VALUES(?,?,'primary',1,1,1,1,1,1,1,?,?,NOW(),NOW())")->execute([$singleAgencyFirstSetupAdminId,$id,$singleAgencyFirstSetupAdminId,$singleAgencyFirstSetupAdminId]);
+                $pdo->prepare('INSERT INTO agency_user_roles(user_id,organization_id,role_id,updated_by,updated_at) VALUES(?,?,?,?,NOW())')->execute([$singleAgencyFirstSetupAdminId,$id,$agencyAdminRole,$singleAgencyFirstSetupAdminId]);
+                Settings::set(\App\Core\SiteDefaultAgency::KEY,(string)$id,$singleAgencyFirstSetupAdminId);
+            }
             if (isset(\App\Core\ModuleRegistry::enabled()['neris-reporting'])) {
             if ($nerisId !== '' || $nerisType !== '' || $nerisEnrollment !== 'not_enrolled' || $headquartersFips !== '' || $stateReportingId !== '') {
                 $pdo->prepare("INSERT INTO reporting_system_entities(organization_id,reporting_system,external_entity_id,external_entity_type,reporting_enabled,enrollment_status,integration_status,headquarters_fips,state_reporting_id,created_by,updated_by,created_at,updated_at) VALUES(?,'neris',?,?,?,?,? ,?,?,?, ?,NOW(),NOW()) ON DUPLICATE KEY UPDATE external_entity_id=VALUES(external_entity_id),external_entity_type=VALUES(external_entity_type),reporting_enabled=VALUES(reporting_enabled),enrollment_status=VALUES(enrollment_status),headquarters_fips=VALUES(headquarters_fips),state_reporting_id=VALUES(state_reporting_id),updated_by=VALUES(updated_by),updated_at=NOW()")->execute([$id,$nerisId?:null,$nerisType?:null,$nerisEnabled,$nerisEnrollment,'not_configured',$headquartersFips?:null,$stateReportingId?:null,(int)Auth::user()['id'],(int)Auth::user()['id']]);
@@ -151,6 +166,7 @@ final class AccessController
             } // Disabled NERIS module preserves its stored reporting identity.
             $pdo->commit();
         } catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+        if($singleAgencyFirstSetupAdminId>0){Auth::refresh();Audit::log('admin.single_install_agency_admin_enrolled','organization',$id,['user_id'=>$singleAgencyFirstSetupAdminId,'installation_mode'=>'single_agency']);}
         Audit::log('admin.organization_saved', 'organization', $id, ['fire_department_id_configured'=>$fireDepartmentId!=='']);
         Session::flash('success', 'Organization saved.');
         Url::redirect('admin/organizations/form?id='.$id);

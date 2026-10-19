@@ -8,7 +8,11 @@ function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($
 $pdo=Database::connection();
 check(Migrations::pending()===[],'All core migrations applied');
 check((int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn()===1,'Exactly one admin');
-check((int)$pdo->query('SELECT COUNT(*) FROM organizations')->fetchColumn()===1,'Exactly one organization');
+check((int)$pdo->query('SELECT COUNT(*) FROM organizations')->fetchColumn()===0,'No agency is created during first-run setup');
+check((int)$pdo->query('SELECT COUNT(*) FROM user_organizations')->fetchColumn()===0,'No agency memberships are created during first-run setup');
+check((int)$pdo->query('SELECT COUNT(*) FROM agency_user_roles')->fetchColumn()===0,'No agency roles are created during first-run setup');
+check((int)$pdo->query("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.slug='system-admin'")->fetchColumn()===1,'Setup account retains Site Administrator role');
+check($pdo->query("SELECT setting_value FROM app_settings WHERE setting_key='installation.mode'")->fetchColumn()===(in_array(($argv[3]??''),['single_agency','multi_agency'],true)?$argv[3]:'multi_agency'),'Installation profile saved');
 foreach(['incidents','pager_audio_files','eoc_activations'] as $table)check((int)$pdo->query('SELECT COUNT(*) FROM '.$table)->fetchColumn()===0,'No sample data in '.$table);
 check((int)$pdo->query('SELECT COUNT(*) FROM scheduled_jobs WHERE is_enabled=1')->fetchColumn()===0,'All jobs disabled');
 check(App\Core\Settings::get('scheduler.pseudo_cron_enabled')==='0','Pseudo-cron disabled');

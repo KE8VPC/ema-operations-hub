@@ -17,7 +17,7 @@ foreach ($dir in @('app','database','modules','plugins','public','themes')) {
         if ($rel -eq 'public/neris-actions-preview.html') { continue }
         if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked file: $rel" }
         if ($f.Name -ne '.htaccess' -and $f.Extension -notin @('.php','.sql','.json','.css','.md','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html','.ts')) { throw "Unreviewed file type: $rel" }
-        if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$' -and $rel -notlike 'public/assets/vendor/tinymce/*') { throw "Private/generated path: $rel" }
+        if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$' -and $rel -notmatch '^public/assets/vendor/(tinymce|maplibre-6\.4\.1)/') { throw "Private/generated path: $rel" }
         $paths.Add($rel)
     }
 }
