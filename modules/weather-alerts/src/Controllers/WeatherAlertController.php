@@ -31,7 +31,24 @@ final class WeatherAlertController
         if(!Auth::isSystemAdmin())throw new HttpException(403,'Use Agency Weather settings for your monitoring choices. Shared provider settings belong to Site Administration.');
         $settings=['enabled'=>Settings::get('weather_alerts.enabled','0'),'area_code'=>Settings::get('weather_alerts.area_code',''),'ugc_codes'=>Settings::get('weather_alerts.ugc_codes',''),'contact_email'=>Settings::get('weather_alerts.contact_email',''),'public_enabled'=>Settings::get('weather_alerts.public_enabled','0'),'public_minimum_severity'=>Settings::get('weather_alerts.public_minimum_severity','Severe'),'public_include_events'=>Settings::get('weather_alerts.public_include_events',''),'public_exclude_events'=>Settings::get('weather_alerts.public_exclude_events',''),'public_max_alerts'=>Settings::get('weather_alerts.public_max_alerts','3'),'public_show_stale_notice'=>Settings::get('weather_alerts.public_show_stale_notice','1')];
         $settings['selected_codes']=array_values(array_filter(explode(',',(string)$settings['ugc_codes'])));$states=self::states();$presets=self::monitoringPresets();$job=Database::connection()->query("SELECT * FROM scheduled_jobs WHERE job_key='weather_alert_poll'")->fetch();$status=$this->statusData();
-        View::renderModule('weather-alerts','settings',compact('settings','states','presets','job','status'));
+        $agencyMonitoring=null;
+        if(\App\Core\SingleAgencyMode::enabled()){
+            $organizationId=\App\Core\SingleAgencyMode::organizationId();
+            if($organizationId>0){$q=Database::connection()->prepare('SELECT name FROM organizations WHERE id=? AND is_active=1');$q->execute([$organizationId]);$agencyName=$q->fetchColumn();if($agencyName!==false)$agencyMonitoring=['organization_id'=>$organizationId,'name'=>(string)$agencyName,'config'=>\App\Core\WeatherPreferences::settings($organizationId,'alerts'),'enabled'=>\App\Core\AgencyModules::preference('weather-alerts',$organizationId)];}
+        }
+        View::renderModule('weather-alerts','settings',compact('settings','states','presets','job','status','agencyMonitoring'));
+    }
+
+    public function saveAgencyMonitoring():void
+    {
+        if(!Auth::isSystemAdmin()||!\App\Core\SingleAgencyMode::enabled())throw new HttpException(403,'Inline agency monitoring settings are available only to the Site Administrator in a single-agency installation.');
+        Csrf::verify();$organizationId=\App\Core\SingleAgencyMode::organizationId();if($organizationId<1)throw new HttpException(409,'Create the installation’s agency before configuring alerts.');
+        if(!\App\Core\WeatherPreferences::ready())throw new HttpException(409,'Apply the Weather workspace update before configuring agency alerts.');
+        $state=strtoupper(trim((string)Request::input('state')));if($state!==''&&!preg_match('/^[A-Z]{2}$/D',$state))throw new HttpException(422,'Enter a two-letter state code.');
+        $checksEnabled=Request::input('checks_enabled')==='1';if($checksEnabled&&$state==='')throw new HttpException(422,'Enter a state before enabling automatic weather alert checks.');
+        $codes=\App\Core\WeatherPreferences::codes((string)Request::input('ugc'));foreach($codes as $code)if(substr($code,0,2)!==$state)throw new HttpException(422,'County and zone codes must match the selected state.');
+        $enabled=Request::input('enabled')==='1';if($enabled&&!\App\Core\AgencyModules::allows('weather',$organizationId))throw new HttpException(409,'Enable the Weather module for this agency before enabling Alerts.');$user=(int)Auth::realUser()['id'];$pdo=Database::connection();$pdo->beginTransaction();try{\App\Core\WeatherPreferences::save($organizationId,'alerts',['state'=>$state,'ugc'=>implode(',',$codes),'checks_enabled'=>$checksEnabled],$user);$pdo->prepare('INSERT INTO agency_module_preferences(organization_id,module_id,is_enabled,updated_by,updated_at) VALUES(?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE is_enabled=VALUES(is_enabled),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([$organizationId,'weather-alerts',$enabled?1:0,$user]);$pdo->commit();}catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw$error;}
+        \App\Core\AgencyModules::reset();Audit::log('weather.agency_section_saved','organization',$organizationId,['section'=>'weather-alerts','inline_single_agency'=>true]);Session::flash('success','Agency Alerts settings saved.');Url::redirect('admin/weather-alerts');
     }
 
     public function saveSettings():void
