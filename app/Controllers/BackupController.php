@@ -7,7 +7,7 @@ final class BackupController
     public static function agencies():array
     {
         Auth::requireLogin();$pdo=Database::connection();
-        if(Auth::isSystemAdmin())return $pdo->query('SELECT id,name FROM organizations ORDER BY name')->fetchAll();
+        if(Auth::isSystemAdmin())return \App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizations():$pdo->query('SELECT id,name FROM organizations ORDER BY name')->fetchAll();
         if(!Auth::can('agency_admin.manage')||!Auth::can('backups.manage_agency'))throw new HttpException(403,'Agency backup requires agency administration and agency backup permission.');
         if(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active()){$id=(int)(Auth::user()['organization_id']??0);if(!\App\Core\AgencyWorkspace::canManage($id))throw new HttpException(403,'Agency management access is required.');$q=$pdo->prepare('SELECT id,name FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);return $q->fetchAll();}
         $q=$pdo->prepare('SELECT o.id,o.name FROM organizations o JOIN user_organizations uo ON uo.organization_id=o.id WHERE uo.user_id=? AND uo.is_active=1 AND uo.can_manage_users=1 ORDER BY o.name');$q->execute([Auth::user()['id']]);return $q->fetchAll();

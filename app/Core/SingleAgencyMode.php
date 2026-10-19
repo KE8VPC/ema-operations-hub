@@ -17,8 +17,8 @@ final class SingleAgencyMode
         // guards prevent those additional rows from being administered here.
         try{
             $configured=(int)Settings::get(SiteDefaultAgency::KEY,'0');
-            if($configured>0){$q=Database::connection()->prepare('SELECT id FROM organizations WHERE id=?');$q->execute([$configured]);if($q->fetchColumn())return $configured;}
-            return (int)Database::connection()->query('SELECT id FROM organizations ORDER BY id LIMIT 1')->fetchColumn();
+            if($configured>0){$q=Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$q->execute([$configured]);if($q->fetchColumn())return $configured;}
+            return (int)Database::connection()->query('SELECT id FROM organizations WHERE is_active=1 ORDER BY id LIMIT 1')->fetchColumn();
         }catch(\Throwable){return 0;}
     }
     public static function canCreateAgency():bool

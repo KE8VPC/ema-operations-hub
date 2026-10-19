@@ -34,6 +34,7 @@ final class SettingsController
   if($values['contact_email']!==''&&!filter_var($values['contact_email'],FILTER_VALIDATE_EMAIL))$this->publicHomeFail('Enter a valid public contact email address.');
   foreach(['contact_website','preparedness_url'] as $key)if($values[$key]!==''&&!$this->publicUrl($values[$key]))$this->publicHomeFail('Public links must use a valid HTTP or HTTPS address.');
   if(!preg_match('/^#[0-9A-Fa-f]{6}$/',$values['eoc_color']))$this->publicHomeFail('Select a valid EOC status color.');
+  if(\App\Core\SingleAgencyMode::enabled())$values['organization_id']=(string)\App\Core\SingleAgencyMode::organizationId();
   if((int)$values['organization_id']){$stmt=\App\Core\Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$stmt->execute([(int)$values['organization_id']]);if(!$stmt->fetchColumn())$this->publicHomeFail('Select a valid active organization for public branding.');}
   if($values['show_logo']==='1'&&!(int)$values['organization_id'])$this->publicHomeFail('Select a public organization before displaying its logo.');
   foreach(['eoc_verified_at','weather_updated_at'] as $key)if($values[$key]!==''&&!$this->validLocalDateTime($values[$key]))$this->publicHomeFail('Enter valid status and weather update times.');

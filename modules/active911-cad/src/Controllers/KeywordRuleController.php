@@ -17,7 +17,7 @@ final class KeywordRuleController
     private function organization():?array
     {
         $pdo=Database::connection();$id=$this->number('organization_id');
-        if(Auth::isSystemAdmin()){Auth::requirePermission('active911.manage');if(!$id)return null;}
+        if(Auth::isSystemAdmin()){Auth::requirePermission('active911.manage');if(\App\Core\SingleAgencyMode::enabled())$id=\App\Core\SingleAgencyMode::organizationId();if(!$id)return null;}
         else{
             Auth::requirePermission('agency_admin.manage');$user=Auth::user();$own=(int)($user['organization_id']??0);
             if(!$own||($id&&$id!==$own))throw new HttpException(403,'Keyword rules can be managed only for your own agency.');$id=$own;

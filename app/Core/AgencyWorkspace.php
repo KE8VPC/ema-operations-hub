@@ -14,13 +14,21 @@ final class AgencyWorkspace
  public static function choices(array $real):array
  {
   $pdo=Database::connection();
-  if(SingleAgencyMode::enabled()){$q=$pdo->query('SELECT id,name,1 can_enter_member FROM organizations WHERE is_active=1 ORDER BY id LIMIT 1');return $q->fetchAll();}
+  if(SingleAgencyMode::enabled()){$rows=SingleAgencyMode::organizations('id,name');foreach($rows as &$row)$row['can_enter_member']=1;unset($row);return $rows;}
   if(Auth::isSystemAdmin((int)$real['id'])){$q=$pdo->prepare('SELECT o.id,o.name,EXISTS(SELECT 1 FROM user_organizations m WHERE m.organization_id=o.id AND m.user_id=? AND m.is_active=1) can_enter_member FROM organizations o WHERE o.is_active=1 ORDER BY o.name');$q->execute([(int)$real['id']]);return $q->fetchAll();}
   $q=$pdo->prepare('SELECT o.id,o.name FROM organizations o JOIN user_organizations m ON m.organization_id=o.id WHERE m.user_id=? AND m.is_active=1 AND o.is_active=1 ORDER BY m.is_primary DESC,o.name');$q->execute([(int)$real['id']]);return $q->fetchAll();
  }
  public static function effectiveUser(array $user):array
  {
-  if(!self::ready()||AgencyPreview::active())return $user;if(self::$effective!==null&&(int)self::$effective['id']===(int)$user['id'])return self::$effective;self::$effective=null;
+  if(AgencyPreview::active())return $user;if(self::$effective!==null&&(int)self::$effective['id']===(int)$user['id'])return self::$effective;self::$effective=null;
+  // In a single-agency installation the Site Administrator is also the
+  // Agency Administrator. Resolve that agency before relying on the optional
+  // workspace-membership schema so this remains true on older installations.
+  if(SingleAgencyMode::enabled()){
+   $id=SingleAgencyMode::organizationId();$agency=null;if($id>0){$q=Database::connection()->prepare('SELECT id,name FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$agency=$q->fetch()?:null;}
+   $user['organization_id']=$agency?(int)$agency['id']:null;$user['organization_name']=$agency?$agency['name']:null;return self::$effective=$user;
+  }
+  if(!self::ready())return $user;
   $site=Auth::isSystemAdmin((int)$user['id']);$id=self::id();
   if(SingleAgencyMode::enabled())$id=SingleAgencyMode::organizationId();
   $invalidSupport=Session::get('agency_workspace_support')&&(!$site||(int)Session::get('agency_workspace_expires_at',0)<=time());

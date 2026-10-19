@@ -52,7 +52,7 @@ final class PagerConfigController
             $stmt->execute([$scheduleId]);
             $selectedRules = array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
         }
-        $organizations = $pdo->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+        $organizations = \App\Core\SingleAgencyMode::organizations();
         $types = $pdo->query('SELECT id,name FROM incident_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
         $statuses = $pdo->query('SELECT id,name FROM incident_statuses WHERE is_active=1 ORDER BY sort_order')->fetchAll();
         $priorities = $pdo->query('SELECT id,name FROM incident_priorities WHERE is_active=1 ORDER BY level')->fetchAll();
@@ -71,7 +71,7 @@ final class PagerConfigController
         if ($id && !$this->exists('pager_mp3_rules', $id)) throw new HttpException(404, 'Pager MP3 rule not found.');
         $key = trim((string) Request::input('filename_key'));
         $name = trim((string) Request::input('display_name'));
-        $organizationId = (int) Request::input('organization_id');
+        $organizationId = \App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizationId():(int) Request::input('organization_id');
         $action = (string) Request::input('page_action');
         $category = (string) Request::input('response_category', 'Primary Response');
         if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,188}$/', $key) || $name === '' || mb_strlen($name) > 190 || !$organizationId || !in_array($action, self::ACTIONS, true) || !$this->activeNamedReference('incident_response_categories', $category)) $this->fail('Enter a valid filename key, display name, organization, action, and response category.');
