@@ -13,7 +13,7 @@ final class Controller
  private function display(bool $settings=false,?array $discovery=null):void
  {
   $org=$this->org(false);$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
-  $config=$org?WeatherPreferences::settings($org,'wind'):[];$stations=$org?Store::stations($org):[];$current=$org?Store::current($org):[];$manual=$org?Store::manual($org):[];$forecast=$org?Store::forecast($org):null;$graphs=$org?Store::graphs($org):[];
+  $config=$org?WeatherPreferences::settings($org,'wind'):[];$stations=$org?Store::stations($org):[];$current=$org?Store::current($org):[];$manual=$org?Store::manual($org):[];$forecast=$org?Store::forecast($org):null;$graphs=$org?Store::chartPanels($org):[];
   View::renderModule('wind-conditions',$settings?'settings':'index',compact('org','organizations','config','stations','current','manual','forecast','graphs','discovery'));
  }
  public function index():void{$this->display();}
