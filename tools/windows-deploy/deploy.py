@@ -1,0 +1,96 @@
+"""Windows SSH deployment. No third-party Python packages required."""
+import argparse, base64, datetime, hashlib, json, pathlib, subprocess, sys, tarfile, tempfile
+
+HOST = 'dh_2xwy54@auglaize.co'
+TARGET = '/home/dh_2xwy54/auglaize.co/hub'
+FINGERPRINT = 'SHA256:WS+44fp6yPWzY44zS3Ymp1IO0RgofkBjYE4yo0eOWuY'
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+def allowed(name):
+    p = pathlib.PurePosixPath(name)
+    return (not p.is_absolute() and '..' not in p.parts and
+            p.parts[0] in {'app', 'config', 'modules', 'plugins', 'public', 'themes', 'index.php', 'robots.txt', 'site.webmanifest'} and
+            not any(x.startswith('.') for x in p.parts) and name != 'config/app.php' and
+            p.suffix.lower() not in {'.sql', '.sqlite', '.sqlite3', '.db', '.dump', '.bak', '.zip', '.gz', '.log'})
+
+def run(args, **kw):
+    return subprocess.run(args, check=True, **kw)
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--apply', action='store_true', help='Preview, then require typed approval and remote backups')
+    ap.add_argument('--offline', action='store_true', help='Validate and list local payload only')
+    args = ap.parse_args()
+    run(['git', '-C', str(ROOT), 'diff', '--quiet'])
+    run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet'])
+    origin = subprocess.check_output(['git', '-C', str(ROOT), 'remote', 'get-url', 'origin'], text=True).strip()
+    if origin not in {'git@github.com:KE8VPC/ema-operations-hub.git', 'https://github.com/KE8VPC/ema-operations-hub.git'}:
+        raise RuntimeError('Unexpected repository origin')
+    names = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z']).decode().split('\0')
+    files = {}
+    for name in names:
+        if name and allowed(name):
+            path = ROOT / name
+            if path.is_symlink() or not path.is_file():
+                raise RuntimeError('Missing file or symlink: ' + name)
+            files[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if not files:
+        raise RuntimeError('Empty payload')
+    print(f'Payload: {len(files)} tracked files. Config, storage, database, hidden files and server-only files preserved.')
+    if args.offline:
+        print('Offline validation passed; SSH and production were not accessed.')
+        return
+    key = pathlib.Path.home() / '.ssh' / 'opshub_deploy'
+    if not key.is_file():
+        raise RuntimeError('Missing deployment key: ' + str(key))
+    # Pin the user-supplied ED25519 fingerprint before trusting a scanned key.
+    scan = subprocess.check_output(['ssh-keyscan', '-T', '10', '-t', 'ed25519', 'auglaize.co'], stderr=subprocess.DEVNULL)
+    with tempfile.TemporaryDirectory(prefix='opshub-deploy-') as tmp:
+        tmp = pathlib.Path(tmp)
+        known = tmp / 'known_hosts'
+        known.write_bytes(scan)
+        fingerprints = subprocess.check_output(['ssh-keygen', '-lf', str(known)], text=True)
+        if not fingerprints.strip() or any(line.split()[1] != FINGERPRINT for line in fingerprints.splitlines()):
+            raise RuntimeError('SSH host fingerprint does not match the supplied fingerprint')
+        opts = ['-i', str(key), '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=15', '-o', 'UserKnownHostsFile=' + str(known)]
+        helper = pathlib.Path(__file__).with_name('remote.py').read_bytes()
+        command = "python3 -c \"import base64;exec(base64.b64decode('" + base64.b64encode(helper).decode() + "'))\""
+        def remote(request):
+            result = subprocess.check_output(['ssh', *opts, HOST, command], input=json.dumps(request).encode())
+            response = json.loads(result)
+            if request['mode'] != 'plan':
+                print(json.dumps(response, indent=2))
+            return response
+        plan = remote({'mode': 'plan', 'files': files})
+        reports = ROOT / 'outputs' / 'windows-deploy'
+        reports.mkdir(parents=True, exist_ok=True)
+        report = reports / ('plan-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S') + '.json')
+        report.write_text(json.dumps({'host': HOST, 'target': TARGET, 'payload': files, **plan}, indent=2))
+        print(f"Changed or new files: {len(plan['changes'])}. Full plan: {report}")
+        for name in plan['changes'][:30]:
+            print('  ' + name)
+        if len(plan['changes']) > 30:
+            print('  ...see the full plan for remaining files.')
+        if not args.apply or not plan['changes']:
+            print('Dry run complete. No remote files changed.' if not args.apply else 'No changes needed.')
+            return
+        print('Target: ' + HOST + ':' + TARGET)
+        if input('Type DEPLOY OPSHUB to back up and apply this exact plan: ') != 'DEPLOY OPSHUB':
+            raise RuntimeError('Approval not given; cancelled')
+        archive = tmp / 'payload.tar'
+        with tarfile.open(archive, 'w') as tar:
+            for name in files:
+                if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != files[name]:
+                    raise RuntimeError('Local payload changed since preview')
+                tar.add(ROOT / name, arcname=name, recursive=False)
+        stage = remote({'mode': 'stage'})['stage']
+        run(['scp', *opts, str(archive), HOST + ':' + stage + '/payload.tar'])
+        remote({'mode': 'apply', 'files': files, 'before': plan['before'], 'stage': stage})
+        print('Deployment finished. Perform browser acceptance checks before declaring the release accepted.')
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (Exception, KeyboardInterrupt) as exc:
+        print('STOPPED: ' + str(exc), file=sys.stderr)
+        sys.exit(1)

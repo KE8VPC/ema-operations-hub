@@ -1,0 +1,72 @@
+"""Offline safety checks; uses a disposable site and never opens SSH."""
+import contextlib, importlib.util, io, json, pathlib, sys, tarfile, tempfile, types, unittest
+from unittest.mock import patch
+import deploy
+
+sys.modules.setdefault('fcntl', types.SimpleNamespace(LOCK_EX=1, LOCK_NB=2, flock=lambda *a: None))
+spec = importlib.util.spec_from_file_location('remote', pathlib.Path(__file__).with_name('remote.py'))
+remote = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(remote)
+
+class SafetyTests(unittest.TestCase):
+    def test_protection(self):
+        blocked = ['config/app.php', 'storage/a', 'database/migrations/a.sql', '.htaccess', 'public/.htaccess', '../app/x', '/app/x', 'app/a.db', 'app/.env', 'tools/restore-site-backup.php']
+        for name in blocked:
+            self.assertFalse(deploy.allowed(name), name)
+            self.assertFalse(remote.allowed(name), name)
+        for name in ['app/Core/Config.php', 'index.php', 'public/assets/main.css']:
+            self.assertTrue(deploy.allowed(name))
+            self.assertTrue(remote.allowed(name))
+
+    def test_preview_and_backup_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = pathlib.Path(tmp) / 'hub'
+            (target / 'config').mkdir(parents=True)
+            (target / 'config/app.php').write_text('secret')
+            (target / 'index.php').write_text('old')
+            base = pathlib.Path(tmp) / 'private'
+            files = {'index.php': remote.hashlib.sha256(b'new').hexdigest()}
+            with patch.object(remote, 'TARGET', target), patch.object(remote, 'BASE', base):
+                def call(req):
+                    output = io.StringIO()
+                    with patch('sys.stdin', io.StringIO(json.dumps(req))), contextlib.redirect_stdout(output):
+                        remote.main()
+                    return json.loads(output.getvalue())
+                plan = call({'mode': 'plan', 'files': files})
+                self.assertFalse(base.exists(), 'Dry run must not create staging or backups')
+                stage = pathlib.Path(call({'mode': 'stage'})['stage'])
+                src = pathlib.Path(tmp) / 'index.php'
+                src.write_text('new')
+                with tarfile.open(stage / 'payload.tar', 'w') as tar:
+                    tar.add(src, arcname='index.php')
+                req = {'mode': 'apply', 'files': files, 'before': plan['before'], 'stage': str(stage)}
+                db = {'host': 'localhost', 'name': 'test', 'user': 'test', 'password': 'secret'}
+                def fail_dump(args, **kwargs):
+                    if '--lock-all-tables' in args:
+                        raise RuntimeError('simulated backup failure')
+                with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(db).encode()), patch.object(remote.subprocess, 'run', side_effect=fail_dump):
+                    with self.assertRaisesRegex(RuntimeError, 'backup failure'):
+                        call(req)
+                self.assertEqual((target / 'index.php').read_text(), 'old')
+                self.assertEqual((target / 'config/app.php').read_text(), 'secret')
+                self.assertFalse((stage / 'mysql.cnf').exists())
+                fresh = pathlib.Path(call({'mode': 'stage'})['stage'])
+                remote.shutil.copyfile(stage / 'payload.tar', fresh / 'payload.tar')
+                stage = fresh
+                req['stage'] = str(stage)
+                def successful_backup(args, **kwargs):
+                    if '--lock-all-tables' in args:
+                        kwargs['stdout'].write(b'-- synthetic SQL backup\n')
+                with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(db).encode()), patch.object(remote.subprocess, 'run', side_effect=successful_backup):
+                    result = call(req)
+                self.assertEqual(result['applied'], 1)
+                self.assertEqual((target / 'index.php').read_text(), 'new')
+                self.assertEqual((target / 'config/app.php').read_text(), 'secret')
+                self.assertTrue((stage / 'site-before.tar.gz').is_file())
+                self.assertTrue((stage / 'database.sql').is_file())
+                (target / 'index.php').write_text('concurrent change')
+                with self.assertRaisesRegex(RuntimeError, 'changed since preview'):
+                    call(req)
+
+if __name__ == '__main__':
+    unittest.main()
