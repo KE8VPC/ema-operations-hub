@@ -4,7 +4,7 @@ namespace App\Core;
 final class WeatherPreferences
 {
  public const SECTIONS=['weather-alerts'=>'Alerts','river-gauges'=>'River gauges','cocorahs'=>'CoCoRaHS','wind-conditions'=>'Wind and conditions'];
- public static function canConfigure(string $section):bool{return Auth::hasAssignedPermission(match($section){'weather-alerts'=>'weather_alerts.manage','river-gauges'=>'river_gauges.manage','cocorahs'=>'cocorahs.manage','wind-conditions'=>'wind.manage',default=>'__invalid_weather_section'});}
+ public static function canConfigure(string $section):bool{$permission=match($section){'weather-alerts'=>'weather_alerts.manage','river-gauges'=>'river_gauges.manage','cocorahs'=>'cocorahs.manage','wind-conditions'=>'wind.manage',default=>'__invalid_weather_section'};return SingleAgencyMode::enabled()&&Auth::isSystemAdmin()||Auth::hasAssignedPermission($permission);}
  public static function defaults(string $section):array{return json_decode((string)Settings::get('weather.defaults.'.$section,'{}'),true,16,JSON_THROW_ON_ERROR);}
  public static function ready():bool{return ConfigurationBackup::exists(Database::connection(),'weather_agency_settings');}
  public static function organization():int{return (int)(Auth::user()['organization_id']??0);}

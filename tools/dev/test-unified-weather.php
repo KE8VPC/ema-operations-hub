@@ -22,7 +22,7 @@ namespace Modules\CoCoRaHS {
 }
 namespace {
  date_default_timezone_set('America/New_York');
- define('ROOT_PATH',dirname(__DIR__,2));foreach(['Clock','Database','HttpException','Settings','AgencyModules','ModuleRegistry','ModuleMigrator','Scheduler','WeatherPreferences','WeatherEvidence','SitrepDetails','TimeSeriesGraph'] as $f)require ROOT_PATH.'/app/Core/'.$f.'.php';spl_autoload_register([App\Core\ModuleRegistry::class,'autoload']);
+ define('ROOT_PATH',dirname(__DIR__,2));foreach(['Clock','Database','HttpException','Settings','SingleAgencyMode','AgencyModules','ModuleRegistry','ModuleMigrator','Scheduler','WeatherPreferences','WeatherEvidence','SitrepDetails','TimeSeriesGraph'] as $f)require ROOT_PATH.'/app/Core/'.$f.'.php';spl_autoload_register([App\Core\ModuleRegistry::class,'autoload']);
  set_error_handler(static function($severity,$message,$file,$line){throw new ErrorException($message,0,$severity,$file,$line);});
  $pdo=new PDO('mysql:host=127.0.0.1;port=33317;charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);$db='opshub_weather_test_'.bin2hex(random_bytes(5));$pdo->exec("CREATE DATABASE `$db`");$pdo->exec("USE `$db`");App\Core\Database::useConnection($pdo);$n=0;$check=function($ok,$why)use(&$n){if(!$ok)throw new RuntimeException($why);$n++;};$blocked=function($fn,$status,$why)use($check){try{$fn();$check(false,$why);}catch(App\Core\HttpException $e){$check($e->status===$status,$why.' status');}};$reset=function(){(new ReflectionProperty(App\Core\ModuleRegistry::class,'manifests'))->setValue(null,null);App\Core\AgencyModules::reset();};
  try{

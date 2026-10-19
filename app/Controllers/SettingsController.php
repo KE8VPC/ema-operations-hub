@@ -1,18 +1,18 @@
 <?php
 declare(strict_types=1);
 namespace App\Controllers;
-use App\Core\Audit;use App\Core\Auth;use App\Core\Csrf;use App\Core\Migrations;use App\Core\Request;use App\Core\SafeHtml;use App\Core\Session;use App\Core\Settings;use App\Core\Url;use App\Core\View;
+use App\Core\Audit;use App\Core\Auth;use App\Core\Config;use App\Core\Csrf;use App\Core\Migrations;use App\Core\Request;use App\Core\SafeHtml;use App\Core\Session;use App\Core\Settings;use App\Core\Url;use App\Core\View;
 final class SettingsController
 {
- public function footer():void{Auth::requirePermission('settings.footer');$values=['organization'=>Settings::get('footer.organization',''),'copyright'=>Settings::get('footer.copyright','© {year}'),'credit'=>Settings::get('footer.credit',''),'show_version'=>Settings::get('footer.show_version','1')];View::render('admin/footer-settings',compact('values'));}
+ public function footer():void{Auth::requirePermission('settings.footer');$values=['organization'=>\App\Core\SiteIdentity::legacyLabel((string)Settings::get('footer.organization','')),'copyright'=>Settings::get('footer.copyright','© {year}'),'credit'=>\App\Core\SiteIdentity::legacyLabel((string)Settings::get('footer.credit','')),'show_version'=>Settings::get('footer.show_version','1')];View::render('admin/footer-settings',compact('values'));}
  public function saveFooter():void{Auth::requirePermission('settings.footer');Csrf::verify();$organization=trim((string)Request::input('organization'));$copyright=trim((string)Request::input('copyright'));$credit=trim((string)Request::input('credit'));if(!$organization||mb_strlen($organization)>190||mb_strlen($copyright)>500||mb_strlen($credit)>500){Session::flash('error','Enter a valid organization and keep footer fields within their limits.');Url::redirect('admin/footer-settings');}$copyright=SafeHtml::footer($copyright);$credit=SafeHtml::footer($credit);foreach(['organization'=>$organization,'copyright'=>$copyright,'credit'=>$credit,'show_version'=>Request::input('show_version')?'1':'0'] as $key=>$value)Settings::set('footer.'.$key,$value,(int)Auth::user()['id']);Audit::log('settings.footer_updated','settings',null,['limited_html'=>true]);Session::flash('success','Footer settings saved.');Url::redirect('admin/footer-settings');}
 
  public function publicHome():void
  {
   Auth::requirePermission('settings.public_home');
   $keys=['enabled','organization_id','show_logo','eyebrow','title','introduction','notice_title','notice_text','contact_phone','contact_email','contact_website','preparedness_url','show_eoc','eoc_level','eoc_summary','eoc_color','eoc_verified_at','show_weather','weather_location','weather_summary','weather_updated_at'];
-  $values=[];foreach($keys as $key)$values[$key]=Settings::get('public_home.'.$key,$this->publicHomeDefaults()[$key]);
-  $organizations=\App\Core\Database::connection()->query('SELECT id,name,logo_file FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll();
+  $values=[];foreach($keys as $key)$values[$key]=Settings::get('public_home.'.$key,$this->publicHomeDefaults()[$key]);$values['title']=\App\Core\SiteIdentity::legacyLabel((string)$values['title']);
+  $organizations=\App\Core\Database::connection()->query('SELECT id,name,logo_file FROM organizations WHERE is_active=1'.(\App\Core\SingleAgencyMode::enabled()?' AND id='.(int)\App\Core\SingleAgencyMode::organizationId():'').' ORDER BY name')->fetchAll();
   View::render('admin/public-home',compact('values','organizations'));
  }
 
@@ -42,7 +42,7 @@ final class SettingsController
   Session::flash('success','Public home page settings saved.');Url::redirect('admin/public-home');
  }
 
- private function publicHomeDefaults():array{return ['enabled'=>'1','organization_id'=>'','show_logo'=>'0','eyebrow'=>'Emergency Management','title'=>'OPSHUB','introduction'=>'Preparedness information, emergency contacts, and current public operational status.','notice_title'=>'','notice_text'=>'','contact_phone'=>'','contact_email'=>'','contact_website'=>'','preparedness_url'=>'','show_eoc'=>'0','eoc_level'=>'Normal Operations','eoc_summary'=>'','eoc_color'=>'#198754','eoc_verified_at'=>'','show_weather'=>'0','weather_location'=>'','weather_summary'=>'','weather_updated_at'=>''];}
+ private function publicHomeDefaults():array{return ['enabled'=>'1','organization_id'=>'','show_logo'=>'0','eyebrow'=>'Emergency Management','title'=>(string)Config::get('app.name','OPSHUB'),'introduction'=>'Preparedness information, emergency contacts, and current public operational status.','notice_title'=>'','notice_text'=>'','contact_phone'=>'','contact_email'=>'','contact_website'=>'','preparedness_url'=>'','show_eoc'=>'0','eoc_level'=>'Normal Operations','eoc_summary'=>'','eoc_color'=>'#198754','eoc_verified_at'=>'','show_weather'=>'0','weather_location'=>'','weather_summary'=>'','weather_updated_at'=>''];}
  private function publicUrl(string $value):bool{$url=filter_var($value,FILTER_VALIDATE_URL);if(!$url)return false;$scheme=strtolower((string)parse_url($value,PHP_URL_SCHEME));return in_array($scheme,['http','https'],true);}
  private function validLocalDateTime(string $value):bool{$date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value);return $date&&$date->format('Y-m-d\TH:i')===$value;}
  private function publicHomeFail(string $message):never{Session::flash('error',$message);Url::redirect('admin/public-home');}

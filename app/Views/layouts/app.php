@@ -17,6 +17,8 @@ $user=Auth::user();
 $appearance=Appearance::current();
 $currentPath=Request::path();
 $footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.copyright','© {year}'));
+$footerOrganization=\App\Core\SiteIdentity::legacyLabel((string)Settings::get('footer.organization',''));
+$footerCredit=\App\Core\SiteIdentity::legacyLabel((string)Settings::get('footer.credit',''));
 $allModuleNavigation=ModuleRegistry::navigation();
 $isModuleSettings=static function(array $item):bool{
     $path='/'.trim((string)($item['url']??''),'/');
@@ -66,7 +68,7 @@ $showAdminMenu=$showOrganizations||$showAgencyAdmin||$showAdministration||$showS
 $coreUpdateCount=0;$moduleUpdateCount=0;$updateStatusError=false;
 if(Auth::isSystemAdmin()){
     try{$coreUpdateCount=count(Migrations::pending());}catch(\Throwable){$updateStatusError=true;}
-    try{foreach(ModuleRegistry::availableCatalog() as $module)$moduleUpdateCount+=count(ModuleMigrator::pending($module,false));}catch(\Throwable){$updateStatusError=true;}
+    try{foreach(ModuleRegistry::availableCatalog() as $module)$moduleUpdateCount+=array_sum(array_map('count',ModuleMigrator::pendingWithComponents($module)));}catch(\Throwable){$updateStatusError=true;}
 }
 $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 ?>
@@ -90,7 +92,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
         <a class="navbar-brand fw-semibold app-brand" href="<?=Url::to('dashboard')?>"><?php if($appearance['logo_url']):?><img class="app-brand-logo" src="<?=View::e($appearance['logo_url'])?>" alt=""><?php endif;?><span class="app-brand-text"><?=View::e($appearance['brand_name'])?><?php if($appearance['agency_name']!==''):?><span class="app-brand-agency"><?=View::e($appearance['agency_name'])?></span><?php endif;?></span></a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#primary-navigation" aria-controls="primary-navigation" aria-expanded="false" aria-label="Toggle main pages"><span class="navbar-toggler-icon"></span></button>
         <div id="primary-navigation" class="collapse navbar-collapse">
-            <?php if(\App\Core\HubSearch::types()):?><form class="app-nav-search" method="get" action="<?=Url::to('search')?>" role="search"><label class="visually-hidden" for="navigation-search">Search OPSHUB</label><input id="navigation-search" class="form-control" type="search" name="q" placeholder="Search OPSHUB" minlength="2" maxlength="200" required><button class="btn btn-outline-light" type="submit">Go<span class="visually-hidden"> to search results</span></button></form><?php endif;?>
+            <?php if(\App\Core\HubSearch::types()):?><form class="app-nav-search" method="get" action="<?=Url::to('search')?>" role="search"><label class="visually-hidden" for="navigation-search">Search</label><input id="navigation-search" class="form-control" type="search" name="q" placeholder="Search" minlength="2" maxlength="200" required><button class="btn btn-outline-light" type="submit">Go<span class="visually-hidden"> to search results</span></button></form><?php endif;?>
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Home</a></li>
                 <?php if(Auth::can('incidents.view')||$incidentToolNavigation): ?><li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=($pathActive(['/incidents'])||$incidentToolsActive)?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Incidents</a><ul class="dropdown-menu"><?php if(Auth::can('incidents.view')):?><li><a class="dropdown-item <?=$pathActive(['/incidents'])?'active':''?>" <?=$pathActive(['/incidents'])?'aria-current="page"':''?> href="<?=Url::to('incidents')?>">All incidents</a></li><?php endif;?><?php foreach($incidentToolNavigation as $tool):$toolPath='/'.trim((string)$tool['url'],'/');?><?php if(Auth::can('incidents.view')):?><li><hr class="dropdown-divider"></li><?php endif;?><li><a class="dropdown-item <?=$pathActive([$toolPath])?'active':''?>" <?=$pathActive([$toolPath])?'aria-current="page"':''?> href="<?=Url::to($tool['url'])?>"><?=View::e($tool['label'])?></a></li><?php endforeach;?></ul></li><?php endif; ?>
@@ -194,8 +196,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 
 <footer class="border-top bg-white py-3 mt-auto app-footer">
     <div class="container d-flex flex-column flex-md-row justify-content-between gap-2 small text-secondary">
-        <span><?=SafeHtml::footer($footerCopyright)?><?php if(Settings::get('footer.organization')): ?> · <?=View::e(Settings::get('footer.organization'))?><?php endif; ?> · <a href="<?=Url::to('changelog')?>">What’s new</a></span>
-        <span><?=SafeHtml::footer((string)Settings::get('footer.credit',''))?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Revision <?=View::e(Migrations::APP_VERSION)?><?php endif; ?><?php if(Auth::can('settings.footer')): ?> · <a href="<?=Url::to('admin/footer-settings')?>">Edit footer</a><?php endif; ?></span>
+        <span><?=SafeHtml::footer($footerCopyright)?><?php if($footerOrganization!==''): ?> · <?=View::e($footerOrganization)?><?php endif; ?> · <a href="<?=Url::to('changelog')?>">What’s new</a></span>
+        <span><?=SafeHtml::footer($footerCredit)?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Revision <?=View::e(Migrations::APP_VERSION)?><?php endif; ?><?php if(Auth::can('settings.footer')): ?> · <a href="<?=Url::to('admin/footer-settings')?>">Edit footer</a><?php endif; ?></span>
     </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>

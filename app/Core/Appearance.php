@@ -27,7 +27,7 @@ final class Appearance
     public static function current():array
     {
         $user=Auth::user();$id=(int)($user['organization_id']??0);$appearance=self::resolve($id);
-        $appearance['brand_name']=(string)Settings::get('appearance.site.brand_name',Config::get('app.name','Operations Hub'));
+        $appearance['brand_name']=SiteIdentity::legacyLabel((string)Settings::get('appearance.site.brand_name',Config::get('app.name','Operations Hub')));
         $appearance['agency_name']='';$appearance['logo_url']=null;
         $show=(string)Settings::get('appearance.site.show_logo','1');
         if($id>0){$value=(string)Settings::get('appearance.agency.'.$id.'.show_logo','inherit');if(in_array($value,['0','1'],true))$show=$value;

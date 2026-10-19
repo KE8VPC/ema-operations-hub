@@ -10,10 +10,11 @@ final class AgencyWorkspace
  public static function reset():void{self::$effective=null;}
  public static function ready():bool{return self::$ready??=ConfigurationBackup::exists(Database::connection(),'agency_user_roles');}
  public static function support():bool{$real=Auth::realUser();return $real&&Auth::isSystemAdmin((int)$real['id'])&&Session::get('agency_workspace_support',false)===true&&self::id()>0;}
- public static function id():int{return (int)Session::get('agency_workspace_id',0);}
+ public static function id():int{$single=SingleAgencyMode::organizationId();return $single?: (SingleAgencyMode::enabled()?0:(int)Session::get('agency_workspace_id',0));}
  public static function choices(array $real):array
  {
   $pdo=Database::connection();
+  if(SingleAgencyMode::enabled()){$q=$pdo->query('SELECT id,name,1 can_enter_member FROM organizations WHERE is_active=1 ORDER BY id LIMIT 1');return $q->fetchAll();}
   if(Auth::isSystemAdmin((int)$real['id'])){$q=$pdo->prepare('SELECT o.id,o.name,EXISTS(SELECT 1 FROM user_organizations m WHERE m.organization_id=o.id AND m.user_id=? AND m.is_active=1) can_enter_member FROM organizations o WHERE o.is_active=1 ORDER BY o.name');$q->execute([(int)$real['id']]);return $q->fetchAll();}
   $q=$pdo->prepare('SELECT o.id,o.name FROM organizations o JOIN user_organizations m ON m.organization_id=o.id WHERE m.user_id=? AND m.is_active=1 AND o.is_active=1 ORDER BY m.is_primary DESC,o.name');$q->execute([(int)$real['id']]);return $q->fetchAll();
  }
@@ -21,19 +22,20 @@ final class AgencyWorkspace
  {
   if(!self::ready()||AgencyPreview::active())return $user;if(self::$effective!==null&&(int)self::$effective['id']===(int)$user['id'])return self::$effective;self::$effective=null;
   $site=Auth::isSystemAdmin((int)$user['id']);$id=self::id();
+  if(SingleAgencyMode::enabled())$id=SingleAgencyMode::organizationId();
   $invalidSupport=Session::get('agency_workspace_support')&&(!$site||(int)Session::get('agency_workspace_expires_at',0)<=time());
   if(!$id&&!$site&&!Session::get('agency_workspace_selected')){
    $rows=self::choices($user);$id=(int)($rows[0]['id']??0);if($id)Session::put('agency_workspace_id',$id);
   }
   $q=Database::connection()->prepare('SELECT id,name FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$agency=$q->fetch();if($invalidSupport)$agency=false;
   if($agency&&!$site){$m=Database::connection()->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1');$m->execute([(int)$user['id'],$id]);if(!$m->fetchColumn())$agency=false;}
-  if($site&&$agency&&!Session::get('agency_workspace_support')){$m=Database::connection()->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1');$m->execute([(int)$user['id'],$id]);if(!$m->fetchColumn())$agency=false;}
+  if($site&&$agency&&!Session::get('agency_workspace_support')&&!SingleAgencyMode::enabled()){$m=Database::connection()->prepare('SELECT 1 FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1');$m->execute([(int)$user['id'],$id]);if(!$m->fetchColumn())$agency=false;}
   if(!$agency){if($id){Session::put('agency_workspace_selected',true);Session::put('_csrf',bin2hex(random_bytes(32)));}Session::forget('agency_workspace_id');Session::forget('agency_workspace_support');$id=0;}
   $user['organization_id']=$id?:null;$user['organization_name']=$agency?$agency['name']:null;return self::$effective=$user;
  }
  public static function switchTo(int $id,bool $support=false):void
  {
-  Auth::requireLogin();if(AgencyPreview::active())throw new HttpException(409,'End member preview before changing workspaces.');
+  Auth::requireLogin();if(SingleAgencyMode::enabled())throw new HttpException(409,'This installation has one agency. Site and agency administration are available together without switching workspaces.');if(AgencyPreview::active())throw new HttpException(409,'End member preview before changing workspaces.');
   if(!self::ready())throw new HttpException(409,'Apply migration 106 before choosing a workspace.');
   $real=Auth::realUser();$site=Auth::isSystemAdmin((int)$real['id']);
   if(!$id&&!$site)throw new HttpException(403,'Only a Site Administrator may enter Site Administration.');
@@ -52,6 +54,10 @@ final class AgencyWorkspace
  }
  public static function canManage(int $id):bool
  {
+  if(SingleAgencyMode::enabled()){
+   if($id<=0||$id!==SingleAgencyMode::organizationId())return false;
+   if(Auth::isSystemAdmin()&&!AgencyPreview::active())return true;
+  }
   if(Auth::isSystemAdmin())return true;
   if($id!== (int)(Auth::user()['organization_id']??0))return false;
   if(self::support())return true;

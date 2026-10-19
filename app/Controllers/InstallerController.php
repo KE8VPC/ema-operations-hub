@@ -37,9 +37,10 @@ final class InstallerController
         Csrf::verify(); if (in_array(false,array_column($this->checks(),1),true)) throw new \RuntimeException('Server requirements are not satisfied.');
         $d=['host'=>trim((string)Request::input('db_host')),'port'=>(int)Request::input('db_port',3306),'name'=>trim((string)Request::input('db_name')),'user'=>trim((string)Request::input('db_user')),'password'=>(string)Request::input('db_password'),'charset'=>'utf8mb4'];
         $name=trim((string)Request::input('admin_name')); $email=filter_var(Request::input('admin_email'),FILTER_VALIDATE_EMAIL); $password=(string)Request::input('admin_password');
+        $appNameInput=Request::input('app_name','OPSHUB');$appName=is_string($appNameInput)?trim($appNameInput):'';
         $installationMode=trim((string)Request::input('installation_mode')); $baseUrl=rtrim(trim((string)Request::input('base_url')),'/'); $basePath=trim((string)Request::input('base_path'));
         $selectedExtensions=$this->selectedExtensions();
-        if (!$name||!$email||strlen($password)<12||!$baseUrl||!in_array($installationMode,['single_agency','multi_agency'],true)) throw new HttpException(422,'Complete all required fields and choose an installation profile. Passwords must be at least 12 characters.');
+        if (!$name||!$email||strlen($password)<12||!$baseUrl||!in_array($installationMode,['single_agency','multi_agency'],true)||$appName===''||mb_strlen($appName)>100||preg_match('/[\x00-\x1F\x7F]/u',$appName)) throw new HttpException(422,'Enter an application name of up to 100 characters, complete all required fields, and choose an installation profile. Passwords must be at least 12 characters.');
         $basePath=$basePath===''?'':'/'.trim($basePath,'/');
         $timezone=trim((string)Request::input('timezone','America/New_York'));
         try { Clock::timezone($timezone); } catch (\InvalidArgumentException $e) { throw new HttpException(422,$e->getMessage()); }
@@ -47,7 +48,7 @@ final class InstallerController
         if(!filter_var($baseUrl,FILTER_VALIDATE_URL)||!in_array($url['scheme']??'', ['http','https'],true)||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])||rtrim($url['path']??'','/')!==$basePath||preg_match('~[\\\\\s?#]|(?:^|/)\.{1,2}(?:/|$)~',$basePath)) {
             throw new HttpException(422,'Enter an HTTP(S) base URL whose path matches Base path. For a subfolder, include that folder in both fields.');
         }
-        $installConfig=['app'=>['installed'=>false,'name'=>(string)Request::input('app_name','OPSHUB'),'environment'=>'production','debug'=>false,'base_url'=>$baseUrl,'base_path'=>$basePath,'timezone'=>$timezone,'clock_policy'=>Clock::POLICY,'session_name'=>'county_ema_'.substr(hash('sha256',$baseUrl),0,12),'key'=>bin2hex(random_bytes(32))],'db'=>$d];
+        $installConfig=['app'=>['installed'=>false,'name'=>$appName,'environment'=>'production','debug'=>false,'base_url'=>$baseUrl,'base_path'=>$basePath,'timezone'=>$timezone,'clock_policy'=>Clock::POLICY,'session_name'=>'county_ema_'.substr(hash('sha256',$baseUrl),0,12),'key'=>bin2hex(random_bytes(32))],'db'=>$d];
         Config::merge($installConfig);
         date_default_timezone_set($timezone);
         try {
@@ -146,7 +147,7 @@ final class InstallerController
             $progress=false;
             foreach($remaining as $id=>$module){
                 if(array_diff($module['dependencies'],$activated)) continue;
-                ModuleMigrator::apply($module,$userId);
+                ModuleMigrator::applyWithComponents($module,$userId);
                 ModuleRegistry::activate($id,$userId);
                 $activated[]=$id; unset($remaining[$id]); $progress=true;
             }

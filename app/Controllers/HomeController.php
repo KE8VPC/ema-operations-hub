@@ -24,7 +24,7 @@ final class HomeController
             'organization_id' => Settings::get('public_home.organization_id', ''),
             'show_logo' => Settings::get('public_home.show_logo', '0'),
             'eyebrow' => Settings::get('public_home.eyebrow', 'Emergency Management'),
-            'title' => Settings::get('public_home.title', (string) Config::get('app.name', 'OPSHUB')),
+            'title' => \App\Core\SiteIdentity::legacyLabel((string)Settings::get('public_home.title', (string) Config::get('app.name', 'OPSHUB'))),
             'introduction' => Settings::get('public_home.introduction', 'Preparedness information, emergency contacts, and current public operational status.'),
             'notice_title' => Settings::get('public_home.notice_title', ''),
             'notice_text' => Settings::get('public_home.notice_text', ''),
@@ -135,7 +135,7 @@ final class HomeController
             if(($weatherFeed['state']??'')==='stale'&&!empty($weatherFeed['can_open']))$attention[]=['label'=>'Weather provider sync is delayed','detail'=>'No unexpired alerts are stored, but the provider poll is overdue. Review provider status.','url'=>'weather-alerts','level'=>'warning'];
             if(Auth::isSystemAdmin()){
                 try{
-                    $moduleUpdates=0;foreach(ModuleRegistry::catalog() as $module)if($module['enabled'])$moduleUpdates+=count(ModuleMigrator::pending($module,false));
+                    $moduleUpdates=0;foreach(ModuleRegistry::catalog() as $module)if($module['enabled'])$moduleUpdates+=array_sum(array_map('count',ModuleMigrator::pendingWithComponents($module)));
                     if($moduleUpdates)$attention[]=['label'=>$moduleUpdates.' module update'.($moduleUpdates===1?'':'s').' pending','detail'=>'Apply pending module migrations before relying on updated features.','url'=>'admin/modules','level'=>'warning'];
                     if(Auth::can('scheduler.manage')){$failed=(int)$pdo->query('SELECT COUNT(*) FROM scheduled_jobs WHERE is_enabled=1 AND consecutive_failures>0'.\App\Core\Scheduler::eligibilitySql())->fetchColumn();if($failed)$attention[]=['label'=>$failed.' scheduled job'.($failed===1?' has':'s have').' failures','detail'=>'Review the latest protected job results.','url'=>'admin/scheduled-jobs','level'=>'danger'];}
                     if(isset($enabledModules['operational-map'])&&Auth::can('mapping.import')){$gisReview=(int)$pdo->query("SELECT COUNT(*) FROM gis_snapshot_runs WHERE state='review'")->fetchColumn();if($gisReview)$attention[]=['label'=>$gisReview.' GIS snapshot'.($gisReview===1?'':'s').' awaiting review','detail'=>'Approval is required before a snapshot becomes the active map reference.','url'=>'admin/operational-map/gis','level'=>'info'];}
@@ -195,7 +195,7 @@ final class HomeController
         ];
         $modules = [];
         foreach (ModuleRegistry::catalog() as $module) {
-            try { $module['pending_count'] = count(ModuleMigrator::pending($module)); }
+            try { $module['pending_count'] = array_sum(array_map('count',ModuleMigrator::pendingWithComponents($module))); }
             catch (\Throwable $error) { $module['pending_count'] = -1; $module['last_error'] = $error->getMessage(); }
             $module['health'] = ModuleRegistry::health($module);
             $modules[] = $module;

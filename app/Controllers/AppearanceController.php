@@ -19,8 +19,8 @@ final class AppearanceController
     private function index(bool $site):void
     {
         $organization=$this->scope($site);$id=(int)($organization['id']??0);$prefix=$id?'appearance.agency.'.$id.'.':'appearance.site.';
-        $values=['theme'=>Settings::get($prefix.'theme',$id?'inherit':'classic'),'layout'=>Settings::get($prefix.'layout',$id?'inherit':'sidebar'),'show_logo'=>Settings::get($prefix.'show_logo',$id?'inherit':'1'),'brand_name'=>Settings::get('appearance.site.brand_name',Config::get('app.name','Operations Hub'))];
-        $effective=Appearance::resolve($id);$themes=Appearance::THEMES;$layouts=Appearance::LAYOUTS;$organizations=$site?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
+        $values=['theme'=>Settings::get($prefix.'theme',$id?'inherit':'classic'),'layout'=>Settings::get($prefix.'layout',$id?'inherit':'sidebar'),'show_logo'=>Settings::get($prefix.'show_logo',$id?'inherit':'1'),'brand_name'=>\App\Core\SiteIdentity::legacyLabel((string)Settings::get('appearance.site.brand_name',Config::get('app.name','OPSHUB')))];
+        $effective=Appearance::resolve($id);$themes=Appearance::THEMES;$layouts=Appearance::LAYOUTS;$organizations=$site?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1'.(\App\Core\SingleAgencyMode::enabled()?' AND id='.(int)\App\Core\SingleAgencyMode::organizationId():'').' ORDER BY name')->fetchAll():[];
         $action=$site?'admin/appearance':'agency-admin/appearance';$logoUrl=$id?(!empty($organization['logo_file'])?Url::to('organization-logo?id='.$id.'&v='.rawurlencode((string)$organization['logo_updated_at'])):null):(Settings::get('appearance.site.logo_file','')!==''?Url::to('appearance/logo?v='.rawurlencode((string)Settings::get('appearance.site.logo_file',''))):null);
         View::render('admin/appearance',compact('site','organization','values','effective','themes','layouts','organizations','action','logoUrl'));
     }
@@ -48,7 +48,7 @@ final class AppearanceController
     {
         $organization=$this->scope($site);$effective=Appearance::resolve((int)($organization['id']??0));$theme=(string)Request::input('theme',$effective['theme']);$layout=(string)Request::input('layout',$effective['layout']);
         if(!isset(Appearance::THEMES[$theme])||!isset(Appearance::LAYOUTS[$layout]))throw new HttpException(422,'Choose an available preview style and layout.');
-        $brand=(string)Settings::get('appearance.site.brand_name',Config::get('app.name','Operations Hub'));$pageTitle='Appearance preview';
+        $brand=\App\Core\SiteIdentity::legacyLabel((string)Settings::get('appearance.site.brand_name',Config::get('app.name','OPSHUB')));$pageTitle='Appearance preview';
         View::render('admin/appearance-preview',compact('theme','layout','brand','pageTitle'),'appearance-preview');
     }
     public function logo():void

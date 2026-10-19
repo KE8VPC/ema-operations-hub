@@ -4,9 +4,11 @@
   "version": "0.2.1-beta",
   "type": "module",
   "description": "Searchable, edition-pinned ERG material and response-guide references with controlled incident linking and source provenance.",
-  "minimum_core_version": "1.3.23",
+  "minimum_core_version": "1.3.57",
+  "component_of": "hazmat",
+  "component_settings_prefix": "hazmat.sections.",
   "namespace": "Modules\\EmergencyResponseGuidebook\\",
-  "dependencies": [],
+  "dependencies": ["hazmat"],
   "permissions": [
     {"name":"View ERG references","slug":"erg.view","description":"Search and view enabled Emergency Response Guidebook references"},
     {"name":"Link ERG references","slug":"erg.link","description":"Link ERG materials to accessible incidents"},

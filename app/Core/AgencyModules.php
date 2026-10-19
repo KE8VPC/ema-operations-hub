@@ -23,7 +23,7 @@ final class AgencyModules
     public static function preference(string $module,int $organization):bool{return self::preferences()[$organization][$module]??true;}
     public static function forUser(string $module):bool
     {
-        $user=Auth::user();return !$user||Auth::isSystemAdmin()||self::allows($module,(int)($user['organization_id']??0));
+        $user=Auth::user();if(!$user)return false;$organization=(int)($user['organization_id']??0);if(Auth::isSystemAdmin()&&(!SingleAgencyMode::enabled()||$organization===0))return true;return self::allows($module,$organization);
     }
     public static function requireForUser(string $module):void{if(!self::forUser($module))throw new HttpException(409,'This module is turned off for your agency. An Agency Administrator can re-enable it under Agency module availability.');}
     public static function permissionAllowed(string $permission,int $organization):bool
@@ -36,7 +36,8 @@ final class AgencyModules
     {
         if(!self::schemaReady())return '1=1';
         if(!preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/D',$organizationColumn)||!preg_match('/^[a-z0-9-]+$/D',$module))throw new \LogicException('Invalid agency module SQL identifier');
-        return "NOT EXISTS(SELECT 1 FROM agency_module_preferences amp WHERE amp.organization_id=$organizationColumn AND amp.module_id IN ('".$module."'".(!empty(ModuleRegistry::get($module)['component_of'])?",'weather'":'').") AND amp.is_enabled=0)";
+        $parent=(string)(ModuleRegistry::get($module)['component_of']??'');if($parent!==''&&!preg_match('/^[a-z0-9-]+$/D',$parent))throw new \LogicException('Invalid parent module identifier');$ids="'".$module."'".($parent!==''?",'".$parent."'":'');
+        return "NOT EXISTS(SELECT 1 FROM agency_module_preferences amp WHERE amp.organization_id=$organizationColumn AND amp.module_id IN ($ids) AND amp.is_enabled=0)";
     }
     public static function anyAgency(string $module):bool{$rows=Database::connection()->query('SELECT id FROM organizations WHERE is_active=1')->fetchAll(\PDO::FETCH_COLUMN);foreach($rows as $org)if(self::allows($module,(int)$org))return true;return false;}
     public static function notificationAllowed(?int $user,string $category,?string $dedupe=null):bool

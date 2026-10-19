@@ -17,7 +17,7 @@ use App\Core\Settings;
 
 final class AccessController
 {
-    private const ORGANIZATION_TYPES = ['Emergency Management','County EMA','Fire Department','EMS','Combined Fire and EMS','Law Enforcement','Emergency Communications','Public Health','Public Works','Municipality','Hospital','School','Utility','Railroad','Regional Response Team','Nonprofit','Volunteer Organization','State Agency','Federal Agency','Private Partner','Other'];
+    private const ORGANIZATION_TYPES = ['Emergency Management','Fire Department','EMS','Combined Fire and EMS','Law Enforcement','Emergency Communications','Public Health','Public Works','Municipality','Hospital','School','Utility','Railroad','Regional Response Team','Nonprofit','Volunteer Organization','State Agency','Federal Agency','Private Partner','Other'];
     private const RESPONSE_SCOPES = ['local','multi_jurisdictional','countywide','regional','statewide','federal'];
     private const JURISDICTION_CLASSES = ['local_government','county_government','regional','state','federal','private','nonprofit','mutual_aid'];
     private const INCIDENT_VISIBILITIES = ['organization','participants','authorized'];
@@ -25,7 +25,7 @@ final class AccessController
     public function organizations(): void
     {
         Auth::requirePermission('organizations.manage');
-        $organizations = Database::connection()->query("SELECT o.*,COUNT(DISTINCT uo.user_id) membership_count,COUNT(DISTINCT u.id) legacy_user_count,COUNT(DISTINCT f.id) facility_count,GROUP_CONCAT(DISTINCT c.name ORDER BY c.sort_order,c.name SEPARATOR ', ') capability_names,MAX(CASE WHEN rse.reporting_system='neris' THEN rse.external_entity_id END) neris_entity_id,MAX(CASE WHEN rse.reporting_system='neris' THEN rse.reporting_enabled ELSE 0 END) neris_reporting_enabled FROM organizations o LEFT JOIN user_organizations uo ON uo.organization_id=o.id AND uo.is_active=1 LEFT JOIN users u ON u.organization_id=o.id AND u.is_active=1 LEFT JOIN organization_facilities f ON f.organization_id=o.id AND f.is_active=1 LEFT JOIN organization_capability_assignments ca ON ca.organization_id=o.id LEFT JOIN organization_capabilities c ON c.id=ca.capability_id LEFT JOIN reporting_system_entities rse ON rse.organization_id=o.id GROUP BY o.id ORDER BY o.name")->fetchAll();
+        $sql="SELECT o.*,COUNT(DISTINCT uo.user_id) membership_count,COUNT(DISTINCT u.id) legacy_user_count,COUNT(DISTINCT f.id) facility_count,GROUP_CONCAT(DISTINCT c.name ORDER BY c.sort_order,c.name SEPARATOR ', ') capability_names,MAX(CASE WHEN rse.reporting_system='neris' THEN rse.external_entity_id END) neris_entity_id,MAX(CASE WHEN rse.reporting_system='neris' THEN rse.reporting_enabled ELSE 0 END) neris_reporting_enabled FROM organizations o LEFT JOIN user_organizations uo ON uo.organization_id=o.id AND uo.is_active=1 LEFT JOIN users u ON u.organization_id=o.id AND u.is_active=1 LEFT JOIN organization_facilities f ON f.organization_id=o.id AND f.is_active=1 LEFT JOIN organization_capability_assignments ca ON ca.organization_id=o.id LEFT JOIN organization_capabilities c ON c.id=ca.capability_id LEFT JOIN reporting_system_entities rse ON rse.organization_id=o.id";if(\App\Core\SingleAgencyMode::enabled())$sql.=' WHERE o.id='.(int)\App\Core\SingleAgencyMode::organizationId();$organizations=Database::connection()->query($sql.' GROUP BY o.id ORDER BY o.name')->fetchAll();
         View::render('admin/organizations', compact('organizations'));
     }
 
@@ -33,18 +33,20 @@ final class AccessController
     {
         Auth::requirePermission('organizations.manage');
         if(!Auth::isSystemAdmin())throw new HttpException(403,'Only the Site Administrator can permanently delete organizations.');
+        $organizationId=(int)Request::input('id');
+        if(\App\Core\SingleAgencyMode::enabled()&&$organizationId!==\App\Core\SingleAgencyMode::organizationId())throw new HttpException(404,'This agency is outside the single-agency installation.');
         if(Request::isPost()){
             Csrf::verify();
-            \App\Core\OrganizationDeletion::delete((int)Request::input('id'),trim((string)Request::input('confirmation')));
+            \App\Core\OrganizationDeletion::delete($organizationId,trim((string)Request::input('confirmation')));
             Session::flash('success','Organization permanently deleted.');Url::redirect('admin/organizations');
         }
-        $preview=\App\Core\OrganizationDeletion::preview((int)Request::input('id'));
+        $preview=\App\Core\OrganizationDeletion::preview($organizationId);
         View::render('admin/organization-delete',$preview);
     }
 
     public function transferOrganization():void
     {
-        Auth::requirePermission('organizations.manage');if(!Auth::isSystemAdmin())throw new HttpException(403,'Only Site Administrators transfer agency records.');
+        Auth::requirePermission('organizations.manage');if(\App\Core\SingleAgencyMode::enabled())throw new HttpException(409,'Agency transfers are unavailable in a single-agency installation.');if(!Auth::isSystemAdmin())throw new HttpException(403,'Only Site Administrators transfer agency records.');
         $id=(int)Request::input('id');$destinationId=(int)Request::input('destination_id');$pdo=Database::connection();
         $q=$pdo->prepare('SELECT * FROM organizations WHERE id=?');$q->execute([$id]);$organization=$q->fetch();if(!$organization)throw new HttpException(404,'Agency not found.');
         if(Request::isPost()){
@@ -63,6 +65,8 @@ final class AccessController
     {
         Auth::requirePermission('organizations.manage');
         $id = (int) Request::input('id');
+        if($id&&\App\Core\SingleAgencyMode::enabled()&&$id!==\App\Core\SingleAgencyMode::organizationId())throw new HttpException(404,'This agency is outside the single-agency installation.');
+        if(!$id&&!\App\Core\SingleAgencyMode::canCreateAgency())throw new HttpException(409,'This single-agency installation already has its agency. Edit that agency instead of creating another.');
         $organization = null; $selectedCapabilities = []; $primaryCapabilityId = 0; $facilities = []; $neris = null;
         $pdo = Database::connection();
         if ($id) {
@@ -88,6 +92,9 @@ final class AccessController
         Auth::requirePermission('organizations.manage');
         Csrf::verify();
         $id = (int) Request::input('id');
+        if($id&&\App\Core\SingleAgencyMode::enabled()&&$id!==\App\Core\SingleAgencyMode::organizationId())throw new HttpException(404,'This agency is outside the single-agency installation.');
+        if($id&&\App\Core\SingleAgencyMode::enabled()&&!Request::input('is_active'))throw new HttpException(422,'The agency must remain active in a single-agency installation.');
+        if(!$id&&\App\Core\SingleAgencyMode::enabled()&&\App\Core\SingleAgencyMode::canCreateAgency()&&!Request::input('is_active'))throw new HttpException(422,'The one agency in a single-agency installation must be active.');
         $name = trim((string) Request::input('name'));
         $type = trim((string) Request::input('type'));
         $abbreviation = trim((string) Request::input('abbreviation'));
@@ -133,11 +140,12 @@ final class AccessController
         $singleAgencyFirstSetupAdminId=0;
         $pdo->beginTransaction();
         try {
-            if(!$id&&Auth::isSystemAdmin()&&\App\Core\AgencyWorkspace::id()===0&&!\App\Core\AgencyPreview::active()){
+            if(!$id&&Auth::isSystemAdmin()&&!\App\Core\AgencyPreview::active()){
                 $modeLock=$pdo->prepare("SELECT setting_value FROM app_settings WHERE setting_key='installation.mode' FOR UPDATE");$modeLock->execute();
                 if($modeLock->fetchColumn()==='single_agency'){
                     $existingAgency=$pdo->query('SELECT id FROM organizations ORDER BY id LIMIT 1 FOR UPDATE')->fetchColumn();
-                    if(!$existingAgency)$singleAgencyFirstSetupAdminId=(int)(Auth::realUser()['id']??0);
+                    if($existingAgency)throw new HttpException(409,'This single-agency installation already has its agency. Edit that agency instead of creating another.');
+                    $singleAgencyFirstSetupAdminId=(int)(Auth::realUser()['id']??0);
                 }
             }
             if ($id) {

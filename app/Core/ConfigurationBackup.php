@@ -89,7 +89,7 @@ final class ConfigurationBackup
  public static function preview(\PDO $pdo,array $backup):array {
   self::validate($backup);$errors=self::freshErrors($pdo);$summary=[];
   foreach($backup['tables'] as $table=>$rows){$summary[$table]=count($rows);if(!self::exists($pdo,$table)){if($rows)$errors[]='Install the module storage required for '.$table.'.';continue;}$target=self::columns($pdo,$table);foreach($rows as $row)if(array_diff(array_keys($row),$target)){$errors[]='Apply pending migrations for '.$table.'.';break;}}
-  foreach($backup['modules'] as $m){$target=ModuleRegistry::get($m['id']);if(!$target){if($m['enabled'])$errors[]='Upload the required module '.$m['id'].'.';continue;}if($m['enabled']&&(!$target['compatible']||ModuleMigrator::pending($target)))$errors[]='Apply pending module migrations for '.$m['id'].'.';}
+  foreach($backup['modules'] as $m){$target=ModuleRegistry::get($m['id']);if(!$target){if($m['enabled'])$errors[]='Upload the required module '.$m['id'].'.';continue;}if($m['enabled']&&(!$target['compatible']||array_filter(ModuleMigrator::pendingWithComponents($target))))$errors[]='Apply pending module migrations for '.$m['id'].'.';}
   if(isset($backup['access']))$errors=array_merge($errors,AccessTransfer::preview($pdo,$backup['access']));
   return ['counts'=>$summary,'settings'=>count($backup['settings']),'agencies'=>array_column($backup['tables']['organizations'],'name'),'credentials'=>(bool)($backup['credentials_included']??false),'access'=>isset($backup['access'])?['users'=>count($backup['access']['users']),'roles'=>count($backup['access']['roles']),'memberships'=>count($backup['access']['memberships'])]:null,'errors'=>array_values(array_unique($errors))];
  }
