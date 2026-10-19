@@ -84,15 +84,21 @@ def main():
         for path in payload.rglob('*.php'):
             subprocess.run([php, '-l', str(path)], check=True, stdout=subprocess.DEVNULL)
         # Load configuration only; do not bootstrap the app or run migrations.
-        code = '$d=require $argv[1];$l=require $argv[2];echo json_encode(array_replace_recursive($d,$l)["db"]);'
-        db = json.loads(subprocess.check_output([php, '-r', code, str(TARGET / 'config/defaults.php'), str(TARGET / 'config/app.php')]))
+        code = '$d=require $argv[1];$l=require $argv[2];$c=array_replace_recursive($d,$l);$db=$c["db"];'
+        code += '$p=new PDO("mysql:host=".$db["host"].";port=".($db["port"]??3306).";dbname=".$db["name"].";charset=utf8mb4",$db["user"],$db["password"],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);'
+        code += '$q=$p->prepare("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE=? AND (ENGINE IS NULL OR ENGINE<>?)");'
+        code += '$q->execute(["BASE TABLE","InnoDB"]);echo json_encode(["db"=>$db,"non_innodb_tables"=>$q->fetchAll(PDO::FETCH_COLUMN)]);'
+        backup_info = json.loads(subprocess.check_output([php, '-r', code, str(TARGET / 'config/defaults.php'), str(TARGET / 'config/app.php')]))
+        db = backup_info['db']
+        if backup_info['non_innodb_tables']:
+            raise RuntimeError('Consistent no-lock backup requires InnoDB tables; non-InnoDB tables: ' + ', '.join(backup_info['non_innodb_tables']))
         def quoted(value):
             return '"' + str(value).replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '\\r') + '"'
         credentials = stage / 'mysql.cnf'
         try:
             credentials.write_text('[client]\n' + ''.join(k + '=' + quoted(v) + '\n' for k, v in {'host': db['host'], 'port': db.get('port', 3306), 'user': db['user'], 'password': db['password']}.items()))
             with open(stage / 'database.sql', 'wb') as out:
-                subprocess.run([dump, '--defaults-extra-file=' + str(credentials), '--lock-all-tables', '--routines', '--events', '--triggers', '--hex-blob', '--', db['name']], stdout=out, check=True)
+                subprocess.run([dump, '--defaults-extra-file=' + str(credentials), '--single-transaction', '--skip-lock-tables', '--routines', '--events', '--triggers', '--hex-blob', '--', db['name']], stdout=out, check=True)
         finally:
             credentials.unlink(missing_ok=True)
         if (stage / 'database.sql').stat().st_size == 0:

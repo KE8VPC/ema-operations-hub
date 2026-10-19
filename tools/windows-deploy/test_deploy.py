@@ -41,10 +41,21 @@ class SafetyTests(unittest.TestCase):
                     tar.add(src, arcname='index.php')
                 req = {'mode': 'apply', 'files': files, 'before': plan['before'], 'stage': str(stage)}
                 db = {'host': 'localhost', 'name': 'test', 'user': 'test', 'password': 'secret'}
+                non_innodb = {'db': db, 'non_innodb_tables': ['legacy_table']}
+                with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(non_innodb).encode()), patch.object(remote.subprocess, 'run') as run_command:
+                    with self.assertRaisesRegex(RuntimeError, 'requires InnoDB tables'):
+                        call(req)
+                    self.assertFalse(any('--single-transaction' in call.args[0] for call in run_command.call_args_list))
+                self.assertEqual((target / 'index.php').read_text(), 'old')
+                engine_stage = pathlib.Path(call({'mode': 'stage'})['stage'])
+                remote.shutil.copyfile(stage / 'payload.tar', engine_stage / 'payload.tar')
+                stage = engine_stage
+                req['stage'] = str(stage)
                 def fail_dump(args, **kwargs):
-                    if '--lock-all-tables' in args:
+                    if '--single-transaction' in args:
                         raise RuntimeError('simulated backup failure')
-                with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(db).encode()), patch.object(remote.subprocess, 'run', side_effect=fail_dump):
+                backup_info = {'db': db, 'non_innodb_tables': []}
+                with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(backup_info).encode()), patch.object(remote.subprocess, 'run', side_effect=fail_dump):
                     with self.assertRaisesRegex(RuntimeError, 'backup failure'):
                         call(req)
                 self.assertEqual((target / 'index.php').read_text(), 'old')
@@ -55,9 +66,9 @@ class SafetyTests(unittest.TestCase):
                 stage = fresh
                 req['stage'] = str(stage)
                 def successful_backup(args, **kwargs):
-                    if '--lock-all-tables' in args:
+                    if '--single-transaction' in args:
                         kwargs['stdout'].write(b'-- synthetic SQL backup\n')
-                with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(db).encode()), patch.object(remote.subprocess, 'run', side_effect=successful_backup):
+                with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(backup_info).encode()), patch.object(remote.subprocess, 'run', side_effect=successful_backup):
                     result = call(req)
                 self.assertEqual(result['applied'], 1)
                 self.assertEqual((target / 'index.php').read_text(), 'new')
