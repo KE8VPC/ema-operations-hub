@@ -1,0 +1,60 @@
+name: DreamHost deployment preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opshub-dreamhost-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure verified SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.DREAMHOST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DREAMHOST_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY" || { echo "Missing DREAMHOST_SSH_KEY secret"; exit 1; }
+          test -n "$KNOWN_HOSTS" || { echo "Missing DREAMHOST_KNOWN_HOSTS variable; verify host key before adding it"; exit 1; }
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+      - name: Preview changes only (no upload or delete)
+        env:
+          HOST: ${{ vars.DREAMHOST_HOST }}
+          USER: ${{ vars.DREAMHOST_USER }}
+          DEST: ${{ vars.DREAMHOST_PATH }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$USER" && test -n "$DEST"
+          test "$DEST" = "/home/dh_2xwy54/auglaize.co/hub/" || { echo "Unexpected destination"; exit 1; }
+          rsync -avzn --itemize-changes \
+            --exclude='/.git/' \
+            --exclude='/.github/' \
+            --exclude='/config/app.php' \
+            --exclude='/storage/' \
+            --exclude='/.htaccess' \
+            --exclude='/**/.htaccess' \
+            --exclude='/.env' \
+            --exclude='/**/.env' \
+            --exclude='*.sqlite' \
+            --exclude='*.sqlite3' \
+            --exclude='*.db' \
+            --exclude='/INSTALL.md' \
+            --exclude='/INSTALL.txt' \
+            --exclude='/UPLOAD.txt' \
+            -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes' \
+            ./ "$USER@$HOST:$DEST"
