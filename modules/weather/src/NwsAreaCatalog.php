@@ -2,18 +2,27 @@
 declare(strict_types=1);
 namespace Modules\Weather;
 
-/** Cached, read-only county choices from the official NWS API used by alert UGC matching. */
+/** Read-only county choices used by NWS alert UGC matching. Ohio is bundled; other states use a cached NWS lookup. */
 final class NwsAreaCatalog
 {
     private const ROOT='https://api.weather.gov';
     public static function areas(string $state):array
     {
         $state=strtoupper(trim($state));if(!preg_match('/^[A-Z]{2}$/D',$state))throw new \InvalidArgumentException('Enter a two-letter state code before loading areas.');
+        $bundled=self::bundled($state);if($bundled!==null)return $bundled;
         $cache=ROOT_PATH.'/storage/cache/nws-alert-areas-'.$state.'.json';
         if(is_file($cache)&&filemtime($cache)>time()-86400){$saved=json_decode((string)file_get_contents($cache),true);if(is_array($saved)&&isset($saved['areas'])&&is_array($saved['areas']))return $saved['areas'];}
         $areas=self::normalize($state,self::fetch('county',$state));
         if($areas&&is_dir(dirname($cache))&&is_writable(dirname($cache))){$temporary=$cache.'.'.bin2hex(random_bytes(4)).'.tmp';if(file_put_contents($temporary,json_encode(['saved_at'=>time(),'areas'=>$areas],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE),LOCK_EX)!==false)@rename($temporary,$cache);else @unlink($temporary);}
         return $areas;
+    }
+    private static function bundled(string $state):?array
+    {
+        if($state!=='OH')return null;
+        $path=dirname(__DIR__).'/data/nws-county-areas-oh.json';if(!is_file($path))return null;
+        $data=json_decode((string)file_get_contents($path),true);if(!is_array($data)||($data['state']??null)!=='OH'||!is_array($data['areas']??null))return null;
+        $areas=[];foreach($data['areas'] as $area){if(!is_array($area))continue;$id=strtoupper(trim((string)($area['id']??'')));$name=trim((string)($area['name']??''));if(!preg_match('/^OHC[0-9]{3}$/D',$id)||$name==='')continue;$areas[$id]=['id'=>$id,'name'=>$name,'type'=>'County'];}
+        uasort($areas,static fn(array $a,array $b):int=>[$a['name'],$a['id']]<=>[$b['name'],$b['id']]);return $areas?array_values($areas):null;
     }
     public static function normalize(string $state,array $features):array
     {

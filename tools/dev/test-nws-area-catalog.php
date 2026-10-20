@@ -11,5 +11,7 @@ $features=[
 ];
 $areas=Modules\Weather\NwsAreaCatalog::normalize('OH',$features);
 if(count($areas)!==1||$areas[0]!==['id'=>'OHC011','name'=>'Auglaize','type'=>'County'])throw new RuntimeException('NWS alert county normalization failed.');
+$bundled=Modules\Weather\NwsAreaCatalog::areas('OH');
+if(count($bundled)!==88||!in_array(['id'=>'OHC011','name'=>'Auglaize','type'=>'County'],$bundled,true)||count(array_unique(array_column($bundled,'id')))!==88)throw new RuntimeException('Bundled Ohio county catalog must contain 88 unique NWS counties, including Auglaize.');
 try{Modules\Weather\NwsAreaCatalog::normalize('Ohio',$features);throw new RuntimeException('Invalid state was accepted.');}catch(InvalidArgumentException){}
-echo "NWS alert county normalization fixture checks passed. Live API access remains a separate hosted check.\n";
+echo "NWS alert county normalization and offline Ohio catalog checks passed. Live API access for other states remains separate.\n";
