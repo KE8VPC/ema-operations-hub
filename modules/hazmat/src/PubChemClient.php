@@ -30,12 +30,10 @@ final class PubChemClient
     $body.=$chunk;return strlen($chunk);
    },
   ]+$protocol);
-  try{
-   $ok=curl_exec($curl);$status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
-   if($tooLarge)throw new \RuntimeException('PubChem returned more data than this lookup can display. Refine the chemical name or CAS number.');
-   if($ok===false)throw new \RuntimeException('PubChem could not be reached. Check the server internet connection and try again.');
-   return self::parseResponse($status,$body);
-  }finally{curl_close($curl);}
+  $ok=curl_exec($curl);$status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
+  if($tooLarge)throw new \RuntimeException('PubChem returned more data than this lookup can display. Refine the chemical name or CAS number.');
+  if($ok===false)throw new \RuntimeException('PubChem could not be reached. Check the server internet connection and try again.');
+  return self::parseResponse($status,$body);
  }
 
  public static function validateQuery(string $query):string
