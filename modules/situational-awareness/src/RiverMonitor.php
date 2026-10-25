@@ -10,7 +10,7 @@ final class RiverMonitor
  }
  public static function choices(?int $organizationId=null):array
  {
-  if(!Auth::can('river_gauges.view')||!isset(ModuleRegistry::enabled()['river-gauges']))return [];$ids=Auth::isSystemAdmin()?[]:AgencyScope::organizationIds(null,'view');if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,$ids,true))return [];if(!Auth::isSystemAdmin()&&!$ids)return [];
+  if(!Auth::can('river_gauges.view')||!isset(ModuleRegistry::enabled()['river-gauges']))return [];$ids=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?[]:AgencyScope::organizationIds(null,'view');if($organizationId&&(!\App\Core\SingleAgencyMode::allowsOrganization($organizationId)||(!Auth::isSystemAdmin()&&!in_array($organizationId,$ids,true))))return [];if((!Auth::isSystemAdmin()||\App\Core\SingleAgencyMode::enabled())&&!$ids)return [];
   $where='s.is_enabled=1';$args=[];if($organizationId){$where.=' AND s.organization_id=?';$args=[$organizationId];}elseif($ids){$where.=' AND s.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=$ids;}
   $q=Database::connection()->prepare('SELECT s.id,s.name,s.organization_id,o.name agency_name FROM river_gauge_stations s JOIN organizations o ON o.id=s.organization_id AND o.is_active=1 WHERE '.$where.' ORDER BY s.name LIMIT 1000');$q->execute($args);return $q->fetchAll();
  }
@@ -34,7 +34,7 @@ final class RiverMonitor
   $empty=['state'=>'restricted','message'=>'River gauge view permission and agency access are required.','gauges'=>[],'limited'=>false];
   if(!Auth::can('river_gauges.view'))return $empty;
   if(!isset(ModuleRegistry::enabled()['river-gauges']))return ['state'=>'unavailable','message'=>'River Gauges or its Weather dependency is disabled.','gauges'=>[],'limited'=>false];
-  $ids=Auth::isSystemAdmin()?[]:AgencyScope::organizationIds(null,'view');if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,$ids,true))return $empty;if(!Auth::isSystemAdmin()&&!$ids)return $empty;
+  $ids=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?[]:AgencyScope::organizationIds(null,'view');if($organizationId&&(!\App\Core\SingleAgencyMode::allowsOrganization($organizationId)||(!Auth::isSystemAdmin()&&!in_array($organizationId,$ids,true))))return $empty;if((!Auth::isSystemAdmin()||\App\Core\SingleAgencyMode::enabled())&&!$ids)return $empty;
   try{
    $where='s.is_enabled=1';$args=[];if($selected!==null){$selected=array_values(array_unique(array_map('intval',$selected)));if(!$selected)return ['state'=>'available','message'=>'Choose gauges in this tile’s dashboard settings.','gauges'=>[],'limited'=>false];$where.=' AND s.id IN ('.implode(',',array_fill(0,count($selected),'?')).')';$args=$selected;}if($organizationId){$where.=' AND s.organization_id=?';$args[]=$organizationId;}elseif($ids){$where.=' AND s.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=[...$args,...$ids];}
    $q=Database::connection()->prepare('SELECT s.*,o.name agency_name FROM river_gauge_stations s JOIN organizations o ON o.id=s.organization_id AND o.is_active=1 WHERE '.$where.' ORDER BY s.name LIMIT 51');$q->execute($args);$stations=$q->fetchAll();$limited=count($stations)>50;$gauges=[];

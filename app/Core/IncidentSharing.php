@@ -6,6 +6,7 @@ final class IncidentSharing
 {
     public static function applyAutomatic(int $incidentId, int $ownerOrganizationId, bool $restricted, int $sharedBy, ?string $sourceModule=null): int
     {
+        if (SingleAgencyMode::enabled()) return 0;
         $pdo = Database::connection();
         $rules = $pdo->prepare('SELECT partner_organization_id,default_access_level FROM agency_relationships WHERE owner_organization_id=? AND automatic_share=1 AND is_active=1 AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>NOW()) AND (?=0 OR allows_restricted=1)');
         $rules->execute([$ownerOrganizationId, $restricted ? 1 : 0]);

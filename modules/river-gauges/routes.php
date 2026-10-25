@@ -12,6 +12,8 @@ return [
  ['POST','/river-gauges/alert/delete',GaugeController::class,'deleteAlert','river_gauges.manage'],
  ['POST','/admin/river-gauges/discover',GaugeController::class,'discover','river_gauges.manage'],
  ['GET','/river-gauges/view',GaugeController::class,'detail','river_gauges.view'],
+ ['GET','/agency-admin/weather/river-gauges/configuration',GaugeController::class,'settingsIndex','river_gauges.manage'],
+ ['GET','/agency-admin/weather/river-gauges/manage',GaugeController::class,'configure','river_gauges.manage'],
  ['GET','/admin/river-gauges',GaugeController::class,'administration',null],
  ['POST','/river-gauges/check',GaugeController::class,'check','river_gauges.manage'],
  ['GET','/river-gauges',GaugeController::class,'index','river_gauges.view'],

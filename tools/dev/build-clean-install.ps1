@@ -16,7 +16,12 @@ foreach ($dir in @('app','database','modules','plugins','public','themes')) {
         if ($f.Extension -eq '.md' -and $f.Name -notmatch '(?i)^(licen[sc]e|notice|copying)([-.]|$)') { continue }
         if ($rel -eq 'public/neris-actions-preview.html') { continue }
         if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked file: $rel" }
-        if ($f.Name -ne '.htaccess' -and $f.Extension -notin @('.php','.sql','.json','.css','.md','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html','.ts')) { throw "Unreviewed file type: $rel" }
+        $isImmutableWeatherCatalog = $rel -ceq 'modules/weather/data/weather-resources.sqlite'
+        if ($f.Name -ne '.htaccess' -and $f.Extension -notin @('.php','.sql','.json','.css','.md','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html','.ts') -and -not $isImmutableWeatherCatalog) { throw "Unreviewed file type: $rel" }
+        if ($isImmutableWeatherCatalog) {
+            $header = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f.FullName)[0..15])
+            if ($header -cne "SQLite format 3`0") { throw 'Weather resource catalog is not a valid SQLite database header.' }
+        }
         if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$' -and $rel -notmatch '^public/assets/vendor/(tinymce|maplibre-6\.4\.1)/') { throw "Private/generated path: $rel" }
         $paths.Add($rel)
     }

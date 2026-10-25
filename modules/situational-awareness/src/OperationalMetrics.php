@@ -10,7 +10,7 @@ final class OperationalMetrics
     {
         $empty=['state'=>'restricted','scope'=>'Restricted','open'=>null,'closed'=>null,'today'=>null,'month'=>null,'year'=>null,'monthly_average'=>null,'updated'=>null];
         if(!Auth::can('incidents.view'))return $empty;
-        if(!$organizationId&&\App\Core\SingleAgencyMode::enabled())$organizationId=\App\Core\SingleAgencyMode::organizationId();if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,AgencyScope::organizationIds(null,'view'),true))return $empty;
+        if(\App\Core\SingleAgencyMode::enabled()){$organizationId=$organizationId?:\App\Core\SingleAgencyMode::organizationId();if(!\App\Core\SingleAgencyMode::allowsOrganization($organizationId))return $empty;}if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,AgencyScope::organizationIds(null,'view'),true))return $empty;
         try{
             $scopeLabel='Your authorized agencies';$organizationSql='';$organizationArgs=[];
             if($organizationId){$name=Database::connection()->prepare('SELECT name FROM organizations WHERE id=? AND is_active=1');$name->execute([$organizationId]);$scopeLabel=(string)$name->fetchColumn();if($scopeLabel==='')return $empty;$organizationSql=' AND i.organization_id=?';$organizationArgs=[$organizationId];}
@@ -26,7 +26,7 @@ final class OperationalMetrics
     {
         $empty=['state'=>'restricted','scope'=>'Restricted','total'=>null,'local'=>null,'published'=>null,'ohgo'=>null,'updated'=>null,'can_open'=>false];
         if(!Auth::can('mapping.view'))return $empty;
-        if(!$organizationId&&\App\Core\SingleAgencyMode::enabled())$organizationId=\App\Core\SingleAgencyMode::organizationId();
+        if(\App\Core\SingleAgencyMode::enabled()){$organizationId=$organizationId?:\App\Core\SingleAgencyMode::organizationId();if(!\App\Core\SingleAgencyMode::allowsOrganization($organizationId))return $empty;}
         if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,AgencyScope::organizationIds(null,'view'),true))return $empty;
         try{
             $module=\App\Core\ModuleRegistry::get('operational-map');if(!$module||empty($module['enabled'])){$empty['state']='unavailable';$empty['scope']='Operational Mapping is not active';return $empty;}
@@ -62,7 +62,7 @@ final class OperationalMetrics
     public static function activeUsers(?int $organizationId,int $minutes):array
     {
         $minutes=in_array($minutes,[5,10,15,30],true)?$minutes:15;$empty=['state'=>'restricted','scope'=>'Restricted','count'=>null,'minutes'=>$minutes,'users'=>[],'names_visible'=>false,'updated'=>null];
-        if(!$organizationId&&\App\Core\SingleAgencyMode::enabled())$organizationId=\App\Core\SingleAgencyMode::organizationId();$ids=$organizationId?[$organizationId]:(Auth::isSystemAdmin()?[]:AgencyScope::organizationIds(null,'view'));
+        if(\App\Core\SingleAgencyMode::enabled()){$organizationId=$organizationId?:\App\Core\SingleAgencyMode::organizationId();if(!\App\Core\SingleAgencyMode::allowsOrganization($organizationId))return $empty;}$ids=$organizationId?[$organizationId]:(Auth::isSystemAdmin()?[]:AgencyScope::organizationIds(null,'view'));
         if($organizationId&&!Auth::isSystemAdmin()&&!in_array($organizationId,AgencyScope::organizationIds(null,'view'),true))return $empty;
         if(!Auth::isSystemAdmin()&&!$ids)return $empty;
         try{

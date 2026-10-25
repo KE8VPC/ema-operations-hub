@@ -12,7 +12,7 @@ use App\Core\Request;
 use App\Core\Session;
 use App\Core\Url;
 use App\Core\View;
-use Modules\OperationalMap\KmlParser;
+use Modules\OperationalMap\MapUploadParser;
 use Modules\OperationalMap\MapData;
 
 final class ImportController
@@ -49,30 +49,31 @@ final class ImportController
             $category = 'facility';
         }
 
-        $upload = $_FILES['kml_file'] ?? null;
+        $upload = $_FILES['map_file'] ?? null;
         if (!is_array($upload) || (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             throw new HttpException(422, $this->uploadError((int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE)));
         }
         $temporaryPath = (string) ($upload['tmp_name'] ?? '');
         $sourceName = basename(str_replace('\\', '/', trim((string) ($upload['name'] ?? 'map.kml'))));
-        if ($sourceName === '' || strtolower(pathinfo($sourceName, PATHINFO_EXTENSION)) !== 'kml') {
-            throw new HttpException(422, 'Choose a file with the .kml extension.');
+        $format = strtolower(pathinfo($sourceName, PATHINFO_EXTENSION));
+        if ($sourceName === '' || !in_array($format, ['kml', 'kmz', 'geojson', 'json'], true)) {
+            throw new HttpException(422, 'Choose a .kml, .kmz, .geojson, or .json file.');
         }
         if (!is_uploaded_file($temporaryPath)) {
-            throw new HttpException(422, 'The KML upload could not be verified.');
+            throw new HttpException(422, 'The map upload could not be verified.');
         }
         $hash = hash_file('sha256', $temporaryPath);
         if (!is_string($hash)) {
-            throw new HttpException(422, 'The KML upload could not be verified.');
+            throw new HttpException(422, 'The map upload could not be verified.');
         }
         $pdo = Database::connection();
         $duplicate = $pdo->prepare("SELECT import_uuid,status FROM operational_map_imports WHERE organization_id=? AND source_sha256=? AND destination_type=? AND incident_id <=> ? AND status IN('staged','imported') ORDER BY id DESC LIMIT 1");
         $duplicate->execute([$organizationId, $hash, $destination, $incidentId]);
         if ($existing = $duplicate->fetch()) {
-            throw new HttpException(409, 'This exact KML file was already ' . ($existing['status'] === 'imported' ? 'imported' : 'staged for review') . '.');
+            throw new HttpException(409, 'This exact map file was already ' . ($existing['status'] === 'imported' ? 'imported' : 'staged for review') . '.');
         }
 
-        $parsed = (new KmlParser())->parse($temporaryPath);
+        $parsed = (new MapUploadParser())->parse($temporaryPath, $format);
         if ($destination === 'facilities') {
             $valid = 0;
             $errors = 0;
@@ -93,7 +94,7 @@ final class ImportController
         $pdo->beginTransaction();
         try {
             $statement = $pdo->prepare('INSERT INTO operational_map_imports(import_uuid,organization_id,incident_id,source_name,source_format,source_sha256,document_name,default_category,destination_type,visibility,status,feature_count,error_count,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,\'staged\',?,?,?,NOW())');
-            $statement->execute([$uuid, $organizationId, $incidentId, $this->truncate($sourceName, 255), 'kml', $hash, $parsed['document_name'], $category, $destination, $visibility, $parsed['feature_count'], $parsed['error_count'], $userId]);
+            $statement->execute([$uuid, $organizationId, $incidentId, $this->truncate($sourceName, 255), $format, $hash, $parsed['document_name'], $category, $destination, $visibility, $parsed['feature_count'], $parsed['error_count'], $userId]);
             $importId = (int) $pdo->lastInsertId();
             $rowStatement = $pdo->prepare('INSERT INTO operational_map_import_rows(import_id,source_row_number,name,folder_path,geometry_type,geometry_json,properties_json,status,error_message,created_at) VALUES(?,?,?,?,?,?,?,?,?,NOW())');
             foreach ($parsed['rows'] as $row) {
@@ -112,7 +113,7 @@ final class ImportController
             throw $exception;
         }
         Audit::log('mapping.import_staged', 'operational_map_import', $importId, ['import_uuid' => $uuid, 'organization_id' => $organizationId, 'incident_id' => $incidentId, 'destination_type' => $destination, 'feature_count' => $parsed['feature_count'], 'error_count' => $parsed['error_count'], 'source_sha256' => $hash]);
-        Session::flash('success', 'KML staged. Review the parsed features before importing them.');
+        Session::flash('success', strtoupper($format) . ' staged. Review the parsed features before importing them.');
         Url::redirect('operational-map/imports/review?id=' . $importId);
     }
 

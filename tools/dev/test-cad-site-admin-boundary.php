@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
+ final class SingleAgencyMode {public static function enabled():bool{return false;}}
  final class Auth {public static bool $site=false;public static bool $allowed=true;public static function requirePermission(string $p):void{if(!self::$allowed)throw new HttpException(403,'Denied');}public static function isSystemAdmin():bool{return self::$site;}public static function user():array{return ['id'=>7,'organization_id'=>1];}}
  final class Database {public static \PDO $pdo;public static int $reads=0;public static function connection():\PDO{self::$reads++;return self::$pdo;}}
  final class Csrf {public static function verify():void{}}

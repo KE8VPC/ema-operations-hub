@@ -40,6 +40,25 @@ final class KmlParser
         $errors = libxml_get_errors();
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
+        if ($loaded && $document->documentElement instanceof DOMElement && $document->documentElement->localName === 'Document' && (string) $document->documentElement->namespaceURI === '') {
+            // MARPLOT's KMZ export contains a valid Document fragment without the outer KML element.
+            // Add the OGC wrapper and namespace, serialize, then reparse so namespace-aware XPath
+            // sees the same structure as an ordinary KML 2.2 document.
+            $bareDocument = $document->documentElement;
+            $bareDocument->setAttribute('xmlns', 'http://www.opengis.net/kml/2.2');
+            $normalizedDocument = new DOMDocument('1.0', 'UTF-8');
+            $root = $normalizedDocument->createElementNS('http://www.opengis.net/kml/2.2', 'kml');
+            $normalizedDocument->appendChild($root);
+            $root->appendChild($normalizedDocument->importNode($bareDocument, true));
+            $normalizedXml = $normalizedDocument->saveXML();
+            $document = new DOMDocument();
+            libxml_use_internal_errors(true);
+            libxml_clear_errors();
+            $loaded = is_string($normalizedXml) && $document->loadXML($normalizedXml, LIBXML_NONET | LIBXML_NOBLANKS | LIBXML_NOERROR | LIBXML_NOWARNING);
+            $errors = libxml_get_errors();
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
         if (!$loaded || !$document->documentElement || $document->documentElement->localName !== 'kml') {
             throw new HttpException(422, 'The uploaded file is not valid KML.');
         }

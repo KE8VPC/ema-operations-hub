@@ -34,14 +34,14 @@ final class App
         if (TwoFactor::pending() && !in_array($path, ['/two-factor/challenge', '/two-factor/cancel', '/logout'], true)) {
             Url::redirect('two-factor/challenge');
         }
+        if(Auth::check()&&!empty(Auth::realUser()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
         // A required policy must gate every application route until enrollment
         // is complete. Do not let the grace-deadline calculation or navigation
         // away from Account Security create an unenrolled access path.
-        if (Auth::check() && TwoFactor::policyRequired(Auth::realUser()) && empty(Auth::realUser()['two_factor_enabled']) && !in_array($path, ['/account/two-factor/setup', '/account/two-factor/enable', '/account/security', '/logout'], true)) {
+        if (Auth::check() && TwoFactor::enrollmentRequired(Auth::realUser()) && !in_array($path, ['/account/two-factor/setup', '/account/two-factor/enable', '/account/security', '/account/password', '/logout'], true)) {
             Url::redirect('account/two-factor/setup');
         }
-        if(Auth::check()&&!empty(Auth::realUser()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
-        if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/logout'],true))Url::redirect('account/two-factor/setup');
+        if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/account/password','/logout'],true))Url::redirect('account/two-factor/setup');
         $routes = [
             'GET /search' => [\App\Controllers\SearchController::class,'index'],
             'POST /workspaces/default-agency/save' => [\App\Controllers\WorkspaceController::class,'saveDefault'],

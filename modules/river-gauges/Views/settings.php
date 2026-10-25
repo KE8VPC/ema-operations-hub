@@ -1,0 +1,6 @@
+<?php use App\Core\{Auth,Csrf,Url,View};require ROOT_PATH.'/app/Views/partials/weather-navigation.php';?>
+<h1>Gauge settings: <?=View::e($station['name'])?></h1>
+<p><?=View::e($station['agency_name'])?> · <?=View::e($station['reference_description'])?></p>
+<p><a href="<?=Url::to('agency-admin/weather/river-gauges/configuration')?>">Back to gauge settings</a> · <a href="<?=Url::to('river-gauges/view?station_id='.(int)$stationId)?>">View readings and reports</a></p>
+<section class="card card-body mb-3"><h2 class="h4">Alert levels</h2><p>Configure this agency’s trigger thresholds and optional notification or incident actions. Alert levels are local monitoring rules, not official flood warnings.</p><?php $showAlertDetails=true;require ROOT_PATH.'/modules/river-gauges/Views/alert-settings.php';?></section>
+<details class="card card-body"><summary>Delete this gauge</summary><p class="mt-2">This removes the gauge, its readings and its alert history. Already created incidents remain.</p><form method="post" action="<?=Url::to('river-gauges/delete')?>"><?=Csrf::field()?><input type="hidden" name="station_id" value="<?=(int)$stationId?>"><label>Type DELETE<input class="form-control mb-2" name="confirmation" required autocomplete="off"></label><button class="btn btn-outline-danger">Delete gauge and readings</button></form></details>

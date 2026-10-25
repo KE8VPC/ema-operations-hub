@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
+ final class SingleAgencyMode {public static function enabled():bool{return false;}}
  final class Auth {public static bool $site=false;public static bool $allowed=true;public static function requirePermission(string $p):void{if(!self::$allowed)throw new HttpException(403,'Denied');}public static function can(string $p):bool{return self::$allowed;}public static function isSystemAdmin():bool{return self::$site;}public static function user():array{return ['id'=>7,'organization_id'=>1];}}
  final class Database {public static \PDO $pdo;public static int $reads=0;public static function connection():\PDO{self::$reads++;return self::$pdo;}}
  final class Csrf {public static function verify():void{}}
@@ -13,7 +14,7 @@ namespace App\Core {
 namespace {
 use App\Core\{Auth,Database,HttpException,Redirect};
 $root=dirname(__DIR__,2);require $root.'/app/Core/HttpException.php';require $root.'/app/Core/Request.php';
-require $root.'/modules/situational-awareness/src/Controllers/DashboardAdminController.php';
+require $root.'/modules/situational-awareness/src/DashboardRepository.php';require $root.'/modules/situational-awareness/src/Controllers/DashboardAdminController.php';
 $pdo=new \Pdo\Sqlite('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);Database::$pdo=$pdo;$pdo->createFunction('NOW',fn()=>'2026-10-15 12:00:00');
 $pdo->exec("CREATE TABLE situational_dashboards(id INTEGER PRIMARY KEY,owner_organization_id INTEGER,is_enabled INTEGER,updated_by INTEGER,updated_at TEXT);INSERT INTO situational_dashboards VALUES(11,1,1,1,NULL),(22,2,1,1,NULL);CREATE TABLE organizations(id INTEGER,name TEXT,is_active INTEGER);INSERT INTO organizations VALUES(1,'Agency A',1),(2,'Agency B',1)");
 $_POST=['id'=>22,'enabled'=>'0'];$checks=0;function check(bool $ok,string $label):void{global $checks;if(!$ok)throw new RuntimeException($label);$checks++;}

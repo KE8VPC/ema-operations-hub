@@ -31,7 +31,7 @@ final class ReportController
         $stmt = $pdo->prepare('SELECT n.*,o.name organization_name,u.name author_name FROM incident_narratives n JOIN organizations o ON o.id=n.organization_id JOIN users u ON u.id=n.author_id WHERE n.incident_id=? AND n.status<>"draft" ORDER BY n.created_at');
         $stmt->execute([$id]);
         $memberIds = AgencyScope::organizationIds();
-        $narratives = array_values(array_filter($stmt->fetchAll(), fn($n) => !$n['is_restricted'] || Auth::isSystemAdmin() || in_array((int) $n['organization_id'], $memberIds, true) && AgencyScope::canViewRestricted((int) $n['organization_id'])));
+        $narratives = array_values(array_filter($stmt->fetchAll(), fn($n) => \App\Core\SingleAgencyMode::allowsOrganization((int)$n['organization_id']) && (!$n['is_restricted'] || Auth::isSystemAdmin() || in_array((int) $n['organization_id'], $memberIds, true) && AgencyScope::canViewRestricted((int) $n['organization_id']))));
         $stmt = $pdo->prepare('SELECT up.*,u.name uploader_name FROM uploads up JOIN users u ON u.id=up.uploaded_by WHERE up.incident_id=? ORDER BY up.created_at');
         $stmt->execute([$id]);
         $attachments = $stmt->fetchAll();

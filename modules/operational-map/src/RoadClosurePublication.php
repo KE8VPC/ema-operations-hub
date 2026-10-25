@@ -7,6 +7,7 @@ final class RoadClosurePublication
 {
     public static function save(\PDO $pdo,int $featureId,bool $visible,array $data,int $userId):?string
     {
+        \App\Core\Auth::requirePermission('mapping.public_closures.manage');
         $q=$pdo->prepare('SELECT * FROM operational_map_public_closures WHERE feature_id=?');$q->execute([$featureId]);$old=$q->fetch(\PDO::FETCH_ASSOC);
         if(!$visible){
             $q=$pdo->prepare("UPDATE operational_map_public_closures SET status='withdrawn',withdrawn_by=?,withdrawn_at=NOW(),updated_by=?,updated_at=NOW() WHERE feature_id=? AND status='published'");$q->execute([$userId,$userId,$featureId]);

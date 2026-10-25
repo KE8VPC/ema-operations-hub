@@ -33,7 +33,7 @@ foreach([
 ] as $settingsItem){if(Auth::isSystemAdmin()&&in_array($settingsItem['module_id'],$enabledNavigationModules,true)&&Auth::can($settingsItem['permission']))$moduleSettingsNavigation[]=$settingsItem;}
 $helpNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='help-center'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $nioshNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='safety-references'&&(empty($item['permission'])||Auth::can($item['permission']))));
-$weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['weather','weather-alerts','river-gauges','cocorahs'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
+$weatherNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['weather','weather-alerts','river-gauges','cocorahs','wind-conditions'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
 $damageNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>($item['module_id']??'')==='damage-assessment'&&(empty($item['permission'])||Auth::can($item['permission']))));
 $incidentToolNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['active911-cad','pager-audio','epcr','neris-reporting'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
 $resourceNavigation=array_values(array_filter($moduleNavigation,static fn(array $item):bool=>in_array(($item['module_id']??''),['safety-references','emergency-response-guidebook','hazmat'],true)&&(empty($item['permission'])||Auth::can($item['permission']))));
@@ -80,8 +80,8 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <title><?=View::e(Config::get('app.name'))?></title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION))?>" rel="stylesheet">
-    <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-compact-3'))?>" rel="stylesheet">
+    <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION.'-report-logo-1'))?>" rel="stylesheet">
+    <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-compact-6'))?>" rel="stylesheet">
 <link href="<?=View::e(Url::to('public/assets/appearance.css?v=8'))?>" rel="stylesheet">
 <?php require __DIR__.'/app-icons.php'; ?><?php require ROOT_PATH.'/app/Views/partials/field-browser-context.php'; ?></head>
 <body class="bg-body-tertiary app-shell" data-hub-theme="<?=View::e($appearance['theme'])?>" data-hub-layout="<?=View::e($appearance['layout'])?>">
@@ -104,7 +104,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
                         <?php if(!$nioshRendered&&$nioshNavigation):$nioshRendered=true; ?>
                         <li class="nav-item"><a class="nav-link <?=$nioshActive?'active':''?>" <?=$nioshActive?'aria-current="page"':''?> href="<?=Url::to($nioshNavigation[0]['url'])?>">NIOSH</a></li>
                         <?php endif; ?>
-                    <?php elseif(in_array(($item['module_id']??''),['weather','weather-alerts','river-gauges','cocorahs'],true)): ?>
+                    <?php elseif(in_array(($item['module_id']??''),['weather','weather-alerts','river-gauges','cocorahs','wind-conditions'],true)): ?>
                         <?php if(!$weatherRendered&&$weatherNavigation):$weatherRendered=true; ?>
                         <?php if(count($weatherNavigation)===1):$weatherItem=$weatherNavigation[0]; ?>
                         <li class="nav-item"><a class="nav-link <?=$weatherActive?'active':''?>" <?=$weatherActive?'aria-current="page"':''?> href="<?=Url::to($weatherItem['url'])?>"><?=View::e($weatherItem['label'])?></a></li>

@@ -12,10 +12,18 @@ final class GaugeController
  }
  private function station():array
  {
-  [$where,$params]=$this->scope('update');$q=Database::connection()->prepare('SELECT s.* FROM river_gauge_stations s WHERE s.id=? AND '.$where);$q->execute([(int)Request::input('station_id'),...$params]);$station=$q->fetch();if(!$station)throw new HttpException(404,'Gauge not found.');return $station;
+  [$where,$params]=$this->scope('update');$q=Database::connection()->prepare('SELECT s.*,o.name agency_name FROM river_gauge_stations s JOIN organizations o ON o.id=s.organization_id WHERE s.id=? AND '.$where);$q->execute([(int)Request::input('station_id'),...$params]);$station=$q->fetch();if(!$station)throw new HttpException(404,'Gauge not found.');return $station;
  }
  public function index():void{$this->display(false);}
  public function detail():void{$this->display(true);}
+ public function settingsIndex():void
+ {
+  [$where,$params]=$this->scope('update');$q=Database::connection()->prepare('SELECT s.id,s.name,s.usgs_id,s.reference_description,o.id organization_id,o.name agency_name FROM river_gauge_stations s JOIN organizations o ON o.id=s.organization_id WHERE '.$where.' ORDER BY o.name,s.name LIMIT 250');$q->execute($params);$stations=$q->fetchAll();View::renderModule('river-gauges','settings-index',compact('stations'));
+ }
+ public function configure():void
+ {
+   $station=$this->station();$pdo=Database::connection();$stationId=(int)$station['id'];$batch=\Modules\RiverGauges\AlertStatus::forStations([$stationId]);$readings=[$stationId=>$batch['readings'][$stationId]??[]];$alertRules=[$stationId=>$batch['rules'][$stationId]??[]];$alertStatuses=[$stationId=>\Modules\RiverGauges\AlertStatus::evaluate($station,$readings[$stationId],$alertRules[$stationId])];$q=$pdo->prepare('SELECT * FROM river_gauge_alert_events WHERE station_id=? ORDER BY id DESC LIMIT 20');$q->execute([$stationId]);$alertHistory=[$stationId=>$q->fetchAll()];$incidentOptions=[];foreach(['types'=>'incident_types','statuses'=>'incident_statuses','priorities'=>'incident_priorities'] as $key=>$table)$incidentOptions[$key]=$pdo->query('SELECT id,name FROM '.$table.' WHERE is_active=1'.($key==='statuses'?' AND is_closed=0':'').' ORDER BY id')->fetchAll();$gaugeSnapshots=\Modules\RiverGauges\Snapshots::choices($stationId);View::renderModule('river-gauges','settings',compact('station','readings','alertRules','alertStatuses','alertHistory','incidentOptions','gaugeSnapshots','stationId'));
+ }
  public function administration(?array $discovery=null):void
  {
   if(!Auth::can('river_gauges.manage')&&!(Auth::isSystemAdmin()&&Auth::can('river_gauges.configure')))throw new HttpException(403,'River gauge management permission is required.');
@@ -82,11 +90,11 @@ final class GaugeController
   $pdo->prepare('INSERT INTO river_gauge_alert_actions(rule_id,email_enabled,incident_enabled,incident_type_id,incident_status_id,incident_priority_id,configured_by) VALUES(?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE email_enabled=VALUES(email_enabled),incident_enabled=VALUES(incident_enabled),incident_type_id=VALUES(incident_type_id),incident_status_id=VALUES(incident_status_id),incident_priority_id=VALUES(incident_priority_id),configured_by=VALUES(configured_by)')->execute([$id,(int)$email,(int)$automatic,$type,$status,$priority,(int)Auth::user()['id']]);
   \Modules\RiverGauges\ExternalRecipients::save($id,$external);
   $pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
-  Audit::log('river_gauge.alert_saved','river_gauge_alert_rule',$id,['station_id'=>(int)$station['id'],'external_recipient_count'=>count($external),'email_enabled'=>$email,'incident_enabled'=>$automatic]);Session::flash('success','Gauge alert level saved. Actions are evaluated on the next current reading or USGS check. Subscribers must enable River gauge alerts in their email preferences.');Url::redirect('river-gauges/view?station_id='.(int)$station['id']);
+  Audit::log('river_gauge.alert_saved','river_gauge_alert_rule',$id,['station_id'=>(int)$station['id'],'external_recipient_count'=>count($external),'email_enabled'=>$email,'incident_enabled'=>$automatic]);Session::flash('success','Gauge alert level saved. Actions are evaluated on the next current reading or USGS check. Subscribers must enable River gauge alerts in their email preferences.');Url::redirect('agency-admin/weather/river-gauges/manage?station_id='.(int)$station['id']);
  }
  public function deleteAlert():void
  {
-  Auth::requirePermission('river_gauges.manage');Csrf::verify();$station=$this->station();$id=(int)Request::input('id');$q=Database::connection()->prepare('DELETE FROM river_gauge_alert_rules WHERE id=? AND station_id=?');$q->execute([$id,$station['id']]);if(!$q->rowCount())throw new HttpException(404,'Alert level not found.');Audit::log('river_gauge.alert_deleted','river_gauge_alert_rule',$id,['station_id'=>(int)$station['id']]);Session::flash('success','Alert level and its alert history deleted. Gauge readings and created incidents remain.');Url::redirect('river-gauges/view?station_id='.(int)$station['id']);
+  Auth::requirePermission('river_gauges.manage');Csrf::verify();$station=$this->station();$id=(int)Request::input('id');$q=Database::connection()->prepare('DELETE FROM river_gauge_alert_rules WHERE id=? AND station_id=?');$q->execute([$id,$station['id']]);if(!$q->rowCount())throw new HttpException(404,'Alert level not found.');Audit::log('river_gauge.alert_deleted','river_gauge_alert_rule',$id,['station_id'=>(int)$station['id']]);Session::flash('success','Alert level and its alert history deleted. Gauge readings and created incidents remain.');Url::redirect('agency-admin/weather/river-gauges/manage?station_id='.(int)$station['id']);
  }
  public function manual():void
  {

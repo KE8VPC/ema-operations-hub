@@ -6,7 +6,7 @@ final class IncidentRecoveryController
 {
     public function reassign():void
     {
-        \App\Core\IncidentReassignment::requireAdmin();$id=(int)Request::input('id');$destinationId=(int)Request::input('destination_id');$keepPrevious=(string)Request::input('keep_previous')==='1';
+        \App\Core\IncidentReassignment::requireAdmin();if(\App\Core\SingleAgencyMode::enabled())throw new HttpException(409,'Agency reassignment is unavailable in a single-agency installation.');$id=(int)Request::input('id');$destinationId=(int)Request::input('destination_id');$keepPrevious=(string)Request::input('keep_previous')==='1';
         if(Request::isPost()){
             Csrf::verify();$pending=Session::get('incident_move_preview');
             if(!is_array($pending)||($pending['id']??0)!==$id||($pending['destination_id']??0)!==$destinationId||($pending['keep_previous']??false)!==$keepPrevious||($pending['user_id']??0)!==(int)Auth::user()['id']||($pending['expires']??0)<time())throw new HttpException(409,'Preview this agency correction again before applying it.');

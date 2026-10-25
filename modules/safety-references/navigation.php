@@ -1,3 +1,3 @@
 <?php
-// These tools are surfaced from the single HazMat module landing page.
-return [];
+// Operational tools remain grouped under HazMat; controlled catalog management is under Administration.
+return [['label'=>'NIOSH catalog administration','url'=>'admin/safety-references','permission'=>'safety_references.manage','order'=>817]];

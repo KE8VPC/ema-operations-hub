@@ -10,13 +10,17 @@ Operational Mapping 1.27.0-alpha through 1.31.1-alpha completed hosted acceptanc
 
 Operator confirmed 1.3.56 migration completed. Pair the full security audit with measured site-wide optimization: PHP hot paths, database queries/indexes and pagination, rendering and static assets, logo/image caching, scheduled jobs/pseudo-cron, API polling/retries, and database/file/log/backup retention. Keep security and performance findings separate, document baselines and before/after results, and preserve agency isolation, evidence, licenses and recovery. No blanket rewrites, destructive cleanup or deployment is authorized by this planning note. Detailed scope and acceptance are in ROADMAP-SUMMARY.md.
 
-## Priority update - October 15, 2026
+## Architecture direction update - October 24, 2026
 
-The concluded administrator/reference-data discussion supersedes earlier GIS-first recommendations and older full-ePCR ambitions. Follow ROADMAP-SUMMARY.md for the current order: (1) Site Administrator support access and explicitly designated Site Default Agency, (2) reviewed per-module settings copy/test/compare/apply with rollback, (3) full security audit and agency-key encryption design, (4) eligible local chemical catalogs and immutable reporting evidence, (5) direct map/graphic import and DBZ feasibility, (6) limited ePCR Notes checklist/export, (7) privacy-conscious usage analytics. GIS optimization remains lower priority.
+The target is a standalone OPSHUB installation for one agency. Optional interagency sharing will use a separately enabled API module that connects independently managed installations. This supersedes the October 15 plan for a Site Default Agency and same-install settings copy/test/transfer, as well as the October 12 Single agency / Multi-agency installer choice. The condensed roadmap contains the current priorities.
 
-These entries are planning only. No automatic default-agency creation, role reassignment, secret transfer, CAMEO database redistribution, clinical workflow, tracker installation or hosted deployment is authorized by the roadmap update. Preserve restricted view-as-user acceptance independently of full administrator support authority. Reconcile installer modes with explicit agency designation before implementation. The detailed source inspections and sample DBZ show feasibility, not an accepted importer.
+This is a roadmap direction, not authorization to change application behavior, migrate or delete existing data, or deploy. Existing multi-agency capabilities remain until a separately reviewed upgrade and data-mapping plan is ready. The API design must keep sharing explicit, scoped, revocable, audited and off by default; each agency remains responsible for its own installation and source records.
 
 ## Current development priority
+
+### Current execution order - October 24, 2026
+
+Follow this order for active work: (1) complete the security audit, validated fixes and measured site-wide hardening; (2) design and implement one-agency-per-installation setup and administration; (3) close hosted acceptance for modules already built or awaiting focused fixes; (4) finish report-generation and print-page-break review. The optional bilateral interagency incident-sharing API follows after the single-agency boundary is stable. See ROADMAP-SUMMARY.md for the current work queue and detailed acceptance conditions.
 
 ### Full security audit before release candidate - October 14, 2026
 
@@ -643,6 +647,20 @@ Obtain official Entity IDs, current schemas, controlled values, reporting-owner 
 ## Release hardening
 
 Core 1.3.45 begins site-wide performance stabilization with request-local authorization, organization-scope and incident-access caching; shared module migration ledger loading; and throttled session activity writes. Core 1.3.46 moves dashboard counts and incident/map restriction filtering into indexed SQL and adds guarded operational indexes. Core 1.3.47 removes historical migration checksum hashing from ordinary navigation badges while retaining full verification for administrative workflows. Core 1.3.48 adds optional compression, bounded static-asset caching, versioned local stylesheet URLs, and CDN connection preparation. The next focused pass narrows ERG and NIOSH catalog rows, adds reference lookup indexes, and removes repeated organization queries from Guides and Procedures. Continue with hosted timing baselines and slow external-source isolation.
+
+### Resilience, security headers and maintainability follow-ups (2026-10-24)
+
+External audit recommendations reviewed against the current checkout. These are TODOs, not implemented fixes or release acceptance:
+
+1. Bundle the pinned Bootstrap CSS and JavaScript under `public/assets/` and update every layout that currently loads Bootstrap from jsDelivr, including authenticated, guest, installer, preview, print and embed layouts. Preserve Bootstrap attribution/license notices and verify core interactions when CDN access is unavailable.
+2. Add a carefully scoped HSTS policy for HTTPS responses. Roll out Content Security Policy in report-only mode first, inventorying inline scripts/styles and external map/provider resources before enforcement. Do not enable `includeSubDomains` or preload until every affected hostname has been reviewed. The installer currently accepts both HTTP and HTTPS, so HTTPS enforcement is a separate decision.
+3. Improve readability of dense authorization, organization-scope and evidence code in small, reviewable steps. Introduce a shared formatter/style configuration, format selected security-sensitive routines, and run focused permission and behavior tests; avoid a repository-wide formatting diff that obscures logic changes.
+4. Add `.editorconfig` and general `.gitattributes` text/line-ending rules, while preserving byte-exact treatment for migration SQL whose file content is checked against the applied migration ledger. Test checkout behavior on Windows and Unix before normalizing existing files.
+5. Review duplicated/legacy migration sources and establish one maintained schema source for future installs without breaking existing `module_migrations` ownership or checksums. The current migrator errors if an applied migration file is removed or its bytes change; retain compatibility entries or add a tested ledger-aware transition before any cleanup. Keep the documented Help Center migration compatibility for installations that already applied its legacy procedure migration.
+6. Harden `View::render` path and layout validation, and explicitly whitelist the table used by `IncidentConfigController::find()`. The current incident table name comes from validated internal definitions, so this is defense in depth; preserve that constraint and add focused tests for invalid view/layout/table identifiers.
+7. Replace the hardcoded `appearance.js?v=4` query with the application version or an asset hash in both the main and appearance-preview layouts so the seven-day static cache cannot keep stale behavior after an update.
+
+Verification should include a CDN-disconnected browser pass, header checks over HTTPS and HTTP, CSP report review, migration-ledger compatibility tests, and cache-version checks. Keep these separate from claims that the existing full security audit or hosted acceptance is complete.
 
 ### Progressive county GIS snapshots — implementation pending hosted acceptance
 

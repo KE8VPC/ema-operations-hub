@@ -5,6 +5,7 @@ body{min-height:100vh;display:flex;flex-direction:column}
 code{color:#8b1e3f}
 .display-6{font-size:2.25rem}
 .incident-config-list{max-height:60rem;overflow-y:auto}
+.report-agency-logo{display:block;width:auto;height:auto;max-width:9rem;max-height:6rem;object-fit:contain;flex:0 0 auto}
 .incident-config-item summary{cursor:pointer;list-style:none}
 .incident-config-item summary::-webkit-details-marker{display:none}
 .incident-color-swatch{display:inline-block;width:1.25rem;height:1.25rem;border-radius:50%;border:1px solid rgba(0,0,0,.2);flex:0 0 auto}

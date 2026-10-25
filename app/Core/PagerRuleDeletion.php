@@ -7,7 +7,7 @@ final class PagerRuleDeletion
     public static function preview(int $id,bool $lock=false):array
     {
         self::requireAccess();
-        $pdo=Database::connection();$q=$pdo->prepare('SELECT r.*,o.name organization_name FROM pager_mp3_rules r JOIN organizations o ON o.id=r.organization_id WHERE r.id=?'.($lock?' FOR UPDATE':''));$q->execute([$id]);$rule=$q->fetch();if(!$rule)throw new HttpException(404,'Pager rule not found.');
+        $pdo=Database::connection();$q=$pdo->prepare('SELECT r.*,o.name organization_name FROM pager_mp3_rules r JOIN organizations o ON o.id=r.organization_id WHERE r.id=?'.($lock?' FOR UPDATE':''));$q->execute([$id]);$rule=$q->fetch();if(!$rule)throw new HttpException(404,'Pager rule not found.');\App\Core\SingleAgencyMode::requireOrganization((int)$rule['organization_id']);
         $q=$pdo->prepare('SELECT s.id,s.name,s.applies_to_all FROM pager_ignore_schedules s JOIN pager_ignore_schedule_rules sr ON sr.schedule_id=s.id WHERE sr.pager_rule_id=?');$q->execute([$id]);$schedules=$q->fetchAll();return compact('rule','schedules');
     }
     public static function delete(int $id,string $confirmation):void

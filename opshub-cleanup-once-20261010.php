@@ -193,6 +193,9 @@ if(!App\Core\Config::installed()){http_response_code(403);exit('Install OPSHUB b
 App\Core\Session::start();
 $real=App\Core\Auth::realUser();
 if(!$real||!App\Core\Auth::isSystemAdmin((int)$real['id'])){http_response_code(403);exit('Sign in with a Site Administrator account in this browser, then reopen this page.');}
+if(App\Core\TwoFactor::pending()){App\Core\Url::redirect('two-factor/challenge');}
+if(App\Core\TwoFactor::enrollmentRequired($real)){App\Core\Url::redirect('account/two-factor/setup');}
+if(!empty($real['must_change_password'])){App\Core\Url::redirect('account/password');}
 $marker=ROOT_PATH.'/storage/cache/obsolete-source-cleanup-20261010.done';
 $e=static fn(string $value):string=>htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $message='';$completed=is_file($marker);$check=null;

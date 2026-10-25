@@ -6,6 +6,7 @@ final class RelationshipDeletion
     public static function requireManagement():void
     {
         Auth::requireLogin();
+        if(SingleAgencyMode::enabled())throw new HttpException(409,'Local agency sharing relationships are unavailable in a single-agency installation.');
         if(!Auth::can('agency_relationships.manage')&&!Auth::can('agency_admin.manage'))throw new HttpException(403,'You cannot manage sharing relationships.');
     }
     public static function preview(int $id,bool $lock=false):array

@@ -8,8 +8,8 @@ final class HomeAlertFeed
  {
   $result=['present'=>false,'available'=>false,'alerts'=>[],'count'=>0,'uncertain'=>0,'limited'=>false,'message'=>''];
   if(!isset(ModuleRegistry::enabled()['river-gauges'])||!Auth::can('river_gauges.view'))return $result;
-  $result['present']=true;$ids=Auth::isSystemAdmin()?[]:AgencyScope::organizationIds(null,'view');
-  if(!Auth::isSystemAdmin()&&!$ids){$result['message']='No agency river monitoring is available to this account.';return $result;}
+  $result['present']=true;$ids=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?[]:AgencyScope::organizationIds(null,'view');
+  if((!Auth::isSystemAdmin()||\App\Core\SingleAgencyMode::enabled())&&!$ids){$result['message']='No agency river monitoring is available to this account.';return $result;}
   try{
    $where='s.is_enabled=1 AND o.is_active=1';$args=[];
    if($ids){$where.=' AND s.organization_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';$args=$ids;}

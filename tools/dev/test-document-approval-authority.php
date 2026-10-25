@@ -1,5 +1,6 @@
 <?php
 namespace App\Core {
+ class SingleAgencyMode {public static function enabled():bool{return false;}public static function organizationId():int{return 0;}}
  class HttpException extends \RuntimeException {public function __construct(public int $status,string $message){parent::__construct($message);}}
  class Auth {public static array $perms=['procedures.view'=>true,'procedures.approve'=>true];public static function can($p){return self::$perms[$p]??false;}public static function requirePermission($p){if(!self::can($p))throw new HttpException(403,'Denied');}public static function isSystemAdmin(){return true;}public static function user(){return ['id'=>7];}}
  class Csrf {public static bool $valid=true;public static function verify(){if(!self::$valid)throw new HttpException(403,'Invalid CSRF');}public static function field(){return '';}}

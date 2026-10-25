@@ -44,6 +44,7 @@ final class MapData
         $rows = $pdo->query("SELECT f.id,f.organization_id,f.name,f.station_number,f.facility_type,f.address_line1,f.address_line2,f.city,f.county,f.state,f.postal_code,f.phone,f.latitude,f.longitude,f.map_visibility,f.is_primary,o.name organization_name,o.type organization_type,o.is_external FROM organization_facilities f JOIN organizations o ON o.id=f.organization_id WHERE f.is_active=1 AND o.is_active=1 AND f.latitude IS NOT NULL AND f.longitude IS NOT NULL AND f.map_visibility<>'hidden' ORDER BY o.name,f.is_primary DESC,f.name")->fetchAll();
         $facilities = [];
         foreach ($rows as $row) {
+            if (!\App\Core\SingleAgencyMode::allowsOrganization((int)$row['organization_id'])) continue;
             if ($row['map_visibility'] === 'organization' && !Auth::isSystemAdmin() && !isset($membershipIds[(int) $row['organization_id']])) {
                 continue;
             }
@@ -68,7 +69,7 @@ final class MapData
         if (!Auth::can('organizations.manage')) {
             return [];
         }
-        return Database::connection()->query(
+        $rows = Database::connection()->query(
             "SELECT f.id,f.name,f.station_number,f.facility_type,f.latitude,f.longitude,f.is_primary,f.is_active,
                     o.id organization_id,o.name organization_name
              FROM organization_facilities f
@@ -76,6 +77,7 @@ final class MapData
              WHERE o.is_active=1
              ORDER BY o.name,f.is_primary DESC,f.is_active DESC,f.name"
         )->fetchAll();
+        return array_values(array_filter($rows, static fn(array $row):bool => \App\Core\SingleAgencyMode::allowsOrganization((int)$row['organization_id'])));
     }
 
     public static function features(?array $onlyCategories = null, ?bool $incidentLinked = null, ?int $incidentId = null): array
@@ -493,6 +495,8 @@ final class MapData
 
     private static function rowVisible(array $row, array $membershipIds): bool
     {
+        if (!\App\Core\SingleAgencyMode::allowsOrganization((int)$row['organization_id'])) return false;
+        if (\App\Core\SingleAgencyMode::enabled() && $row['incident_id'] !== null && !AgencyScope::incidentCan((int)$row['incident_id'], 'view')) return false;
         if (Auth::isSystemAdmin()) {
             return true;
         }

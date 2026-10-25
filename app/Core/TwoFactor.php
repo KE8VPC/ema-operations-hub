@@ -3,6 +3,10 @@ declare(strict_types=1);
 namespace App\Core;
 final class TwoFactor
 {
+ public static function enrollmentRequired(array $user):bool
+ {
+  return empty($user['two_factor_enabled']) && (self::policyRequired($user) || !empty($user['two_factor_required']));
+ }
  public static function available():bool{return extension_loaded('sodium')&&self::key()!==null;}
  public static function encrypt(string $secret):string{$key=self::key();if($key===null)throw new HttpException(503,'Two-factor encryption is not available. Check the System Health page.');$nonce=random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);return base64_encode($nonce.sodium_crypto_secretbox($secret,$nonce,$key));}
  public static function decrypt(string $value):string{$key=self::key();$raw=base64_decode($value,true);if($key===null||$raw===false||strlen($raw)<=SODIUM_CRYPTO_SECRETBOX_NONCEBYTES)throw new HttpException(500,'The two-factor secret could not be read.');$nonce=substr($raw,0,SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);$secret=sodium_crypto_secretbox_open(substr($raw,SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),$nonce,$key);if($secret===false)throw new HttpException(500,'The two-factor secret could not be decrypted.');return $secret;}

@@ -1,0 +1,63 @@
+param([string]$Label = 'opshub-combined-update-20261025',[string]$BaseRef = 'HEAD')
+$ErrorActionPreference = 'Stop'
+$repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+if ($Label -notmatch '^opshub-[a-zA-Z0-9.-]+$') { throw 'Invalid package label.' }
+$output = Join-Path $repo 'outputs'
+New-Item -ItemType Directory -Path $output -Force | Out-Null
+$archivePath = Join-Path $output ($Label + '.zip')
+if (Test-Path -LiteralPath $archivePath) { throw 'Package already exists; choose a new label.' }
+if ($BaseRef -notmatch '^(HEAD|[0-9a-fA-F]{7,40})$') { throw 'Use HEAD or a commit hash for the package baseline.' }
+& git -C $repo rev-parse --verify ($BaseRef + '^{commit}') | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'The package baseline is not a commit.' }
+$changed = @(& git -C $repo diff --name-only --diff-filter=ACMRT $BaseRef)
+$untracked = @(& git -C $repo ls-files --others --exclude-standard)
+if ($LASTEXITCODE -ne 0) { throw 'Could not inventory Git working-tree changes.' }
+$allowExtensions = @('.php','.sql','.json','.css','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html','.ts','.sqlite')
+$files = @($changed + $untracked | Sort-Object -Unique | Where-Object {
+    $_ -match '^(app|modules|public)/' -and
+    [IO.Path]::GetExtension($_) -in $allowExtensions -and
+    $_ -notmatch '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$'
+})
+$files = @($files + 'modules/weather/data/nws-county-areas-oh.json' | Sort-Object -Unique)
+if ($files -notcontains 'modules/weather/data/weather-resources.sqlite') { throw 'The immutable Weather catalog is missing from the update.' }
+if ($files.Count -lt 20) { throw 'The cumulative runtime update inventory is unexpectedly small.' }
+foreach ($rel in $files) {
+    $source = Join-Path $repo $rel
+    if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing update file: $rel" }
+    if ((Get-Item -LiteralPath $source).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked update file: $rel" }
+}
+$catalogPath = Join-Path $repo 'modules/weather/data/weather-resources.sqlite'
+$headerBytes = [IO.File]::ReadAllBytes($catalogPath)
+if ($headerBytes.Length -lt 100 -or [Text.Encoding]::ASCII.GetString($headerBytes[0..15]) -cne "SQLite format 3`0") { throw 'Weather catalog signature is invalid.' }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [IO.Compression.ZipFile]::Open($archivePath,'Create')
+try { foreach ($rel in $files) { [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $repo $rel),$rel,[IO.Compression.CompressionLevel]::Optimal) | Out-Null } } finally { $zip.Dispose() }
+$manifest = @($files | ForEach-Object { [ordered]@{path=$_;bytes=(Get-Item -LiteralPath (Join-Path $repo $_)).Length;sha256=(Get-FileHash -LiteralPath (Join-Path $repo $_) -Algorithm SHA256).Hash.ToLowerInvariant()} })
+$zip = [IO.Compression.ZipFile]::OpenRead($archivePath)
+try {
+    if ($zip.Entries.Count -ne $files.Count) { throw 'ZIP entry count mismatch.' }
+    foreach ($entry in $zip.Entries) {
+        if ($entry.FullName -match '\\|(^|/)\.\.(/|$)|^/|:' ) { throw 'Unsafe ZIP entry path.' }
+        $expected = $manifest | Where-Object { $_.path -ceq $entry.FullName }
+        if (!$expected) { throw "Unexpected ZIP entry: $($entry.FullName)" }
+        $stream = $entry.Open(); $hasher = [Security.Cryptography.SHA256]::Create()
+        try { $hash = [Convert]::ToHexString($hasher.ComputeHash($stream)).ToLowerInvariant() } finally { $stream.Dispose(); $hasher.Dispose() }
+        if ($hash -ne $expected.sha256 -or $entry.Length -ne $expected.bytes) { throw "ZIP content mismatch: $($entry.FullName)" }
+    }
+} finally { $zip.Dispose() }
+$sha = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText($archivePath+'.sha256',$sha+'  '+[IO.Path]::GetFileName($archivePath)+[Environment]::NewLine)
+[IO.File]::WriteAllText($archivePath+'.manifest.json',($manifest | ConvertTo-Json -Depth 3))
+$instructions = @'
+OPSHUB cumulative update — extract the ZIP contents directly into the existing OPSHUB site root, preserving relative paths.
+
+This package combines the pending Weather administration/resource-catalog and MARPLOT import work with the October 25 security and configured-agency boundary fixes. It does not include a database migration. Keep config/app.php and all storage/runtime data unchanged. Take your normal database and site backup before replacing files. After upload, refresh Weather administration and load the county choices; Ohio uses the bundled catalog. If the PHP web handler lacks pdo_sqlite, the existing JSON fallback remains active. Public notice changes now require Manage public road closures permission. Single-agency account role saves replace the sole agency role and revoke target sessions. Legacy other-agency records are preserved but unavailable to this installation.
+
+The optional-existing-cleanup.php file is NOT part of the ZIP. Only if opshub-cleanup-once-20261010.php still exists at the site root, replace that existing file with the optional file under its original name (or remove the obsolete one-time tool). Do not introduce the cleanup utility to an installation that no longer has it. It now requires completed mandatory MFA enrollment before inspection or cleanup.
+
+Hosted MySQL, authenticated browser checks and production backup/apply acceptance remain pending. No deployment or migration was performed by this build.
+'@
+Copy-Item -LiteralPath (Join-Path $repo 'opshub-cleanup-once-20261010.php') -Destination (Join-Path $output ($Label+'-optional-existing-cleanup.php'))
+[IO.File]::WriteAllText((Join-Path $output ($Label+'-INSTALL.txt')),$instructions+[Environment]::NewLine)
+Write-Output "ARCHIVE=$archivePath"
+Write-Output "FILES=$($files.Count) BYTES=$((Get-Item $archivePath).Length) SHA256=$sha"

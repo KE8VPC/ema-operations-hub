@@ -25,7 +25,7 @@ final class AgencyWorkspace
   // Agency Administrator. Resolve that agency before relying on the optional
   // workspace-membership schema so this remains true on older installations.
   if(SingleAgencyMode::enabled()){
-   $id=SingleAgencyMode::organizationId();$agency=null;if($id>0){$q=Database::connection()->prepare('SELECT id,name FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$agency=$q->fetch()?:null;}
+   $id=SingleAgencyMode::organizationId();if(!Auth::isSystemAdmin((int)$user['id'])&&!SingleAgencyMode::allowsUser((int)$user['id']))$id=0;$agency=null;if($id>0){$q=Database::connection()->prepare('SELECT id,name FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);$agency=$q->fetch()?:null;}
    $user['organization_id']=$agency?(int)$agency['id']:null;$user['organization_name']=$agency?$agency['name']:null;return self::$effective=$user;
   }
   if(!self::ready())return $user;

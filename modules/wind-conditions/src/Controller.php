@@ -17,8 +17,9 @@ final class Controller
   View::renderModule('wind-conditions',$settings?'settings':'index',compact('org','organizations','config','stations','current','manual','forecast','graphs','discovery'));
  }
  public function index():void{$this->display();}
- public function settings():void{$this->display(true);}
- private function redirect(int $org,bool $settings=false):void{Url::redirect(($settings?'weather/wind/settings':'weather/wind').'?organization_id='.$org);}
+ public function settings():void{Url::redirect('agency-admin/weather/wind-monitoring?organization_id='.(int)Request::input('organization_id',WeatherPreferences::organization()));}
+ public function adminSettings():void{$this->display(true);}
+ private function redirect(int $org,bool $settings=false):void{Url::redirect(($settings?'agency-admin/weather/wind-monitoring':'weather/wind').'?organization_id='.$org);}
  public function save():void
  {
   Csrf::verify();$org=$this->org();[$lat,$lon]=Client::location(Request::input('latitude'),Request::input('longitude'));WeatherPreferences::save($org,'wind',['latitude'=>$lat,'longitude'=>$lon,'checks_enabled'=>Request::input('checks_enabled')==='1','stale_minutes'=>max(30,min(1440,(int)Request::input('stale_minutes',90)))],(int)Auth::user()['id']);Audit::log('wind.settings_saved','organization',$org);Session::flash('success','Wind monitoring location saved. Station selections are unchanged.');$this->redirect($org,true);

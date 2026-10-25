@@ -19,10 +19,26 @@ final class NwsAreaCatalog
     private static function bundled(string $state):?array
     {
         if($state!=='OH')return null;
+        $sqlite=self::sqliteBundled($state);if($sqlite!==null)return $sqlite;
         $path=dirname(__DIR__).'/data/nws-county-areas-oh.json';if(!is_file($path))return null;
         $data=json_decode((string)file_get_contents($path),true);if(!is_array($data)||($data['state']??null)!=='OH'||!is_array($data['areas']??null))return null;
         $areas=[];foreach($data['areas'] as $area){if(!is_array($area))continue;$id=strtoupper(trim((string)($area['id']??'')));$name=trim((string)($area['name']??''));if(!preg_match('/^OHC[0-9]{3}$/D',$id)||$name==='')continue;$areas[$id]=['id'=>$id,'name'=>$name,'type'=>'County'];}
         uasort($areas,static fn(array $a,array $b):int=>[$a['name'],$a['id']]<=>[$b['name'],$b['id']]);return $areas?array_values($areas):null;
+    }
+    /** Optional immutable catalog reader. JSON remains the compatibility fallback on hosts without pdo_sqlite. */
+    private static function sqliteBundled(string $state):?array
+    {
+        $path=dirname(__DIR__).'/data/weather-resources.sqlite';
+        if(!is_file($path)||!in_array('sqlite',\PDO::getAvailableDrivers(),true))return null;
+        try{
+            $pdo=new \PDO('sqlite:file:'.$path.'?mode=ro',null,null,[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,\PDO::ATTR_DEFAULT_FETCH_MODE=>\PDO::FETCH_ASSOC]);
+            $pdo->exec('PRAGMA query_only=ON');
+            $version=$pdo->query("SELECT value FROM catalog_meta WHERE key='catalog_version'")->fetchColumn();
+            if($version!=='1')return null;
+            $query=$pdo->prepare('SELECT area_id, area_name, area_type FROM nws_alert_areas WHERE state_code = ? ORDER BY area_name, area_id');$query->execute([$state]);$areas=[];
+            foreach($query->fetchAll() as $row){$id=strtoupper(trim((string)$row['area_id']));$name=trim((string)$row['area_name']);$type=(string)$row['area_type'];if(!preg_match('/^OHC[0-9]{3}$/D',$id)||$name===''||$type!=='County')continue;$areas[$id]=['id'=>$id,'name'=>$name,'type'=>$type];}
+            return $areas?array_values($areas):null;
+        }catch(\Throwable){return null;}
     }
     public static function normalize(string $state,array $features):array
     {

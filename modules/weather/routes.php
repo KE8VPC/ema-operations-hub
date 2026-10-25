@@ -15,6 +15,8 @@ return [
  ['GET','/admin/weather',WorkspaceController::class,'site','modules.manage'],
  ['GET','/admin/weather/areas',WorkspaceController::class,'areas','modules.manage'],
  ['POST','/admin/weather/defaults',WorkspaceController::class,'saveDefaults','modules.manage'],
+ ['POST','/admin/weather/cocorahs-job',WorkspaceController::class,'saveCocorahsJob','modules.manage'],
+ ['POST','/admin/weather/cocorahs-run',WorkspaceController::class,'runCocorahs','modules.manage'],
  ['POST','/admin/weather',WorkspaceController::class,'saveSite','modules.manage'],
  ['GET','/weather/snapshots',EvidenceController::class,'index','weather.view'],
  ['POST','/weather/snapshots/import',EvidenceController::class,'import','weather.snapshots'],
