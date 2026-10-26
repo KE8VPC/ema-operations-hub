@@ -21,6 +21,10 @@ The target is a standalone OPSHUB installation for one agency. Optional interage
 | NERIS | Extensive agency/per-unit reporting drafts, structured fields, local review and report preparation built and moved into a module. Full hosted verification and official provider submission acceptance remain; compliance is not yet established. |
 | ePCR / proposed ePCR Notes | Existing demonstration module remains unchanged. Proposed replacement is a limited response checklist and mileage export, not full clinical charting. Scope/privacy review precedes implementation; no compliance established. |
 
+## Incident creation follow-up — October 26, 2026
+
+- **Todo: Use my location.** Add an explicit button beside the incident latitude/longitude fields to request the device's current location through browser geolocation. Request permission only when clicked; do not track location in the background. Populate editable coordinates, show reported accuracy, and let the user review them before saving the incident. Do not silently overwrite existing coordinates. Keep manual entry available when permission is denied, positioning is unavailable, or the request times out. Verify on a real mobile device as well as desktop; the device location is not automatically the incident location. Not implemented yet.
+
 ## Immediate next steps
 
 1. The bounded source audit is recorded, and the October 25 combined security/single-agency fixes are built locally. Upload and hosted acceptance remain pending. The two distinct low-severity findings were the EOC account directory disclosure in legacy multi-agency mode and mandatory-MFA enforcement on the old standalone cleanup utility. Repository-wide/vendor and hosted acceptance are not certified. Next hardening work is local Bootstrap delivery and shared asset cache versioning, followed by compatible security headers and the remaining recorded maintenance items.
