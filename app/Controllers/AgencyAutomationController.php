@@ -10,7 +10,7 @@ final class AgencyAutomationController
   if(!$id||!AgencyWorkspace::canManage($id))throw new HttpException(403,'Choose an agency workspace you administer.');
   $q=Database::connection()->prepare('SELECT id,name FROM organizations WHERE id=? AND is_active=1');$q->execute([$id]);return $q->fetch()?:throw new HttpException(403,'Agency unavailable.');
  }
- public function index():void{$agency=$this->agency();$items=AgencyAutomation::ITEMS;View::render('admin/agency-automation',compact('agency','items'));}
+ public function index():void{if(\App\Core\SingleAgencyMode::enabled()&&Auth::isSystemAdmin())Url::redirect('admin/scheduled-jobs');$agency=$this->agency();$items=AgencyAutomation::ITEMS;View::render('admin/agency-automation',compact('agency','items'));}
  public function save():void
  {
   Csrf::verify();$agency=$this->agency();if(!AgencyAutomation::ready())throw new HttpException(409,'Apply System Update 107 first.');

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
+ class SingleAgencyMode {public static bool $single=false;public static function enabled():bool{return self::$single;}public static function organizationId():int{return 2;}public static function requireOrganization(int $id):void{if(self::$single&&$id!==2)throw new HttpException(404,'Wrong agency');}}
+ class AgencyWorkspace {public static function canManage(int $id):bool{if(Auth::$admin)return true;$q=Database::connection()->prepare('SELECT can_manage_users FROM user_organizations WHERE user_id=? AND organization_id=? AND is_active=1');$q->execute([Auth::$user['id'],$id]);return (bool)$q->fetchColumn();}}
  class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
  class Auth {public static bool $admin=false;public static bool $manage=true;public static array $user=['id'=>10,'organization_id'=>2];public static function user():array{return self::$user;}public static function isSystemAdmin():bool{return self::$admin;}public static function requireLogin():void{}public static function requirePermission(string $p):void{if(!self::$manage)throw new HttpException(403,'Denied');}}
  class Config {public static function get(string $k,mixed $default=null):mixed{return $k==='app.name'?'Operations Hub':$default;}}
@@ -16,7 +18,7 @@ namespace App\Core {
 }
 namespace {
  define('ROOT_PATH',dirname(__DIR__,2));
- require __DIR__.'/../../app/Core/Appearance.php';require __DIR__.'/../../app/Controllers/AppearanceController.php';
+ require __DIR__.'/../../app/Core/SiteIdentity.php';require __DIR__.'/../../app/Core/Appearance.php';require __DIR__.'/../../app/Controllers/AppearanceController.php';
  use App\Core\{Appearance,Auth,Database,HttpException,Request,Settings,View,Redirect};use App\Controllers\AppearanceController;
  $count=0;function check(bool $ok,string $label):void{global $count;if(!$ok)throw new RuntimeException($label);$count++;}
  function denied(callable $f,int $status):void{try{$f();}catch(HttpException $e){check($e->status===$status,'Expected access denial');return;}throw new RuntimeException('Missing access guard');}
@@ -43,5 +45,9 @@ namespace {
  Auth::$admin=false;Settings::$values['appearance.site.logo_file']=str_repeat('a',48).'.png';Settings::$values['appearance.agency.2.show_logo']='0';check(Appearance::current()['logo_url']===null,'Agency hide-logo option honored');
  App\Core\Csrf::$valid=false;denied(fn()=>$controller->saveAgency(),419);
  foreach(['midnight','indigo','crimson'] as $theme){Request::$input=['theme'=>$theme,'layout'=>'top','show_logo'=>'inherit'];App\Core\Csrf::$valid=true;try{$controller->saveAgency();}catch(Redirect){}check(Appearance::current()['theme']===$theme,'New theme saves and applies: '.$theme);Request::$input=['theme'=>$theme,'layout'=>'sidebar'];$controller->previewAgency();check(View::$data['theme']===$theme,'New theme preview: '.$theme);}
+ App\Core\SingleAgencyMode::$single=true;Auth::$admin=true;Request::$input=['organization_id'=>3,'theme'=>'contrast','layout'=>'sidebar','show_logo'=>'1','brand_name'=>'Unified Hub'];try{$controller->saveSite();}catch(Redirect){}
+ check(Settings::$values['appearance.site.theme']==='contrast'&&Settings::$values['appearance.agency.2.theme']==='contrast','Solo appearance saves one effective style for public and agency pages');
+ check(Settings::$values['appearance.site.brand_name']==='Unified Hub','Solo appearance saves installation name');
+ try{$controller->agency();throw new RuntimeException('Missing solo canonical redirect');}catch(Redirect $e){check($e->getMessage()==='admin/appearance','Solo root uses one appearance page');}
  echo "$count appearance scope, inheritance and validation checks passed.\n";
 }

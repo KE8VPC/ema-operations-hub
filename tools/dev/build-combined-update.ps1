@@ -18,7 +18,7 @@ $files = @($changed + $untracked | Sort-Object -Unique | Where-Object {
     [IO.Path]::GetExtension($_) -in $allowExtensions -and
     $_ -notmatch '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$'
 })
-$files = @($files + 'modules/weather/data/nws-county-areas-oh.json' | Sort-Object -Unique)
+$files = @($files + 'modules/weather/data/nws-county-areas-oh.json' + 'modules/weather/data/weather-resources.sqlite' | Sort-Object -Unique)
 if ($files -notcontains 'modules/weather/data/weather-resources.sqlite') { throw 'The immutable Weather catalog is missing from the update.' }
 if ($files.Count -lt 20) { throw 'The cumulative runtime update inventory is unexpectedly small.' }
 foreach ($rel in $files) {
@@ -51,7 +51,9 @@ $sha = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerIn
 $instructions = @'
 OPSHUB cumulative update — extract the ZIP contents directly into the existing OPSHUB site root, preserving relative paths.
 
-This package combines the pending Weather administration/resource-catalog and MARPLOT import work with the October 25 security and configured-agency boundary fixes. It does not include a database migration. Keep config/app.php and all storage/runtime data unchanged. Take your normal database and site backup before replacing files. After upload, refresh Weather administration and load the county choices; Ohio uses the bundled catalog. If the PHP web handler lacks pdo_sqlite, the existing JSON fallback remains active. Public notice changes now require Manage public road closures permission. Single-agency account role saves replace the sole agency role and revoke target sessions. Legacy other-agency records are preserved but unavailable to this installation.
+This package contains the runtime files listed in its manifest, plus the immutable Weather resource catalogs. It does not contain a database migration. Preserve config/app.php and all storage/runtime data, and back up the database and site before replacing files. For the single-agency monitoring update, open Module administration > Weather to configure Alerts, Wind and conditions, CoCoRaHS, and River gauges. Utility outage settings remain in their module administration page. Explicitly enable and save automatic checks where wanted: this also updates the scheduled task. Polling is not enabled merely by uploading this package. Enabled jobs require hosting cron or enabled visitor-triggered scheduling. Disabled-module tasks are hidden; paused tasks for enabled modules keep their settings links.
+
+Use an update package on an existing installation. Use a separately built clean-install ZIP only for an empty destination and database. Existing multi-agency data is not converted or deleted by this update. New installations support one agency.
 
 The optional-existing-cleanup.php file is NOT part of the ZIP. Only if opshub-cleanup-once-20261010.php still exists at the site root, replace that existing file with the optional file under its original name (or remove the obsolete one-time tool). Do not introduce the cleanup utility to an installation that no longer has it. It now requires completed mandatory MFA enrollment before inspection or cleanup.
 

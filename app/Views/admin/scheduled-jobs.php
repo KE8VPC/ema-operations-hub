@@ -13,16 +13,7 @@
         <tbody><?php foreach($jobs as $job):
             $pauseReason=\App\Core\Scheduler::pauseReason($job['job_key']);
             $jobEnabled=(bool)$job['is_enabled']&&$pauseReason===null;
-            $settingsPath=match($job['job_key']){
-                'river_gauge_poll'=>'river-gauges',
-                'pager_audio_scan','pager_audio_reconcile','pager_audio_purge'=>'admin/pager-audio',
-                'weather_alert_poll'=>'admin/weather-alerts',
-                'cocorahs_daily_poll'=>'weather/cocorahs',
-                'gis_snapshot_step'=>'admin/operational-map/gis',
-                'email_queue_delivery'=>'admin/email',
-                'core_weekly_backup'=>'admin/backups',
-                default=>null,
-            };
+            $settingsPath=\App\Core\Scheduler::settingsPath($job['job_key']);
             $directSettings=$job['job_key']==='gis_snapshot_step';
         ?><tr>
             <td><strong><?=View::e($job['display_name'])?></strong>
@@ -47,7 +38,7 @@
                         <button class="btn btn-sm btn-outline-secondary mt-1">Save job</button>
                     </form>
                 <?php endif; ?>
-                <?php if($settingsPath&&$pauseReason===null): ?><a class="d-inline-block small mt-1" href="<?=View::e(Url::to($settingsPath))?>"><?=$directSettings?'GIS sources and schedules':'Job settings'?></a><?php endif; ?>
+                <?php if($settingsPath): ?><a class="d-inline-block small mt-1" href="<?=View::e(Url::to($settingsPath))?>"><?=$directSettings?'GIS sources and schedules':'Job settings'?></a><?php endif; ?>
             </td>
         </tr><?php endforeach; ?>
         <?php if(!$jobs): ?><tr><td colspan="6" class="text-secondary">No jobs registered.</td></tr><?php endif; ?>

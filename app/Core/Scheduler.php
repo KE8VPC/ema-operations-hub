@@ -5,6 +5,51 @@ namespace App\Core;
 final class Scheduler
 {
     private const MODULE_JOBS=['wind_observation_poll'=>'wind-conditions','utility_outage_poll'=>'utility-outages','cocorahs_daily_poll'=>'cocorahs','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
+    public static function visible(string $jobKey):bool
+    {
+        $module = self::MODULE_JOBS[$jobKey] ?? null;
+        return $module === null || (isset(ModuleRegistry::enabled()[$module]) && (SingleAgencyMode::enabled()?AgencyModules::allows($module,SingleAgencyMode::organizationId()):AgencyModules::forUser($module)));
+    }
+
+    public static function settingsPath(string $jobKey):?string
+    {
+        return match($jobKey) {
+            'wind_observation_poll'=>'agency-admin/weather/wind-conditions',
+            'utility_outage_poll'=>'admin/utility-outages',
+            'cocorahs_daily_poll'=>'agency-admin/weather/cocorahs',
+            'river_gauge_poll'=>'agency-admin/weather/river-gauges',
+            'weather_alert_poll'=>'agency-admin/weather/alerts',
+            'ohgo_traffic_poll'=>'admin/operational-map/ohgo',
+            'active911_alert_poll'=>'admin/cad-intake',
+            'pager_audio_scan','pager_audio_reconcile','pager_audio_purge'=>'admin/pager-audio',
+            'gis_snapshot_step'=>'admin/operational-map/gis',
+            'email_queue_delivery'=>'admin/email',
+            'core_weekly_backup'=>'admin/backups',
+            default=>null,
+        };
+    }
+
+    /** One administrator's monitoring choice is also the job switch in single-agency installs. */
+    public static function syncSingleAgencyMonitoring(string $jobKey,bool $enabled,int $organizationId,?bool $pseudo=null):void
+    {
+        if (!SingleAgencyMode::enabled() || !Auth::isSystemAdmin()) return;
+        Auth::requirePermission('scheduler.manage');
+        SingleAgencyMode::requireOrganization($organizationId);
+        $automation = match($jobKey) {
+            'wind_observation_poll'=>'wind', 'utility_outage_poll'=>'utility',
+            'river_gauge_poll'=>'river', 'weather_alert_poll','cocorahs_daily_poll'=>null,
+            default=>throw new \InvalidArgumentException('Unsupported monitoring job.'),
+        };
+        $pdo=Database::connection();
+        $exists=$pdo->prepare('SELECT 1 FROM scheduled_jobs WHERE job_key=?');$exists->execute([$jobKey]);
+        if(!$exists->fetchColumn())throw new HttpException(409,'Apply pending module updates before configuring automatic checks.');
+        $q=$pdo->prepare('UPDATE scheduled_jobs SET is_enabled=?,allow_pseudo_cron=IF(? IS NULL,allow_pseudo_cron,?),next_run_at=IF(?=1,COALESCE(next_run_at,NOW()),NULL),updated_at=NOW() WHERE job_key=?');
+        $q->execute([(int)$enabled,$pseudo===null?null:(int)$pseudo,$pseudo===null?null:(int)$pseudo,(int)$enabled,$jobKey]);
+        if($automation!==null && AgencyAutomation::ready()) {
+            $pdo->prepare('UPDATE agency_automation_preferences SET is_enabled=?,updated_at=NOW() WHERE organization_id=? AND automation_key=?')->execute([(int)$enabled,$organizationId,$automation]);
+            AgencyAutomation::reset();
+        }
+    }
     public static function pauseReason(string $jobKey): ?string
     {
         $id=self::MODULE_JOBS[$jobKey]??null;

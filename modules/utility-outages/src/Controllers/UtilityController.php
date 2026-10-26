@@ -15,7 +15,7 @@ final class UtilityController
  private function display(bool $settings=false,?array $discovery=null):void
  {
   $org=$this->org();$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];$organizationName='';if($org){$q=Database::connection()->prepare('SELECT name FROM organizations WHERE id=?');$q->execute([$org]);$organizationName=(string)$q->fetchColumn();}
-  $config=$org?Store::settings($org):[];$summary=$org?Store::summary($org):['rows'=>[],'markers'=>[],'total'=>null,'fresh'=>0,'selected'=>0];$manual=[];
+  $config=$org?Store::settings($org):[];if($settings&&\App\Core\SingleAgencyMode::enabled()&&Auth::isSystemAdmin()){$q=Database::connection()->query("SELECT is_enabled FROM scheduled_jobs WHERE job_key='utility_outage_poll'");$config['checks_enabled']=!empty($config['checks_enabled'])&&(bool)$q->fetchColumn()&&\App\Core\AgencyAutomation::allows('utility',$org);}$summary=$org?Store::summary($org):['rows'=>[],'markers'=>[],'total'=>null,'fresh'=>0,'selected'=>0];$manual=[];
   if($org){$q=Database::connection()->prepare('SELECT * FROM utility_manual_observations WHERE organization_id=? ORDER BY observed_at DESC LIMIT 100');$q->execute([$org]);$manual=$q->fetchAll();}
   View::renderModule('utility-outages',$settings?'settings':'index',compact('org','organizations','organizationName','config','summary','manual','discovery'));
  }
@@ -26,7 +26,10 @@ final class UtilityController
  public function save():void
  {
   Csrf::verify();$org=$this->requiredOrg();$providers=Request::input('providers',[]);try{$config=Store::validate(['providers'=>$providers,'checks_enabled'=>Request::input('checks_enabled')==='1','stale_minutes'=>Request::input('stale_minutes',30)]);}catch(\InvalidArgumentException $e){throw new HttpException(422,$e->getMessage());}
+  $pdo=Database::connection();$pdo->beginTransaction();try{
   Database::connection()->prepare('INSERT INTO utility_agency_settings(organization_id,settings_json,updated_by,updated_at) VALUES(?,?,?,NOW()) ON DUPLICATE KEY UPDATE settings_json=VALUES(settings_json),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([$org,json_encode($config,JSON_THROW_ON_ERROR),Auth::user()['id']]);
+  \App\Core\Scheduler::syncSingleAgencyMonitoring('utility_outage_poll',(bool)$config['checks_enabled'],$org,Request::input('allow_pseudo_cron')==='1');
+  $pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
   Audit::log('utility.settings_saved','organization',$org);Session::flash('success','Utility monitoring settings saved.');Url::redirect('admin/utility-outages?organization_id='.$org);
  }
  public function defaults():void

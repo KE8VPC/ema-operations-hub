@@ -1,0 +1,53 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { chromium } = require(process.env.OPSHUB_PLAYWRIGHT_PATH || 'C:/Users/wapak/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const root = path.resolve(__dirname, '../..');
+(async () => {
+    const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+    let checks = 0;
+    try {
+        for (const width of [1366, 768, 390]) {
+            const page = await browser.newPage({ viewport: { width, height: 900 } });
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            await page.route('**/*', async route => {
+                const pathname = new URL(route.request().url()).pathname;
+                if (pathname === '/hub/agency-admin/weather/areas') return route.fulfill({ json: { areas: [{ id: 'OHC011', name: 'Auglaize' }] } });
+                const asset = pathname === '/hub/public/assets/installer.js' ? 'public/assets/installer.js'
+                    : pathname.endsWith('bootstrap-5.3.8-ui-test.css') ? 'outputs/bootstrap-5.3.8-ui-test.css'
+                    : /^\/(installer|wind|weather|alerts|cocorahs|utility|scheduler)\.html$/.test(pathname) ? `outputs/single-agency-settings-fixtures${pathname}` : null;
+                if (!asset) return route.abort();
+                return route.fulfill({ path: path.join(root, asset), contentType: asset.endsWith('.css') ? 'text/css' : asset.endsWith('.js') ? 'text/javascript' : 'text/html' });
+            });
+            for (const name of ['installer', 'wind', 'weather', 'alerts', 'cocorahs', 'utility', 'scheduler']) {
+                await page.goto(`http://opshub.test/${name}.html`);
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} overflows at ${width}`); checks++;
+                assert.equal(await page.locator('select[name=organization_id]').count(), 0); checks++;
+                if (name === 'installer') {
+                    assert.equal(await page.locator('[name=installation_mode]').count(), 0); checks++;
+                    await page.locator('#select-all-extensions').click();
+                    assert.equal(await page.locator('.extension-choice:enabled:not(:checked)').count(), 0); checks++;
+                    assert.equal(await page.locator('#extension-incompatible').isChecked(), false); checks++;
+                    await page.locator('#custom-extensions').click();
+                    assert.equal(await page.locator('.extension-choice:enabled:checked').count(), 0); checks++;
+                    assert.equal(await page.locator('#extension-help-center').isChecked(), true); checks++;
+                    await page.locator('#extension-incident-tool').check();
+                    assert.equal(await page.locator('#extension-weather').isChecked(), true); checks++;
+                    await page.locator('#extension-weather').uncheck();
+                    assert.equal(await page.locator('#extension-incident-tool').isChecked(), false); checks++;
+                }
+                if (name === 'wind' || name === 'utility') {
+                    assert.equal(await page.locator('[name=checks_enabled]').isChecked(), false); checks++;
+                    assert.equal(await page.locator('[name=allow_pseudo_cron]').count(), 1); checks++;
+                    assert.equal((await page.textContent('body')).includes('Site Administrator must also'), false); checks++;
+                }
+                if (name === 'scheduler') { assert.equal(await page.getByRole('link', { name: 'Job settings', exact: true }).count(), 3); checks++; }
+                assert.equal(errors.length, 0, errors.join('\n')); checks++;
+                await page.screenshot({ path: path.join(root, `outputs/single-agency-settings-fixtures/${name}-${width}.png`), fullPage: true });
+            }
+            await page.close();
+        }
+        console.log(`${checks} local Chrome interface checks passed at desktop, tablet and phone widths. No hosted writes or external providers.`);
+    } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

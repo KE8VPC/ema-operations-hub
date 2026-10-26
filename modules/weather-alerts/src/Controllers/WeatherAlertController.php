@@ -28,6 +28,7 @@ final class WeatherAlertController
 
     public function settings():void
     {
+        if(\App\Core\SingleAgencyMode::enabled()&&Auth::isSystemAdmin())Url::redirect('agency-admin/weather/alerts');
         if(!Auth::isSystemAdmin())throw new HttpException(403,'Use Agency Weather settings for your monitoring choices. Shared provider settings belong to Site Administration.');
         $settings=['enabled'=>Settings::get('weather_alerts.enabled','0'),'area_code'=>Settings::get('weather_alerts.area_code',''),'ugc_codes'=>Settings::get('weather_alerts.ugc_codes',''),'contact_email'=>Settings::get('weather_alerts.contact_email',''),'public_enabled'=>Settings::get('weather_alerts.public_enabled','0'),'public_minimum_severity'=>Settings::get('weather_alerts.public_minimum_severity','Severe'),'public_include_events'=>Settings::get('weather_alerts.public_include_events',''),'public_exclude_events'=>Settings::get('weather_alerts.public_exclude_events',''),'public_max_alerts'=>Settings::get('weather_alerts.public_max_alerts','3'),'public_show_stale_notice'=>Settings::get('weather_alerts.public_show_stale_notice','1')];
         $settings['selected_codes']=array_values(array_filter(explode(',',(string)$settings['ugc_codes'])));$states=self::states();$presets=self::monitoringPresets();$job=Database::connection()->query("SELECT * FROM scheduled_jobs WHERE job_key='weather_alert_poll'")->fetch();$status=$this->statusData();

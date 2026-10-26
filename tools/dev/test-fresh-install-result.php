@@ -17,14 +17,14 @@ check((int)$pdo->query('SELECT COUNT(*) FROM agency_user_roles')->fetchColumn()=
 $setupUser=$pdo->query('SELECT organization_id FROM users LIMIT 1')->fetchColumn();
 check($setupUser===false||$setupUser===null,'setup administrator stays in platform context');
 $profile=(string)$pdo->query("SELECT setting_value FROM app_settings WHERE setting_key='installation.mode'")->fetchColumn();
-check(in_array($profile,['single_agency','multi_agency'],true),'installation profile saved');
+check($profile==='single_agency','new installer always saves single-agency mode');
 check((int)$pdo->query('SELECT COUNT(*) FROM migrations')->fetchColumn()===count(glob(ROOT_PATH.'/database/migrations/*.sql')),'all core migrations accounted for');
 check((int)$pdo->query('SELECT COUNT(*) FROM scheduled_jobs WHERE is_enabled<>0')->fetchColumn()===0,'scheduled jobs disabled');
 check($pdo->query("SELECT setting_value FROM app_settings WHERE setting_key='scheduler.pseudo_cron_enabled'")->fetchColumn()==='0','pseudo-cron disabled');
 $all=($argv[2]??'')==='all';
 foreach(ModuleRegistry::catalog() as $module){
     check($module['enabled']===($all||$module['core']),'module selection: '.$module['id']);
-    if($module['enabled'])check(ModuleMigrator::pending($module)===[],'module migrations complete: '.$module['id']);
+    if($module['enabled']){check(ModuleMigrator::pending($module)===[],'module migrations complete: '.$module['id']);foreach(ModuleRegistry::components($module['id']) as $component)check($component['enabled'],'selected parent enables included section: '.$component['id']);}
 }
 $columns=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='cad_provider_connections' AND COLUMN_NAME='credential_fingerprint'")->fetchColumn();
 check($columns===($all?1:0),'CAD fingerprint supplied only by selected module');

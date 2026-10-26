@@ -1,6 +1,6 @@
 <?php
 use App\Core\{Auth,Url};
-if(Auth::isSystemAdmin()&&Auth::can('modules.manage')):
+if(!\App\Core\SingleAgencyMode::enabled()&&Auth::isSystemAdmin()&&Auth::can('modules.manage')):
 ?>
 <section class="card card-body mt-4" aria-labelledby="weather-site-settings-heading">
     <h2 class="h4" id="weather-site-settings-heading">Site-wide Weather services</h2>

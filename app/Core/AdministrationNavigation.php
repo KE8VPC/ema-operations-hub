@@ -12,6 +12,10 @@ final class AdministrationNavigation
             'Core settings'=>[['Site notice','admin/site-notice',$admin],['Login security','admin/security',Auth::can('security.2fa.manage')],['Themes and branding','admin/appearance',$admin],['Footer settings','admin/footer-settings',Auth::can('settings.footer')],['Public home page','admin/public-home',Auth::can('settings.public_home')],['Email delivery','admin/email',Auth::can('email.manage')],['Changelog','admin/changelog',Auth::can('changelog.manage')]],
             'Organizations and access'=>[['Organizations and agencies','admin/organizations',Auth::can('organizations.manage')],['Capabilities','admin/organization-capabilities',Auth::can('organizations.manage')],['Sharing relationships','admin/agency-relationships',!SingleAgencyMode::enabled()&&(Auth::can('agency_relationships.manage')||$agency)],['Users','admin/users',Auth::can('users.manage')||Auth::can('users.manage_organization')],['Invite user','admin/users/invite',Auth::can('users.manage')||Auth::can('users.manage_organization')||Auth::can('users.invite_organization')],['Roles','admin/roles',Auth::can('roles.manage')]],
         ];
+        if(SingleAgencyMode::enabled()&&$admin){
+            $rows['My agency']=[['Agency profile','agency-admin',$agency],['Report branding','agency-admin/report-branding',$agency]];
+            $rows['Organizations and access']=array_values(array_filter($rows['Organizations and access'],static fn(array $row):bool=>!in_array($row[1],['admin/organizations','admin/agency-relationships'],true)));
+        }
         $enabled=ModuleRegistry::available();
         if($admin&&isset($enabled['eoc-coordination']))$rows['Module administration'][]=['EOC recovery','admin/eoc-recovery',true];
         if(isset($enabled['eoc-coordination'])&&Auth::can('eoc_status.manage'))$moduleItems[]=['label'=>'Operational status','url'=>'admin/eoc-status','module_id'=>'eoc-coordination','permission'=>'eoc_status.manage'];

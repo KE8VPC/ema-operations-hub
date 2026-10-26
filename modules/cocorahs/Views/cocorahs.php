@@ -9,7 +9,7 @@ $reading=static function(array $p,string $key):string{$v=$p[$key]??'NA';return i
 <p class="small text-secondary">Observation times use the site timezone. Provider entry times remain GMT. Values are shown exactly as supplied; the export does not declare measurement units. Missing readings are not zero. Daily checks revisit ten days for late reports and corrections.</p>
 
 
-<?php if(!$latest):?><div class="alert alert-info">No saved observations for the selected stations yet. Choose counties and stations under Agency Weather settings in the administration menu. Shared checks import selected stations.</div><?php endif;?>
+<?php if(!$latest):?><div class="alert alert-info">No saved observations for the selected stations yet. Choose counties and stations under Module administration, Weather, CoCoRaHS. Automatic checks import selected stations.</div><?php endif;?>
 <div class="row g-3 mb-4"><?php foreach($latest as $row):$p=json_decode($row['payload_json'],true,32,JSON_THROW_ON_ERROR);?>
 <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body"><h2 class="h5"><a class="stretched-link" href="<?=Url::to('weather/cocorahs/station?station='.rawurlencode($row['station_number']))?>"><?=View::e($row['station_name'])?></a></h2><p class="small text-secondary"><?=View::e($row['station_number'])?></p><div class="fs-2 fw-semibold"><?=View::e($reading($p,'TotalPrecipAmt'))?></div><p>Latest precipitation (provider value)</p><p class="small mb-0">Observed <?=View::e($row['observed_at'])?> <?=View::e(date_default_timezone_get())?><br>New snow: <?=View::e($reading($p,'NewSnowDepth'))?><br>Snow on ground: <?=View::e($reading($p,'TotalSnowDepth'))?></p></div></div></div>
 <?php endforeach;?></div>

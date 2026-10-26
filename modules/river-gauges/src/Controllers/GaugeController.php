@@ -111,7 +111,7 @@ final class GaugeController
  public function settings():void
  {
   Csrf::verify();if(!Auth::isSystemAdmin())throw new HttpException(403,'Provider settings require Site Administrator access.');$key=trim((string)Request::input('api_key'));if($key!==''&&!preg_match('/^[A-Za-z0-9_-]{20,100}$/',$key))throw new HttpException(422,'Enter a valid api.data.gov key.');if($key!=='')Settings::set('river_gauges.api_key',SecretBox::encrypt($key,'usgs-api-key'),(int)Auth::user()['id']);if(Request::input('clear_key')==='1')Settings::set('river_gauges.api_key','',(int)Auth::user()['id']);
-  $enabled=Request::input('enabled')==='1';Database::connection()->prepare("UPDATE scheduled_jobs SET is_enabled=?,allow_pseudo_cron=?,next_run_at=IF(?,NOW(),NULL),updated_at=NOW() WHERE job_key='river_gauge_poll'")->execute([(int)$enabled,(int)(Request::input('pseudo')==='1'),(int)$enabled]);Audit::log('river_gauge.settings','settings',null,['polling'=>$enabled]);Session::flash('success','USGS settings saved.');Url::redirect('admin/river-gauges');
+  $enabled=Request::input('enabled')==='1';if(\App\Core\SingleAgencyMode::enabled()){Scheduler::syncSingleAgencyMonitoring('river_gauge_poll',$enabled,\App\Core\SingleAgencyMode::organizationId(),Request::input('pseudo')==='1');}else Database::connection()->prepare("UPDATE scheduled_jobs SET is_enabled=?,allow_pseudo_cron=?,next_run_at=IF(?,NOW(),NULL),updated_at=NOW() WHERE job_key='river_gauge_poll'")->execute([(int)$enabled,(int)(Request::input('pseudo')==='1'),(int)$enabled]);Audit::log('river_gauge.settings','settings',null,['polling'=>$enabled]);Session::flash('success','USGS settings saved.');Url::redirect('admin/river-gauges');
  }
  public function run():void
  {

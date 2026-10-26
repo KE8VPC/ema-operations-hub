@@ -13,7 +13,7 @@ final class Controller
  private function display(bool $settings=false,?array $discovery=null):void
  {
   $org=$this->org(false);$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
-  $config=$org?WeatherPreferences::settings($org,'wind'):[];$stations=$org?Store::stations($org):[];$current=$org?Store::current($org):[];$manual=$org?Store::manual($org):[];$forecast=$org?Store::forecast($org):null;$graphs=$org?Store::chartPanels($org):[];
+  $config=$org?WeatherPreferences::settings($org,'wind'):[];if($settings&&\App\Core\SingleAgencyMode::enabled()&&Auth::isSystemAdmin()){$q=Database::connection()->query("SELECT is_enabled FROM scheduled_jobs WHERE job_key='wind_observation_poll'");$config['checks_enabled']=!empty($config['checks_enabled'])&&(bool)$q->fetchColumn()&&\App\Core\AgencyAutomation::allows('wind',$org);}$stations=$org?Store::stations($org):[];$current=$org?Store::current($org):[];$manual=$org?Store::manual($org):[];$forecast=$org?Store::forecast($org):null;$graphs=$org?Store::chartPanels($org):[];
   View::renderModule('wind-conditions',$settings?'settings':'index',compact('org','organizations','config','stations','current','manual','forecast','graphs','discovery'));
  }
  public function index():void{$this->display();}
@@ -22,7 +22,7 @@ final class Controller
  private function redirect(int $org,bool $settings=false):void{Url::redirect(($settings?'agency-admin/weather/wind-monitoring':'weather/wind').'?organization_id='.$org);}
  public function save():void
  {
-  Csrf::verify();$org=$this->org();[$lat,$lon]=Client::location(Request::input('latitude'),Request::input('longitude'));WeatherPreferences::save($org,'wind',['latitude'=>$lat,'longitude'=>$lon,'checks_enabled'=>Request::input('checks_enabled')==='1','stale_minutes'=>max(30,min(1440,(int)Request::input('stale_minutes',90)))],(int)Auth::user()['id']);Audit::log('wind.settings_saved','organization',$org);Session::flash('success','Wind monitoring location saved. Station selections are unchanged.');$this->redirect($org,true);
+  Csrf::verify();$org=$this->org();[$lat,$lon]=Client::location(Request::input('latitude'),Request::input('longitude'));$pdo=Database::connection();$pdo->beginTransaction();try{WeatherPreferences::save($org,'wind',['latitude'=>$lat,'longitude'=>$lon,'checks_enabled'=>Request::input('checks_enabled')==='1','stale_minutes'=>max(30,min(1440,(int)Request::input('stale_minutes',90)))],(int)Auth::user()['id']);\App\Core\Scheduler::syncSingleAgencyMonitoring('wind_observation_poll',Request::input('checks_enabled')==='1',$org,Request::input('allow_pseudo_cron')==='1');$pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}Audit::log('wind.settings_saved','organization',$org);Session::flash('success','Wind monitoring location saved. Station selections are unchanged.');$this->redirect($org,true);
  }
  public function discover():void
  {

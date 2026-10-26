@@ -2,7 +2,7 @@
 
 OPSHUB is a modular PHP/MySQL platform for agency-controlled incident coordination, EOC operations, mapping, weather monitoring, documents and reporting.
 
-Start with [INSTALL.md](INSTALL.md). Use an empty database for a new installation. The installer asks for your site title, site URL, timezone, installation profile and Site Administrator account. For a **Single agency** installation, create the agency after signing in; the installing Site Administrator also receives Agency Administrator access to it. For **Multiple agencies**, create each agency and assign its Agency Administrator separately. Choose only the modules you need. No operational data or provider credentials are bundled. Automatic jobs remain off until configured.
+Start with [INSTALL.md](INSTALL.md). Use an empty database for a new installation. The installer asks for your site title, site URL, timezone, and Site Administrator account. Every new installation supports one agency. Create that agency after signing in; the setup administrator manages both application and agency settings. Choose only the modules you need. No operational data or provider credentials are bundled. Automatic jobs remain off until configured.
 
 - Hosting requirements: [docs/HOSTING.md](docs/HOSTING.md)
 - Updating an existing site: [docs/UPGRADING.md](docs/UPGRADING.md)
