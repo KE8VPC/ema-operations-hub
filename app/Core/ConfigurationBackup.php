@@ -14,7 +14,7 @@ final class ConfigurationBackup
   'agency_google_sheets_connections.encrypted_refresh_token'=>'google-sheets-refresh-token',
  ];
  private const SETTING_SECRETS=['email.smtp_password_encrypted'=>'smtp-password','mapping.ohgo.api_key'=>'ohgo-api-key','damage_street_sheets.google_client_secret'=>'damage-street-sheets-google-client-secret'];
- private const OPERATIONAL=['incidents','eoc_activations','situation_reports','cad_events','pager_audio_files','neris_reports','damage_assessments','field_devices','help_local_procedures','document_library_files','uploads','event_outbox','email_messages','operational_map_features','gis_snapshot_runs','weather_alerts','eoc_status_states','email_queue'];
+ private const OPERATIONAL=['participating_agencies','incident_participating_agencies','agency_peer_links','incidents','eoc_activations','situation_reports','cad_events','pager_audio_files','neris_reports','damage_assessments','field_devices','help_local_procedures','document_library_files','uploads','event_outbox','email_messages','operational_map_features','gis_snapshot_runs','weather_alerts','eoc_status_states','email_queue'];
  public static function label(string $table):string {return ['organizations'=>'Agencies','organization_capabilities'=>'Agency capabilities','organization_capability_assignments'=>'Assigned agency capabilities','organization_facilities'=>'Agency facilities','reporting_system_entities'=>'Agency reporting identifiers','reporting_system_facilities'=>'Reporting facility identifiers','agency_relationships'=>'Agency sharing relationships','cad_provider_profiles'=>'Dispatch provider definitions','cad_agency_mappings'=>'Active911 agency mappings','cad_provider_connections'=>'Active911 connections','cad_connection_members'=>'Active911 groups and sub-teams','cad_connection_routes'=>'Saved call rules','cad_connection_route_participants'=>'Additional agencies for call rules','cad_keyword_rules'=>'Call keyword rules','cad_provider_adapter_states'=>'Active911 polling preferences and cached credentials','cad_value_mappings'=>'Dispatch call label mappings','pager_mp3_rules'=>'Pager audio agency rules','pager_ignore_schedules'=>'Recurring pager ignore schedules','pager_ignore_schedule_rules'=>'Pager rules linked to schedules','pager_audio_settings'=>'Pager audio preferences','agency_google_sheets_connections'=>'Agency Google connections','neris_type_suggestions'=>'Agency NERIS type suggestions','gis_snapshot_sources'=>'GIS source definitions','situational_dashboards'=>'Dashboard definitions','situational_dashboard_tiles'=>'Dashboard tiles','situational_dashboard_sources'=>'External dashboard sources','situational_dashboard_agency_shares'=>'Dashboard sharing settings'][$table]??ucwords(str_replace('_',' ',$table));}
  public static function schema():array{return json_decode((string)file_get_contents(ROOT_PATH.'/app/data/configuration-backup-tables.json'),true,64,JSON_THROW_ON_ERROR);}
  public static function exists(\PDO $pdo,string $table):bool {
@@ -31,8 +31,22 @@ final class ConfigurationBackup
    &&!preg_match('/(?:^|\.)(last_|next_|lease_|checkpoint|backoff|eoc_verified|weather_updated)/',$key)
    &&$key!=='appearance.site.logo_file';
  }
+ private static function exportScope(string $table,array $columns,int $owner):string {
+  if(in_array($table,['agency_relationships','cad_connection_route_participants','situational_dashboard_agency_shares'],true))return '1=0';
+  if($table==='organizations')return 'id='.$owner;
+  $where=[];
+  foreach(['owner_organization_id','organization_id'] as $column)if(in_array($column,$columns,true))$where[]=in_array($table,['situational_dashboards','situational_dashboard_tiles'],true)?'('.$column.' IS NULL OR '.$column.'='.$owner.')':$column.'='.$owner;
+  if(in_array('connection_id',$columns,true))$where[]='connection_id IN (SELECT id FROM cad_provider_connections WHERE organization_id='.$owner.')';
+  if($table==='reporting_system_facilities')$where[]='facility_id IN (SELECT id FROM organization_facilities WHERE organization_id='.$owner.')';
+  if($table==='pager_ignore_schedule_rules')$where[]='pager_rule_id IN (SELECT id FROM pager_mp3_rules WHERE organization_id='.$owner.')';
+  $dashboards='SELECT id FROM situational_dashboards WHERE owner_organization_id IS NULL OR owner_organization_id='.$owner;
+  if(in_array('dashboard_id',$columns,true))$where[]='dashboard_id IN ('.$dashboards.')';
+  if($table==='situational_dashboard_sources')$where[]='tile_id IN (SELECT id FROM situational_dashboard_tiles WHERE (organization_id IS NULL OR organization_id='.$owner.') AND dashboard_id IN ('.$dashboards.'))';
+  return $where?'('.implode(' AND ',$where).')':'1=1';
+ }
  public static function export(\PDO $pdo,int $adminOrganization,bool $credentials,bool $accounts=false,int $adminId=0):array {
   if(!extension_loaded('sodium'))throw new HttpException(503,'PHP Sodium is required for protected configuration backups.');
+  $owner=SingleAgencyMode::organizationId();SingleAgencyMode::requireOrganization($owner);if($adminOrganization>0)SingleAgencyMode::requireOrganization($adminOrganization);$adminOrganization=$owner;
   $tables=[];
   $pdo->beginTransaction();
   try{
@@ -40,14 +54,14 @@ final class ConfigurationBackup
     if(!self::exists($pdo,$table))continue;
     $cols=array_values(array_intersect($allowed,self::columns($pdo,$table)));
     if(!$cols)continue;
-    $rows=$pdo->query('SELECT `'.implode('`,`',$cols).'` FROM `'.$table.'` LIMIT 10001')->fetchAll(\PDO::FETCH_ASSOC);
+    $rows=$pdo->query('SELECT `'.implode('`,`',$cols).'` FROM `'.$table.'` WHERE '.self::exportScope($table,$cols,$owner).' LIMIT 10001')->fetchAll(\PDO::FETCH_ASSOC);
     if(count($rows)>10000)throw new HttpException(422,'Too many configuration entries in '.$table.'.');
     foreach($rows as &$row){foreach($row as $field=>&$value){$purpose=self::SECRETS[$table.'.'.$field]??null;if($purpose&&$value!==null&&$value!=='')$value=$credentials?SecretBox::decrypt((string)$value,$purpose):null;}unset($value);if($table==='cad_provider_connections'&&!$credentials){$row['credential_state']='none';$row['credential_fingerprint']=null;}if($table==='cad_connection_members'&&($row['discovery_source']??'')==='provider')$row['discovery_source']='manual';}unset($row);
     // Parent members are inserted before children; invalid cycles are rejected by the preview.
     if($table==='cad_connection_members')usort($rows,fn($a,$b)=>(int)$a['id']<=>(int)$b['id']);
     $tables[$table]=$rows;
    }
-   $settings=[];foreach($pdo->query('SELECT setting_key,setting_value FROM app_settings')->fetchAll(\PDO::FETCH_ASSOC) as $row){$key=(string)$row['setting_key'];if(!self::settingAllowed($key))continue;$value=$row['setting_value'];$purpose=self::SETTING_SECRETS[$key]??null;if($purpose){if(!$credentials)continue;if($value)$value=SecretBox::decrypt((string)$value,$purpose);}elseif(is_string($value)&&str_starts_with($value,'v1:'))continue;$settings[$key]=$value;}
+   $settings=[];foreach($pdo->query('SELECT setting_key,setting_value FROM app_settings')->fetchAll(\PDO::FETCH_ASSOC) as $row){$key=(string)$row['setting_key'];if(!self::settingAllowed($key))continue;if(preg_match('/^appearance\.agency\.(\d+)\./',$key,$agencyMatch)&&(int)$agencyMatch[1]!==$owner)continue;$value=$row['setting_value'];$purpose=self::SETTING_SECRETS[$key]??null;if($purpose){if(!$credentials)continue;if($value)$value=SecretBox::decrypt((string)$value,$purpose);}elseif(is_string($value)&&str_starts_with($value,'v1:'))continue;$settings[$key]=$value;}
    $modules=array_map(static fn($m)=>['id'=>$m['id'],'enabled'=>(bool)$m['enabled']],array_values(ModuleRegistry::catalog()));
    $access=$accounts?AccessTransfer::export($pdo,$adminId):null;
    if($accounts)AccessTransfer::validate($access,array_column($tables['organizations']??[],'id'));
@@ -77,6 +91,7 @@ final class ConfigurationBackup
  private static function key(string $password,string $salt):string{return sodium_crypto_pwhash(SODIUM_CRYPTO_SECRETBOX_KEYBYTES,$password,$salt,SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE,SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE,SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13);}
  public static function validate(mixed $b):void {
   if(!is_array($b)||($b['format']??'')!=='opshub-configuration'||!in_array($b['version']??0,[1,2],true)||($b['core_version']??'')!==Migrations::APP_VERSION||!is_array($b['tables']??null)||!is_array($b['settings']??null)||!is_array($b['modules']??null))throw new HttpException(422,'This backup format or Core version is not supported by this installation.');
+  if(count($b['tables']['organizations']??[])!==1)throw new HttpException(422,'Configuration restore supports one agency. Split a legacy multi-agency backup through a separately reviewed migration; no records were restored.');
   $schema=self::schema();$count=0;
   foreach($b['tables'] as $table=>$rows){if(!isset($schema[$table])||!is_array($rows)||!array_is_list($rows)||count($rows)>10000)throw new HttpException(422,'Invalid configuration section.');$ids=[];foreach($rows as $row){if(!is_array($row)||array_diff(array_keys($row),$schema[$table]))throw new HttpException(422,'Unsupported fields in '.$table.'.');foreach(['source_url','service_url','source_public_url','website'] as $urlField)if(!empty($row[$urlField])&&(!filter_var($row[$urlField],FILTER_VALIDATE_URL)||!in_array(strtolower((string)parse_url($row[$urlField],PHP_URL_SCHEME)),['http','https'],true)))throw new HttpException(422,'Invalid configured web URL.');foreach($row as $value)if(!is_scalar($value)&&$value!==null||is_string($value)&&strlen($value)>100000)throw new HttpException(422,'Invalid configuration value.');if(isset($row['id'])){if(!ctype_digit((string)$row['id'])||(int)$row['id']<1||isset($ids[(int)$row['id']]))throw new HttpException(422,'Invalid or duplicate configuration ID.');$ids[(int)$row['id']]=true;}$count++;}}
   if($count>50000||!isset($b['tables']['organizations']))throw new HttpException(422,'The backup has no agency configuration or exceeds the entry limit.');
@@ -137,6 +152,7 @@ final class ConfigurationBackup
    if(self::exists($pdo,'scheduled_jobs'))$pdo->exec('UPDATE scheduled_jobs SET is_enabled=0,allow_pseudo_cron=0,next_run_at=NULL,lease_token=NULL,lease_expires_at=NULL');
    foreach($backup['modules'] as $state){$module=ModuleRegistry::get($state['id']);if(!$module)continue;$enabled=!empty($module['core'])||$state['enabled'];$pdo->prepare('UPDATE modules SET is_enabled=?,updated_at=? WHERE module_id=?')->execute([$enabled?1:0,$now,$state['id']]);}
    Settings::set('configuration_backup.restored_at',$now,$adminId);
+   Settings::set(SingleAgencyMode::KEY,(string)($orgMap[$sourceSetup]??$adminOrganization),$adminId);
    $pdo->commit();return $orgMap;
   }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
  }

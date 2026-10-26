@@ -7,10 +7,11 @@ final class DocumentChangePolicy
 {
     public static function memberships():array
     {
+        if(\App\Core\SingleAgencyMode::enabled())return \App\Core\AgencyScope::organizationIds();
         if(\App\Core\AgencyWorkspace::ready()&&!\App\Core\AgencyPreview::active())return \App\Core\AgencyScope::organizationIds();
         $q=Database::connection()->prepare('SELECT u.organization_id FROM user_organizations u JOIN organizations o ON o.id=u.organization_id WHERE u.user_id=? AND u.is_active=1 AND o.is_active=1');$q->execute([(int)Auth::user()['id']]);return array_map('intval',$q->fetchAll(\PDO::FETCH_COLUMN));
     }
-    public static function owner(int $organizationId):bool{return Auth::isSystemAdmin()?(!\App\Core\SingleAgencyMode::enabled()||$organizationId===\App\Core\SingleAgencyMode::organizationId()):in_array($organizationId,self::memberships(),true);}
+    public static function owner(int $organizationId):bool{if(\App\Core\SingleAgencyMode::enabled()&&!\App\Core\SingleAgencyMode::allowsOrganization($organizationId))return false;return Auth::isSystemAdmin()?(!\App\Core\SingleAgencyMode::enabled()||$organizationId===\App\Core\SingleAgencyMode::organizationId()):in_array($organizationId,self::memberships(),true);}
     public static function ready():bool
     {
         $pdo=Database::connection();$sql=$pdo->getAttribute(\PDO::ATTR_DRIVER_NAME)==='sqlite'?"SELECT name FROM sqlite_master WHERE type='table' AND name='document_library_change_requests'":"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='document_library_change_requests'";return (bool)$pdo->query($sql)->fetchColumn();
@@ -32,7 +33,7 @@ final class DocumentChangePolicy
             if(!$q->fetchColumn())throw new HttpException(403,'Restricted document permission is required to change this document.');
         }
         if(($document['status']??'')!=='draft')throw new HttpException(409,'Approved documents are locked. Request permission to revise before changing them.');
-        if(!empty($document['approved_revision_number'])&&!self::authorization($document))throw new HttpException(409,'This replacement draft needs an externally approved revision request before it can be edited.');
+        if(!empty($document['approved_revision_number'])&&!self::authorization($document))throw new HttpException(409,'This replacement draft needs an approved revision request before it can be edited.');
     }
     public static function lockWritable(\PDO $pdo,array $document):void
     {
@@ -41,6 +42,7 @@ final class DocumentChangePolicy
     }
     private static function external(array $request):bool
     {
+        if(\App\Core\SingleAgencyMode::enabled()&&(!\App\Core\SingleAgencyMode::allowsOrganization((int)$request['owner_organization_id'])||!Auth::isSystemAdmin()))return false;
         if(!Auth::can('procedures.approve'))return false;if(Auth::isSystemAdmin())return !\App\Core\SingleAgencyMode::enabled()||self::owner((int)$request['owner_organization_id']);$ids=self::memberships();return !in_array((int)$request['owner_organization_id'],$ids,true)&&!empty($request['reviewer_organization_id'])&&in_array((int)$request['reviewer_organization_id'],$ids,true);
     }
     public static function canReviewDocument(int $documentId,int $owner):bool
@@ -56,7 +58,7 @@ final class DocumentChangePolicy
     }
     public static function requireApproval(array $document):void
     {
-        if(!self::canApproveRevision($document))throw new HttpException(403,'A replacement revision must be approved by the assigned external agency or a Site Administrator after its revision request is approved.');
+        if(!self::canApproveRevision($document))throw new HttpException(403,'An administrator must approve a replacement revision after its revision request is approved.');
     }
     public static function completed(array $document):void
     {
@@ -71,7 +73,7 @@ final class DocumentChangePolicy
     public static function requests():array
     {
         if(!self::ready())return [];
-        $ids=self::memberships();$args=[];$where='1=0';if(Auth::isSystemAdmin())$where='1=1';elseif($ids){$marks=implode(',',array_fill(0,count($ids),'?'));$where='(r.owner_organization_id IN ('.$marks.'))';$args=$ids;if(Auth::can('procedures.approve')){$where.=' OR (r.reviewer_organization_id IN ('.$marks.') AND r.owner_organization_id NOT IN ('.$marks.'))';array_push($args,...$ids,...$ids);}}$q=Database::connection()->prepare('SELECT r.*,d.title,d.status document_status,(SELECT metadata_json FROM document_library_revisions s WHERE s.document_id=d.id AND s.revision_number=d.approved_revision_number) approved_metadata,o.name owner_name,reviewer.name reviewer_name,u.name requester_name FROM document_library_change_requests r JOIN help_local_procedures d ON d.id=r.document_id JOIN organizations o ON o.id=r.owner_organization_id LEFT JOIN organizations reviewer ON reviewer.id=r.reviewer_organization_id LEFT JOIN users u ON u.id=r.requested_by WHERE ('.$where.') AND (d.visibility<>\'restricted\' OR ?=1) ORDER BY CASE WHEN r.status=\'pending\' THEN 0 WHEN r.status=\'approved\' THEN 1 ELSE 2 END,r.id DESC LIMIT 100');$args[]=Auth::can('procedures.restricted')?1:0;$q->execute($args);$rows=$q->fetchAll();
+        $ids=self::memberships();$args=[];$where='1=0';if(Auth::isSystemAdmin())$where='1=1';elseif($ids){$marks=implode(',',array_fill(0,count($ids),'?'));$where='(r.owner_organization_id IN ('.$marks.'))';$args=$ids;if(Auth::can('procedures.approve')){$where.=' OR (r.reviewer_organization_id IN ('.$marks.') AND r.owner_organization_id NOT IN ('.$marks.'))';array_push($args,...$ids,...$ids);}}if(\App\Core\SingleAgencyMode::enabled()){$where='r.owner_organization_id=?';$args=[\App\Core\SingleAgencyMode::organizationId()];}$q=Database::connection()->prepare('SELECT r.*,d.title,d.status document_status,(SELECT metadata_json FROM document_library_revisions s WHERE s.document_id=d.id AND s.revision_number=d.approved_revision_number) approved_metadata,o.name owner_name,reviewer.name reviewer_name,u.name requester_name FROM document_library_change_requests r JOIN help_local_procedures d ON d.id=r.document_id JOIN organizations o ON o.id=r.owner_organization_id LEFT JOIN organizations reviewer ON reviewer.id=r.reviewer_organization_id LEFT JOIN users u ON u.id=r.requested_by WHERE ('.$where.') AND (d.visibility<>\'restricted\' OR ?=1) ORDER BY CASE WHEN r.status=\'pending\' THEN 0 WHEN r.status=\'approved\' THEN 1 ELSE 2 END,r.id DESC LIMIT 100');$args[]=Auth::can('procedures.restricted')?1:0;$q->execute($args);$rows=$q->fetchAll();
         $out=[];foreach($rows as $row){$metadata=json_decode((string)($row['approved_metadata']??''),true);if(($metadata['visibility']??'')==='restricted'&&!Auth::can('procedures.restricted'))continue;if(self::owner((int)$row['owner_organization_id'])||self::external($row)){$out[]=$row;if(count($out)>=100)break;}}return $out;
     }
     public static function request(int $id):array
@@ -83,6 +85,7 @@ final class DocumentChangePolicy
         Auth::requirePermission('procedures.manage');if(!self::ready())throw new HttpException(409,'Apply document module migration 011 first.');
         if(!self::owner((int)$document['organization_id']))throw new HttpException(403,'Only the owning agency may request this change.');
         if(!in_array($type,['revision','deletion'],true)||mb_strlen(trim($reason))<5||mb_strlen($reason)>1000)throw new HttpException(422,'Choose a request type and explain the change in 5 to 1,000 characters.');
+        if(\App\Core\SingleAgencyMode::enabled()&&$reviewer)throw new HttpException(422,'This installation uses administrator review; outside-agency reviewer assignments are retired.');
         if($reviewer){$q=Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$q->execute([$reviewer]);if(!$q->fetchColumn()||$reviewer===(int)$document['organization_id'])throw new HttpException(422,'Select Site Administrator or another active agency for review.');}
         $pdo=Database::connection();$pdo->beginTransaction();try{
             $q=$pdo->prepare('SELECT * FROM help_local_procedures WHERE id=? FOR UPDATE');$q->execute([$document['id']]);$current=$q->fetch();

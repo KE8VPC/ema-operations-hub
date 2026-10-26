@@ -1,5 +1,6 @@
 <?php
 namespace App\Core {
+ class SingleAgencyMode {public static function enabled():bool{return false;}}
  class AgencyWorkspace {public static function ready():bool{return false;}}
  class HttpException extends \RuntimeException {public function __construct(public int $status,string $message){parent::__construct($message);}}
  class Auth {public static int $id=1;public static bool $admin=false;public static array $perms=['procedures.view'=>true,'procedures.manage'=>true,'procedures.approve'=>true];public static function can($p){return self::$perms[$p]??false;}public static function requirePermission($p){if(!self::can($p))throw new HttpException(403,'Denied');}public static function user(){return ['id'=>self::$id];}public static function isSystemAdmin(){return self::$admin;}}

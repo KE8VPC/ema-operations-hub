@@ -2,7 +2,7 @@
 namespace App\Core {
  class SingleAgencyMode {public static function enabled():bool{return false;}public static function organizationId():int{return 0;}}
  class HttpException extends \RuntimeException {public function __construct(public int $status,string $message){parent::__construct($message);}}
- class Auth {public static array $perms=['procedures.view'=>true,'procedures.approve'=>true];public static function can($p){return self::$perms[$p]??false;}public static function requirePermission($p){if(!self::can($p))throw new HttpException(403,'Denied');}public static function isSystemAdmin(){return true;}public static function user(){return ['id'=>7];}}
+ class Auth {public static array $perms=['procedures.view'=>true,'procedures.approve'=>true];public static function can($p){return self::$perms[$p]??false;}public static function requirePermission($p){if(!self::can($p))throw new HttpException(403,'Denied');}public static function isSystemAdmin(){return true;}public static function user(){return ['id'=>7,'organization_name'=>'Example agency'];}}
  class Csrf {public static bool $valid=true;public static function verify(){if(!self::$valid)throw new HttpException(403,'Invalid CSRF');}public static function field(){return '';}}
  class Database {public static \PDO $pdo;public static function connection(){return self::$pdo;}}
  class Audit {public static array $events=[];public static function log($a,$t,$i,$data){self::$events[]=$data;}}
@@ -21,7 +21,7 @@ namespace Modules\AgencyProcedures {
  }
 }
 namespace {
-$root=dirname(__DIR__,2);require $root.'/modules/agency-procedures/src/DocumentChangePolicy.php';require $root.'/modules/agency-procedures/src/Controllers/ProcedureController.php';require $root.'/modules/agency-procedures/src/DocumentFiles.php';
+$root=dirname(__DIR__,2);define('ROOT_PATH',$root);require $root.'/modules/agency-procedures/src/DocumentChangePolicy.php';require $root.'/modules/agency-procedures/src/Controllers/ProcedureController.php';require $root.'/modules/agency-procedures/src/DocumentFiles.php';
 use App\Core\{Auth,Csrf,Database,Request,Audit,HttpException,Redirect};use Modules\AgencyProcedures\Procedures;
 class FixturePdo extends Pdo\Sqlite {public function prepare(string $query,array $options=[]):PDOStatement|false{return parent::prepare(str_replace(' FOR UPDATE','',$query),$options);}}
 $p=new FixturePdo('sqlite::memory:');$p->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE,PDO::FETCH_ASSOC);$p->createFunction('NOW',fn()=>'2026-10-07 12:00:00');Database::$pdo=$p;

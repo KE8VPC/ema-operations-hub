@@ -108,7 +108,7 @@ final class InstallerController
         if (!is_array($written)||empty($written['app']['installed'])||$written['app']['base_url']!==$baseUrl||empty($written['db']['name'])) { @unlink($tmp); throw new \RuntimeException('Configuration validation failed.'); }
         if (!rename($tmp,ROOT_PATH.'/config/app.php')) { @unlink($tmp); throw new \RuntimeException('Could not activate config/app.php.'); }
         \App\Core\Config::load();
-        Session::flash('success','Installation complete. Sign in with your Site Administrator account. '.($installationMode==='single_agency'?'Create your agency after sign-in; your account will also receive Agency Administrator access. ':'Create agencies and assign separate Agency Administrators after sign-in. ').'Deferred modules can be enabled later from System > Modules.');
+        Session::flash('success','Installation complete. Sign in with your Site Administrator account. '.'Create your agency after sign-in; your account will also receive Agency Administrator access. '.'Deferred modules can be enabled later from System > Modules.');
         Url::redirect('login');
     }
     private function applyCoreMigrations(\PDO $pdo): void

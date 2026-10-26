@@ -24,11 +24,7 @@ $editing = (bool) $incident;
             <div class="form-control-plaintext"><?=View::e($organizations[0]['name'] ?? 'Agency not configured')?></div>
             <input type="hidden" name="organization_id" value="<?=(int)($organizations[0]['id'] ?? 0)?>">
         <?php } else { ?>
-            <select class="form-select" name="organization_id" required>
-                <?php foreach ($organizations as $organization) { ?>
-                    <option value="<?=$organization['id']?>" <?=(int)(Auth::user()['organization_id']) === (int)$organization['id'] ? 'selected' : ''?>><?=View::e($organization['name'])?></option>
-                <?php } ?>
-            </select>
+            <?php $installationAgencyField='organization_id';require ROOT_PATH.'/app/Views/shared/installation-agency.php';?>
         <?php } ?>
     </div>
     <div class="col-md-4"><label class="form-label">Type</label><select class="form-select" name="type_id" required><?php foreach ($types as $value): ?><option value="<?=$value['id']?>" <?=($incident['type_id'] ?? 0) == $value['id'] ? 'selected' : ''?>><?=View::e($value['name'])?></option><?php endforeach; ?></select></div>

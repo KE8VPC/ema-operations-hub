@@ -1,6 +1,2 @@
 <?php
-use App\Core\{AgencyWorkspace,Csrf,SiteDefaultAgency,Url,View};
-$siteAdministrator=SiteDefaultAgency::administrator();
-$defaultWorkspace=$siteAdministrator&&AgencyWorkspace::id()===0?SiteDefaultAgency::current():null;
-?>
-<?php if(AgencyWorkspace::ready()&&!\App\Core\SingleAgencyMode::enabled()):?><aside class="<?=AgencyWorkspace::support()?'alert alert-warning':'bg-body-tertiary border-bottom'?> py-2 px-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2"><span><strong><?=View::e($user['organization_name']?:'Site Administration')?></strong><?=AgencyWorkspace::support()?' - Site Administrator assisting this agency (30 minutes)':''?></span><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="<?=Url::to('workspaces')?>">Change workspace</a><?php if($siteAdministrator&&AgencyWorkspace::id()>0):?><form method="post" action="<?=Url::to('workspaces')?>"><?=Csrf::field()?><input type="hidden" name="organization_id" value="0"><button class="btn btn-sm btn-outline-secondary">Return to Site Administration</button></form><?php elseif($defaultWorkspace):?><form method="post" action="<?=Url::to('workspaces/default-agency/enter')?>"><?=Csrf::field()?><button class="btn btn-sm btn-outline-primary">Enter <?=View::e($defaultWorkspace['name'])?></button></form><?php endif;?></div></aside><?php endif;?>
+// Tenant workspace switching is retired; the configured agency is fixed.

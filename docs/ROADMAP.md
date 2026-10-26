@@ -1,5 +1,11 @@
 # EMA Operations Hub roadmap
 
+## Single-agency implementation checkpoint - October 26, 2026
+
+The permanent configured-agency boundary, manual participating-agency directory and incident records, retired local sharing/workspace endpoints, scoped polling/CAD and configuration/account exports, and optional installation-link preparation are built locally. Core migration 113 is additive; legacy records are retained. Actual cross-install exchange is disabled and requires a separate implementation and acceptance pass. See [SINGLE-AGENCY-SYSTEM.md](SINGLE-AGENCY-SYSTEM.md) for upgrade and recovery boundaries.
+
+Local validation is complete for this build; native MySQL migration and authenticated hosted workflow acceptance remain required after upload. Administrator-only Document Library change review remains in place pending the optional local-approver decision. GPS incident capture and optional forecast inclusion in snapshots remain separate backlog items. This is an implementation checkpoint, not a finalized release or security-audit certification.
+
 For the current progress overview and recommended next steps, start with [the condensed roadmap](ROADMAP-SUMMARY.md). This detailed document retains historical milestones and technical backlog notes.
 
 Operational Mapping 1.26.0-alpha completed hosted acceptance on 2026-09-24. Agency map workspaces now support point, line, and polygon field drawing, current-location vertices, printable output, visible existing entries during editing, and explicit duplicate/overlap review without changing workspace sharing or role boundaries.

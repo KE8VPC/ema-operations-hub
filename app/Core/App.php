@@ -26,7 +26,6 @@ final class App
         if (!Config::installed()) { (new InstallerController())->handle($path); return; }
         ModuleRegistry::boot();
         AgencyPreview::guard($path);AgencyWorkspace::guard($path);
-        if($path==='/admin/agency-preview/stop'&&Request::isPost()){(new \App\Controllers\AgencyPreviewController())->stop();return;}
         if (str_starts_with($path, '/install')) { Url::redirect(''); }
         // A successful password check with 2FA enabled creates a pending
         // challenge before user_id is registered. Keep that session in the
@@ -42,7 +41,13 @@ final class App
             Url::redirect('account/two-factor/setup');
         }
         if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/account/password','/logout'],true))Url::redirect('account/two-factor/setup');
+        InstallationBoundary::guard($path);
+        if(Auth::check()&&Auth::isSystemAdmin()&&SingleAgencyMode::organizationId()===0&&!str_starts_with($path,'/account')&&!str_starts_with($path,'/two-factor')&&!str_starts_with($path,'/admin/installation-agency')&&!in_array($path,['/logout','/health','/admin/updates','/admin/updates/apply'],true)&&(int)Database::connection()->query('SELECT COUNT(*) FROM organizations')->fetchColumn()>0)Url::redirect('admin/installation-agency');
         $routes = [
+            'GET /admin/installation-agency' => [\App\Controllers\InstallationAgencyController::class,'index'],
+            'POST /admin/installation-agency' => [\App\Controllers\InstallationAgencyController::class,'save'],
+            'GET /admin/participating-agencies' => [\App\Controllers\ParticipatingAgencyController::class,'index'],
+            'POST /admin/participating-agencies' => [\App\Controllers\ParticipatingAgencyController::class,'save'],
             'GET /search' => [\App\Controllers\SearchController::class,'index'],
             'POST /workspaces/default-agency/save' => [\App\Controllers\WorkspaceController::class,'saveDefault'],
             'POST /workspaces/default-agency/enter' => [\App\Controllers\WorkspaceController::class,'enterDefault'],

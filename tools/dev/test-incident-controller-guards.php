@@ -80,7 +80,7 @@ namespace {
         expectFailure($action, 'csrf', $permission);
     }
     $recovery = new App\Controllers\IncidentRecoveryController();
-    foreach (['delete', 'reassign'] as $method) {
+    foreach (['delete'] as $method) {
         Auth::$allow = false;
         expectFailure([$recovery, $method], 'permission', 'incidents.update');
         Auth::$allow = true;

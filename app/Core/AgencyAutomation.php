@@ -18,12 +18,14 @@ final class AgencyAutomation
  public static function sql(string $key,string $column):string
  {
   if(!isset(self::ITEMS[$key])||!preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/D',$column))throw new \LogicException('Invalid automation filter');
-  if(!self::ready())return '1=1';
-  return "NOT EXISTS(SELECT 1 FROM agency_automation_preferences aap WHERE aap.organization_id=$column AND aap.automation_key='$key' AND aap.is_enabled=0)";
+  $scope=SingleAgencyMode::enabled()?$column.'='.(int)SingleAgencyMode::organizationId():'1=1';
+  if(!self::ready())return $scope;
+  return "($scope AND NOT EXISTS(SELECT 1 FROM agency_automation_preferences aap WHERE aap.organization_id=$column AND aap.automation_key='$key' AND aap.is_enabled=0))";
  }
  public static function allows(string $key,int $agency):bool
  {
   if(!isset(self::ITEMS[$key]))throw new \LogicException('Unknown automation');
+  if($agency>0&&SingleAgencyMode::enabled()&&!SingleAgencyMode::allowsOrganization($agency))return false;
   if($agency<=0||!self::ready())return true;
   if(self::$preferences===null){self::$preferences=[];foreach(Database::connection()->query('SELECT organization_id,automation_key,is_enabled FROM agency_automation_preferences')->fetchAll() as $row)self::$preferences[(int)$row['organization_id']][$row['automation_key']]=(bool)$row['is_enabled'];}
   return self::$preferences[$agency][$key]??true;

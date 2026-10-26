@@ -9,16 +9,17 @@ final class AccessTransfer
     private static function columns(\PDO $pdo,string $table):array{return array_column($pdo->query('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(\PDO::FETCH_ASSOC),'Field');}
     public static function export(\PDO $pdo,int $adminId):array
     {
-        $cols=array_intersect(self::USERS,self::columns($pdo,'users'));$users=$pdo->query('SELECT `'.implode('`,`',$cols).'` FROM users ORDER BY id LIMIT 10001')->fetchAll(\PDO::FETCH_ASSOC);
+        $cols=array_intersect(self::USERS,self::columns($pdo,'users'));$users=$pdo->query('SELECT `'.implode('`,`',$cols).'` FROM users u WHERE ('.SingleAgencyMode::userCondition('u').' OR u.id='.(int)$adminId.') ORDER BY id LIMIT 10001')->fetchAll(\PDO::FETCH_ASSOC);
+        $userIds=implode(',',array_map(static fn(array $u):int=>(int)$u['id'],$users))?:'0';$owner=SingleAgencyMode::organizationId();
         if(count($users)>10000)throw new HttpException(422,'The account transfer exceeds 10,000 users.');
-        foreach($users as &$user){$user['two_factor_secret']=!empty($user['two_factor_enabled'])&&!empty($user['two_factor_secret'])?TwoFactor::decrypt($user['two_factor_secret']):null;}unset($user);
+        foreach($users as &$user){if(!empty($user['organization_id']))$user['organization_id']=$owner;$user['two_factor_secret']=!empty($user['two_factor_enabled'])&&!empty($user['two_factor_secret'])?TwoFactor::decrypt($user['two_factor_secret']):null;}unset($user);
         $roles=$pdo->query('SELECT id,name,slug,description,is_system FROM roles ORDER BY id')->fetchAll(\PDO::FETCH_ASSOC);$roleIds=[];foreach($roles as &$role){$roleIds[(int)$role['id']]=$role['slug'];unset($role['id']);$role['permissions']=[];}unset($role);
         $permissions=$pdo->query('SELECT rp.role_id,p.slug FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id')->fetchAll(\PDO::FETCH_ASSOC);$byRole=[];foreach($permissions as $row)$byRole[(int)$row['role_id']][]=$row['slug'];foreach($roles as &$role){$sourceId=array_search($role['slug'],$roleIds,true);$role['permissions']=$byRole[$sourceId]??[];}unset($role);
-        $assignments=$pdo->query('SELECT ur.user_id,r.slug role_slug FROM user_roles ur JOIN roles r ON r.id=ur.role_id')->fetchAll(\PDO::FETCH_ASSOC);
-        $cols=array_intersect(self::MEMBERS,self::columns($pdo,'user_organizations'));$members=$pdo->query('SELECT `'.implode('`,`',$cols).'` FROM user_organizations')->fetchAll(\PDO::FETCH_ASSOC);
-        $recovery=$pdo->query('SELECT user_id,code_hash FROM two_factor_recovery_codes WHERE used_at IS NULL')->fetchAll(\PDO::FETCH_ASSOC);
-        $notifications=$pdo->query('SELECT user_id,category,is_enabled FROM email_notification_preferences')->fetchAll(\PDO::FETCH_ASSOC);
-        $agencyAssignments=ConfigurationBackup::exists($pdo,'agency_user_roles')?$pdo->query('SELECT ar.user_id,ar.organization_id,r.slug role_slug FROM agency_user_roles ar JOIN roles r ON r.id=ar.role_id')->fetchAll(\PDO::FETCH_ASSOC):null;
+        $assignments=$pdo->query('SELECT ur.user_id,r.slug role_slug FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id IN ('.$userIds.')')->fetchAll(\PDO::FETCH_ASSOC);
+        $cols=array_intersect(self::MEMBERS,self::columns($pdo,'user_organizations'));$members=$pdo->query('SELECT `'.implode('`,`',$cols).'` FROM user_organizations WHERE organization_id='.$owner.' AND user_id IN ('.$userIds.')')->fetchAll(\PDO::FETCH_ASSOC);
+        $recovery=$pdo->query('SELECT user_id,code_hash FROM two_factor_recovery_codes WHERE used_at IS NULL AND user_id IN ('.$userIds.')')->fetchAll(\PDO::FETCH_ASSOC);
+        $notifications=$pdo->query('SELECT user_id,category,is_enabled FROM email_notification_preferences WHERE user_id IN ('.$userIds.')')->fetchAll(\PDO::FETCH_ASSOC);
+        $agencyAssignments=ConfigurationBackup::exists($pdo,'agency_user_roles')?$pdo->query('SELECT ar.user_id,ar.organization_id,r.slug role_slug FROM agency_user_roles ar JOIN roles r ON r.id=ar.role_id WHERE ar.organization_id='.$owner.' AND ar.user_id IN ('.$userIds.')')->fetchAll(\PDO::FETCH_ASSOC):null;
         $result=['source_admin_id'=>$adminId,'users'=>$users,'roles'=>$roles,'assignments'=>$assignments,'memberships'=>$members,'recovery_codes'=>$recovery,'notifications'=>$notifications];if($agencyAssignments!==null)$result['agency_assignments']=$agencyAssignments;return $result;
     }
     public static function validate(array $access,array $orgIds):void

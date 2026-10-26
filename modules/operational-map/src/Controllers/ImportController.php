@@ -280,6 +280,7 @@ final class ImportController
         $inserted = 0;
         foreach ($rows as $row) {
             $organizationId = (int) ($organizations[(string) $row['id']] ?? $organizations[(int) $row['id']] ?? 0);
+            if ($organizationId !== \App\Core\SingleAgencyMode::organizationId()) throw new HttpException(403, 'Facilities belong to the configured agency.');
             $facilityType = trim((string) ($rowTypes[(string) $row['id']] ?? $rowTypes[(int) $row['id']] ?? ''));
             if (!in_array($facilityType, $types, true)) {
                 throw new HttpException(422, 'Choose a supported facility type for every selected facility.');

@@ -26,6 +26,8 @@ final class HelpController
         $section = is_string($sectionInput) && in_array($sectionInput, ['all','operations','integration'], true) ? $sectionInput : 'operations';
         $sections = ['operations'=>'Using the Hub', 'integration'=>'Creating modules and plugins'];
         $guides = array_merge(require dirname(__DIR__, 2).'/guides.php', require dirname(__DIR__, 2).'/integration-guides.php');
+        $retiredGuides=['Site Default Agency workspace','Agency workspaces, member roles and administrator assistance','Agency module availability: turn off modules your agency does not use','Site Administrator: temporarily view an agency user account','Correct the owning agency of an incident','Transfer records from an incorrect agency','Organizations, capabilities, and sharing relationships','Agency maps: ownership and sharing','Site Administrator agency-map recovery','Search OPSHUB','Users, roles, and agency memberships','Agency Administration','Site and agency data backups','Configuration backup and preconfigured fresh installation'];
+        $guides=array_merge(array_values(array_filter($guides,static fn(array $guide):bool=>!in_array($guide['title'],$retiredGuides,true))),require dirname(__DIR__,2).'/single-agency-guides.php');
         $enabled=\App\Core\ModuleRegistry::available();
         $available = array_values(array_filter($guides, static fn(array $guide):bool => \Modules\HelpCenter\GuideVisibility::available($guide,$enabled)));
         $matches = static function(array $guide) use ($query): bool {

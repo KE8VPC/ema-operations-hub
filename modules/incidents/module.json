@@ -3,7 +3,7 @@
   "name": "Incidents",
   "version": "0.1.0",
   "type": "module",
-  "description": "Agency incident entry, activity, sharing and printable incident reports. Optional for agencies using only monitoring and dashboards.",
+  "description": "Incident entry, activity, manually recorded participation and printable reports for this installation. Optional when only monitoring and dashboards are needed.",
   "minimum_core_version": "1.3.55",
   "dependencies": [],
   "permissions": [

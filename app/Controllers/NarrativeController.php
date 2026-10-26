@@ -32,7 +32,7 @@ final class NarrativeController
         $ids = AgencyScope::organizationIds();
         $userId = (int) Auth::user()['id'];
         if (Auth::isSystemAdmin()) {
-            $stmt = Database::connection()->prepare('SELECT o.id,o.name,uo.unit_identifier FROM organizations o LEFT JOIN user_organizations uo ON uo.organization_id=o.id AND uo.user_id=? AND uo.is_active=1 WHERE o.is_active=1 ORDER BY o.name');
+            $stmt = Database::connection()->prepare('SELECT o.id,o.name,uo.unit_identifier FROM organizations o LEFT JOIN user_organizations uo ON uo.organization_id=o.id AND uo.user_id=? AND uo.is_active=1 WHERE o.is_active=1 AND o.id='.(int)\App\Core\SingleAgencyMode::organizationId().' ORDER BY o.name');
             $stmt->execute([$userId]);
             return $stmt->fetchAll();
         }
@@ -53,7 +53,7 @@ final class NarrativeController
             $stmt = Database::connection()->prepare('SELECT * FROM incident_narratives WHERE id=? AND incident_id=?');
             $stmt->execute([$id, $incident['id']]);
             $narrative = $stmt->fetch();
-            if (!$narrative) throw new HttpException(404, 'Narrative not found.');
+            if (!$narrative) throw new HttpException(404, 'Narrative not found.');\App\Core\SingleAgencyMode::requireOrganization((int)$narrative['organization_id']);
             $own = (int) $narrative['author_id'] === (int) Auth::user()['id'];
             if (!$own && !Auth::can('incident_narratives.review')) throw new HttpException(403, 'You cannot edit this narrative.');
             if (!Auth::isSystemAdmin() && !in_array((int) $narrative['organization_id'], AgencyScope::organizationIds(), true)) throw new HttpException(403, 'You no longer have an active membership in the reporting agency.');
@@ -79,7 +79,7 @@ final class NarrativeController
             $stmt = $pdo->prepare('SELECT * FROM incident_narratives WHERE id=? AND incident_id=?');
             $stmt->execute([$id, $incident['id']]);
             $old = $stmt->fetch();
-            if (!$old) throw new HttpException(404, 'Narrative not found.');
+            if (!$old) throw new HttpException(404, 'Narrative not found.');\App\Core\SingleAgencyMode::requireOrganization((int)$old['organization_id']);
             $own = (int) $old['author_id'] === (int) Auth::user()['id'];
             if (!$own && !Auth::can('incident_narratives.review')) throw new HttpException(403, 'You cannot edit this narrative.');
             if (!Auth::isSystemAdmin() && !in_array((int) $old['organization_id'], AgencyScope::organizationIds(), true)) throw new HttpException(403, 'You no longer have an active membership in the reporting agency.');
@@ -96,7 +96,7 @@ final class NarrativeController
             $pdo->prepare('UPDATE incident_narratives SET unit_name=?,response_at=?,arrival_at=?,clear_at=?,narrative_text=?,is_restricted=?,status=?,submitted_at=IF(?="submitted",COALESCE(submitted_at,NOW()),submitted_at),updated_at=NOW() WHERE id=?')->execute([$unitName, $this->date('response_at'), $this->date('arrival_at'), $this->date('clear_at'), $text, Request::input('is_restricted') ? 1 : 0, $status, $status, $id]);
             $organizationId = (int) $old['organization_id'];
         } else {
-            $organizationId = (int) Request::input('organization_id');
+            $organizationId = (int) Request::input('organization_id');\App\Core\SingleAgencyMode::requireOrganization($organizationId);
             if (!in_array($organizationId, AgencyScope::organizationIds(), true) && !Auth::isSystemAdmin()) throw new HttpException(403, 'Select one of your active agency memberships.');
             $valid = $pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');
             $valid->execute([$organizationId]);

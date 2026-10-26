@@ -1,0 +1,34 @@
+<?php
+return [
+ ['title'=>'Single-agency setup and administration','steps'=>[
+  'Each OPSHUB installation serves one agency. Complete setup, sign in and create your agency. The setup administrator manages application and agency configuration without changing workspaces.',
+  'Use Agency profile for identity and contact details, System for modules, scheduled jobs and backups, and Module administration for each enabled module. Member permissions still control individual access.',
+  'Workspace switching, assistance sessions, member impersonation, additional local agencies and same-install cross-agency grants are retired. An ambiguous legacy database requires an explicit administrator choice; records are not automatically merged, moved or deleted.'
+ ]],
+ ['title'=>'Participating agencies and optional installation links','module'=>'incidents','permission'=>'incidents.view','steps'=>[
+  'Record an outside agency manually on the incident. Choose a saved participating-agency record or enter a new name, then record participation type, status, role and known times. This creates neither an account nor incident access.',
+  'Administrators can maintain the participating-agency directory. Inactivating a directory entry prevents new selection while retaining existing incident evidence and recorded names.',
+  'The optional Agency API sharing preparation module stores a link to an independently hosted OPSHUB installation only. Data exchange is disabled: it does not contact the other installation, enroll credentials or send incident data. Working exchange requires a separately implemented and accepted mutual-authorization workflow.'
+ ]],
+ ['title'=>'Agency profile and capabilities','permission'=>'organizations.manage','steps'=>[
+  'Configure the one agency that owns this installation: name, classification, jurisdiction, contacts and operational capabilities. Add confirmed facilities and reporting identifiers where applicable.',
+  'Optional modules control operational features. Disabling Incidents prevents incident entry while allowing monitoring and dashboards to remain available.',
+  'Use Participating agencies for manually entered outside-agency records. They are separate from the installation agency and do not have local accounts or configuration settings.'
+ ]],
+ ['title'=>'Users and roles','permission'=>'agency_admin.manage','steps'=>[
+  'Users belong to the configured agency. Administrators manage accounts and roles; existing permission, restricted-record and authenticator requirements remain in force.',
+  'The setup administrator has combined application and agency administration. This does not make every member an administrator or grant extra permissions to custom roles.',
+  'Record a member number, badge number, call sign or another agency-assigned identifier as needed. Outside participating agencies do not receive local memberships.'
+ ]],
+ ['title'=>'Module configuration and automatic checks','steps'=>[
+  'Use System, Modules to enable the capabilities needed by this installation. Module administration lists the available settings pages.',
+  'Weather has one administration hub for Alerts, River gauges, Wind and conditions, and CoCoRaHS. Save monitoring areas, stations or gauges and explicitly enable automatic checks where wanted.',
+  'Disabled-module tasks are hidden from Scheduled jobs. Paused tasks for enabled modules keep a settings link. Enabled jobs require hosting cron or enabled visitor-triggered scheduling; uploading files or opening settings does not start polling.'
+ ]],
+ ['title'=>'Single-agency search, maps and backups','steps'=>[
+  'Search uses the configured agency and the signed-in user’s permissions. An agency selector or workspace change is not required. Restricted records and optional-module availability remain enforced.',
+  'Maps belong to this installation. Users need the appropriate view, edit or print permission. Map workspace names are operational maps, not alternate agency tenants.',
+  'Use Data backups to review the scope and included data before creating an encrypted archive. Full installation backups and operational-data backups serve different recovery purposes. Keep the passphrase private and verify restoration separately.',
+  'Configuration transfer supports a single agency. A legacy multi-agency configuration backup is rejected rather than silently merging its records. Full-site backups retain original historical data; review any legacy database conversion separately.'
+ ]],
+];

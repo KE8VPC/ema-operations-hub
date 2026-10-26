@@ -13,16 +13,16 @@ $situationalEnabled = isset(ModuleRegistry::available()['situational-awareness']
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
     <div>
         <h1 class="h2 mb-1">Agency administration</h1>
-        <p class="text-secondary mb-0">Manage <?= View::e($organization['name']) ?> without site-wide or cross-agency access.</p>
+        <p class="text-secondary mb-0">Manage <?= View::e($organization['name']) ?> and its operational configuration.</p>
     </div>
     <div class="d-flex gap-2 align-self-start"><?php if(isset(ModuleRegistry::available()['help-center'])&&Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Agency Administration'))?>">Help</a><?php endif;?><span class="badge text-bg-primary align-self-center">Agency scoped</span></div>
 </div>
 
 <div class="row g-4 mb-4">
-<div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">Member roles</h2><p class="small text-secondary">Set this agency's role for each existing member.</p><a class="btn btn-outline-primary" href="<?=Url::to('agency-admin/access')?>">Manage agency roles</a></div></div></div>
-<div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">Automatic tasks</h2><p class="small text-secondary">Pause or enable your agency intake and weekly backups.</p><a class="btn btn-outline-primary" href="<?=Url::to('agency-admin/automation')?>">Manage automatic tasks</a></div></div></div>
+<div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">Member roles</h2><p class="small text-secondary">Set this agency's role for each existing member.</p><a class="btn btn-outline-primary" href="<?=Url::to(Auth::isSystemAdmin()?'admin/users':'agency-admin/access')?>">Manage users and roles</a></div></div></div>
+<div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">Automatic tasks</h2><p class="small text-secondary">Pause or enable your agency intake and weekly backups.</p><a class="btn btn-outline-primary" href="<?=Url::to(Auth::isSystemAdmin()?'admin/scheduled-jobs':'agency-admin/automation')?>">Manage automatic tasks</a></div></div></div>
 <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">Report branding</h2><p class="small text-secondary">Set your agency's report header and footer text.</p><a class="btn btn-outline-primary" href="<?=Url::to('agency-admin/report-branding')?>">Edit report text</a></div></div></div>
-    <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column"><h2 class="h5">Module availability</h2><p class="text-secondary small mb-3">Choose which optional modules this agency uses. Other agencies are unaffected.</p><a class="btn btn-outline-primary align-self-start mt-auto" href="<?=Url::to('agency-admin/modules')?>">Choose agency modules</a></div></div></div>
+    <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column"><h2 class="h5">Module availability</h2><p class="text-secondary small mb-3">Choose which optional modules this agency uses. Settings apply to this installation.</p><a class="btn btn-outline-primary align-self-start mt-auto" href="<?=Url::to(Auth::isSystemAdmin()?'admin/modules':'agency-admin/modules')?>">Manage modules</a></div></div></div>
 
     <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column"><h2 class="h5">Themes and branding</h2><p class="text-secondary small mb-3">Choose your agency style, navigation layout and logo, or follow the site defaults.</p><a class="btn btn-outline-primary align-self-start mt-auto" href="<?=Url::to('agency-admin/appearance')?>">Choose appearance</a></div></div></div>
     <?php if(isset(ModuleRegistry::available()['damage-assessment'])||isset(ModuleRegistry::available()['eoc-coordination'])):?>

@@ -22,11 +22,11 @@ final class AccessController
     private const JURISDICTION_CLASSES = ['local_government','county_government','regional','state','federal','private','nonprofit','mutual_aid'];
     private const INCIDENT_VISIBILITIES = ['organization','participants','authorized'];
     private const FACILITY_TYPES = ['headquarters','fire_station','ems_station','combined_station','office','dispatch_center','hospital','urgent_care','shelter','warehouse','equipment_site','public_works','utility','partner_facility','temporary','other'];
-    public function organizations(): void
+    public function organizations():void
     {
         Auth::requirePermission('organizations.manage');
-        $sql="SELECT o.*,COUNT(DISTINCT uo.user_id) membership_count,COUNT(DISTINCT u.id) legacy_user_count,COUNT(DISTINCT f.id) facility_count,GROUP_CONCAT(DISTINCT c.name ORDER BY c.sort_order,c.name SEPARATOR ', ') capability_names,MAX(CASE WHEN rse.reporting_system='neris' THEN rse.external_entity_id END) neris_entity_id,MAX(CASE WHEN rse.reporting_system='neris' THEN rse.reporting_enabled ELSE 0 END) neris_reporting_enabled FROM organizations o LEFT JOIN user_organizations uo ON uo.organization_id=o.id AND uo.is_active=1 LEFT JOIN users u ON u.organization_id=o.id AND u.is_active=1 LEFT JOIN organization_facilities f ON f.organization_id=o.id AND f.is_active=1 LEFT JOIN organization_capability_assignments ca ON ca.organization_id=o.id LEFT JOIN organization_capabilities c ON c.id=ca.capability_id LEFT JOIN reporting_system_entities rse ON rse.organization_id=o.id";if(\App\Core\SingleAgencyMode::enabled())$sql.=' WHERE o.id='.(int)\App\Core\SingleAgencyMode::organizationId();$organizations=Database::connection()->query($sql.' GROUP BY o.id ORDER BY o.name')->fetchAll();
-        View::render('admin/organizations', compact('organizations'));
+        if(\App\Core\SingleAgencyMode::organizationId()>0)Url::redirect('agency-admin');
+        Url::redirect(\App\Core\SingleAgencyMode::canCreateAgency()?'admin/organizations/form':'admin/installation-agency');
     }
 
     public function deleteOrganization(): void
@@ -101,11 +101,11 @@ final class AccessController
         $scope = (string) Request::input('response_scope','local');
         $jurisdictionClass = (string) Request::input('jurisdiction_class','local_government');
         $notes = trim((string) Request::input('notes'));
-        $external = Request::input('is_external') ? 1 : 0;
+        $external = 0;
         $active = Request::input('is_active') ? 1 : 0;
         $contactName = trim((string) Request::input('contact_name')); $nonEmergencyPhone = trim((string) Request::input('non_emergency_phone')); $dispatchPhone = trim((string) Request::input('dispatch_phone')); $contactEmail = trim((string) Request::input('contact_email')); $website = trim((string) Request::input('website')); $mailingAddress = trim((string) Request::input('mailing_address')); $physicalAddress = trim((string) Request::input('physical_address')); $county = trim((string) Request::input('county')); $state = trim((string) Request::input('state'));
         $fireDepartmentId = trim((string) Request::input('fire_department_id')); $fireDepartmentState = strtoupper(trim((string) Request::input('fire_department_state','OH')));
-        $canOwnIncidents = Request::input('can_own_incidents') ? 1 : 0; $canParticipate = Request::input('can_participate') ? 1 : 0; $allowsUserAccounts = Request::input('allows_user_accounts') ? 1 : 0; $defaultVisibility = (string) Request::input('default_incident_visibility','organization');
+        $canOwnIncidents=1;$canParticipate=0;$allowsUserAccounts=1;$defaultVisibility='organization';
         $capabilityIds = array_values(array_unique(array_filter(array_map('intval',(array) Request::input('capabilities',[])))));
         $primaryCapabilityId = (int) Request::input('primary_capability_id');
         $nerisId = strtoupper(trim((string) Request::input('neris_entity_id')));
@@ -163,7 +163,7 @@ final class AccessController
                 if(!$agencyAdminRole)throw new HttpException(409,'The Agency Administrator role is unavailable. Apply all required updates, then try again.');
                 $pdo->prepare("INSERT INTO user_organizations(user_id,organization_id,membership_role,is_primary,is_active,can_view_incidents,can_create_incidents,can_update_incidents,can_view_restricted,can_manage_users,created_by,updated_by,created_at,updated_at) VALUES(?,?,'primary',1,1,1,1,1,1,1,?,?,NOW(),NOW())")->execute([$singleAgencyFirstSetupAdminId,$id,$singleAgencyFirstSetupAdminId,$singleAgencyFirstSetupAdminId]);
                 $pdo->prepare('INSERT INTO agency_user_roles(user_id,organization_id,role_id,updated_by,updated_at) VALUES(?,?,?,?,NOW())')->execute([$singleAgencyFirstSetupAdminId,$id,$agencyAdminRole,$singleAgencyFirstSetupAdminId]);
-                Settings::set(\App\Core\SiteDefaultAgency::KEY,(string)$id,$singleAgencyFirstSetupAdminId);
+                Settings::set(\App\Core\SingleAgencyMode::KEY,(string)$id,$singleAgencyFirstSetupAdminId);
             }
             if (isset(\App\Core\ModuleRegistry::enabled()['neris-reporting'])) {
             if ($nerisId !== '' || $nerisType !== '' || $nerisEnrollment !== 'not_enrolled' || $headquartersFips !== '' || $stateReportingId !== '') {
@@ -383,7 +383,7 @@ final class AccessController
             $stmt->execute([$id]);
             $selected = $stmt->fetchAll(\PDO::FETCH_COLUMN);
         }
-        $permissions = $pdo->query('SELECT * FROM permissions ORDER BY name')->fetchAll();
+        $permissions=array_values(array_filter($pdo->query('SELECT * FROM permissions ORDER BY name')->fetchAll(),static fn(array $permission):bool=>!\App\Core\InstallationBoundary::retiredPermission((string)$permission['slug'])));
         $permissionGroups = $this->permissionGroups($permissions);
         View::render('admin/role-form', compact('role', 'permissions', 'selected', 'permissionGroups'));
     }

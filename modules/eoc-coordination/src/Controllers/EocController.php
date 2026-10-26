@@ -274,8 +274,8 @@ final class EocController
         if($sensitivity==='restricted'&&!AgencyScope::canViewRestricted((int)$activation['organization_id']))throw new HttpException(403,'Restricted resource requests require restricted-record access for this organization.');
         $periodId=(int)Request::input('operational_period_id')?:null;if($periodId){$stmt=$pdo->prepare('SELECT id FROM operational_periods WHERE id=? AND activation_id=?');$stmt->execute([$periodId,$activation['id']]);if(!$stmt->fetchColumn())throw new HttpException(422,'Select an operational period from this activation.');}
         $requestingOrganizationId=\App\Core\SingleAgencyMode::enabled()?\App\Core\SingleAgencyMode::organizationId():(int)Request::input('requesting_organization_id');
-        $supplyingOrganizationId=\App\Core\SingleAgencyMode::enabled()?null:((int)Request::input('supplying_organization_id')?:null);
-        $organizationIds=[$requestingOrganizationId];if($supplyingOrganizationId)$organizationIds[]=$supplyingOrganizationId;
+        $supplyingOrganizationId=$current['supplying_organization_id']??null; // Preserve historical supplier references; new outside suppliers are entered as text.
+        $organizationIds=[$requestingOrganizationId];
         $marks=implode(',',array_fill(0,count($organizationIds),'?'));$stmt=$pdo->prepare("SELECT COUNT(*) FROM organizations WHERE is_active=1 AND id IN ($marks)");$stmt->execute($organizationIds);if((int)$stmt->fetchColumn()!==count(array_unique($organizationIds)))throw new HttpException(422,'Select active requesting and supplying organizations.');
         $neededAt=$this->optionalDateTime('needed_at');
         $fulfilledAt=in_array($status,['fulfilled','released'],true)?($current['fulfilled_at']??date('Y-m-d H:i:s')):null;

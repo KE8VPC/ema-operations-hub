@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
+ final class SingleAgencyMode {public static function enabled():bool{return false;}}
  final class Database {public static \PDO $pdo;public static int $calls=0;public static function connection():\PDO{self::$calls++;return self::$pdo;}}
  final class ModuleRegistry {public static array $active=[];public static function get(string $id):array{return ['name'=>$id];}public static function enabled():array{return self::$active;}}
  final class ConfigurationBackup {public static function exists(\PDO $pdo,string $table):bool{return true;}}

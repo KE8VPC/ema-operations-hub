@@ -1,2 +1,2 @@
 <?php use App\Core\{Auth,Url,View}; ?>
-<?php if($organizations):?><form method="get" class="d-flex gap-2 mb-3"><label for="utility-agency" class="align-self-center">Agency</label><select id="utility-agency" name="organization_id" class="form-select" style="max-width:24rem"><option value="">Choose an agency</option><?php foreach($organizations as $organization):?><option value="<?=(int)$organization['id']?>" <?=$org===(int)$organization['id']?'selected':''?>><?=View::e($organization['name'])?></option><?php endforeach;?></select><button class="btn btn-primary">Open</button></form><?php endif;?>
+<?php if($organizations):?><p class="text-secondary">This installation uses its configured agency.</p><?php endif;?>

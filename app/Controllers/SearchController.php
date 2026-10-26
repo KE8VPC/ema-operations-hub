@@ -14,6 +14,8 @@ final class SearchController
         $agencyInput = $this->text('agency');
         if ($agencyInput !== '' && !ctype_digit($agencyInput)) throw new HttpException(422,'Enter a valid agency ID.');
         $agency = (int)$agencyInput;
+        if ($agency && $agency !== \App\Core\SingleAgencyMode::organizationId()) throw new HttpException(403,'Search is limited to this installation’s agency.');
+        $agency = 0; // AgencyScope fixes operational ownership; reference catalogs remain searchable.
         $agencies = HubSearch::agencies();
         $groups = HubSearch::search($query,$agency,$type);
         View::render('search',compact('query','type','agency','groups','agencies'));

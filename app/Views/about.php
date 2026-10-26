@@ -1,10 +1,10 @@
 <?php use App\Core\View; ?>
 <article class="mx-auto" style="max-width:960px">
  <h1 class="h3 mb-3">About OPSHUB</h1>
- <p>OPSHUB brings emergency management and public-safety coordination into a secure, agency-controlled workspace. It supports daily monitoring, incidents, EOC activations, exercises, planned events and recovery, while each agency retains control of its records and responsibilities.</p>
+ <p>OPSHUB brings emergency management and public-safety coordination into a secure, agency-controlled workspace. It supports daily monitoring, incidents, EOC activations, exercises, planned events and recovery, with one agency controlling each installation and its records.</p>
  <section class="mb-4" aria-labelledby="about-goals"><h2 id="about-goals" class="h5">Our goals</h2>
  <p>Provide a practical, lower-cost alternative to commercial emergency-management and public-safety systems for the workflows an agency needs. Keep setup approachable, use plain language, support phones and tablets, and allow agencies to grow through optional modules and integrations with existing applications.</p>
- <p>Preserve agency ownership, explicit sharing, source history and human review. Keep the core usable across jurisdictions, with local terminology and optional regional guidance. Affordability is a design goal; costs depend on hosting, maintenance, training and integrations.</p>
+ <p>Preserve agency ownership, source history and human review. Each installation serves one agency; independently hosted agencies may prepare optional links, but cross-install data exchange is not enabled. Keep the core usable across jurisdictions, with local terminology and optional regional guidance. Affordability is a design goal; costs depend on hosting, maintenance, training and integrations.</p>
  <p class="mb-0"><strong>Future development:</strong> guided plan reviews, jurisdiction-specific preparedness checklists and suggested next steps, broader reporting and additional integrations. Planned capabilities are not represented as completed features. The Hub supports coordination and documentation; official submissions, dispatch authority and required approvals remain with the responsible agencies and systems.</p></section>
 
 
@@ -14,7 +14,7 @@
  <ul class="mb-0">
   <li><strong>Incident and EOC coordination:</strong> incidents, participating agencies, operational periods, objectives, staffing, activity logs, handoffs and resource requests.</li>
   <li><strong>Situation awareness:</strong> situation reports with reporting periods, preparer details, declaration and EOC status, infrastructure impacts, sourced counts, resource needs and next-period priorities; revision history, review and approval; agency dashboards, weather alerts, river gauges, CoCoRaHS precipitation, wind observations and forecasts, utility outage monitoring, and approved external camera, image and map sources. Fixed source snapshots can be selected for reporting; live displays remain separate from saved evidence.</li>
-  <li><strong>Operational maps:</strong> agency maps, field features, local road closures, reviewed GIS and file imports, source attribution and controlled sharing. Visual import review lets reviewers identify features on a map, preview names and add missing information while preserving original source data.</li>
+  <li><strong>Operational maps:</strong> agency maps, field features, local road closures, reviewed GIS and file imports, and source attribution. Visual import review lets reviewers identify features on a map, preview names and add missing information while preserving original source data.</li>
   <li><strong>Damage assessment and recovery:</strong> field assessments, evidence, jurisdiction information, street-sheet printing and exports, and optional agency Google Sheets connections.</li>
   <li><strong>Dispatch information:</strong> read-only Active911 intake with call rules, review and incident creation; pager-audio import, playback and incident links.</li>
   <li><strong>Documents and reference tools:</strong> agency document libraries with forms, plans, combined policy/procedure sections, checklists, agreements, revisions and approvals. HazMat brings together local NIOSH and ERG lookup, accessible document search, official CAMEO resources and map-file exchange tools. The live CAMEO UN/NA viewer requires internet and does not create a local report copy.</li>
@@ -28,7 +28,7 @@
  <h3 class="h6 mt-2"><?=View::e($heading)?></h3><ul class="mb-2">
  <?php foreach($extensions[$type] as $extension):?><li class="mb-2"><strong><?=View::e($extension['name'])?></strong> &mdash; <?=View::e($extension['brief'])?> <span class="badge text-bg-<?=$extension['usable']?'success':'secondary'?>"><?=$extension['usable']?'Enabled':'Disabled / unavailable'?></span></li><?php endforeach;?>
  </ul><?php endforeach;?>
- <p class="small mb-0">Accounts, agencies and Help and How-To are core features. Incident entry and sharing are provided by the optional Incidents module.</p></section>
+ <p class="small mb-0">Accounts, the installation agency, manually entered participating agencies, and Help and How-To are core features. Incident entry and participation records are provided by the optional Incidents module. Optional API linking is preparation only; data exchange remains disabled.</p></section>
 
 
  <section class="card card-body mb-4" aria-labelledby="about-credits"><h2 id="about-credits" class="h5">Project credits</h2>

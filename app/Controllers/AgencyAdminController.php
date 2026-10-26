@@ -8,7 +8,7 @@ final class AgencyAdminController
 {
     public function index():void
     {
-        Auth::requirePermission('agency_admin.manage');if(Auth::isSystemAdmin()&&empty(Auth::user()['organization_id']))Url::redirect('workspaces');$organization=$this->organization();$pdo=Database::connection();
+        Auth::requirePermission('agency_admin.manage');if(Auth::isSystemAdmin()&&empty(Auth::user()['organization_id']))Url::redirect('admin/organizations/form');$organization=$this->organization();$pdo=Database::connection();
         $counts=['maps'=>0,'documents'=>0,'connections'=>0];
         foreach(['operational_map_workspaces'=>['maps','owner_organization_id'],'help_local_procedures'=>['documents','organization_id'],'cad_provider_connections'=>['connections','organization_id']] as $table=>[$key,$organizationColumn]){try{$q=$pdo->prepare("SELECT COUNT(*) FROM $table WHERE $organizationColumn=?");$q->execute([(int)$organization['id']]);$counts[$key]=(int)$q->fetchColumn();}catch(\Throwable){}}
         $q=$pdo->prepare("SELECT external_entity_id,enrollment_status,reporting_enabled FROM reporting_system_entities WHERE organization_id=? AND reporting_system='neris'");$q->execute([(int)$organization['id']]);$nerisIdentity=$q->fetch()?:null;

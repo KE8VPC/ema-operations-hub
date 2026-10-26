@@ -185,17 +185,9 @@ final class IncidentController
         if ($slug === 'archived') Database::connection()->prepare('UPDATE incidents SET archived_at=COALESCE(archived_at,NOW()) WHERE id=?')->execute([$id]);
     }
 
-    private function applyAutomaticShares(int $incidentId, int $ownerId, bool $restricted): void
+    private function applyAutomaticShares(int $incidentId,int $ownerId,bool $restricted):void
     {
-        $pdo = Database::connection();
-        $stmt = $pdo->prepare('SELECT partner_organization_id,default_access_level FROM agency_relationships WHERE owner_organization_id=? AND automatic_share=1 AND is_active=1 AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>NOW()) AND (?=0 OR allows_restricted=1)');
-        $stmt->execute([$ownerId, $restricted ? 1 : 0]);
-        $insert = $pdo->prepare("INSERT INTO incident_shares(incident_id,organization_id,access_level,share_source,reason,shared_by,shared_at,updated_at) VALUES(?,?,?,'agency_relationship','Automatically shared by configured agency relationship',?,NOW(),NOW()) ON DUPLICATE KEY UPDATE access_level=VALUES(access_level),share_source=VALUES(share_source),reason=VALUES(reason),shared_by=VALUES(shared_by),shared_at=NOW(),expires_at=NULL,revoked_by=NULL,revoked_at=NULL,revocation_reason=NULL,updated_at=NOW()");
-        foreach ($stmt->fetchAll() as $relationship) {
-            $insert->execute([$incidentId, $relationship['partner_organization_id'], $relationship['default_access_level'], Auth::user()['id']]);
-            OperationalNotifications::incidentSharedToOrganization($incidentId, (int) $relationship['partner_organization_id'], (int) Auth::user()['id']);
-            Audit::log('incident.share_granted', 'incident', $incidentId, ['organization_id' => (int) $relationship['partner_organization_id'], 'access_level' => $relationship['default_access_level'], 'source' => 'agency_relationship']);
-        }
+        // Same-install cross-agency grants are retired. Optional API exchange is separate.
     }
 
     private function date(mixed $value): ?string
@@ -223,12 +215,8 @@ final class IncidentController
         $stmt = $pdo->prepare('SELECT a.*,u.name author_name FROM incident_activity a JOIN users u ON u.id=a.created_by WHERE a.incident_id=? ORDER BY a.is_pinned DESC,a.created_at DESC');
         $stmt->execute([$incident['id']]);
         $activity = $stmt->fetchAll();
-        $stmt = $pdo->prepare('SELECT io.*,o.name organization_name FROM incident_organizations io JOIN organizations o ON o.id=io.organization_id WHERE io.incident_id=? ORDER BY o.name');
-        $stmt->execute([$incident['id']]);
-        $participants = $stmt->fetchAll();
-        $stmt = $pdo->prepare('SELECT ish.*,o.name organization_name,u.name shared_by_name FROM incident_shares ish JOIN organizations o ON o.id=ish.organization_id JOIN users u ON u.id=ish.shared_by WHERE ish.incident_id=? ORDER BY ish.revoked_at IS NOT NULL,o.name');
-        $stmt->execute([$incident['id']]);
-        $shares = $stmt->fetchAll();
+        $participants=\App\Core\ParticipatingAgencies::forIncident((int)$incident['id']);
+        $shares=[];
         $stmt = $pdo->prepare('SELECT a.*,u.name user_name,o.name organization_name FROM incident_assignments a LEFT JOIN users u ON u.id=a.user_id JOIN organizations o ON o.id=a.organization_id WHERE a.incident_id=? ORDER BY a.created_at DESC');
         $stmt->execute([$incident['id']]);
         $assignments = $stmt->fetchAll();
@@ -239,10 +227,10 @@ final class IncidentController
         $stmt->execute([$incident['id']]);
         $memberIds = AgencyScope::organizationIds();
         $narratives = array_values(array_filter($stmt->fetchAll(), fn($narrative) => !$narrative['is_restricted'] || Auth::isSystemAdmin() || (int) $narrative['author_id'] === (int) Auth::user()['id'] || in_array((int) $narrative['organization_id'], $memberIds, true) && AgencyScope::canViewRestricted((int) $narrative['organization_id'])));
-        $stmt=$pdo->prepare('SELECT id,name FROM organizations WHERE is_active=1 AND (can_participate=1 OR EXISTS(SELECT 1 FROM incident_organizations existing WHERE existing.organization_id=organizations.id AND existing.incident_id=?)) ORDER BY name');$stmt->execute([$incident['id']]);$organizations=$stmt->fetchAll();
-        $stmt = $pdo->prepare('SELECT DISTINCT u.id,u.name,u.organization_id FROM users u LEFT JOIN user_organizations uo ON uo.user_id=u.id AND uo.is_active=1 WHERE u.is_active=1 AND (u.organization_id=? OR uo.organization_id=? OR EXISTS(SELECT 1 FROM incident_organizations io WHERE io.incident_id=? AND (io.organization_id=u.organization_id OR io.organization_id=uo.organization_id))) ORDER BY u.name');
-        $stmt->execute([$incident['organization_id'], $incident['organization_id'], $incident['id']]);
-        $users = $stmt->fetchAll();
+        $organizations=\App\Core\SingleAgencyMode::organizations();
+        $participationReady=\App\Core\ParticipatingAgencies::ready();
+        $participatingAgencies=\App\Core\ParticipatingAgencies::directory();
+        $stmt=$pdo->prepare('SELECT u.id,u.name,u.organization_id FROM users u WHERE u.is_active=1 AND '.\App\Core\SingleAgencyMode::userCondition('u').' ORDER BY u.name');$stmt->execute();$users=$stmt->fetchAll();
         $incidentAccess = AgencyScope::incidentAccess((int) $incident['id']);
         $stmt = $pdo->prepare('SELECT ir.id,ir.relationship_type,ir.notes,CASE WHEN ir.incident_id=? THEN related.id ELSE source.id END related_id,CASE WHEN ir.incident_id=? THEN related.organization_id ELSE source.organization_id END related_organization_id,CASE WHEN ir.incident_id=? THEN related.is_restricted ELSE source.is_restricted END related_restricted,CASE WHEN ir.incident_id=? THEN related.incident_number ELSE source.incident_number END related_number,CASE WHEN ir.incident_id=? THEN related.name ELSE source.name END related_name FROM incident_relationships ir JOIN incidents source ON source.id=ir.incident_id JOIN incidents related ON related.id=ir.related_incident_id WHERE ir.incident_id=? OR ir.related_incident_id=? ORDER BY ir.created_at');
         $stmt->execute([$incident['id'], $incident['id'], $incident['id'], $incident['id'], $incident['id'], $incident['id'], $incident['id']]);
@@ -255,7 +243,7 @@ final class IncidentController
         if (trim((string) ($incident['address'] ?? '')) === '' && Auth::can('active911.view') && isset(\App\Core\ModuleRegistry::enabled()['active911-cad'])) {
             $incidentLocation = \App\Core\IncidentLocation::linkedCad($pdo, (int) $incident['id']) ?: $incidentLocation;
         }
-        View::render('incidents/show', compact('incident', 'incidentAccess', 'activity', 'participants', 'shares', 'assignments', 'uploads', 'narratives', 'organizations', 'users', 'relatedIncidents', 'availableRelated'));
+        View::render('incidents/show', compact('incident', 'incidentAccess', 'activity', 'participants', 'shares', 'assignments', 'uploads', 'narratives', 'organizations', 'participatingAgencies', 'participationReady', 'users', 'relatedIncidents', 'availableRelated'));
     }
 
     public function addActivity(): void
@@ -273,48 +261,21 @@ final class IncidentController
         Url::redirect('incidents/view?id=' . $incident['id']);
     }
 
-    public function addParticipant(): void
+    public function addParticipant():void
     {
-        Auth::requirePermission('incidents.assign');
-        Csrf::verify();
-        $incident = $this->incident((int) Request::input('incident_id'));
-        $this->requireWritable($incident, 'manager');
-        $organizationId = (int) Request::input('organization_id');
-        $role = trim((string) Request::input('role_name'));
-        $participationType = (string) Request::input('participation_type','participating');
-        $participationStatus = (string) Request::input('participation_status','assigned');
-        $level = (string) Request::input('access_level', 'participate');
-        $participationTypes=['participating','mutual_aid','supporting','notified','requested','cancelled'];$participationStatuses=['assigned','dispatched','enroute','on_scene','released','cancelled'];
-        if (!in_array($level, ['view', 'participate', 'collaborate'], true) || !in_array($participationType,$participationTypes,true) || !in_array($participationStatus,$participationStatuses,true) || mb_strlen($role)>120) throw new HttpException(422, 'Select valid participation, status, role, and access values.');
-        $dispatchedAt=$this->date(Request::input('dispatched_at'));$arrivedAt=$this->date(Request::input('arrived_at'));$releasedAt=$this->date(Request::input('released_at'));
-        if($dispatchedAt&&$arrivedAt&&strtotime($arrivedAt)<strtotime($dispatchedAt) || $arrivedAt&&$releasedAt&&strtotime($releasedAt)<strtotime($arrivedAt))throw new HttpException(422,'Participation timestamps must follow dispatch, arrival, and release order.');
-        $pdo = Database::connection();
-        $valid = $pdo->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1 AND (can_participate=1 OR EXISTS(SELECT 1 FROM incident_organizations existing WHERE existing.organization_id=organizations.id AND existing.incident_id=?))');
-        $valid->execute([$organizationId,$incident['id']]);
-        if (!$organizationId || !$valid->fetchColumn() || $organizationId === (int) $incident['organization_id']) throw new HttpException(422, 'Select a valid participating agency other than the owner.');
-        $grant = $participationType==='notified' ? false : (bool) Request::input('grant_access');
-        if (!$grant) {
-            $relationship = $pdo->prepare('SELECT default_access_level,participant_grants_access,allows_restricted FROM agency_relationships WHERE owner_organization_id=? AND partner_organization_id=? AND is_active=1 AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>NOW())');
-            $relationship->execute([$incident['organization_id'], $organizationId]);
-            $default = $relationship->fetch();
-            if ($default && $default['participant_grants_access'] && (!$incident['is_restricted'] || $default['allows_restricted'])) { $grant = true; $level = $default['default_access_level']; }
-        }
-        if ($grant && !Auth::can('incidents.share')) throw new HttpException(403, 'You do not have permission to share incidents.');
-        $pdo->beginTransaction();
-        try {
-            $pdo->prepare('INSERT INTO incident_organizations(incident_id,organization_id,role_name,participation_type,participation_status,dispatched_at,arrived_at,released_at,updated_by,updated_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),participation_type=VALUES(participation_type),participation_status=VALUES(participation_status),dispatched_at=VALUES(dispatched_at),arrived_at=VALUES(arrived_at),released_at=VALUES(released_at),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([$incident['id'],$organizationId,$role?:null,$participationType,$participationStatus,$dispatchedAt,$arrivedAt,$releasedAt,(int)Auth::user()['id']]);
-            if ($grant) {
-                $reason = trim((string) Request::input('share_reason'));
-                $pdo->prepare("INSERT INTO incident_shares(incident_id,organization_id,access_level,share_source,reason,shared_by,shared_at,updated_at) VALUES(?,?,?,'participant',?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE access_level=VALUES(access_level),share_source='participant',reason=VALUES(reason),shared_by=VALUES(shared_by),shared_at=NOW(),expires_at=NULL,revoked_by=NULL,revoked_at=NULL,revocation_reason=NULL,updated_at=NOW()")->execute([$incident['id'], $organizationId, $level, $reason, Auth::user()['id']]);
-            }
-            $pdo->commit();
-        } catch (\Throwable $error) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $error;
-        }
-        if ($grant) { Audit::log('incident.share_granted', 'incident', $incident['id'], ['organization_id' => $organizationId, 'access_level' => $level, 'source' => 'participant']); OperationalNotifications::incidentSharedToOrganization((int) $incident['id'], $organizationId, (int) Auth::user()['id']); }
-        Audit::log('incident.participant_saved', 'incident', $incident['id'], ['organization_id' => $organizationId, 'participation_type'=>$participationType, 'participation_status'=>$participationStatus, 'access_granted' => $grant]);
-        Url::redirect('incidents/view?id=' . $incident['id']);
+        Auth::requirePermission('incidents.assign');Csrf::verify();
+        $incident=$this->incident((int)Request::input('incident_id'));$this->requireWritable($incident,'manager');
+        if(Request::input('grant_access')||Request::input('access_level')||Request::input('organization_id'))throw new HttpException(422,'Participation records do not grant access. Reload the incident to use the manual participating-agency form.');
+        $role=trim((string)Request::input('role_name'));$type=(string)Request::input('participation_type','participating');$status=(string)Request::input('participation_status','assigned');
+        if(!in_array($type,['participating','mutual_aid','supporting','notified','requested','cancelled'],true)||!in_array($status,['assigned','dispatched','enroute','on_scene','released','cancelled'],true)||mb_strlen($role)>120)throw new HttpException(422,'Choose a valid participation type, status and role.');
+        $dispatched=$this->date(Request::input('dispatched_at'));$arrived=$this->date(Request::input('arrived_at'));$released=$this->date(Request::input('released_at'));
+        if(($dispatched&&$arrived&&strtotime($arrived)<strtotime($dispatched))||($arrived&&$released&&strtotime($released)<strtotime($arrived))||($dispatched&&$released&&strtotime($released)<strtotime($dispatched)))throw new HttpException(422,'Participation timestamps must follow dispatch, arrival and release order.');
+        $agency=(int)Request::input('participating_agency_id');$name=trim((string)Request::input('agency_name'));if($agency&&$name!=='')throw new HttpException(422,'Choose a saved agency or enter a new agency name, not both.');
+        $pdo=Database::connection();$pdo->beginTransaction();try{
+            if(!$agency)$agency=\App\Core\ParticipatingAgencies::saveDirectory(0,$name,'','',true,(int)Auth::user()['id']);
+            \App\Core\ParticipatingAgencies::saveParticipation((int)$incident['id'],$agency,compact('role','type','status','dispatched','arrived','released'),(int)Auth::user()['id']);$pdo->commit();
+        }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+        Audit::log('incident.manual_participant_saved','incident',(int)$incident['id'],['participating_agency_id'=>$agency,'access_granted'=>false]);Url::redirect('incidents/view?id='.$incident['id']);
     }
 
     public function addAssignment(): void
@@ -323,7 +284,8 @@ final class IncidentController
         Csrf::verify();
         $incident = $this->incident((int) Request::input('incident_id'));
         $this->requireWritable($incident, 'collaborate');
-        $organizationId = (int) Request::input('organization_id');
+        $organizationId=\App\Core\SingleAgencyMode::organizationId();
+        if((int)Request::input('organization_id',$organizationId)!==$organizationId)throw new HttpException(422,'Assignments belong to this installation’s agency. Record outside agencies as participation instead.');
         $userId = Request::input('user_id') ? (int) Request::input('user_id') : null;
         $function = trim((string) Request::input('function_name'));
         if (!$organizationId || !$function || mb_strlen($function) > 150) throw new HttpException(422, 'Organization and a valid assignment function are required.');

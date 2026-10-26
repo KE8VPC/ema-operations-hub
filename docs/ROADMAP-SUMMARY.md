@@ -1,5 +1,11 @@
 # OPSHUB — condensed progress and roadmap
 
+## Single-agency implementation checkpoint - October 26, 2026
+
+The permanent configured-agency boundary, manual participating-agency directory and incident records, retired local sharing/workspace endpoints, scoped polling/CAD and configuration/account exports, and optional installation-link preparation are built locally. Core migration 113 is additive; legacy records are retained. Actual cross-install exchange is disabled and requires a separate implementation and acceptance pass. See [SINGLE-AGENCY-SYSTEM.md](SINGLE-AGENCY-SYSTEM.md) for upgrade and recovery boundaries.
+
+Local validation is complete for this build; native MySQL migration and authenticated hosted workflow acceptance remain required after upload. Administrator-only Document Library change review remains in place pending the optional local-approver decision. GPS incident capture and optional forecast inclusion in snapshots remain separate backlog items. This is an implementation checkpoint, not a finalized release or security-audit certification.
+
 Updated October 25, 2026. This is the current short roadmap. Historical implementation notes and the larger backlog remain in [ROADMAP.md](ROADMAP.md) and the individual feature guides. Built and uploaded do not necessarily mean fully accepted on the host.
 
 ## Architecture direction update — October 24, 2026

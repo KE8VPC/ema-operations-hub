@@ -180,14 +180,7 @@ $singleAgencyName=$organizations[0]['name']??'Agency not configured';
 <div class="col-md-4" data-tile-setting="organization" hidden>
 <label class="form-label">Organization scope</label>
 <?php if($singleAgencyMode):?><p class="form-control-plaintext mb-0"><?=View::e($singleAgencyName)?></p><input type="hidden" name="organization_id" value="<?=$singleAgencyId?>"><?php else:?>
-<select class="form-select" name="organization_id">
-<option value="">Viewer's authorized agencies</option>
-<?php foreach($organizations as $organization):?>
-<option value="<?=$organization['id']?>">
-<?=View::e($organization['name'])?>
-</option>
-<?php endforeach;?>
-</select>
+<?php $installationAgencyField='organization_id';require ROOT_PATH.'/app/Views/shared/installation-agency.php';?>
 <?php endif;?>
 </div>
 <div class="col-md-4" data-tile-setting="ranking" hidden>
@@ -280,14 +273,7 @@ $singleAgencyName=$organizations[0]['name']??'Agency not configured';
 <?php $gaugeTile=$tile;require __DIR__.'/gauge-selector.php';?>
 <div class="col-md-3" data-tile-setting="organization" hidden><label class="form-label">Organization scope</label>
 <?php if($singleAgencyMode):?><p class="form-control-plaintext mb-0"><?=View::e($singleAgencyName)?></p><input type="hidden" name="organization_id" value="<?=$singleAgencyId?>"><?php else:?>
-<select class="form-select" name="organization_id" aria-label="Organization scope">
-<option value="">Viewer's authorized agencies</option>
-<?php foreach($organizations as $organization):?>
-<option value="<?=$organization['id']?>" <?=(int)($tile['organization_id']??0)===(int)$organization['id']?'selected':''?>>
-<?=View::e($organization['name'])?>
-</option>
-<?php endforeach;?>
-</select>
+<?php $installationAgencyField='organization_id';require ROOT_PATH.'/app/Views/shared/installation-agency.php';?>
 <?php endif;?>
 </div>
 <div class="col-md-3" data-tile-setting="ranking" hidden><label class="form-label">Ranking period</label>

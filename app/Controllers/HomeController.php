@@ -61,8 +61,8 @@ final class HomeController
         $pdo = Database::connection();
         $installationProfile='';
         if(Auth::isSystemAdmin()&&(int)(Auth::user()['organization_id']??0)===0){
-            $installationProfile=(string)\App\Core\Settings::get('installation.mode','');
-            if(!in_array($installationProfile,['single_agency','multi_agency'],true)||(int)$pdo->query('SELECT COUNT(*) FROM organizations')->fetchColumn()>0)$installationProfile='';
+            $installationProfile='single_agency';
+            if((int)$pdo->query('SELECT COUNT(*) FROM organizations')->fetchColumn()>0)$installationProfile='';
         }
         $updateRequired = count(Migrations::pending()) > 0;
         $recent = [];

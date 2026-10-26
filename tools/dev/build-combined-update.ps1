@@ -14,7 +14,7 @@ $untracked = @(& git -C $repo ls-files --others --exclude-standard)
 if ($LASTEXITCODE -ne 0) { throw 'Could not inventory Git working-tree changes.' }
 $allowExtensions = @('.php','.sql','.json','.css','.js','.txt','.svg','.png','.jpg','.webp','.ico','.woff','.woff2','.webmanifest','.map','.html','.ts','.sqlite')
 $files = @($changed + $untracked | Sort-Object -Unique | Where-Object {
-    $_ -match '^(app|modules|public)/' -and
+    ($_ -match '^(app|modules|plugins|public)/' -or $_ -match '^database/migrations/[0-9]+_[a-z0-9_]+\.sql$') -and
     [IO.Path]::GetExtension($_) -in $allowExtensions -and
     $_ -notmatch '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$'
 })
@@ -51,13 +51,13 @@ $sha = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerIn
 $instructions = @'
 OPSHUB cumulative update — extract the ZIP contents directly into the existing OPSHUB site root, preserving relative paths.
 
-This package contains the runtime files listed in its manifest, plus the immutable Weather resource catalogs. It does not contain a database migration. Preserve config/app.php and all storage/runtime data, and back up the database and site before replacing files. For the single-agency monitoring update, open Module administration > Weather to configure Alerts, Wind and conditions, CoCoRaHS, and River gauges. Utility outage settings remain in their module administration page. Explicitly enable and save automatic checks where wanted: this also updates the scheduled task. Polling is not enabled merely by uploading this package. Enabled jobs require hosting cron or enabled visitor-triggered scheduling. Disabled-module tasks are hidden; paused tasks for enabled modules keep their settings links.
+This package contains the runtime files listed in its manifest, plus the immutable Weather resource catalogs. Review the manifest for included SQL migrations. If present, apply Core updates through System updates before module updates; uploading files does not execute SQL. Preserve config/app.php and all storage/runtime data, and back up the database and site before replacing files. For the single-agency monitoring update, open Module administration > Weather to configure Alerts, Wind and conditions, CoCoRaHS, and River gauges. Utility outage settings remain in their module administration page. Explicitly enable and save automatic checks where wanted: this also updates the scheduled task. Polling is not enabled merely by uploading this package. Enabled jobs require hosting cron or enabled visitor-triggered scheduling. Disabled-module tasks are hidden; paused tasks for enabled modules keep their settings links.
 
 Use an update package on an existing installation. Use a separately built clean-install ZIP only for an empty destination and database. Existing multi-agency data is not converted or deleted by this update. New installations support one agency.
 
 The optional-existing-cleanup.php file is NOT part of the ZIP. Only if opshub-cleanup-once-20261010.php still exists at the site root, replace that existing file with the optional file under its original name (or remove the obsolete one-time tool). Do not introduce the cleanup utility to an installation that no longer has it. It now requires completed mandatory MFA enrollment before inspection or cleanup.
 
-Hosted MySQL, authenticated browser checks and production backup/apply acceptance remain pending. No deployment or migration was performed by this build.
+Hosted MySQL, authenticated browser checks and production backup/apply acceptance remain pending. No deployment or migration was performed by this build. For the permanent single-agency update, apply Core migration 113_single_agency_participation.sql. The optional Agency API sharing preparation module has its own migration and is configuration-only: data exchange remains disabled.
 '@
 Copy-Item -LiteralPath (Join-Path $repo 'opshub-cleanup-once-20261010.php') -Destination (Join-Path $output ($Label+'-optional-existing-cleanup.php'))
 [IO.File]::WriteAllText((Join-Path $output ($Label+'-INSTALL.txt')),$instructions+[Environment]::NewLine)

@@ -502,5 +502,26 @@
   "wind_agency_stations": [
     "organization_id",
     "station_id"
+  ],
+  "participating_agencies": [
+    "id",
+    "owner_organization_id",
+    "name",
+    "abbreviation",
+    "notes",
+    "is_active",
+    "created_by",
+    "updated_by",
+    "created_at",
+    "updated_at"
+  ],
+  "agency_peer_links": [
+    "id",
+    "owner_organization_id",
+    "participating_agency_id",
+    "installation_url",
+    "updated_by",
+    "created_at",
+    "updated_at"
   ]
 }
