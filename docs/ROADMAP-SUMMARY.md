@@ -21,9 +21,10 @@ The target is a standalone OPSHUB installation for one agency. Optional interage
 | NERIS | Extensive agency/per-unit reporting drafts, structured fields, local review and report preparation built and moved into a module. Full hosted verification and official provider submission acceptance remain; compliance is not yet established. |
 | ePCR / proposed ePCR Notes | Existing demonstration module remains unchanged. Proposed replacement is a limited response checklist and mileage export, not full clinical charting. Scope/privacy review precedes implementation; no compliance established. |
 
-## Incident creation follow-up — October 26, 2026
+## Workflow follow-ups — October 26, 2026
 
 - **Todo: Use my location.** Add an explicit button beside the incident latitude/longitude fields to request the device's current location through browser geolocation. Request permission only when clicked; do not track location in the background. Populate editable coordinates, show reported accuracy, and let the user review them before saving the incident. Do not silently overwrite existing coordinates. Keep manual entry available when permission is denied, positioning is unavailable, or the request times out. Verify on a real mobile device as well as desktop; the device location is not automatically the incident location. Not implemented yet.
+- **Todo: Optional forecast in Weather snapshots.** Exclude forecast content by default and provide an explicit Include forecast option when creating a snapshot. Clearly separate and label any included forecast from observed readings, retaining its source and issue/valid times. Honor the selection in saved evidence and printable/report views. Preserve existing snapshots unchanged. Not implemented yet.
 
 ## Immediate next steps
 
