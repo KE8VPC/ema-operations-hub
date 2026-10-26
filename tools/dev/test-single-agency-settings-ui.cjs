@@ -16,11 +16,11 @@ const root = path.resolve(__dirname, '../..');
                 if (pathname === '/hub/agency-admin/weather/areas') return route.fulfill({ json: { areas: [{ id: 'OHC011', name: 'Auglaize' }] } });
                 const asset = pathname === '/hub/public/assets/installer.js' ? 'public/assets/installer.js'
                     : pathname.endsWith('bootstrap-5.3.8-ui-test.css') ? 'outputs/bootstrap-5.3.8-ui-test.css'
-                    : /^\/(installer|wind|weather|alerts|cocorahs|utility|scheduler|directory|participation|links|agency-field|search|eoc-resource|pager-identities)\.html$/.test(pathname) ? `outputs/single-agency-settings-fixtures${pathname}` : null;
+                    : /^\/(installer|wind|weather|alerts|cocorahs|utility|scheduler|directory|participation|links|agency-field|search|eoc-resource|pager-identities|document-review)\.html$/.test(pathname) ? `outputs/single-agency-settings-fixtures${pathname}` : null;
                 if (!asset) return route.abort();
                 return route.fulfill({ path: path.join(root, asset), contentType: asset.endsWith('.css') ? 'text/css' : asset.endsWith('.js') ? 'text/javascript' : 'text/html' });
             });
-            for (const name of ['installer', 'wind', 'weather', 'alerts', 'cocorahs', 'utility', 'scheduler', 'directory', 'participation', 'links', 'agency-field', 'search', 'eoc-resource', 'pager-identities']) {
+            for (const name of ['installer', 'wind', 'weather', 'alerts', 'cocorahs', 'utility', 'scheduler', 'directory', 'participation', 'links', 'agency-field', 'search', 'eoc-resource', 'pager-identities', 'document-review']) {
                 await page.goto(`http://opshub.test/${name}.html`);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} overflows at ${width}`); checks++;
                 assert.equal(await page.locator('select[name=organization_id]').count(), 0); checks++;
@@ -43,6 +43,7 @@ const root = path.resolve(__dirname, '../..');
                     assert.equal((await page.textContent('body')).includes('Site Administrator must also'), false); checks++;
                 }
                 if (name === 'search' || name === 'eoc-resource' || name === 'pager-identities') { assert.equal(await page.locator('select[name=agency], select[name=requesting_organization_id], select[name=supplying_organization_id], input[name=mode][value=new]').count(), 0); checks++; }
+                if (name === 'document-review') { assert.equal(await page.getByRole('button', { name: 'Authorize replacement draft', exact: true }).count(), 1); assert.equal(await page.locator('select[name=reviewer_organization_id]').count(), 0); checks += 2; }
                 if (name === 'links') { assert.equal(await page.getByRole('textbox', { name: 'Their OPSHUB installation URL' }).count(), 1); assert.equal((await page.textContent('body')).includes('data exchange is disabled'), true); checks += 2; }
                 if (name === 'agency-field') { assert.equal(await page.locator('input[name=organization_id]').getAttribute('value'), '1'); checks++; }
                 if (name === 'participation') { assert.equal(await page.locator('[name=grant_access], [name=access_level]').count(), 0); checks++; }

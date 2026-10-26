@@ -42,9 +42,17 @@ final class DocumentChangePolicy
     }
     private static function external(array $request):bool
     {
-        if(\App\Core\SingleAgencyMode::enabled()&&(!\App\Core\SingleAgencyMode::allowsOrganization((int)$request['owner_organization_id'])||!Auth::isSystemAdmin()))return false;
+        if(\App\Core\SingleAgencyMode::enabled()){
+            if(!\App\Core\SingleAgencyMode::allowsOrganization((int)$request['owner_organization_id'])||!Auth::can('procedures.approve'))return false;
+            if(Auth::isSystemAdmin())return true; // Preserve the explicit administrator override.
+            $actor=(int)Auth::user()['id'];
+            return $actor!==(int)($request['requested_by']??0)
+                && \App\Core\SingleAgencyMode::allowsUser($actor)
+                && self::owner((int)$request['owner_organization_id']);
+        }
         if(!Auth::can('procedures.approve'))return false;if(Auth::isSystemAdmin())return !\App\Core\SingleAgencyMode::enabled()||self::owner((int)$request['owner_organization_id']);$ids=self::memberships();return !in_array((int)$request['owner_organization_id'],$ids,true)&&!empty($request['reviewer_organization_id'])&&in_array((int)$request['reviewer_organization_id'],$ids,true);
     }
+    public static function canReviewRequest(array $request):bool{return self::external($request);}
     public static function canReviewDocument(int $documentId,int $owner):bool
     {
         if(!self::ready()||!Auth::can('procedures.approve'))return false;
@@ -54,11 +62,12 @@ final class DocumentChangePolicy
     {
         if(!Auth::can('procedures.approve'))return false;
         if(empty($document['approved_revision_number']))return self::owner((int)$document['organization_id']);
+        if(\App\Core\SingleAgencyMode::enabled()&&!Auth::isSystemAdmin()&&(int)($document['submitted_by']??0)===(int)Auth::user()['id'])return false;
         $request=self::authorization($document);return $request!==null&&self::external($request);
     }
     public static function requireApproval(array $document):void
     {
-        if(!self::canApproveRevision($document))throw new HttpException(403,'An administrator must approve a replacement revision after its revision request is approved.');
+        if(!self::canApproveRevision($document))throw new HttpException(403,'Another authorized local approver or an administrator must approve the replacement revision after its revision request is approved.');
     }
     public static function completed(array $document):void
     {
@@ -85,7 +94,7 @@ final class DocumentChangePolicy
         Auth::requirePermission('procedures.manage');if(!self::ready())throw new HttpException(409,'Apply document module migration 011 first.');
         if(!self::owner((int)$document['organization_id']))throw new HttpException(403,'Only the owning agency may request this change.');
         if(!in_array($type,['revision','deletion'],true)||mb_strlen(trim($reason))<5||mb_strlen($reason)>1000)throw new HttpException(422,'Choose a request type and explain the change in 5 to 1,000 characters.');
-        if(\App\Core\SingleAgencyMode::enabled()&&$reviewer)throw new HttpException(422,'This installation uses administrator review; outside-agency reviewer assignments are retired.');
+        if(\App\Core\SingleAgencyMode::enabled()&&$reviewer)throw new HttpException(422,'This installation uses local review; outside-agency reviewer assignments are retired.');
         if($reviewer){$q=Database::connection()->prepare('SELECT id FROM organizations WHERE id=? AND is_active=1');$q->execute([$reviewer]);if(!$q->fetchColumn()||$reviewer===(int)$document['organization_id'])throw new HttpException(422,'Select Site Administrator or another active agency for review.');}
         $pdo=Database::connection();$pdo->beginTransaction();try{
             $q=$pdo->prepare('SELECT * FROM help_local_procedures WHERE id=? FOR UPDATE');$q->execute([$document['id']]);$current=$q->fetch();
@@ -99,7 +108,7 @@ final class DocumentChangePolicy
     }
     public static function decide(int $id,string $decision,string $note):void
     {
-        Auth::requirePermission('procedures.approve');$request=self::request($id);if(!self::external($request))throw new HttpException(403,'The owning agency cannot approve or reject its own change request.');
+        Auth::requirePermission('procedures.approve');$request=self::request($id);if(!self::external($request))throw new HttpException(403,'Another authorized local approver or an administrator must decide this request.');
         if(!in_array($decision,['approve','reject'],true)||mb_strlen($note)>1000||($decision==='reject'&&mb_strlen(trim($note))<5))throw new HttpException(422,'Choose a decision. A rejection needs a reason of at least five characters.');
         $pdo=Database::connection();$pdo->beginTransaction();try{
             $q=$pdo->prepare('SELECT * FROM help_local_procedures WHERE id=? FOR UPDATE');$q->execute([$request['document_id']]);$document=$q->fetch();if($document&&$document['visibility']==='restricted'&&!Auth::can('procedures.restricted'))throw new HttpException(403,'Restricted document permission is required.');$q=$pdo->prepare('SELECT * FROM document_library_change_requests WHERE id=? FOR UPDATE');$q->execute([$id]);$request=$q->fetch();
@@ -119,7 +128,7 @@ final class DocumentChangePolicy
                 }
                 $pdo->prepare('INSERT INTO document_library_workflow_events(document_id,revision_number,from_status,to_status,reason,acted_by,created_at) VALUES(?,?,?,?,?,?,NOW())')->execute([$document['id'],$next??$document['revision'],$document['status'],$target,$request['reason'],Auth::user()['id']]);
             }
-            $pdo->prepare('UPDATE document_library_change_requests SET status=?,reviewed_by=?,reviewed_organization_id=?,review_note=?,reviewed_at=NOW(),completed_at=? WHERE id=?')->execute([$status,Auth::user()['id'],Auth::isSystemAdmin()?null:$request['reviewer_organization_id'],trim($note)?:null,$status==='completed'?date('Y-m-d H:i:s'):null,$id]);$pdo->commit();
+            $pdo->prepare('UPDATE document_library_change_requests SET status=?,reviewed_by=?,reviewed_organization_id=?,review_note=?,reviewed_at=NOW(),completed_at=? WHERE id=?')->execute([$status,Auth::user()['id'],Auth::isSystemAdmin()?null:(\App\Core\SingleAgencyMode::enabled()?(int)$request['owner_organization_id']:$request['reviewer_organization_id']),trim($note)?:null,$status==='completed'?date('Y-m-d H:i:s'):null,$id]);$pdo->commit();
         }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
         Audit::log('document.change_request_decided','help_local_procedure',(int)$request['document_id'],['request_id'=>$id,'decision'=>$decision,'request_type'=>$request['request_type'],'review_note'=>$note]);
     }

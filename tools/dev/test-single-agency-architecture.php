@@ -103,7 +103,7 @@ namespace {
     $reviewer=new ReflectionMethod(Modules\AgencyProcedures\DocumentChangePolicy::class,'external');
     $check($reviewer->invoke(null,['owner_organization_id'=>1])===true,'Existing administrator review authority retained');
     $check($reviewer->invoke(null,['owner_organization_id'=>2])===false,'Administrator cannot review another legacy tenant through document workflow');
-    Auth::$admin=false;$check($reviewer->invoke(null,['owner_organization_id'=>1])===false,'No additional local approval authority granted while choice is pending');Auth::$admin=true;
+    Auth::$admin=false;$check($reviewer->invoke(null,['owner_organization_id'=>1,'requested_by'=>7])===false,'Requester cannot self-approve');$check($reviewer->invoke(null,['owner_organization_id'=>1,'requested_by'=>8])===true,'Another local approver may review');Auth::$admin=true;
     $pdo->exec('CREATE TABLE document_library_change_requests(id INT)');
     $denied(fn()=>Modules\AgencyProcedures\DocumentChangePolicy::create(['id'=>1,'organization_id'=>1],'revision','Outside review',2),422);
     echo "$n permanent single-agency/manual participation/link preparation checks passed (real helpers, SQLite dialect adapter; no provider or hosted traffic).\n";

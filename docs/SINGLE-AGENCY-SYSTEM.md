@@ -26,7 +26,7 @@ A future exchange implementation needs a separate design and acceptance pass cov
 
 Configuration/account exports exclude other legacy tenants and their credentials. Old multi-agency configuration archives are rejected instead of silently restoring tenancy; retain original encrypted archives for deliberate recovery. Full-site disaster recovery backups remain full-site backups and can contain retained legacy records; protect them accordingly.
 
-Approved Document Library replacement/deletion requests continue to require administrator review. The external reviewer-agency selector is removed; additional local approval authority has not been granted by this conversion.
+Approved Document Library replacement/deletion requests may be reviewed by another local user with Document approval permission. The requester cannot decide their own request or approve its replacement revision, and the submitting user cannot approve their own replacement. The existing administrator override is retained. Restricted-document permission remains required. The external reviewer-agency selector is removed.
 
 ## Acceptance
 
