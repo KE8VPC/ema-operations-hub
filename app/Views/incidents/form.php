@@ -37,14 +37,14 @@ $editing = (bool) $incident;
     <div class="col-12"><label class="form-label">Location description</label><input class="form-control" name="location_description" maxlength="255" value="<?=View::e($incident['location_description'] ?? '')?>"></div>
     <div class="col-md-3"><label class="form-label" for="incident-latitude">Latitude</label><input id="incident-latitude" class="form-control" type="number" min="-90" max="90" step="any" name="latitude" value="<?=View::e($incident['latitude'] ?? '')?>"></div>
     <div class="col-md-3"><label class="form-label" for="incident-longitude">Longitude</label><input id="incident-longitude" class="form-control" type="number" min="-180" max="180" step="any" name="longitude" value="<?=View::e($incident['longitude'] ?? '')?>"></div>
-    <?php if(!$editing):?><div class="col-12" data-incident-geolocation>
+    <div class="col-12" data-incident-geolocation>
         <button type="button" class="btn btn-outline-primary" data-location-request>Use my location</button>
         <p class="form-text mb-2" data-location-status role="status" aria-live="polite" aria-atomic="true">Location is requested only when clicked. Your device location may differ from the incident location. Coordinates are sent only when you save the incident.</p>
         <div class="alert alert-info" data-location-preview hidden><p class="mb-2" data-location-result></p><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-primary" data-location-apply>Use these coordinates</button><button type="button" class="btn btn-outline-secondary" data-location-cancel>Keep entered coordinates</button></div></div>
-    </div><?php endif;?>
+    </div>
     <div class="col-md-3"><label class="form-label">Reported</label><input class="form-control" type="datetime-local" name="reported_at" value="<?=!empty($incident['reported_at']) ? date('Y-m-d\TH:i', strtotime($incident['reported_at'])) : ''?>"></div>
     <div class="col-md-3"><label class="form-label">Opened</label><input class="form-control" type="datetime-local" name="opened_at" value="<?=!empty($incident['opened_at']) ? date('Y-m-d\TH:i', strtotime($incident['opened_at'])) : date('Y-m-d\TH:i')?>"></div>
     <?php if (Auth::can('incidents.view_restricted') || Auth::isSystemAdmin()): ?><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_restricted" value="1" id="restricted" <?=($incident['is_restricted'] ?? 0) ? 'checked' : ''?>><label class="form-check-label" for="restricted">Restricted incident</label></div></div><?php endif; ?>
 </div></div><div class="card-footer d-flex justify-content-between"><a class="btn btn-outline-secondary" href="<?=Url::to('incidents')?>">Cancel</a><button class="btn btn-primary">Save incident</button></div></form>
 
-<?php if(!$editing):?><script src="<?=View::e(Url::to('public/assets/incident-location.js?v=1'))?>" defer></script><?php endif;?>
+<script src="<?=View::e(Url::to('public/assets/incident-location.js?v=1'))?>" defer></script>

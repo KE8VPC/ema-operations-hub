@@ -6,11 +6,11 @@ New Wind and conditions snapshots exclude forecasts by default. Under Save wind 
 
 Observation rows and station graphs remain separate. The selection and data are frozen in snapshot JSON and used by the library view, printable views and incident/SITREP/EOC evidence rendering. Existing snapshots and their hashes are never rewritten; older mixed-row snapshots retain their original rendering. No database migration is required.
 
-## Incident creation: Use my location
+## Incident creation and editing: Use my location
 
-The creation form offers **Use my location** beside editable latitude/longitude inputs. It requests browser geolocation only when clicked, over HTTPS. It asks for a fresh high-accuracy fix with a 12-second positioning timeout; actual device accuracy and permission behavior depend on the browser/device. It never starts background tracking or geocoding.
+The creation and edit forms offer **Use my location** beside editable latitude/longitude inputs. It requests browser geolocation only when clicked, over HTTPS. It asks for a fresh high-accuracy fix with a 12-second positioning timeout; actual device accuracy and permission behavior depend on the browser/device. It never starts background tracking or geocoding.
 
-For empty unchanged coordinate fields, the result fills editable coordinates and reports accuracy. Existing entries, or entries changed while location is pending, are retained until the user explicitly chooses **Use these coordinates**. **Keep entered coordinates** discards the offered device result. Permission denial, timeout, unavailable positioning, insecure context and invalid results retain manual entry. No coordinates are submitted until the normal incident save. Accuracy is displayed for review; this pass does not add persisted GPS provenance fields. A device location may differ from the incident location. Existing edit forms are unchanged apart from accessible labels.
+For empty unchanged coordinate fields, the result fills editable coordinates and reports accuracy. Existing entries, or entries changed while location is pending, are retained until the user explicitly chooses **Use these coordinates**. **Keep entered coordinates** discards the offered device result. Permission denial, timeout, unavailable positioning, insecure context and invalid results retain manual entry. No coordinates are submitted until the normal incident save. Accuracy is displayed for review; this pass does not add persisted GPS provenance fields. A device location may differ from the incident location. Existing incident coordinates remain protected by the same explicit replacement confirmation when editing.
 
 ## Bootstrap continuity
 
@@ -23,3 +23,11 @@ Bootstrap now works when public CDNs are unavailable; external maps, weather API
 Upload the combined file update into the existing application root after a backup. Preserve config/app.php, storage and server-only files. This build adds no schema migration or automatic polling, and does not change permissions or enable optional modules.
 
 Local acceptance uses real PHP layout/form/report rendering, real snapshot storage/serialization/rendering with a SQLite SQL adapter, and isolated Chrome fixtures with external network requests blocked. GPS fixes/failures are simulated. Hosted upload acceptance, a real mobile GPS check, independent permission sessions and physical/long-report print acceptance remain separate. Do not infer real device accuracy or provider availability from the local fixtures.
+
+## Hosted upload checks — October 26, 2026
+
+Chrome confirmed the uploaded Bootstrap CSS and bundle load from the installation itself, and the Weather navigation expands. The incident creation form displayed a completed device-position result and accuracy status already in progress when verification began; no incident was saved and the agent did not initiate another location request. This does not establish phone GPS accuracy.
+
+Two clearly labeled TEST ONLY snapshots were created: ID 6 excludes forecasts by default and retains all seven station charts; ID 7 explicitly includes the saved forecast in its own section with source, issue/retrieval times, valid times and the older-than-six-hours warning. Its printable view loads with local Bootstrap. No provider refresh was requested for either snapshot. These test snapshots remain in the library.
+
+The subsequent edit-form GPS follow-up is locally verified and requires its update package to be uploaded before hosted edit-form acceptance. Independent permission sessions, phone GPS accuracy and physical/long-report print acceptance remain separate.
