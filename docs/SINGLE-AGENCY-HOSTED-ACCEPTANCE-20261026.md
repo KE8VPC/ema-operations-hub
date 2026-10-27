@@ -17,11 +17,11 @@ Scope: authenticated Chrome verification after uploading the combined build and 
 - Scheduled Jobs has settings links for enabled-module jobs, including paused Active911. Pager jobs are absent while that plugin is disabled. The page reports recent successful configured monitoring runs; tests did not force provider runs or change schedules.
 - The optional Agency API sharing preparation module is disabled, with one expected optional migration pending. It was not activated or migrated. Core status is current independently.
 
-## Findings fixed locally, awaiting another upload
+## Findings corrected and rechecked after upload
 
 Agency administration retained the shared-dispatch opt-in and dashboard-sharing wording. The follow-up removes the control, rejects stale enabling submissions, preserves the stored historical flag during ordinary contact saves, links administrators directly to canonical dashboard settings and agency identity editing, and updates help/metadata. New cross-agency ranking tiles are retired; existing tiles are retained for compatibility instead of deleting their saved definitions.
 
-These follow-up changes require files only and have not been deployed or verified on the host. No further schema migration is needed for them. Local rendered templates cover desktop, tablet and phone layouts.
+The operator uploaded follow-up commit `1d5363c`. Authenticated Chrome rechecks confirmed the shared-dispatch control is absent; the dashboard card links to `/admin/situational-awareness`; the identity link targets the configured agency; no dashboard-sharing form or owning-agency selector is present; and none of the four displayed tile-type selectors offers the retired ranking type. Module descriptions show local approval and single-install intake wording, and Help shows the new Active911 guide without the retired shared-dispatch guide. Core remains current and optional sharing remains disabled. No hosted forms were submitted or records changed during this follow-up check. No further upload or schema migration is required for these fixes. Local rendered templates previously covered desktop, tablet and phone layouts.
 
 ## Test data retained
 
@@ -29,6 +29,5 @@ The run added only clearly fictional records: incident INC-2026-00002, `TEST ONL
 
 ## Remaining acceptance
 
-- Upload the follow-up files and recheck Agency administration and dashboard tile choices.
 - Use a separate local approver login to verify requester/submitting-user separation, final revision approval and restricted-document denial on the host.
 - Optional link-module activation/migration, encrypted export/restore, offline-device operation, full print pagination and independent least-privilege sessions remain separate acceptance items; they are not certified by this administrator smoke test.
