@@ -6,8 +6,8 @@ ON DUPLICATE KEY UPDATE setting_value='single_agency',updated_at=NOW();
 INSERT IGNORE INTO app_settings(setting_key,setting_value,updated_by,updated_at)
 SELECT 'installation.agency_id',CAST(o.id AS CHAR),NULL,NOW()
 FROM organizations o
-JOIN app_settings s ON s.setting_key='administration.default_agency_id' AND s.setting_value=CAST(o.id AS CHAR)
-WHERE o.is_active=1;
+JOIN app_settings s ON s.setting_key='administration.default_agency_id' AND CAST(s.setting_value AS UNSIGNED)=o.id
+WHERE o.is_active=1 AND s.setting_value REGEXP '^[0-9]+$';
 
 INSERT IGNORE INTO app_settings(setting_key,setting_value,updated_by,updated_at)
 SELECT 'installation.agency_id',CAST(MIN(id) AS CHAR),NULL,NOW()

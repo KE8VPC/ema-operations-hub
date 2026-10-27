@@ -10,6 +10,10 @@ The migration adds a participating-agency directory and incident participation r
 
 Saved workspace/preview sessions are cleared. Submitting a stale modifying form is rejected. Old workspace switching, impersonation, relationship, transfer, incident-sharing and dashboard/map-sharing endpoints are retired. Owner selectors in normal forms are replaced by the configured agency. Scheduled agency jobs are constrained to that owner, including older tenants that still have enabled settings.
 
+## Migration 113 retry after collation error
+
+If an earlier package failed with MySQL error 1267, replace `database/migrations/113_single_agency_participation.sql` with the corrected file and retry System updates. The corrected default-agency lookup compares numeric IDs rather than text with differing collations. It accepts only digit-only saved IDs. Earlier setting inserts are idempotent and the migration uses `CREATE TABLE IF NOT EXISTS`; do not clear the migration ledger, delete tables, or change database-wide collations to retry. A read-only hosted check reproduced the original comparison failure and verified the corrected SELECT; applying the migration remains an administrator action.
+
 ## Participating agencies
 
 Use administration > Agency profile > Participating agencies to enter outside organizations manually. Incident managers can select a directory entry or enter a name when recording participation. These are operational contacts, not tenants: they create no users, memberships, access grants or automatic sharing. Incident participation captures the agency name so later directory edits do not rewrite the original report evidence. Historical incident participation remains visible on the configured agency’s incident and report.
