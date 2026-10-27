@@ -78,8 +78,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title><?=View::e(Config::get('app.name'))?></title>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="<?=View::e(\App\Core\Url::to('public/assets/vendor/bootstrap-5.3.8/bootstrap.min.css'))?>" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link href="<?=View::e(Url::to('public/assets/app.css?v='.Migrations::APP_VERSION.'-report-logo-1'))?>" rel="stylesheet">
     <link href="<?=View::e(Url::to('public/assets/navigation.css?v='.Migrations::APP_VERSION.'-compact-6'))?>" rel="stylesheet">
 <link href="<?=View::e(Url::to('public/assets/appearance.css?v=8'))?>" rel="stylesheet">
@@ -200,7 +199,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
         <span><?=SafeHtml::footer($footerCredit)?><?php if(Settings::get('footer.show_version','1')==='1'): ?> · Revision <?=View::e(Migrations::APP_VERSION)?><?php endif; ?><?php if(Auth::can('settings.footer')): ?> · <a href="<?=Url::to('admin/footer-settings')?>">Edit footer</a><?php endif; ?></span>
     </div>
 </footer>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+<script src="<?=View::e(\App\Core\Url::to('public/assets/vendor/bootstrap-5.3.8/bootstrap.bundle.min.js'))?>" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 <script src="<?=View::e(Url::to('public/assets/appearance.js?v=4'))?>" defer></script>
 </body>
 </html>

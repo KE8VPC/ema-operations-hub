@@ -16,7 +16,7 @@ $allowExtensions = @('.php','.sql','.json','.css','.js','.txt','.svg','.png','.j
 $files = @($changed + $untracked | Sort-Object -Unique | Where-Object {
     ($_ -match '^(app|modules|plugins|public)/' -or $_ -match '^database/migrations/[0-9]+_[a-z0-9_]+\.sql$') -and
     [IO.Path]::GetExtension($_) -in $allowExtensions -and
-    $_ -notmatch '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$'
+    ($_ -notmatch '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$' -or $_ -match '^public/assets/vendor/bootstrap-5\.3\.8/(bootstrap\.min\.css(?:\.map)?|bootstrap\.bundle\.min\.js(?:\.map)?|LICENSE\.txt|POPPER-LICENSE\.txt|manifest\.json)$')
 })
 $files = @($files + 'modules/weather/data/nws-county-areas-oh.json' + 'modules/weather/data/weather-resources.sqlite' | Sort-Object -Unique)
 if ($files -notcontains 'modules/weather/data/weather-resources.sqlite') { throw 'The immutable Weather catalog is missing from the update.' }
@@ -57,7 +57,7 @@ Use an update package on an existing installation. Use a separately built clean-
 
 The optional-existing-cleanup.php file is NOT part of the ZIP. Only if opshub-cleanup-once-20261010.php still exists at the site root, replace that existing file with the optional file under its original name (or remove the obsolete one-time tool). Do not introduce the cleanup utility to an installation that no longer has it. It now requires completed mandatory MFA enrollment before inspection or cleanup.
 
-Hosted MySQL, authenticated browser checks and production backup/apply acceptance remain pending. No deployment or migration was performed by this build. For the permanent single-agency update, apply Core migration 113_single_agency_participation.sql. The optional Agency API sharing preparation module has its own migration and is configuration-only: data exchange remains disabled.
+Hosted MySQL, authenticated browser checks and production backup/apply acceptance remain pending. No deployment or migration was performed by this build. Apply only the migrations included in the package manifest, in the documented Core-before-module order. A package containing no SQL needs no additional schema migration. The optional Agency API sharing preparation module remains configuration-only; data exchange is disabled.
 '@
 Copy-Item -LiteralPath (Join-Path $repo 'opshub-cleanup-once-20261010.php') -Destination (Join-Path $output ($Label+'-optional-existing-cleanup.php'))
 [IO.File]::WriteAllText((Join-Path $output ($Label+'-INSTALL.txt')),$instructions+[Environment]::NewLine)

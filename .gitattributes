@@ -4,3 +4,6 @@ modules/wind-conditions/migrations/*.sql -text
 modules/weather/migrations/wind-conditions--*.sql -text
 modules/hazmat/migrations/*.sql -text
 database/migrations/111_monitoring_hazmat_library_milestone.sql -text
+
+# Keep pinned vendor assets byte-exact for SRI and manifest verification.
+public/assets/vendor/bootstrap-5.3.8/* -text

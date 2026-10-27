@@ -5,8 +5,11 @@ MapLibre inventory updated October 15, 2026; other inventory reviewed October 8,
 | Component | Used version | Notice source | Local notice |
 | --- | --- | --- | --- |
 | Bootstrap | 5.3.8 | https://raw.githubusercontent.com/twbs/bootstrap/v5.3.8/LICENSE | app/Resources/licenses/bootstrap-5.3.8.txt |
+| Popper (Bootstrap bundle dependency) | 2.11.8 notice | https://registry.npmjs.org/@popperjs/core/2.11.8 | public/assets/vendor/bootstrap-5.3.8/POPPER-LICENSE.txt |
 | MapLibre GL JS | 6.4.1 | https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v6.4.1/LICENSE.txt | app/Resources/licenses/maplibre-gl-6.4.1.txt |
 | QR Code Generator by Kazuhiko Arase | 2.0.4 | https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE ; copyright/license declaration in the configured qrcode-generator script | app/Resources/licenses/qrcode-generator-2.0.4.txt |
+
+Bootstrap 5.3.8 CSS, the JavaScript bundle (including Popper), source maps and its MIT license are served locally from `public/assets/vendor/bootstrap-5.3.8/`. The reproducible `tools/dev/vendor-bootstrap.py` builder verifies official npm package SHA-512 integrity and the CSS/JS SRI hashes previously pinned by the application. `manifest.json` records component hashes; no runtime npm or CDN connection is needed for Bootstrap. This does not make external map, weather, video or other provider services available offline.
 
 MapLibre 6.4.1 is served locally as a classic-script compatibility bundle with its separate local worker and CSS. The reproducible development builder verifies the official distribution file hashes and uses esbuild 0.25.12; no Node.js runtime is needed by the website.
 

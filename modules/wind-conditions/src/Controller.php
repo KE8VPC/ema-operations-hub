@@ -58,5 +58,5 @@ final class Controller
    Database::connection()->prepare('INSERT INTO wind_forecasts(organization_id,latitude,longitude,payload_json,issued_at_utc,fetched_at_utc) VALUES(?,?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE latitude=VALUES(latitude),longitude=VALUES(longitude),payload_json=VALUES(payload_json),issued_at_utc=VALUES(issued_at_utc),fetched_at_utc=UTC_TIMESTAMP()')->execute([$org,$lat,$lon,json_encode(['periods'=>$parsed['periods']]),$parsed['issued_at_utc']]);Session::flash('success','Forecast saved. Forecast wind is not an observed station measurement.');
   }catch(\Throwable $e){Session::flash('error','Forecast check failed; any previous forecast remains.');error_log('Wind forecast: '.$e->getMessage());}$this->redirect($org);
  }
- public function snapshot():void{Csrf::verify();$org=$this->org();$id=Store::snapshot($org,trim((string)Request::input('title')));Session::flash('success','Fixed wind snapshot saved in the Weather evidence library.');Url::redirect('weather/snapshots/view?id='.$id);}
+ public function snapshot():void{Csrf::verify();$org=$this->org();$id=Store::snapshot($org,trim((string)Request::input('title')),Request::input('include_forecast')==='1');Session::flash('success','Fixed wind snapshot saved in the Weather evidence library.');Url::redirect('weather/snapshots/view?id='.$id);}
 }
