@@ -12,7 +12,7 @@ namespace App\Core {
     class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
     class AgencyModules {public static function preference(string $id,int $org):bool{return true;}public static function allows(string $id,int $org):bool{return true;}}
     class ModuleRegistry {
-        public static function enabled():array{return ['weather-alerts'=>['name'=>'Alerts'],'wind-conditions'=>['name'=>'Wind'],'cocorahs'=>['name'=>'CoCoRaHS'],'agency-sharing'=>['name'=>'Agency links']];}
+        public static function enabled():array{return ['weather-alerts'=>['name'=>'Alerts'],'wind-conditions'=>['name'=>'Wind'],'cocorahs'=>['name'=>'CoCoRaHS'],'agency-sharing'=>['name'=>'Agency links'],'active911-cad'=>['name'=>'Active911'],'situational-awareness'=>['name'=>'Dashboard'],'operational-map'=>['name'=>'Maps']];}
         public static function available():array{return self::enabled();}public static function get(string $id):array{return self::enabled()[$id]??[];}
     }
     class WeatherPreferences {const SECTIONS=['weather-alerts'=>'Alerts','river-gauges'=>'River gauges','cocorahs'=>'CoCoRaHS','wind-conditions'=>'Wind and conditions'];public static function canConfigure(string $id):bool{return true;}public static function counties(string $raw):array{return explode(',',$raw);}}
@@ -45,5 +45,6 @@ namespace {
     $render('search','app/Views/search.php',['agencies'=>[['id'=>1,'name'=>'Fictional Test Agency']],'query'=>'','type'=>'','agency'=>0,'groups'=>[]]);
     $render('eoc-resource','modules/eoc-coordination/Views/eoc/resource-status.php',['resourceRequests'=>[],'activation'=>['id'=>1,'organization_id'=>1,'organization_name'=>'Fictional Test Agency','voided_at'=>null],'editingResourceRequest'=>null,'periods'=>[]]);
     $render('pager-identities','plugins/pager-audio/Views/candidates.php',['filter'=>'pending','counts'=>['pending'=>1,'approved'=>0,'closed'=>0,'all'=>1],'candidates'=>[['id'=>1,'filename_key'=>'fictional','suggested_name'=>'Fictional identity','status'=>'pending','first_detected_at'=>'2026-10-26','last_detected_at'=>'2026-10-26','detection_count'=>1,'review_notes'=>'','recordings'=>[]]],'organizations'=>[['id'=>1,'name'=>'Fictional Test Agency']]]);
-    echo "Fourteen real single-agency templates rendered with strict PHP error handling; fictional data only.\n";
+    $render('agency-admin','app/Views/admin/agency-administration.php',['organization'=>['id'=>1,'name'=>'Fictional Test Agency','allow_shared_dispatch_incident_creation'=>1],'counts'=>['maps'=>0,'documents'=>0,'connections'=>0],'nerisModuleEnabled'=>false,'epcrModuleEnabled'=>false]);
+    echo "Fifteen real single-agency templates rendered with strict PHP error handling; fictional data only.\n";
 }

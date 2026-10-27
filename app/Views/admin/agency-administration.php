@@ -61,8 +61,8 @@ $situationalEnabled = isset(ModuleRegistry::available()['situational-awareness']
     <?php if($situationalEnabled):?>
     <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column">
         <h2 class="h5">Situational dashboards</h2>
-        <p class="text-secondary small mb-3">Create dashboards owned by this agency and open dashboards shared by the Site Administrator.</p>
-        <?php if ($situationalEnabled && Auth::can('situational_awareness.view')): ?><a class="btn btn-outline-primary align-self-start mt-auto" href="<?= Url::to('agency-admin/dashboards') ?>">Manage dashboards</a><?php else: ?><span class="text-secondary">Situational Awareness is unavailable.</span><?php endif; ?>
+        <p class="text-secondary small mb-3">Manage operational dashboards for this installation.</p>
+        <?php if ($situationalEnabled && Auth::can('situational_awareness.view')): ?><a class="btn btn-outline-primary align-self-start mt-auto" href="<?= Url::to(Auth::isSystemAdmin()?'admin/situational-awareness':'agency-admin/dashboards') ?>">Manage dashboards</a><?php else: ?><span class="text-secondary">Situational Awareness is unavailable.</span><?php endif; ?>
     </div></div></div>
     <?php endif;?>
 </div>
@@ -71,7 +71,7 @@ $situationalEnabled = isset(ModuleRegistry::available()['situational-awareness']
     <div class="card-header fw-semibold">Agency details</div>
     <div class="card-body row g-3">
         <?= Csrf::field() ?>
-        <div class="col-md-4"><label class="form-label">Agency</label><input class="form-control" value="<?= View::e($organization['name']) ?>" disabled><div class="form-text">Agency identity and status are maintained by a System Administrator.</div></div>
+        <div class="col-md-4"><label class="form-label">Agency</label><input class="form-control" value="<?= View::e($organization['name']) ?>" disabled><div class="form-text"><?php if(Auth::can('organizations.manage')):?><a href="<?=Url::to('admin/organizations/form?id='.(int)$organization['id'])?>">Edit agency identity</a><?php else:?>Contact the administrator to change agency identity.<?php endif;?></div></div>
         <div class="col-md-4"><label class="form-label">Abbreviation</label><input class="form-control" name="abbreviation" maxlength="40" value="<?= View::e($organization['abbreviation'] ?? '') ?>"></div>
         <div class="col-md-4"><label class="form-label">Contact name</label><input class="form-control" name="contact_name" maxlength="150" value="<?= View::e($organization['contact_name'] ?? '') ?>"></div>
         <div class="col-md-4"><label class="form-label">Non-emergency phone</label><input class="form-control" name="non_emergency_phone" maxlength="50" value="<?= View::e($organization['non_emergency_phone'] ?? '') ?>"></div>
@@ -82,7 +82,6 @@ $situationalEnabled = isset(ModuleRegistry::available()['situational-awareness']
         <div class="col-md-3"><label class="form-label">State</label><input class="form-control" name="state" maxlength="40" value="<?= View::e($organization['state'] ?? '') ?>"></div>
         <div class="col-md-6"><label class="form-label">Mailing address</label><textarea class="form-control" name="mailing_address" rows="2" maxlength="500"><?= View::e($organization['mailing_address'] ?? '') ?></textarea></div>
         <div class="col-md-6"><label class="form-label">Physical address</label><textarea class="form-control" name="physical_address" rows="2" maxlength="500"><?= View::e($organization['physical_address'] ?? '') ?></textarea></div>
-        <?php if($cadEnabled): ?><div class="col-12"><div class="border rounded p-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="allow_shared_dispatch_incident_creation" value="1" id="shared-dispatch-create" <?=!empty($organization['allow_shared_dispatch_incident_creation'])?'checked':''?>><label class="form-check-label" for="shared-dispatch-create">Allow a shared dispatch connection to create incidents for this agency</label></div><div class="form-text">Off by default. Shared calls can still be reviewed, but another agency's Active911 connection cannot create an incident owned by this agency unless this is enabled.</div></div></div><?php endif; ?>
     </div>
     <div class="card-footer"><button class="btn btn-primary">Save agency details</button></div>
 </form>

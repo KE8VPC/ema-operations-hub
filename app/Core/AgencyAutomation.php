@@ -6,10 +6,10 @@ final class AgencyAutomation
  public const ITEMS=[
   'wind'=>['name'=>'NWS wind observation checks','module'=>'wind-conditions','job'=>'wind_observation_poll','help'=>'Checks selected agency NWS stations. Forecast checks and manual observations are separate.'],
   'utility'=>['name'=>'Utility outage checks','module'=>'utility-outages','job'=>'utility_outage_poll','help'=>'Reads selected provider county totals. Manual observations remain separate.'],
-  'active911'=>['name'=>'Active911 automatic intake','module'=>'active911-cad','job'=>'active911_alert_poll','help'=>'Uses your saved connection and its check interval. Pausing a shared dispatch account also pauses intake for agencies receiving calls from that account.'],
+  'active911'=>['name'=>'Active911 automatic intake','module'=>'active911-cad','job'=>'active911_alert_poll','help'=>'Uses this installation’s saved connection and check interval.'],
   'river'=>['name'=>'USGS gauge checks','module'=>'river-gauges','job'=>'river_gauge_poll','help'=>'Checks enabled USGS stations owned by your agency. Manual gauges and saved readings are unchanged.'],
   'audio'=>['name'=>'Audio automatic intake','module'=>'pager-audio','job'=>'pager_audio_scan','help'=>'Processes files matching your agency intake rules. Shared source folders and file retention remain site settings.'],
-  'backup'=>['name'=>'Weekly agency backup','module'=>null,'job'=>'core_weekly_backup','help'=>'Keeps weekly agency copies when the shared backup job is enabled. You can still create a backup manually.'],
+  'backup'=>['name'=>'Weekly agency backup','module'=>null,'job'=>'core_weekly_backup','help'=>'Keeps weekly agency copies when the backup task is enabled. You can still create a backup manually.'],
  ];
  private static ?bool $ready=null;
  private static ?array $preferences=null;

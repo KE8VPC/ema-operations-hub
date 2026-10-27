@@ -31,4 +31,9 @@ return [
   'Use Data backups to review the scope and included data before creating an encrypted archive. Full installation backups and operational-data backups serve different recovery purposes. Keep the passphrase private and verify restoration separately.',
   'Configuration transfer supports a single agency. A legacy multi-agency configuration backup is rejected rather than silently merging its records. Full-site backups retain original historical data; review any legacy database conversion separately.'
  ]],
+ ['title'=>'Active911 setup for this installation','module'=>'active911-cad','permission'=>'agency_admin.manage','steps'=>[
+  'Open Module administration, Active911 / CAD settings. Calls from the configured account belong to this installation. Local multi-agency routes and shared-dispatch opt-ins are retired.',
+  'Save the account setup and its protected refresh token, then use the provided connection check and review queue. Never enter a token in a URL or send it to another agency.',
+  'Choose automatic checks deliberately and configure classification rules for this agency. Manual participating-agency records do not route calls, create accounts or grant access.'
+ ]],
 ];

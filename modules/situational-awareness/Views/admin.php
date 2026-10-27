@@ -168,7 +168,7 @@ $singleAgencyName=$organizations[0]['name']??'Agency not configured';
 <option value="weather_alerts">Internal Weather &amp; Alerts</option>
 <option value="call_volume">Operational Metrics · Call volume</option>
 <option value="road_closures">Operational Metrics · Road closures</option>
-<option value="agency_activity">Operational Metrics · Most active agencies</option>
+
 <option value="active_users">Operational Metrics · Active users</option>
 <?php foreach(\Modules\SituationalAwareness\IncidentSummary::TYPES as $key=>$label):?>
 <option value="<?=$key?>">Incident Summary · <?=View::e($label)?>
@@ -262,7 +262,7 @@ $singleAgencyName=$organizations[0]['name']??'Agency not configured';
 <option value="weather_alerts" <?=($tile['tile_type']??'external')==='weather_alerts'?'selected':''?>>Weather &amp; Alerts</option>
 <option value="call_volume" <?=($tile['tile_type']??'')==='call_volume'?'selected':''?>>Operational Metrics · Call volume</option>
 <option value="road_closures" <?=($tile['tile_type']??'')==='road_closures'?'selected':''?>>Operational Metrics · Road closures</option>
-<option value="agency_activity" <?=($tile['tile_type']??'')==='agency_activity'?'selected':''?>>Operational Metrics · Most active agencies</option>
+<?php if(($tile['tile_type']??'')==='agency_activity'):?><option value="agency_activity" selected>Legacy agency activity (retained)</option><?php endif;?>
 <option value="active_users" <?=($tile['tile_type']??'')==='active_users'?'selected':''?>>Operational Metrics · Active users</option>
 <?php foreach(\Modules\SituationalAwareness\IncidentSummary::TYPES as $key=>$label):?>
 <option value="<?=$key?>" <?=($tile['tile_type']??'')===$key?'selected':''?>>Incident Summary · <?=View::e($label)?>
@@ -329,7 +329,7 @@ $singleAgencyName=$organizations[0]['name']??'Agency not configured';
 <strong>Operational Metrics · Road closures.</strong> Separates authorized active local closures, currently published public notices, and active unconverted OHGO traffic conditions. OHGO conditions are global and identified separately.</div>
 <?php elseif(($tile['tile_type']??'external')==='agency_activity'):?>
 <div class="alert alert-warning mb-0">
-<strong>Operational Metrics · Most active agencies.</strong> Named cross-agency rankings are restricted to System Administrators. Configure Top 1, 3, or 5 and select the reporting period above.</div>
+<strong>Legacy agency activity.</strong> This saved tile is retained for compatibility and reads only authorized records. Use Call volume for new single-agency dashboards.</div>
 <?php elseif(($tile['tile_type']??'external')==='active_users'):?>
 <div class="alert alert-info mb-0">
 <strong>Operational Metrics · Active users.</strong> Counts distinct users with a non-revoked session active inside the configured window. Agency members receive counts only; names are limited to System Administrators or administrators authorized to manage the selected agency.</div>
