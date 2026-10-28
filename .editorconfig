@@ -1,0 +1,38 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.{php,py,ps1}]
+indent_style = space
+indent_size = 4
+
+[*.{js,cjs,mjs,json,css}]
+indent_style = space
+indent_size = 2
+
+[*.{cmd,bat}]
+end_of_line = crlf
+
+# Historical SQL is byte-sensitive. Never format or normalize applied SQL.
+[*.sql]
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = false
+charset = unset
+
+# Keep third-party distributions byte-exact for hashes and integrity checks.
+[**/vendor/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = false
+
+[*.{sqlite,db,png,jpg,jpeg,webp,ico,woff,woff2,zip}]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset

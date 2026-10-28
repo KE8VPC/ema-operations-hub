@@ -13,4 +13,5 @@ spl_autoload_register([App\Core\ModuleRegistry::class,'autoload']);
 
 App\Core\Config::load();
 App\Core\ErrorHandler::register();
+App\Core\SecurityHeaders::send();
 App\Core\PseudoCron::register();
