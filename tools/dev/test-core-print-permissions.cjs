@@ -1,6 +1,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const app=fs.readFileSync('app/Core/App.php','utf8');
+const eocRoutes=fs.readFileSync('modules/eoc-coordination/routes.php','utf8');
 const checks=[
  ['incidents/report','incidents.print','app/Views/incidents/show.php'],
  ['eoc/report','eoc.print','app/Views/eoc/show.php'],
@@ -10,8 +11,10 @@ const checks=[
  ['sitreps/report','sitreps.print','app/Views/sitreps/show.php'],
 ];
 for(const [route,permission,file] of checks){
- assert(app.includes(`'GET /${route}' => '${permission}'`),route);
- const view=fs.readFileSync(file,'utf8');
+ if(route.startsWith('incidents/'))assert(app.includes(`'GET /${route}' => '${permission}'`),route);
+ else assert(eocRoutes.split('\n').some(line=>line.includes(`['GET','/${route}',`)&&line.includes(`'${permission}']`)),route);
+ const currentFile=route.startsWith('incidents/')?file:file.replace('app/Views/','modules/eoc-coordination/Views/');
+ const view=fs.readFileSync(currentFile,'utf8');
  const anchor=view.match(new RegExp(`<a\\b(?:(?!<\\/a>)[\\s\\S])*?Url::to\\('${route}\\?[^]*?<\\/a>`));
  assert(anchor,route+' link');
  const prefix=view.slice(0,anchor.index);
@@ -20,8 +23,10 @@ for(const [route,permission,file] of checks){
 }
 assert(app.indexOf('Auth::requirePermission($printPermissions[$key])')<app.indexOf('(new $class())->$method()'));
 const reports=fs.readFileSync('app/Controllers/ReportController.php','utf8');
-for(const p of ['incidents.view','eoc.view'])assert(reports.includes(`Auth::requirePermission('${p}')`));
-assert(fs.readFileSync('app/Controllers/SitrepController.php','utf8').includes("public function print():void{Auth::requirePermission('sitreps.view')"));
+assert(reports.includes("Auth::requirePermission('incidents.view')"));
+assert(fs.readFileSync('modules/eoc-coordination/src/Controllers/EocReportController.php','utf8').includes("Auth::requirePermission('eoc.view')"));
+assert(fs.readFileSync('modules/eoc-coordination/src/Controllers/SitrepController.php','utf8').includes("public function print():void{Auth::requirePermission('sitreps.view')"));
+assert(app.indexOf('if($permission)Auth::requirePermission((string)$permission)')<app.indexOf('(new $class())->$method()'));
 const migration=fs.readFileSync('database/migrations/047_report_print_permissions.sql','utf8');
 assert(migration.includes("WHERE r.slug='system-admin'"));
 assert(migration.includes('ON DUPLICATE KEY UPDATE version=version'));
