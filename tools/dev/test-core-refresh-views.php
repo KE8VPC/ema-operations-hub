@@ -14,7 +14,7 @@ try{
     foreach(['NERIS readiness level','EOC staffing and assignments','Formal EOC status model'] as $label)if(str_contains($core,$label))throw new RuntimeException('Module check still in core: '.$label);
     if(!str_contains($html,'Time synchronization')||!str_contains($html,'checks and scheduled jobs paused'))throw new RuntimeException('Health summaries missing');
     ob_start();(new App\Controllers\HomeController())->dashboard();$home=ob_get_clean();
-    if(!str_contains($home,'Active incidents')||str_contains($home,'Critical incidents')||str_contains($home,'Significant events (24h)'))throw new RuntimeException('Home summary incorrect');
+    if(!str_contains($home,'Active operational incidents')||str_contains($home,'Critical incidents')||str_contains($home,'Significant events (24h)'))throw new RuntimeException('Home summary incorrect');
     try{(new App\Controllers\PagerConfigController())->index();throw new RuntimeException('Disabled pager route accessible');}catch(App\Core\HttpException $e){if($e->status!==409)throw $e;}
     echo "PASS rendered core health; disabled-module explanations; compact Home; disabled Pager rules route blocked\n";
 }finally{if(ob_get_level())ob_end_clean();if($pdo->inTransaction())$pdo->rollBack();foreach($originalModules as $id=>$enabled)$pdo->prepare('UPDATE modules SET is_enabled=? WHERE module_id=?')->execute([$enabled,$id]);}

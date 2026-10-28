@@ -3,7 +3,7 @@ use App\Core\Auth;
 use App\Core\Url;
 use App\Core\View;
 ?>
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4">
     <div><h1 class="h2 mb-1">OPSHUB</h1><p class="text-secondary mb-0">Current operational picture</p></div>
     <div class="d-flex gap-2"><?php if(isset(\App\Core\ModuleRegistry::available()['help-center'])&&Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Home dashboard and latest activity'))?>">Help</a><?php endif;?><?php if(Auth::can('incidents.create')):?><a class="btn btn-danger" href="<?=Url::to('incidents/create')?>">Create incident</a><?php endif;?></div>
 </div>
@@ -14,12 +14,13 @@ use App\Core\View;
 <?php if(isset($metricLinks[$label])):?><a class="btn btn-outline-primary" href="<?=Url::to($metricLinks[$label])?>"><?=View::e($label)?> <span class="badge text-bg-primary ms-2"><?=View::e($value)?></span></a><?php else:?><span><?=View::e($label)?>: <strong><?=View::e($value)?></strong></span><?php endif;?>
 <?php endforeach;?>
 </div>
+<?php if(!$updateRequired && Auth::can('incidents.view')):?><p class="small text-secondary mb-4">Active operational incidents include non-closed records, including drafts. Test, Training and Exercise records are excluded from this count and the activity list.</p><?php endif;?>
 <?php if(!$updateRequired):?>
 <?php require __DIR__.'/future-module-cards.php'; ?>
 <div class="row g-3">
-    <?php if(Auth::can('incidents.view')):?><div class="col-lg-8"><div class="card shadow-sm"><div class="card-header fw-semibold">Latest activity</div><div class="list-group list-group-flush">
+    <?php if(Auth::can('incidents.view')):?><div class="col-lg-8"><div class="card shadow-sm"><div class="card-header fw-semibold">Latest operational incident activity</div><div class="list-group list-group-flush">
         <?php foreach($recent as $a):?><a class="list-group-item list-group-item-action" href="<?=Url::to('incidents/view?id='.$a['incident_id'])?>"><div class="d-flex justify-content-between"><strong><?=View::e(View::incidentLabel($a['incident_number'],$a['incident_name']))?></strong><small><?=View::e(View::dateTime($a['created_at']))?></small></div><div><?=View::e($a['content'])?></div><small class="text-secondary"><?=View::e($a['activity_type'])?> · <?=View::e($a['author_name'])?></small></a><?php endforeach;?>
-        <?php if(!$recent):?><div class="list-group-item text-secondary">No incident activity yet.</div><?php endif;?>
+        <?php if(!$recent):?><div class="list-group-item text-secondary">No operational incident activity yet.</div><?php endif;?>
     </div></div></div>
     <?php endif;?><div class="<?=Auth::can('incidents.view')?'col-lg-4':'col-12'?>">
         <?php if(isset(\App\Core\ModuleRegistry::available()['eoc-coordination'])):?><div class="card shadow-sm mb-3"><div class="card-header fw-semibold">EOC status</div><div class="card-body">

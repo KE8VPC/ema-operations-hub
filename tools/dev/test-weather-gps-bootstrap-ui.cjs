@@ -47,6 +47,7 @@ const root = path.resolve(__dirname, '../..');
      assert.equal(await page.locator('.btn-primary').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(13, 110, 253)');checks++;
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${layout}/${suffix}/${width} overflow`);checks++;
      if(['app','appearance-preview'].includes(layout)){
+      assert.match(await page.locator('script[src*="appearance.js"]').getAttribute('src'),/appearance\.js\?v=1\.3\.57$/);checks++;
       await page.getByRole('button',{name:'Toggle sample panel',exact:true}).click();await page.locator('#fixture-collapse').waitFor({state:'visible'});checks++;
       await page.getByRole('button',{name:'Open sample dialog',exact:true}).click();await page.locator('#fixture-modal').waitFor({state:'visible'});await page.getByRole('button',{name:'Close sample dialog',exact:true}).click();await page.locator('#fixture-modal').waitFor({state:'hidden'});checks++;
      }
@@ -57,6 +58,10 @@ const root = path.resolve(__dirname, '../..');
       const admin=page.getByRole('navigation',{name:'Administration navigation',exact:true});await admin.getByRole('button',{name:'System',exact:true}).click();await admin.getByRole('link',{name:'Scheduled jobs',exact:true}).waitFor({state:'visible'});checks++;
      }
     }
+    await page.goto(`https://opshub.test${base}/dashboard-${suffix}.html`);await page.getByRole('link',{name:'Active operational incidents 0',exact:true}).waitFor();checks++;
+    assert.match(await page.locator('main').innerText(),/Test, Training and Exercise records are excluded/);checks++;
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);checks++;
+    await page.screenshot({path:path.join(root,`outputs/weather-gps-bootstrap-fixtures/dashboard-${suffix}-${width}.png`),fullPage:true});
     await page.goto(`https://opshub.test${base}/incident-create-${suffix}.html`);assert.equal(await page.evaluate(()=>window.__gpsCalls),0);checks++;
     await page.getByRole('button',{name:'Use my location',exact:true}).click();assert.equal(await page.locator('[name=latitude]').inputValue(),'40.1234568');assert.equal(await page.locator('[name=longitude]').inputValue(),'-84.1234568');checks+=2;
     assert.match(await page.locator('[data-location-status]').innerText(),/±18 m/);checks++;

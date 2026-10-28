@@ -91,7 +91,7 @@ final class HomeController
             $active = $pdo->prepare("SELECT COALESCE(SUM(s.is_closed=0),0) active_count,COALESCE(SUM(s.is_closed=0 AND p.level=?),0) critical_count FROM incidents i JOIN incident_statuses s ON s.id=i.status_id JOIN incident_priorities p ON p.id=i.priority_id WHERE $visible");
             $active->execute([$criticalLevel,...$incidentArgs,...$restrictionArgs]);
             $incidentCounts=$active->fetch()?:['active_count'=>0,'critical_count'=>0];
-            $metrics = Auth::can('incidents.view') ? ['Active incidents'=>(int)$incidentCounts['active_count']] : [];
+            $metrics = Auth::can('incidents.view') ? ['Active operational incidents'=>(int)$incidentCounts['active_count']] : [];
             $eocModuleEnabled=isset(ModuleRegistry::enabled()['eoc-coordination']);
             if($eocModuleEnabled){
             [$eocScope, $eocArgs] = AgencyScope::eocSql('e');
@@ -130,7 +130,7 @@ final class HomeController
             }
             if(isset(ModuleRegistry::enabled()['river-gauges'])&&class_exists(\Modules\RiverGauges\HomeAlertFeed::class))$riverFeed=\Modules\RiverGauges\HomeAlertFeed::current();
             $enabledModules=ModuleRegistry::enabled();
-            if(Auth::can('incidents.view')){$metricLinks['Active incidents']='incidents';$metricLinks['Critical incidents']='incidents';$metricLinks['Significant events (24h)']='incidents';}
+            if(Auth::can('incidents.view')){$metricLinks['Active operational incidents']='incidents';$metricLinks['Critical incidents']='incidents';$metricLinks['Significant events (24h)']='incidents';}
             if($eocModuleEnabled&&Auth::can('eoc.view'))$metricLinks['Active EOC']='eoc';
             if(($weatherFeed['state']??'')==='stale'&&!empty($weatherFeed['can_open']))$attention[]=['label'=>'Weather provider sync is delayed','detail'=>'No unexpired alerts are stored, but the provider poll is overdue. Review provider status.','url'=>'weather-alerts','level'=>'warning'];
             if(Auth::isSystemAdmin()){

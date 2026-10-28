@@ -30,4 +30,4 @@ Chrome confirmed the uploaded Bootstrap CSS and bundle load from the installatio
 
 Two clearly labeled TEST ONLY snapshots were created: ID 6 excludes forecasts by default and retains all seven station charts; ID 7 explicitly includes the saved forecast in its own section with source, issue/retrieval times, valid times and the older-than-six-hours warning. Its printable view loads with local Bootstrap. No provider refresh was requested for either snapshot. These test snapshots remain in the library.
 
-The subsequent edit-form GPS follow-up is locally verified and requires its update package to be uploaded before hosted edit-form acceptance. Independent permission sessions, phone GPS accuracy and physical/long-report print acceptance remain separate.
+October 28 Chrome verification confirmed the edit-form GPS follow-up is uploaded: the existing test incident edit page shows Use my location and its instructions. No location was requested and no record was saved during that check. Independent permission sessions, phone GPS accuracy and physical/long-report print acceptance remain separate.

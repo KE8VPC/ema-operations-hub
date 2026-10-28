@@ -133,6 +133,9 @@ final class IncidentConfigController
     }
     private function find(string $table, int $id, bool $forUpdate = false): array
     {
+        if (!in_array($table, array_column(self::DEFINITIONS, 'table'), true)) {
+            throw new HttpException(400, 'Invalid incident configuration table.');
+        }
         $statement = Database::connection()->prepare("SELECT * FROM $table WHERE id=?".($forUpdate ? ' FOR UPDATE' : ''));
         $statement->execute([$id]);
         $row = $statement->fetch();

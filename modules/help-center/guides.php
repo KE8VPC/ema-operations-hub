@@ -506,10 +506,10 @@ return [
     'title' => 'Home dashboard and latest activity',
     'permission' => '',
     'steps' => [
-      'Home shows the operational records and tools your account is allowed to see. Totals and activity can differ between users because agency membership, incident sharing, and restricted-record access are checked on every request.',
-      'Latest activity shows up to three recent incident timeline entries and newly created incidents. Select an item to open the incident record.',
-      'A new incident can appear before anyone adds a narrative or other timeline entry. A record that is not visible may be outside your agency scope, shared access, or restricted-record permission.',
-      'Use Create incident only when your role is authorized to create records for the selected agency.'
+      'Home shows the operational records and tools your account is allowed to see. The active operational incident count includes non-closed Operational records, including drafts. Test, Training and Exercise records are excluded. Configured-agency and restricted-record permissions still apply.',
+      'Latest operational incident activity shows up to three recent timeline entries and newly created Operational incidents. Test, Training and Exercise records are excluded. Select an item to open the incident record.',
+      'A new Operational incident can appear before anyone adds a narrative or other timeline entry. A record may be absent from Home because it has a different classification or your account cannot view it.',
+      'Use Create incident only when your role is authorized to create records for this installation.'
     ]
   ],
   [
