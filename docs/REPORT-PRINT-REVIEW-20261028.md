@@ -24,3 +24,9 @@ Run tools/dev/generate-report-test-images.py with Pillow, then tools/dev/render-
 ## Upload and acceptance boundary
 
 Back up the site/database and upload the three-file update preserving paths. It contains no SQL, configuration, storage, .htaccess, generated PDFs or operational data. After upload, verify a normal incident printable report, a SITREP with saved evidence, an EOC report, Weather snapshot printing and the Incident Volume report. Check Letter/A4 print preview or saved PDF with the intended printer scaling and margin settings; actual browser/printer choices can alter pagination. Physical printing and independent permission-session acceptance remain separate. Do not infer a new complete security audit from these print checks.
+
+## Hosted upload verification — October 28, 2026
+
+Authenticated Chrome checks after operator upload confirmed the new participant-table class and shared print CSS on test incident 2, with the saved manual mutual-aid participant retained. SITREP 1 renders its Evidence and attachments section with a page-start class. EOC 1 renders with the updated print rules. Weather snapshot 7 retains seven station graphs and its separately labeled forecast, and loads the bounded evidence-table rules. The Incident Volume printable Pie report renders four updated chart panels, a page-start chart heading and the print flow rules, and omits the incident detail listing. Normal report-page rendering was visually inspected; no unexpected error page appeared.
+
+These checks verify uploaded templates, content and print-style presence. The actual hosted Chrome print dialog, physical printer scaling and damage-assessment photo printing were not exercised during this browser run; use the separate local Letter/A4 synthetic PDF results for bounded pagination evidence. No report, setting or record was saved, and no print job or provider refresh was requested. No additional upload or migration is needed for this verification record.
