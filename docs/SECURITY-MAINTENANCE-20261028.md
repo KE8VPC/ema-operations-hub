@@ -16,9 +16,11 @@ Document PDF previews use iframes rather than object/embed. Local Chromium fixtu
 
 Four PHP emission/initialization checks and twelve isolated Chrome checks pass. Syntax checks pass. The two-file runtime update changes only app/bootstrap.php and adds app/Core/SecurityHeaders.php. No schema, session, permission, static assets, uploads, configuration or .htaccess is changed. The runtime helper is required alongside bootstrap: upload both files together. Hosted login, appearance iframe, Document Library PDF preview, maps, dashboard/wallboard and report acceptance follow upload.
 
-## HSTS decision remains open
+## HSTS delegated to the hosting provider
 
-No HSTS header is added in this increment. HSTS applies to the whole response hostname, regardless of the /hub folder or port. It can also prevent bypassing certificate errors. A proposed first step is `Strict-Transport-Security: max-age=86400` on genuinely HTTPS requests only, without includeSubDomains or preload. On the current www hostname this would cover every path on that hostname for a rolling day; it would not newly cover the bare domain or other subdomains. Confirm ownership/HTTPS expectations for that hostname before implementing. Do not trust arbitrary forwarded-protocol headers to enable it or replace a stricter host-managed policy.
+The operator chose to leave HSTS to the hosting provider on October 28, 2026. OPSHUB will not emit, enable, disable or override an HSTS policy in this increment. The baseline CSP package is unchanged and contains no HSTS code. This closes the application-level decision; do not reopen it as an outstanding implementation task unless the operator changes direction.
+
+The public GET observation above did not find an HSTS header at that time. Delegating its management is not evidence that the provider has enabled it. Existing enforced HTTPS and certificate management remain host responsibilities. Any later host policy must be verified separately; no provider setting was changed or certified here.
 
 References: [MDN HSTS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security), [MDN CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy), [MDN PDF/frame embedding](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/General_embedding_technologies).
 
