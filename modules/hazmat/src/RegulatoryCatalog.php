@@ -85,6 +85,26 @@ final class RegulatoryCatalog
 
     public function find(string $id): ?array { return $this->byId[$id] ?? null; }
 
+    public function browse(string $query = '', int $page = 1): array
+    {
+        $query = mb_strtolower(mb_substr(trim($query),0,200),'UTF-8');
+        $terms = $query === '' ? [] : preg_split('/\s+/u',$query,-1,PREG_SPLIT_NO_EMPTY);
+        $matches = [];
+        foreach ($this->byId as $record) {
+            $fields = $record['fields'];
+            $text = mb_strtolower(implode(' ',[$fields['name'],$fields['identifier'],$fields['comptox'] ?? '']),'UTF-8');
+            foreach ($terms as $term) if (!str_contains($text,$term)) continue 2;
+            $matches[] = $record;
+        }
+        usort($matches,static function(array $a,array $b):int {
+            $name = strcmp(mb_strtolower($a['fields']['name'],'UTF-8'),mb_strtolower($b['fields']['name'],'UTF-8'));
+            return $name ?: $a['row'] <=> $b['row'];
+        });
+        $total = count($matches); $perPage = 50; $pages = max(1,(int)ceil($total/$perPage));
+        $page = max(1,min($pages,$page));
+        return ['rows'=>array_slice($matches,($page-1)*$perPage,$perPage),'total'=>$total,'page'=>$page,'pages'=>$pages,'per_page'=>$perPage];
+    }
+
     public function export(array $record): array
     {
         if ($this->find((string)($record['id'] ?? '')) !== $record) throw new \InvalidArgumentException('Only an unchanged source row may be exported.');

@@ -22,6 +22,21 @@ final class Controller
   View::renderModule('hazmat','index',compact('query','results','number','reportUrl','pubchemRequested','pubchemResults','pubchemError','regulatoryResults','regulatoryMeta','regulatoryUnavailable'));
  }
 
+ public function epa():void
+ {
+  Auth::requirePermission('hazmat.view');
+  ModuleRegistry::requireActive('hazmat');
+  if(!isset(ModuleRegistry::available()['hazmat']))throw new HttpException(403,'HazMat is unavailable.');
+  header('Cache-Control: private, no-store');
+  $query=Request::input('q','');$page=Request::input('page','1');
+  if(!is_string($query)||!mb_check_encoding($query,'UTF-8')||!is_scalar($page)||!preg_match('/^[1-9][0-9]{0,5}$/D',(string)$page))throw new HttpException(422,'Enter a chemical search and a valid page number.');
+  $query=mb_substr(trim($query),0,200);
+  if($query!==''&&mb_strlen($query)<2)throw new HttpException(422,'Enter at least two characters or clear the search to browse all EPA entries.');
+  try{$catalog=new RegulatoryCatalog();$metadata=$catalog->metadata();$listing=$catalog->browse($query,(int)$page);}
+  catch(\Throwable $e){\App\Core\ErrorHandler::log($e,'hazmat-catalog');throw new HttpException(503,'The local EPA reference catalog is temporarily unavailable.');}
+  View::renderModule('hazmat','epa-list',compact('query','listing','metadata'));
+ }
+
  public function regulatory():void
  {
   [$catalog,$record]=$this->reference();

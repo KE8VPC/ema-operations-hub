@@ -2,7 +2,7 @@
 <style>@media print{.hazmat-regulatory-reference{font-size:10pt;line-height:1.3}.hazmat-regulatory-reference p{margin-bottom:.4rem}.hazmat-regulatory-reference .report-header{margin-bottom:.6rem;padding-bottom:.4rem}.hazmat-regulatory-reference .alert{padding:.6rem;margin-bottom:.6rem}.hazmat-regulatory-reference td,.hazmat-regulatory-reference th{padding:.2rem}.hazmat-regulatory-reference .source-provenance{break-inside:avoid;page-break-inside:avoid}.hazmat-regulatory-reference code{color:inherit}.hazmat-regulatory-reference .source-provenance dd{margin-bottom:.3rem}}</style>
 <article class="hazmat-regulatory-reference">
 <div class="no-print d-flex flex-wrap gap-2 mb-3">
- <a class="btn btn-outline-secondary" href="<?=View::e(Url::to('hazmat?q='.rawurlencode((string)$fields['identifier'])))?>">Back to HazMat search</a>
+ <a class="btn btn-outline-secondary" href="<?=View::e(Url::to('hazmat/epa'))?>">Back to EPA list</a>
  <a class="btn btn-outline-primary" href="<?=View::e(Url::to('hazmat/regulatory/print?id='.$record['id']))?>" target="_blank" rel="noopener">Printable reference and notes</a>
  <a class="btn btn-outline-primary" href="<?=View::e(Url::to('hazmat/regulatory/download?id='.$record['id']))?>">Download fixed reference JSON</a>
 </div>

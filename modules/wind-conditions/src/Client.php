@@ -17,6 +17,24 @@ final class Client
   $names=['North','North-northeast','Northeast','East-northeast','East','East-southeast','Southeast','South-southeast','South','South-southwest','Southwest','West-southwest','West','West-northwest','Northwest','North-northwest'];
   return $names[(int)floor((fmod($degrees,360)+11.25)/22.5)%16].' ('.round($degrees,1).'°)';
  }
+ public static function fahrenheit(mixed $celsius):?float
+ {
+  if($celsius===null||!is_numeric($celsius)||!is_finite((float)$celsius))return null;
+  return round((float)$celsius*9/5+32,1);
+ }
+ public static function arrow(?array $reading,string $status):array
+ {
+  $result=['toward'=>null,'historical'=>false,'label'=>'','reason'=>'No saved observation.'];
+  if(!$reading)return $result;
+  if($status==='Invalid time')return array_replace($result,['reason'=>'Observation time is invalid.']);
+  $direction=$reading['direction_degrees']??null;$speed=$reading['speed_mph']??null;$kind=$reading['direction_status']??'Unknown';
+  if($kind==='Calm'||(is_numeric($speed)&&(float)$speed===0.0))return array_replace($result,['reason'=>'Calm wind.']);
+  if($kind!=='Known'||!is_numeric($direction)||!is_finite((float)$direction)||(float)$direction<0||(float)$direction>360)return array_replace($result,['reason'=>$kind==='Variable'?'Wind direction is variable.':'Wind direction is unavailable.']);
+  if(!is_numeric($speed)||!is_finite((float)$speed)||(float)$speed<0||(float)$speed>350)return array_replace($result,['reason'=>'Wind speed is unavailable or invalid.']);
+  $toward=fmod((float)$direction+180,360);
+  $historical=!in_array($status,['Current','Manual observation'],true);
+  return ['toward'=>$toward,'historical'=>$historical,'reason'=>'','label'=>($historical?'Last reported downwind toward ':'Downwind toward ').self::bearing($toward).($historical?' · '.$status:'')];
+ }
  public static function distance(float $lat,float $lon,float $otherLat,float $otherLon):float
  {
   $a=sin(deg2rad($otherLat-$lat)/2)**2+cos(deg2rad($lat))*cos(deg2rad($otherLat))*sin(deg2rad($otherLon-$lon)/2)**2;

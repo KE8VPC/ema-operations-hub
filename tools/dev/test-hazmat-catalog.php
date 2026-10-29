@@ -62,7 +62,7 @@ namespace {
         try{new RegulatoryCatalog($fixture);throw new LogicException('Corrupt JSON accepted.');}catch(RuntimeException $e){check(!$e instanceof LogicException,'Corrupt JSON accepted.');}
     }finally{foreach(glob($fixture.'/*') as $file)unlink($file);rmdir($fixture);}
     $controller=new Modules\Hazmat\Controller();
-    $methods=['index','regulatory','regulatoryPrint','regulatoryDownload','manage'];
+    $methods=['index','epa','regulatory','regulatoryPrint','regulatoryDownload','manage'];
     $_GET=['id'=>$record['id'],'q'=>'chlorine'];
     foreach($methods as $method){Auth::$allowed=false;status(fn()=>$controller->$method(),403);Auth::$allowed=true;ModuleRegistry::$active=false;status(fn()=>$controller->$method(),404);ModuleRegistry::$active=true;ModuleRegistry::$available=false;status(fn()=>$controller->$method(),403);ModuleRegistry::$available=true;}
     foreach(['regulatory','regulatoryPrint','regulatoryDownload'] as $method){$_GET=['id'=>['bad']];status(fn()=>$controller->$method(),404);$_GET=['id'=>'aaaaaaaaaaaa-11'];status(fn()=>$controller->$method(),404);}
@@ -71,6 +71,13 @@ namespace {
     $controller->regulatoryPrint();check(View::$last['layout']==='print','Print uses wrong layout.');
     ob_start();$controller->regulatoryDownload();$download=json_decode(ob_get_clean(),true,32,JSON_THROW_ON_ERROR);check($download['record']===$record,'Download differs from reference.');
     $controller->manage();check(View::$last['data']['metadata']['count']===1934,'Administration missing catalog status.');
+    $_GET=[];$controller->epa();check(View::$last['data']['query']===''&&View::$last['data']['listing']['total']===1934,'EPA entry did not start with a blank search and all entries.');
+    $ids=[];for($page=1;$page<=39;$page++){$slice=$json->browse('', $page);check($slice===$sql->browse('', $page),'Reader browse mismatch.');array_push($ids,...array_column($slice['rows'],'id'));}
+    check(count($ids)===1934&&count(array_unique($ids))===1934,'Pagination lost or duplicated catalog rows.');
+    check($json->browse('',999999)['page']===39&&count($json->browse('',39)['rows'])===34,'Last page bounds differ.');
+    check($json->browse('7782-50-5')['total']===1&&$json->browse('7782-50-5')['rows'][0]['id']===$record['id'],'EPA CAS filter did not select the exact source row.');
+    check(!$json->browse('%%')['rows'],'EPA filter treated literal characters as wildcards.');
+    foreach([['q'=>['bad']],['page'=>'0'],['page'=>'1 OR 1=1'],['q'=>'x'],['q'=>"\xff"]] as $bad){$_GET=$bad;status(fn()=>$controller->epa(),422);}
     $output=ROOT_PATH.'/outputs/hazmat-catalog-checks';if(!is_dir($output))mkdir($output,0750,true);
     $metadata=$json->metadata();ob_start();require ROOT_PATH.'/modules/hazmat/Views/regulatory.php';$content=ob_get_clean();
     check(str_contains($content,'Blank in source'),'Blank source cells not identified.');
@@ -83,6 +90,7 @@ namespace {
     $unavailable=false;ob_start();require ROOT_PATH.'/modules/hazmat/Views/manage.php';$content=ob_get_clean();
     check(str_contains($content,'1934')&&str_contains($content,'April 2025'),'Administration status did not render.');
     file_put_contents($output.'/manage.html','<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="'.App\Core\Url::to('public/assets/vendor/bootstrap-5.3.8/bootstrap.min.css').'"></head><body><main class="container py-3">'.$content.'</main></body></html>');
+    foreach(['first'=>['q'=>'','page'=>'1'],'last'=>['q'=>'','page'=>'39'],'filtered'=>['q'=>'chlorine'],'empty'=>['q'=>'unlikely-not-a-chemical']] as $name=>$request){$_GET=$request;$controller->epa();$values=View::$last['data'];$content=(static function(array $values):string{extract($values);ob_start();require ROOT_PATH.'/modules/hazmat/Views/epa-list.php';return ob_get_clean();})($values);file_put_contents($output.'/epa-'.$name.'.html','<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="'.App\Core\Url::to('public/assets/vendor/bootstrap-5.3.8/bootstrap.min.css').'"></head><body><main class="container py-3">'.$content.'</main></body></html>');}
     $record['fields']['name']='<script>unexpected()</script>';ob_start();require ROOT_PATH.'/modules/hazmat/Views/regulatory.php';$escaped=ob_get_clean();
     check(!str_contains($escaped,'<script>unexpected()')&&str_contains($escaped,'&lt;script&gt;unexpected()'),'Reference name was not escaped.');
     echo "HazMat catalog: $checks checks passed; isolated public-data fixtures only.\n";

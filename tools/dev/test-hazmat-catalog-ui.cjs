@@ -12,7 +12,7 @@ const output = path.resolve(__dirname, '../../outputs/hazmat-catalog-checks');
     const external = [];
     await context.route(/^https?:/, route => { external.push(route.request().url()); return route.abort(); });
     const page = await context.newPage();
-    for (const file of ['search', 'manage', 'reference']) {
+    for (const file of ['search', 'manage', 'epa-first', 'epa-last', 'epa-filtered', 'epa-empty', 'reference']) {
       for (const width of [390, 768, 1440]) {
         await page.setViewportSize({width, height:1000});
         await page.goto(pathToFileURL(path.join(output, file + '.html')).href);

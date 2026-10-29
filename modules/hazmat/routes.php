@@ -1,6 +1,7 @@
 <?php
 return [
  ['GET','/hazmat',Modules\Hazmat\Controller::class,'index','hazmat.view'],
+ ['GET','/hazmat/epa',Modules\Hazmat\Controller::class,'epa','hazmat.view'],
  ['GET','/hazmat/regulatory',Modules\Hazmat\Controller::class,'regulatory','hazmat.view'],
  ['GET','/hazmat/regulatory/print',Modules\Hazmat\Controller::class,'regulatoryPrint','hazmat.view'],
  ['GET','/hazmat/regulatory/download',Modules\Hazmat\Controller::class,'regulatoryDownload','hazmat.view'],

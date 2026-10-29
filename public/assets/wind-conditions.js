@@ -14,8 +14,13 @@
   const element = document.createElement('span');
   element.textContent = station.toward === null ? '●' : '↑';
   element.style.cssText = 'font-size:32px;color:#164e72;background:white;border-radius:50%;padding:0 6px;line-height:1.3';
+  element.setAttribute('role', 'img');
+  element.setAttribute('aria-label', station.name + ': ' + (station.arrow_label || station.status));
+  element.dataset.directionState = station.toward === null ? 'unavailable' : station.historical ? 'historical' : 'current';
+  if (station.historical) { element.style.color = '#6c757d'; element.style.border = '2px dashed #6c757d'; }
   const popup = document.createElement('div');
-  for (const text of [station.name, station.status, 'Observed: ' + station.observed, 'Speed: ' + station.speed, 'Wind FROM: ' + station.from]) {
+  for (const text of [station.name, station.status, 'Observed: ' + station.observed, 'Speed: ' + station.speed, 'Wind FROM: ' + station.from, station.arrow_label]) {
+   if (!text) continue;
    const line = document.createElement('p'); line.textContent = text; popup.append(line);
   }
   new maplibregl.Marker({element, rotation: station.toward ?? 0, rotationAlignment: 'map'}).setLngLat(coordinates).setPopup(new maplibregl.Popup().setDOMContent(popup)).addTo(map);
