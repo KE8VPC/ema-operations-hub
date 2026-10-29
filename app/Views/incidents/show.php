@@ -72,3 +72,5 @@ if (preg_match('/^PAGER-(\d{8})-(\d{6})-([A-F0-9]{6})$/i', (string) $incident['i
 <?php if(isset(\App\Core\ModuleRegistry::available()['cocorahs'])&&\App\Core\Auth::can('cocorahs.view'))require ROOT_PATH.'/modules/cocorahs/Views/incident-cocorahs-snapshots.php';?>
 
 <?php $weatherTargetType='incident';$weatherTargetId=(int)$incident['id'];$weatherCanAttach=Auth::can('incidents.update');require ROOT_PATH.'/app/Views/partials/weather-evidence.php';require ROOT_PATH.'/app/Views/partials/utility-evidence.php';?>
+
+<?php $hazmatTargetType='incident';$hazmatTargetId=(int)$incident['id'];require ROOT_PATH.'/app/Views/partials/hazmat-evidence.php';?>

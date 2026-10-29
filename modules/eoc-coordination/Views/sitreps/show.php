@@ -10,3 +10,5 @@
 <?php require __DIR__.'/river-snapshot-graphs.php';require __DIR__.'/cocorahs-snapshot-report.php';require __DIR__.'/photo-report.php';?>
 
 <?php $weatherTargetType='sitrep';$weatherTargetId=(int)$report['id'];$weatherCanAttach=\App\Core\Auth::can('sitreps.update')&&$report['workflow_status']==='draft';require ROOT_PATH.'/app/Views/partials/weather-evidence.php';require ROOT_PATH.'/app/Views/partials/utility-evidence.php';?>
+
+<?php $hazmatTargetType='sitrep';$hazmatTargetId=(int)$report['id'];require ROOT_PATH.'/app/Views/partials/hazmat-evidence.php';?>

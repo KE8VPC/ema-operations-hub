@@ -19,6 +19,7 @@ namespace {
     require ROOT_PATH.'/app/Core/View.php';
     require ROOT_PATH.'/app/Core/WeatherEvidence.php';
     require ROOT_PATH.'/app/Core/UtilityEvidence.php';
+    require ROOT_PATH.'/app/Core/HazmatEvidence.php';
     require ROOT_PATH.'/modules/eoc-coordination/src/Core/SitrepDetails.php';
     require ROOT_PATH.'/modules/eoc-coordination/src/Core/SitrepPhotos.php';
     class_alias(\Modules\EocCoordination\Core\SitrepDetails::class,'App\\Core\\SitrepDetails');

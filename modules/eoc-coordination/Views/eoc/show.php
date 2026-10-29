@@ -28,3 +28,5 @@ use App\Core\View;
 <?php require __DIR__.'/handoffs.php';?>
 
 <?php $weatherTargetType='eoc';$weatherTargetId=(int)$activation['id'];$weatherCanAttach=\App\Core\Auth::can('eoc.manage');require ROOT_PATH.'/app/Views/partials/weather-evidence.php';require ROOT_PATH.'/app/Views/partials/utility-evidence.php';?>
+
+<?php $hazmatTargetType='eoc';$hazmatTargetId=(int)$activation['id'];require ROOT_PATH.'/app/Views/partials/hazmat-evidence.php';?>
