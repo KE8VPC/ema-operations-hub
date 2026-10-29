@@ -1,5 +1,7 @@
 # Third-party software and source notices
 
+EPA List of Lists public reference data: HazMat bundles the April 2025 main consolidated chemical table and its code notes, with publisher attribution, source URLs, raw source values, row numbers and workbook hash. Other worksheets and the PDF introduction/appendices are excluded. [EPA source](https://www.epa.gov/epcra/consolidated-list-lists) and [EPA disclaimer/reuse notice](https://www.epa.gov/web-policies-and-procedures/epa-disclaimers) govern the source; this application does not grant additional reuse rights or claim EPA endorsement. See `docs/HAZMAT-LOCAL-REGULATORY-CATALOG.md` for scope and update procedures.
+
 MapLibre inventory updated October 15, 2026; other inventory reviewed October 8, 2026 for the current browser libraries used by Ops Hub. Full upstream notices are retained in app/Resources/licenses and displayed on the authenticated About page. Do not remove them from distributions that include these integrations. This inventory does not set a license for Ops Hub itself or grant third-party data reuse rights.
 
 | Component | Used version | Notice source | Local notice |

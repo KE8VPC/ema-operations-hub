@@ -1,0 +1,9 @@
+{
+  "format": "opshub-epa-list-of-lists-v1",
+  "record_count": 1934,
+  "source_sha256": "0e2305a31195bf6182bf1582074ccfa01d77f1f058fd9f12b04ba1f66709c888",
+  "files": {
+    "epa-list-of-lists.json": "0d0ccbc90f72687b37d4d810cda16ca93ad95dd2a32a96bc5512f687cfd1ee73",
+    "epa-list-of-lists.sqlite": "8f34a4b4124db6e12a03983e17f73d4c81c517b3bae5619a78e61e43634ae597"
+  }
+}

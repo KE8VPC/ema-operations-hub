@@ -1,5 +1,7 @@
 # HazMat tools and OPSHUB search
 
+For the October 29, 2026 local EPA List of Lists addition, see [Local regulatory catalog](HAZMAT-LOCAL-REGULATORY-CATALOG.md) for its edition, coverage, offline reader, source provenance and fixed reference exports. The notes below describe the earlier tools.
+
 Built October 15, 2026. Local verification completed; hosted acceptance and MARPLOT desktop file exchange remain pending. No hosted deployment was performed.
 
 ## Install and permissions

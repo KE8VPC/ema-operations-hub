@@ -1,9 +1,9 @@
 {
   "id": "hazmat",
   "name": "HazMat",
-  "version": "0.1.1-preview",
+  "version": "0.2.0-preview",
   "type": "module",
-  "description": "Chemical reference lookup and reviewed MARPLOT map-file exchange, with official external resources clearly identified.",
+  "description": "Local chemical reference lookup, EPA List of Lists with fixed provenance, online identity resources and reviewed MARPLOT file exchange.",
   "minimum_core_version": "1.3.55",
   "namespace": "Modules\\Hazmat\\",
   "dependencies": [],
