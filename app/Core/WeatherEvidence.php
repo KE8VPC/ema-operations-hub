@@ -70,12 +70,14 @@ final class WeatherEvidence
  private static function renderForecast(?array $forecast):void
  {
   if(!$forecast)return;
-  echo '<section class="report-forecast border-top pt-3 mt-3"><h4 class="h5 print-keep-next">Forecast — not observed conditions</h4>';
+  echo '<section class="report-forecast border-top pt-3 mt-3"><div class="forecast-intro"><h4 class="h5 print-keep-next">Forecast — not observed conditions</h4>';
   echo '<p>'.View::e($forecast['source']??'Forecast source not recorded').'<br>'.View::e($forecast['source_url']??'').'</p>';
   echo '<p>Issued (UTC): '.View::e($forecast['issued_at_utc']??'Not recorded').' | Retrieved (UTC): '.View::e($forecast['fetched_at_utc']??'Not recorded').'<br>Location: '.View::e(($forecast['latitude']??'Unknown').', '.($forecast['longitude']??'Unknown')).'</p>';
   if(!empty($forecast['stale_at_capture']))echo '<p class="alert alert-warning">This forecast was more than six hours old when the snapshot was captured.</p>';
-  echo '<div class="print-table-flow table-responsive"><table class="table table-sm"><thead><tr><th>Forecast valid time (UTC)</th><th>Wind speed (provider value)</th><th>Wind from (provider value)</th></tr></thead><tbody>';
-  foreach($forecast['periods']??[] as $period)echo '<tr><td>'.View::e($period['startTime']??'Not recorded').'</td><td>'.View::e($period['windSpeed']??'Unknown').'</td><td>'.View::e($period['windDirection']??'Unknown').'</td></tr>';
+  if(!empty($forecast['issue_time_unavailable']))echo '<p class="alert alert-warning">The forecast issue time could not establish freshness at capture. Review the saved valid times.</p>';
+  if(!empty($forecast['expired_at_capture']))echo '<p class="alert alert-warning">All saved forecast periods had ended before this snapshot was captured.</p>';
+  echo '</div><div class="print-table-flow table-responsive"><table class="table table-sm forecast-periods"><thead><tr><th>Forecast valid time (UTC)</th><th>Wind speed / from (provider values)</th><th>Temp.</th><th>Precip. chance</th><th>Conditions</th></tr></thead><tbody>';
+  foreach($forecast['periods']??[] as $period){$temperature=WeatherForecast::temperatureF($period);$chance=WeatherForecast::precipitationChance($period);echo '<tr><td>'.View::e($period['startTime']??'Not recorded').(!empty($period['endTime'])?'<br>to '.View::e($period['endTime']):'').'</td><td>'.View::e($period['windSpeed']??'Unknown').'<br>'.View::e($period['windDirection']??'Unknown').'</td><td>'.View::e($temperature===null?'Not recorded':$temperature.' °F').'</td><td>'.View::e($chance===null?'Not recorded':$chance.'%').'</td><td>'.View::e(trim((string)($period['shortForecast']??''))?:'Not recorded').'</td></tr>';}
   echo '</tbody></table></div><p class="small text-secondary">Frozen forecast guidance; these are not measured conditions.</p></section>';
  }
  public static function render(array $rows):void

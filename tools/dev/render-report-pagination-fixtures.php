@@ -17,7 +17,7 @@ namespace {
     define('ROOT_PATH',dirname(__DIR__,2));
     require ROOT_PATH.'/app/Core/HttpException.php';
     require ROOT_PATH.'/app/Core/View.php';
-    require ROOT_PATH.'/app/Core/WeatherEvidence.php';
+    require ROOT_PATH.'/app/Core/WeatherEvidence.php';require ROOT_PATH.'/app/Core/WeatherForecast.php';
     require ROOT_PATH.'/app/Core/UtilityEvidence.php';
     require ROOT_PATH.'/app/Core/HazmatEvidence.php';
     require ROOT_PATH.'/modules/eoc-coordination/src/Core/SitrepDetails.php';
@@ -38,7 +38,7 @@ namespace {
     $graph='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220" role="img" aria-label="Synthetic station graph"><rect width="800" height="220" fill="#eef5fb"/><path d="M 20 180 L 180 80 L 350 130 L 550 40 L 780 100" fill="none" stroke="#164e72" stroke-width="4"/><text x="30" y="35" font-size="20">Synthetic station graph - mph</text></svg>';
     $snapshot=['id'=>1,'organization_id'=>1,'source_kind'=>'wind','title'=>'Synthetic saved weather evidence','captured_at'=>'2026-10-28 12:00:00','data'=>['facts'=>['Source'=>'Local synthetic fixture','Long identifier'=>$unbroken],'rows'=>[],'graphs'=>[$graph,$graph],'forecast'=>['source'=>'Synthetic forecast fixture','source_url'=>'https://example.invalid/','issued_at_utc'=>'2026-10-28 10:00:00','fetched_at_utc'=>'2026-10-28 11:00:00','stale_at_capture'=>false,'latitude'=>40,'longitude'=>-84,'periods'=>[]]]];
     for($i=1;$i<=65;$i++)$snapshot['data']['rows'][]=['Type'=>'Observed fixture','Location'=>'Fictional station '.$i,'Wind speed (mph)'=>'5','Gust (mph)'=>'Unknown','Wind FROM (degrees)'=>'180','Observed / valid (UTC)'=>'2026-10-28 12:00:00','Status'=>'Fixture'];
-    for($i=1;$i<=24;$i++)$snapshot['data']['forecast']['periods'][]=['startTime'=>'2026-10-28 '.str_pad((string)($i-1),2,'0',STR_PAD_LEFT).':00:00','windSpeed'=>'5 mph','windDirection'=>'S'];
+    for($i=1;$i<=24;$i++)$snapshot['data']['forecast']['periods'][]=['startTime'=>'2026-10-28 '.str_pad((string)($i-1),2,'0',STR_PAD_LEFT).':00:00','windSpeed'=>'5 mph','windDirection'=>'S','temperature'=>20,'temperatureUnit'=>'C','shortForecast'=>'Synthetic forecast condition '.$i,'probabilityOfPrecipitation'=>['value'=>$i===1?0:50,'unitCode'=>'wmoUnit:percent']];
     $render=static function(string $name,string $view,array $data)use($out):void{ob_start();\App\Core\View::render($view,$data,'print');file_put_contents($out.'/'.$name.'.html',ob_get_clean());};
     foreach([false,true] as $extended){
         $incident=$defaults('app/Views/incidents/report.php','incident')+$branding;
@@ -72,5 +72,18 @@ namespace {
     foreach(['immediate_hazards','utility_conditions','needs_referrals'] as $key)$assessment[$key]='Synthetic conditions only.';
     $photos=[];for($i=1;$i<=5;$i++)$photos[]=['id'=>$i,'caption'=>'Synthetic photo '.$i,'view_category'=>'exterior','captured_at'=>'2026-10-28 12:00:00','latitude'=>null,'longitude'=>null,'gps_accuracy_meters'=>null];
     $reviews=[];ob_start();\App\Core\View::renderModule('damage-assessment','report',compact('assessment','photos','reviews'),'print');file_put_contents($out.'/damage-long.html',ob_get_clean());
-    echo "9 synthetic reports rendered through real templates and print layout; no private configuration, provider or operational data loaded.\n";
+    $observed=$snapshot;unset($observed['data']['forecast']);$observed['title']='Observations only fixture';
+    ob_start();\App\Core\View::renderModule('weather','snapshot',['snapshot'=>$observed,'owner'=>$owner],'print');file_put_contents($out.'/weather-observed.html',ob_get_clean());
+    $forecastOnly=$snapshot;$forecastOnly['data']['rows']=[];$forecastOnly['data']['graphs']=[];$forecastOnly['title']='Forecast only fixture';
+    ob_start();\App\Core\View::renderModule('weather','snapshot',['snapshot'=>$forecastOnly,'owner'=>$owner],'print');file_put_contents($out.'/weather-forecast-only.html',ob_get_clean());
+    require ROOT_PATH.'/modules/hazmat/src/RegulatoryCatalog.php';
+    $catalog=new \Modules\Hazmat\RegulatoryCatalog(null,false);$reference=$catalog->export($catalog->find('0e2305a31195-355'));$copies=[];
+    for($i=1;$i<=4;$i++){
+        $payload=['format'=>'opshub-hazmat-evidence-v1','organization_id'=>1,'is_restricted'=>false,'target_type'=>'incident','target_id'=>1,'captured_by'=>1,'captured_by_name'=>'Fictional operator','captured_at_utc'=>'2026-10-30 12:00:00','context'=>'Reference '.$i.' '.str_repeat('ContextToken',40),'reference'=>$reference];
+        $json=json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+        $copies[]=['organization_id'=>1,'is_restricted'=>0,'target_type'=>'incident','target_id'=>1,'snapshot_json'=>$json,'snapshot_sha256'=>hash('sha256',$json)];
+    }
+    ob_start();echo '<h1>Synthetic HazMat pagination report</h1><p>Public catalog values with fictional capture metadata and context.</p>';\App\Core\HazmatEvidence::render($copies);$content=ob_get_clean();$data=[];
+    ob_start();require ROOT_PATH.'/app/Views/layouts/print.php';file_put_contents($out.'/hazmat-long.html',ob_get_clean());
+    echo "12 synthetic reports rendered through real templates and print layout; no private configuration, provider or operational data loaded.\n";
 }

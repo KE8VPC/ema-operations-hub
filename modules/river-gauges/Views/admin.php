@@ -2,7 +2,7 @@
 <?php use App\Core\{AgencyScope,Auth,Config,Csrf,Url,View}; ?>
 <h1>River gauge administration</h1><p>USGS water levels and streamflow, alongside clearly identified manual observations. Times use <?=View::e(Config::get('app.timezone','America/New_York'))?>.</p>
 <?php if(Auth::can('help-center.view')):?><p><a href="<?=Url::to('help?q='.rawurlencode('River gauges and manual water-level reports'))?>">Help with river gauges</a></p><?php endif;?>
-<p>Gauge height uses the gauge's measurement reference; it is not necessarily water depth. No flood forecasts or automatic alerts are generated.</p>
+<p>Gauge height uses the gauge's measurement reference; it is not necessarily water depth. Local monitoring thresholds and any enabled notification or incident actions are configured below. Provider readings do not declare an emergency.</p>
 <p><a href="<?=Url::to('river-gauges')?>">Back to river gauges</a></p>
 <?php if(Auth::isSystemAdmin()&&Auth::can('river_gauges.configure')): ?>
 <details class="card card-body mb-3"><summary>USGS connection and automatic checks</summary><form method="post" action="<?=Url::to('river-gauges/settings')?>" class="mt-3"><?=Csrf::field()?>

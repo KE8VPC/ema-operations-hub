@@ -36,7 +36,7 @@ namespace {
     final class TestRedirect extends RuntimeException {}
     require ROOT_PATH.'/app/Core/HttpException.php';require ROOT_PATH.'/app/Core/Csrf.php';require ROOT_PATH.'/app/Core/ConfigurationBackup.php';
     require ROOT_PATH.'/app/Core/HazmatEvidence.php';require ROOT_PATH.'/app/Core/ReportBranding.php';
-    require ROOT_PATH.'/app/Core/WeatherEvidence.php';require ROOT_PATH.'/app/Core/UtilityEvidence.php';
+    require ROOT_PATH.'/app/Core/WeatherEvidence.php';require ROOT_PATH.'/app/Core/WeatherForecast.php';require ROOT_PATH.'/app/Core/UtilityEvidence.php';
     require ROOT_PATH.'/modules/eoc-coordination/src/Core/SitrepDetails.php';class_alias(Modules\EocCoordination\Core\SitrepDetails::class,'App\Core\SitrepDetails');
     require ROOT_PATH.'/modules/hazmat/src/RegulatoryCatalog.php';require ROOT_PATH.'/modules/hazmat/src/EvidenceController.php';
     use App\Core\{AgencyModules,AgencyScope,Auth,Csrf,Database,HazmatEvidence,HttpException,ModuleRegistry,View};

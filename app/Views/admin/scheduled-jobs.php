@@ -6,7 +6,7 @@
 <div class="card shadow-sm mb-4">
     <div class="card-header fw-semibold">Registered jobs</div>
     <div class="card-body border-bottom small text-secondary">
-        Enabled permits a manual run. Automatic execution additionally requires hosting-provider cron, or enabled global pseudo-cron with visitor triggering allowed for that job. Enable Pager Audio, weather, and traffic jobs in their respective settings pages. The GIS importer can be controlled here.
+        Paused means the scheduled task is off, even though its module is available. Use Job settings to enable it. Enabled permits a manual run. Automatic execution additionally requires hosting-provider cron, or enabled global pseudo-cron with visitor triggering allowed for that job. Enable Pager Audio, weather, and traffic jobs in their respective settings pages. The GIS importer can be controlled here.
     </div>
     <div class="table-responsive"><table class="table align-middle mb-0">
         <thead><tr><th>Job</th><th>Interval</th><th>Last completed</th><th>Next due</th><th>Result</th><th>Actions</th></tr></thead>
@@ -17,13 +17,13 @@
             $directSettings=$job['job_key']==='gis_snapshot_step';
         ?><tr>
             <td><strong><?=View::e($job['display_name'])?></strong>
-                <span class="badge text-bg-<?=$jobEnabled?'success':'secondary'?>"><?=$jobEnabled?'Enabled':'Disabled'?></span>
+                <span class="badge text-bg-<?=$jobEnabled?'success':'secondary'?>"><?=$jobEnabled?'Enabled':'Paused'?></span>
                 <br><code><?=View::e($job['job_key'])?></code><?php if($pauseReason):?><div class="small text-secondary"><?=View::e($pauseReason)?></div><?php endif;?>
                 <div class="small text-secondary">Visitor triggering: <?=$job['allow_pseudo_cron']?'Allowed':'Off'?></div>
             </td>
             <td><?=View::e(round($job['interval_seconds']/60,1))?> min</td>
             <td><?=View::e($job['last_completed_at']?:'Never')?></td>
-            <td><?=View::e($jobEnabled?($job['next_run_at']?:'Due now'):'Not scheduled (disabled)')?></td>
+            <td><?=View::e($jobEnabled?($job['next_run_at']?:'Due now'):'Not scheduled (paused)')?></td>
             <td><?php if($pauseReason):?><span class="badge text-bg-secondary">Paused - module disabled or unavailable</span><div class="small text-secondary mt-1">No scheduled checks will run until the module is enabled and available.</div><?php if($job['last_result']):?><details class="small mt-2"><summary>Previous run result</summary><div><?=View::e($job['last_result'])?></div></details><?php endif;?><?php else:?><?=View::e($job['last_result']?:'No runs recorded')?><?php endif;?></td>
             <td>
                 <form method="post" action="<?=Url::to('admin/scheduled-jobs/run')?>">

@@ -23,14 +23,22 @@ for file in sorted(output.glob('*.pdf')):
         joined = '\n'.join(texts)
         # Preserve each PDF text object's flow when a wrapped table cell shares
         # the same baseline with neighboring columns.
-        compact = re.sub(r'\s+', '', '\n'.join(page.extract_text(use_text_flow=True) or '' for page in pdf.pages))
+        # A long context may legitimately continue across pages. Remove only
+        # generated margin-box text before checking its uninterrupted contents.
+        flow = '\n'.join(page.extract_text(use_text_flow=True) or '' for page in pdf.pages)
+        flow = re.sub(r'Generated \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \S+', '', flow)
+        flow = re.sub(r'Page \d+ of \d+', '', flow)
+        compact = re.sub(r'\s+', '', flow)
         for number, page in enumerate(pdf.pages, 1):
             visible = [c for c in page.chars if c['text'].strip()]
             check(all(c['x0'] >= 30 and c['x1'] <= page.width - 30
                       and c['top'] >= 20 and c['bottom'] <= page.height - 20
                       for c in visible), f'{file.name} page {number}: text outside page margins')
             content = re.sub(r'Generated \d{4}-\d{2}-\d{2}[^\n]*', '', texts[number - 1]).strip()
+            content = re.sub(r'Page \d+ of \d+', '', content).strip()
             check(len(content) > 30, f'{file.name} page {number}: blank/footer-only page')
+            check(f'Page{number}of{len(pdf.pages)}' in re.sub(r'\s+', '', texts[number - 1]),
+                  f'{file.name} page {number}: page counter missing or incorrect')
             for image in page.images:
                 check(image['x0'] >= 30 and image['x1'] <= page.width - 30
                       and image['top'] >= 25 and image['bottom'] <= page.height - 45,
@@ -62,19 +70,38 @@ for file in sorted(output.glob('*.pdf')):
             for n in range(1, 4):
                 check(f'Photo{n}.' in compact, file.name + f': saved photo {n} missing')
         if file.stem.startswith(('weather-long', 'sitrep-long')):
+            forecast_page = next(i for i, text in enumerate(texts) if 'not observed conditions' in text)
+            check('Syntheticforecastcondition1' in re.sub(r'\s+', '', texts[forecast_page]),
+                  file.name + ': forecast heading/provenance stranded before the first forecast row')
             for n in range(1, 66):
                 check(f'Fictionalstation{n}' in compact, file.name + f': saved weather row {n} missing')
             check('Forecast' in joined and 'not observed conditions' in joined,
                   file.name + ': forecast separation missing')
             for hour in range(24):
-                check(f'2026-10-28{hour:02}:00:005mphS' in compact,
+                check(f'2026-10-28{hour:02}:00:00' in compact,
                       file.name + f': forecast valid-time row {hour} missing')
+                check(f'Syntheticforecastcondition{hour+1}' in compact,
+                      file.name + f': forecast conditions {hour} missing')
+            check('68°F' in compact and '0%' in compact, file.name + ': forecast units or confirmed zero lost')
+        if file.stem.startswith('weather-observed'):
+            check('Forecast — not observed conditions' not in joined, file.name + ': excluded forecast leaked')
+            check('Fictionalstation65' in compact, file.name + ': observations lost')
+        if file.stem.startswith('weather-forecast-only'):
+            check('Fictionalstation' not in compact and 'Syntheticforecastcondition24' in compact,
+                  file.name + ': forecast-only evidence incomplete or mixed with observations')
+        if file.stem.startswith('hazmat-long'):
+            check(joined.count('HazMat source notes') == 1, file.name + ': repeated source appendix')
+            check('Workbookrow1994' in compact, file.name + ': final source note lost')
+            check(compact.count('ContextToken' * 40) == 4, file.name + ': reference contexts clipped')
+            check(compact.count('Saved evidence SHA-256:'.replace(' ', '')) == 4, file.name + ': reference provenance lost')
+            notes_page = next(i for i, text in enumerate(texts) if 'HazMat source notes' in text)
+            check(texts[notes_page].startswith('HazMat source notes'), file.name + ': notes did not start on a new page')
         if file.stem.startswith('damage-long'):
             photo_page = next(i for i, text in enumerate(texts) if 'Protected photos' in text)
             check(texts[photo_page].startswith('Protected photos'), file.name + ': photos need a new page')
             for n in range(1, 6):
                 check(f'Syntheticphoto{n}' in compact, file.name + f': protected photo caption {n} missing')
         results.append({'file': file.name, 'pages': len(pdf.pages)})
-check(len(results) == 18, 'Expected all nine reports in Letter and A4')
+check(len(results) == 24, 'Expected all twelve reports in Letter and A4')
 (output / 'pdf-results.json').write_text(json.dumps({'checks': checks, 'reports': results}, indent=2) + '\n')
-print(f'{checks} PDF content, margin, image, section-placement and pagination checks passed across 18 local fixtures.')
+print(f'{checks} PDF content, margin, image, section-placement and pagination checks passed across 24 local fixtures.')

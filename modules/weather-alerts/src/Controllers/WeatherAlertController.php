@@ -42,20 +42,16 @@ final class WeatherAlertController
 
     public function saveAgencyMonitoring():void
     {
-        if(!Auth::isSystemAdmin()||!\App\Core\SingleAgencyMode::enabled())throw new HttpException(403,'Inline agency monitoring settings are available only to the Site Administrator in a single-agency installation.');
-        Csrf::verify();$organizationId=\App\Core\SingleAgencyMode::organizationId();if($organizationId<1)throw new HttpException(409,'Create the installation’s agency before configuring alerts.');
-        if(!\App\Core\WeatherPreferences::ready())throw new HttpException(409,'Apply the Weather workspace update before configuring agency alerts.');
-        $state=strtoupper(trim((string)Request::input('state')));if($state!==''&&!preg_match('/^[A-Z]{2}$/D',$state))throw new HttpException(422,'Enter a two-letter state code.');
-        $checksEnabled=Request::input('checks_enabled')==='1';if($checksEnabled&&$state==='')throw new HttpException(422,'Enter a state before enabling automatic weather alert checks.');
-        $codes=\App\Core\WeatherPreferences::codes((string)Request::input('ugc'));foreach($codes as $code)if(substr($code,0,2)!==$state)throw new HttpException(422,'County and zone codes must match the selected state.');
-        $enabled=Request::input('enabled')==='1';if($enabled&&!\App\Core\AgencyModules::allows('weather',$organizationId))throw new HttpException(409,'Enable the Weather module for this agency before enabling Alerts.');$user=(int)Auth::realUser()['id'];$pdo=Database::connection();$pdo->beginTransaction();try{\App\Core\WeatherPreferences::save($organizationId,'alerts',['state'=>$state,'ugc'=>implode(',',$codes),'checks_enabled'=>$checksEnabled],$user);$pdo->prepare('INSERT INTO agency_module_preferences(organization_id,module_id,is_enabled,updated_by,updated_at) VALUES(?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE is_enabled=VALUES(is_enabled),updated_by=VALUES(updated_by),updated_at=NOW()')->execute([$organizationId,'weather-alerts',$enabled?1:0,$user]);$pdo->commit();}catch(\Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw$error;}
-        \App\Core\AgencyModules::reset();Audit::log('weather.agency_section_saved','organization',$organizationId,['section'=>'weather-alerts','inline_single_agency'=>true]);Session::flash('success','Agency Alerts settings saved.');Url::redirect('admin/weather-alerts');
+        if(!Auth::isSystemAdmin())throw new HttpException(403,'Administrator access required.');
+        Csrf::verify();
+        throw new HttpException(409,'Use Module administration, Weather, Alerts settings to save monitoring and automatic checks together.');
     }
 
     public function saveSettings():void
     {
         if(!Auth::isSystemAdmin())throw new HttpException(403,'Use Agency Weather settings for your monitoring choices. Shared provider settings belong to Site Administration.');
         Csrf::verify();
+        if(\App\Core\SingleAgencyMode::enabled())throw new HttpException(409,'Use Module administration, Weather, Alerts settings to save monitoring and automatic checks together.');
         $email=trim((string)Request::input('contact_email'));if(filter_var($email,FILTER_VALIDATE_EMAIL)===false||strlen($email)>190)throw new HttpException(422,'Enter a valid administrative contact email for the NWS request identifier.');
         $interval=filter_var(Request::input('interval_seconds'),FILTER_VALIDATE_INT);if($interval===false||$interval<120||$interval>3600)throw new HttpException(422,'Polling interval must be between 120 and 3,600 seconds.');
         $enabled=Request::input('enabled')==='1';$pseudo=Request::input('allow_pseudo_cron')==='1';$user=(int)Auth::user()['id'];

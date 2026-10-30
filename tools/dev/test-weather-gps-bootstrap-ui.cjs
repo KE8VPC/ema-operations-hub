@@ -79,9 +79,12 @@ const root = path.resolve(__dirname, '../..');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);checks++;
     await page.screenshot({path:path.join(root,`outputs/weather-gps-bootstrap-fixtures/gps-edit-${suffix}-${width}.png`),fullPage:true});
     await page.goto(`https://opshub.test${base}/wind-${suffix}.html`);await page.getByText('Save wind evidence for reports',{exact:true}).click();assert.equal(await page.locator('[name=include_forecast]').isChecked(),false);checks++;await page.locator('[name=include_forecast]').check();assert.equal(await page.locator('[name=include_forecast]').isChecked(),true);checks++;
+    await page.getByText('Hourly forecast — not observed conditions',{exact:true}).click();
+    for(const value of ['68 °F','0%','Cloudy']){assert.equal(await page.getByRole('cell',{name:value,exact:true}).count(),1);checks++;}
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);checks++;
     await page.screenshot({path:path.join(root,`outputs/weather-gps-bootstrap-fixtures/forecast-choice-${suffix}-${width}.png`),fullPage:true});
     await page.goto(`https://opshub.test${base}/forecast-report-${suffix}.html`);await page.getByRole('heading',{name:'Forecast — not observed conditions',exact:true}).waitFor();checks++;assert.match(await page.locator('.report-forecast').innerText(),/Issued \(UTC\).*Retrieved \(UTC\)/s);checks++;
+    for(const value of ['68 °F','0%','Cloudy']){assert.equal(await page.getByRole('cell',{name:value,exact:true}).count(),1);checks++;}
     await page.screenshot({path:path.join(root,`outputs/weather-gps-bootstrap-fixtures/forecast-report-${suffix}-${width}.png`),fullPage:true});
    }
    assert.deepEqual(errors,[]);checks++;await page.close();

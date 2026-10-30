@@ -14,4 +14,15 @@
     .report-photo-grid { margin: 0 !important; }
     .report-chart-panel { margin-top: 0; width: 100% !important; padding-left: 0; padding-right: 0; margin-bottom: .2in; break-inside: auto !important; page-break-inside: auto !important; }
 }
+@media print {
+    .report-header { break-inside: avoid; page-break-inside: avoid; }
+    .forecast-intro { break-inside: avoid; page-break-inside: avoid; break-after: avoid; page-break-after: avoid; }
+    .forecast-periods th:first-child { width: 25%; }
+    .forecast-periods th:nth-child(2) { width: 15%; }
+    .forecast-periods th:nth-child(3), .forecast-periods th:nth-child(4) { width: 13%; }
+    @page {
+        @bottom-left { width: 80%; overflow-wrap: anywhere; }
+        @bottom-right { content: 'Page ' counter(page) ' of ' counter(pages); font: 9pt Arial, sans-serif; color: #6c757d; }
+    }
+}
 </style></head><body><?php if(\App\Core\AgencyPreview::active()):?><aside class="no-print alert alert-warning"><strong>Agency access mode</strong><form method="post" action="<?=\App\Core\Url::to('admin/agency-preview/stop')?>"><?=\App\Core\Csrf::field()?><button class="btn btn-dark">Return to Site Administrator</button></form></aside><?php endif;?><main class="container-fluid py-3"><?php if(!empty($reportBranding['report_header_text'])&&!str_contains($content,View::e($reportBranding['report_header_text']))):?><div class="report-header"><?=View::e($reportBranding['report_header_text'])?></div><?php endif;?><?=$content?></main><footer class="container-fluid pb-3 small text-secondary report-generated-at"><?php if(!empty($reportBranding['report_footer_text'])&&!str_contains($content,View::e($reportBranding['report_footer_text']))):?><div><?=View::e($reportBranding['report_footer_text'])?></div><?php endif;?><?=View::e($generatedAt)?></footer></body></html>

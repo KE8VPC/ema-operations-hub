@@ -103,7 +103,17 @@ final class Client
   $p=$data['properties']??[];$issued=self::timestamp($p['updateTime']??$p['updated']??null);if($issued->getTimestamp()>time()+300)throw new \RuntimeException('NWS forecast issue time is in the future.');$periods=[];
   foreach(array_slice($p['periods']??[],0,24) as $r){$time=self::timestamp($r['startTime']??null);if($time->getTimestamp()<time()-3600)continue;
    foreach(['windSpeed','windDirection'] as $field)if(isset($r[$field])&&!is_string($r[$field]))throw new \RuntimeException('Unsupported forecast wind format.');
-   $periods[]=['startTime'=>$time->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),'windSpeed'=>mb_substr((string)($r['windSpeed']??'Unknown'),0,80),'windDirection'=>mb_substr((string)($r['windDirection']??'Unknown'),0,20)];
+   $period=['startTime'=>$time->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),'windSpeed'=>mb_substr((string)($r['windSpeed']??'Unknown'),0,80),'windDirection'=>mb_substr((string)($r['windDirection']??'Unknown'),0,20)];
+   if(isset($r['endTime'])){$end=self::timestamp($r['endTime']);if($end<=$time)throw new \RuntimeException('NWS forecast end time must follow its start.');$period['endTime']=$end->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');}
+   // Keep optional provider values, including null, distinct from confirmed zero.
+   if(array_key_exists('temperature',$r)){
+    if(is_array($r['temperature']))$period['temperature']=array_intersect_key($r['temperature'],array_flip(['value','unitCode']));
+    elseif($r['temperature']===null||is_int($r['temperature'])||is_float($r['temperature']))$period['temperature']=$r['temperature'];
+   }
+   if(in_array($r['temperatureUnit']??null,['C','F'],true))$period['temperatureUnit']=$r['temperatureUnit'];
+   if(isset($r['shortForecast'])&&is_string($r['shortForecast']))$period['shortForecast']=mb_substr($r['shortForecast'],0,500);
+   if(is_array($r['probabilityOfPrecipitation']??null))$period['probabilityOfPrecipitation']=array_intersect_key($r['probabilityOfPrecipitation'],array_flip(['value','unitCode']));
+   $periods[]=$period;
   }
   if(!$periods)throw new \RuntimeException('NWS forecast periods are unavailable.');
   return ['issued_at_utc'=>$issued->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),'periods'=>$periods];

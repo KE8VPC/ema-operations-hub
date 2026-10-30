@@ -17,7 +17,7 @@ final class Scheduler
             'wind_observation_poll'=>'agency-admin/weather/wind-conditions',
             'utility_outage_poll'=>'admin/utility-outages',
             'cocorahs_daily_poll'=>'agency-admin/weather/cocorahs',
-            'river_gauge_poll'=>'agency-admin/weather/river-gauges',
+            'river_gauge_poll'=>SingleAgencyMode::enabled()?'admin/river-gauges':'agency-admin/weather/river-gauges',
             'weather_alert_poll'=>'agency-admin/weather/alerts',
             'ohgo_traffic_poll'=>'admin/operational-map/ohgo',
             'active911_alert_poll'=>'admin/cad-intake',
