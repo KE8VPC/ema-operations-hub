@@ -11,3 +11,6 @@ public/assets/vendor/bootstrap-5.3.8/* -text
 # Immutable public HazMat reference files carry byte-exact catalog hashes.
 modules/hazmat/data/*.json -text
 modules/hazmat/data/*.sqlite -text
+
+# Preserve pinned upstream WebAuthn bytes and integrity manifest.
+app/Libraries/WebAuthn/** -text

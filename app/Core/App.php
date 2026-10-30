@@ -30,17 +30,18 @@ final class App
         // A successful password check with 2FA enabled creates a pending
         // challenge before user_id is registered. Keep that session in the
         // challenge flow; otherwise navigation could bypass verification.
-        if (TwoFactor::pending() && !in_array($path, ['/two-factor/challenge', '/two-factor/cancel', '/logout'], true)) {
+        if (TwoFactor::pending() && !in_array($path, ['/two-factor/challenge', '/two-factor/cancel', '/logout', '/passkeys/authenticate/options', '/passkeys/authenticate/finish'], true)) {
             Url::redirect('two-factor/challenge');
         }
         if(Auth::check()&&!empty(Auth::realUser()['must_change_password'])&&!in_array($path,['/account/password','/logout'],true))Url::redirect('account/password');
+        if(Auth::check())Passkeys::guardSession(Auth::realUser());
         // A required policy must gate every application route until enrollment
         // is complete. Do not let the grace-deadline calculation or navigation
         // away from Account Security create an unenrolled access path.
-        if (Auth::check() && TwoFactor::enrollmentRequired(Auth::realUser()) && !in_array($path, ['/account/two-factor/setup', '/account/two-factor/enable', '/account/security', '/account/password', '/logout'], true)) {
-            Url::redirect('account/two-factor/setup');
+        if (Auth::check() && TwoFactor::enrollmentRequired(Auth::realUser()) && !in_array($path, ['/account/two-factor/setup', '/account/two-factor/enable', '/account/security', '/account/password', '/logout', '/account/passkeys/options', '/account/passkeys/register'], true)) {
+            Url::redirect('account/security');
         }
-        if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/account/password','/logout'],true))Url::redirect('account/two-factor/setup');
+        if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/account/security','/account/password','/logout','/account/passkeys/options','/account/passkeys/register'],true))Url::redirect('account/security');
         InstallationBoundary::guard($path);
         if(Auth::check()&&Auth::isSystemAdmin()&&SingleAgencyMode::organizationId()===0&&!str_starts_with($path,'/account')&&!str_starts_with($path,'/two-factor')&&!str_starts_with($path,'/admin/installation-agency')&&!in_array($path,['/logout','/health','/admin/updates','/admin/updates/apply'],true)&&(int)Database::connection()->query('SELECT COUNT(*) FROM organizations')->fetchColumn()>0)Url::redirect('admin/installation-agency');
         $routes = [
@@ -72,6 +73,11 @@ final class App
             'GET /accept-invitation' => [EmailController::class,'acceptInvite'], 'POST /accept-invitation' => [EmailController::class,'activateInvite'], 'GET /verify-email' => [EmailController::class,'verify'],
             'GET /two-factor/challenge' => [TwoFactorController::class,'challenge'], 'POST /two-factor/challenge' => [TwoFactorController::class,'verify'], 'POST /two-factor/cancel' => [TwoFactorController::class,'cancel'],
             'GET /account/password' => [AccountController::class,'password'], 'POST /account/password' => [AccountController::class,'updatePassword'],
+            'POST /passkeys/authenticate/options' => [\App\Controllers\PasskeyController::class,'authenticationOptions'],
+            'POST /passkeys/authenticate/finish' => [\App\Controllers\PasskeyController::class,'authenticate'],
+            'POST /account/passkeys/options' => [\App\Controllers\PasskeyController::class,'registrationOptions'],
+            'POST /account/passkeys/register' => [\App\Controllers\PasskeyController::class,'register'],
+            'POST /account/passkeys/revoke' => [\App\Controllers\PasskeyController::class,'revoke'],
             'GET /account/security' => [TwoFactorController::class,'security'], 'GET /account/two-factor/setup' => [TwoFactorController::class,'setup'], 'POST /account/two-factor/enable' => [TwoFactorController::class,'enable'],
             'GET /account/email' => [EmailController::class,'account'], 'POST /account/email/preferences' => [EmailController::class,'savePreferences'], 'POST /account/email/verify' => [EmailController::class,'sendVerification'],
             'GET /admin/appearance' => [\App\Controllers\AppearanceController::class,'site'], 'POST /admin/appearance' => [\App\Controllers\AppearanceController::class,'saveSite'],

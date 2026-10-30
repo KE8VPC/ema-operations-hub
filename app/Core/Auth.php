@@ -20,7 +20,7 @@ final class Auth
   try{
    $q=$pdo->prepare('SELECT * FROM users WHERE id=? FOR UPDATE');$q->execute([$verified['id']]);$current=$q->fetch();
    if(!$current||!$current['is_active']||($current['locked_until']&&strtotime($current['locked_until'])>time())||!hash_equals((string)$verified['password_hash'],(string)$current['password_hash'])||strcasecmp((string)$verified['email'],(string)$current['email'])!==0){$pdo->rollBack();return false;}
-   $user=array_replace($verified,$current);$twoFactor=!empty($user['two_factor_enabled']);
+   $user=array_replace($verified,$current);$twoFactor=!empty($user['two_factor_enabled'])||Passkeys::hasForUser((int)$user['id']);
    if($twoFactor){$sessionChanged=true;TwoFactor::begin($user);}
    else{
     $sessionChanged=true;session_regenerate_id(true);Session::forget('user_id');
@@ -40,6 +40,15 @@ final class Auth
    $window=date('YmdHi',time()-(time()%900));
    EmailManager::queue((int)$user['id'],(string)$user['email'],(string)$user['name'],'Sign-in attempt blocked','A password sign-in attempt for your OPSHUB account was not accepted. If this was not you, change your password and contact your organization administrator.','<p>A password sign-in attempt for your OPSHUB account was not accepted.</p><p>If this was not you, change your password and contact your organization administrator.</p>','failed_sign_in','failed-sign-in-'.(int)$user['id'].'-'.$window);
   }catch(\Throwable $e){ErrorHandler::log($e,'failed-sign-in-email');}
+ }
+ /** Called by Passkeys only after signature verification under its user/credential locks. */
+ public static function completePasskeySession(array $user,int $credentialId):void
+ {
+  if(!Database::connection()->inTransaction())throw new \LogicException('Passkey completion requires the authentication transaction.');
+  session_regenerate_id(true);Session::forget('user_id');
+  if(!SessionRegistry::register((int)$user['id']))throw new HttpException(503,'A secure session could not be created. Please try again.');
+  foreach(['two_factor_pending','two_factor_verified','passkey_ceremony','two_factor_enrollment_secret','mfa_verified'] as $key)Session::forget($key);
+  Session::put('user_id',(int)$user['id']);Passkeys::markVerified($user,$credentialId);self::refresh();
  }
  public static function realUser():?array
  {

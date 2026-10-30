@@ -9,6 +9,7 @@ namespace App\Core {
  final class Session {public static array $data=[];public static function put(string $k,mixed $v):void{self::$data[$k]=$v;}public static function forget(string $k):void{unset(self::$data[$k]);}}
  final class SessionRegistry {public static function register(int $id):bool{return true;}}
  final class TwoFactor {public static int $begun=0;public static function begin(array $user):void{self::$begun++;}}
+ final class Passkeys {public static function hasForUser(int $userId):bool{return false;}}
 }
 namespace {
  use App\Core\{Auth,Database};require dirname(__DIR__,2).'/app/Core/Auth.php';

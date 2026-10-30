@@ -6,7 +6,7 @@ namespace App\Core;
 final class BackupVault
 {
     public const MAX_BYTES=536870912;
-    private const PRIVATE_TABLES=['app_settings','core_backups','audit_logs','audit_log','email_queue','email_tokens','user_sessions','sessions','two_factor_recovery_codes','email_notification_preferences','roles','permissions','user_roles','role_permissions','scheduled_jobs','scheduled_job_runs','schema_migrations','module_migrations','modules','event_outbox'];
+    private const PRIVATE_TABLES=['passkey_users','passkey_credentials','passkey_attempts','app_settings','core_backups','audit_logs','audit_log','email_queue','email_tokens','user_sessions','sessions','two_factor_recovery_codes','email_notification_preferences','roles','permissions','user_roles','role_permissions','scheduled_jobs','scheduled_job_runs','schema_migrations','module_migrations','modules','event_outbox'];
     private const SECRET_COLUMNS=['password_hash','two_factor_secret','two_factor_enabled','two_factor_confirmed_at','encrypted_refresh_token','encrypted_access_token','encrypted_client_secret','refresh_token','access_token','client_secret','api_key','token_hash','code_hash','encrypted_credentials','credentials_json'];
 
     public static function directory():string

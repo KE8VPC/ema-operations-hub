@@ -1,0 +1,26 @@
+{
+  "name": "lbuchs/webauthn",
+  "version": "2.2.0",
+  "commit": "20adb4a240c3997bd8cac7dc4dde38ab0bea0ed1",
+  "license": "MIT",
+  "source_url": "https://codeload.github.com/lbuchs/WebAuthn/zip/20adb4a240c3997bd8cac7dc4dde38ab0bea0ed1",
+  "archive_sha256": "b8990b7c7925daf03aab23cc6ed2e865eadb0ee393e0b6257318c5f25aa5302c",
+  "files": {
+    "LICENSE": "2b0936c64a2f78bae10ac2f88361cd7e638fe5f3364ea5e9e633f6945bfd5ecc",
+    "composer.json": "8d2bd510f30712141a201333e6170ef4a1dc389d41ea3106049b66c9747ea9b5",
+    "src/Attestation/AttestationObject.php": "1dd9541e45c5d07cdac8a118b5eed7aec6d3d1d2f4442beae9d8701d5556d1d6",
+    "src/Attestation/AuthenticatorData.php": "4539fc9eab08ec38835b332c0afbd09832985c57a421043d12d92bc42e66762d",
+    "src/Attestation/Format/AndroidKey.php": "36b7120a882994914738d7520e2a99d8881c28e5db7ff416395f6dff8d186348",
+    "src/Attestation/Format/AndroidSafetyNet.php": "b469688d02a9af095dce47d22d6560fad583742e03cf7c3f639eed745ff51958",
+    "src/Attestation/Format/Apple.php": "2a3e7a26bf057c0488cbcdf9fa2ae047042a44c0d06eeccd3ebd9eeb32cc44f5",
+    "src/Attestation/Format/FormatBase.php": "426b68c571fbdbc880dc5eea85e61b37738293c6fd49aaa363ed0f1e0f495301",
+    "src/Attestation/Format/None.php": "c1db089954f2450f632b07f95491549ef50112f8cc822d21f72ee49ac1bc4771",
+    "src/Attestation/Format/Packed.php": "42b8740014e9846de50801a476b66c7b65fae4b1844c7e714650ef32e204bb76",
+    "src/Attestation/Format/Tpm.php": "3cfeba175dc6c88e6891a33bfbe8bcb5b5e357f3337439c91a51630402245a4a",
+    "src/Attestation/Format/U2f.php": "595aec3dd2e8985d6a01226a17cba8952881342ce52f99df486c96ac600a96a6",
+    "src/Binary/ByteBuffer.php": "ffc0a9efec90b9744cb2c7e91653b3c57c4bda75fee48cd2c3b4a44583eb227a",
+    "src/CBOR/CborDecoder.php": "3c4d302ce63b76c80350318cfa664db3d0b28fabff73a4560f009ec1ad6acb1f",
+    "src/WebAuthn.php": "6676f1bbdd8daf0b99a57ebd9855c92d36ddf99494106a4e35e5664e6ceb7c75",
+    "src/WebAuthnException.php": "9564ae6ae79a0c201971b7c6f691c76e50a925076d1f4a5a7b0fcf5645bb442c"
+  }
+}

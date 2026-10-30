@@ -72,14 +72,15 @@ final class SessionRegistry
         }
     }
 
-    public static function revokeUser(int $userId, ?string $except = null): void
+    /** Strict mode lets credential changes roll back when session revocation fails. */
+    public static function revokeUser(int $userId, ?string $except = null, bool $strict = false): void
     {
         try {
             $sql = 'UPDATE app_sessions SET revoked_at=NOW() WHERE user_id=? AND revoked_at IS NULL' . ($except ? ' AND session_id<>?' : '');
             $arguments = [$userId];
             if ($except) $arguments[] = $except;
             Database::connection()->prepare($sql)->execute($arguments);
-        } catch (\Throwable $error) { ErrorHandler::log($error, 'sessions'); }
+        } catch (\Throwable $error) { ErrorHandler::log($error, 'sessions'); if ($strict) throw $error; }
     }
 
     public static function revokeCurrent(): void

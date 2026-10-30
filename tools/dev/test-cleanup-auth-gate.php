@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Core {
     class Config {public static function load():void{}public static function installed():bool{return true;}}
     class Settings {public static function get($key,$default=''){return str_contains($GLOBALS['cleanupCase'],'policy')&&$key==='security.2fa.system_admin'?'required':$default;}}
+    class Passkeys {public static function verifiedFor(array $user):bool{return false;}}
     class Auth {public static function realUser():array{return ['id'=>7,'role_name'=>'System Administrator','two_factor_enabled'=>str_contains($GLOBALS['cleanupCase'],'enabled')?1:0,'two_factor_required'=>str_contains($GLOBALS['cleanupCase'],'individual')?1:0,'must_change_password'=>str_contains($GLOBALS['cleanupCase'],'password')?1:0];}public static function isSystemAdmin($id=null):bool{return true;}}
     class Session {public static function start():void{}public static function get($key,$default=null){return $key==='two_factor_pending'&&str_contains($GLOBALS['cleanupCase'],'pending')?['expires'=>time()+120]:$default;}public static function forget($key):void{}}
     class Redirect extends \RuntimeException{}

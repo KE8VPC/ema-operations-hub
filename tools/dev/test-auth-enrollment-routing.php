@@ -10,6 +10,7 @@ namespace App\Core {
     class Settings {public static string $policy='optional';public static function get($key,$default=''){return $key==='security.2fa.system_admin'?self::$policy:$default;}}
     class AgencyPreview {public static function guard($path):void{}}
     class AgencyWorkspace {public static function guard($path):void{}}
+    class Passkeys {public static bool $verified=false;public static function verifiedFor(array $user):bool{return self::$verified;}public static function guardSession(array $user):void{}}
     class GatesPassed extends \RuntimeException{}
     class ModuleRegistry {public static function boot():void{}public static function routes($routes):never{throw new GatesPassed();}}
     class Redirect extends \RuntimeException{}
@@ -23,10 +24,14 @@ namespace {
         Settings::$policy=$policy;Auth::$user=['id'=>7,'role_name'=>'System Administrator','two_factor_enabled'=>0,'two_factor_required'=>$individual,'two_factor_deadline'=>'2020-01-01','must_change_password'=>1];
         $run('/dashboard','account/password');$run('/account/two-factor/setup','account/password');$run('/account/password','pass');
         Auth::$user['must_change_password']=0;
-        $run('/dashboard',$policy==='required'||$individual?'account/two-factor/setup':'pass');$run('/account/two-factor/setup','pass');
+        $run('/dashboard',$policy==='required'||$individual?'account/security':'pass');$run('/account/two-factor/setup','pass');
         Auth::$user['two_factor_enabled']=1;$run('/dashboard','pass');
     }}
     Session::$state=['two_factor_pending'=>['expires'=>time()+120]];$run('/account/password','two-factor/challenge');$run('/account/two-factor/setup','two-factor/challenge');
+    $run('/passkeys/authenticate/options','pass');$run('/passkeys/authenticate/finish','pass');
+    Session::$state=[];Auth::$user['two_factor_enabled']=0;Auth::$user['two_factor_required']=1;
+    $run('/account/security','pass');$run('/account/passkeys/options','pass');$run('/account/passkeys/register','pass');
+    \App\Core\Passkeys::$verified=true;$run('/dashboard','pass');\App\Core\Passkeys::$verified=false;
     Session::$state=[];\App\Core\Database::$pdo=new PDO('sqlite::memory:');\App\Core\Database::$pdo->exec('CREATE TABLE organizations(id INT);INSERT INTO organizations VALUES(1),(2)');Auth::$site=true;Auth::$user['must_change_password']=0;Auth::$user['two_factor_enabled']=1;
     $run('/dashboard','admin/installation-agency');
     foreach(['/account/password','/account/security','/account/two-factor/setup','/two-factor/challenge','/admin/updates','/admin/installation-agency'] as $allowed)$run($allowed,'pass');

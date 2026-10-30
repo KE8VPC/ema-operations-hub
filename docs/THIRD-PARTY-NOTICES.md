@@ -26,3 +26,9 @@ When changing library versions or adding dependencies, retrieve the correspondin
 TinyMCE Community 8.9.3 (email template editor): Copyright Ephox Corporation DBA Tiny Technologies, Inc.; GPL-2.0-or-later. Bundled license, upstream notices and unminified source are in `public/assets/vendor/tinymce/`. Upstream: https://github.com/tinymce/tinymce/tree/8.9.3 . See `docs/EMAIL-TEMPLATE-EDITOR.md` for integration and distribution details.
 
 The Software license notices section includes TinyMCE's component notice, the full GNU GPL v2 text and TinyMCE's upstream dependency inventory (DOMPurify, PrismJS and Prism Themes). Bootstrap's notice now matches version 5.3.8. The reviewed direct runtime libraries contain no other declared GPL-family component; this does not cover arbitrary future plugins, external source content or server runtime software. Review newly added dependencies and refresh this section with each dependency change.
+
+## lbuchs/WebAuthn 2.2.0
+
+The server-side WebAuthn verifier is bundled under `app/Libraries/WebAuthn/`, pinned to upstream commit `20adb4a240c3997bd8cac7dc4dde38ab0bea0ed1`. It is MIT licensed; the original LICENSE and source copyright notices (including the derived ByteBuffer notice) are retained. The dependency manifest records its archive and individual file SHA-256 values. Only upstream source, license and package metadata are bundled; its demonstration endpoints are excluded.
+
+Source: https://github.com/lbuchs/WebAuthn/tree/20adb4a240c3997bd8cac7dc4dde38ab0bea0ed1
