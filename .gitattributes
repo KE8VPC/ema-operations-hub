@@ -14,3 +14,5 @@ modules/hazmat/data/*.sqlite -text
 
 # Preserve pinned upstream WebAuthn bytes and integrity manifest.
 app/Libraries/WebAuthn/** -text
+# Upstream formatting is retained so its integrity hashes remain reproducible.
+app/Libraries/WebAuthn/src/** -whitespace
