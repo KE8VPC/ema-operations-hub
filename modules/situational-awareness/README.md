@@ -1,5 +1,15 @@
 # Situational Awareness Dashboard
 
+## Compact TV display
+
+Dashboard tiles default to compact spacing, with smaller headers, counters, gaps and padding. The wallboard uses the dashboard name in its status bar and offers **Compact tiles** and **Fit screen** view controls. The normal dashboard also offers compact spacing. Choices are remembered in this browser separately for each dashboard and portal/wallboard view; they do not change shared dashboard configuration or another operator's display.
+
+Fit screen uses the configured column count (1–6) and available viewport height to size all rows. It recalculates after browser resizing or entering browser full screen. Compact rows have a 144 CSS-pixel readability floor; comfortable rows use 208 pixels. Dashboards exceeding that capacity remain scrollable and show **More tiles below**. Phones keep a single scrolling column rather than forcing TV sizing. Select the column count in Dashboard settings; this update does not change existing profiles, ordering or sources.
+
+Repeated helper prose and duplicate headings are reduced. Compact wallboard tiles show detail links when enlarged; the normal dashboard retains those links. Source attribution, scopes, time information and stale/unavailable/restricted warnings remain. Long tile content scrolls internally. Enlarge and Escape-to-return still work, and provider rotation/refresh rules are unchanged.
+
+Local validation: `node tools/dev/test-dashboard-display.cjs` runs 78 presentation checks with actual PHP templates, synthetic service/data fixtures and isolated Chrome. It covers 12 tiles in 3 columns and 24 tiles in 6 columns at 1920×1080, 4K, 1366-pixel desktop, tablet and phone layouts, enlargement, view-preference persistence, denied local storage, overflow and resize-after-scroll handling. These checks do not prove readability at a particular TV viewing distance, hosted/provider behavior or a live dashboard's data. No schema migration is required.
+
 Version 0.4.1-alpha builds on the MySQL-backed dashboard profiles, tiles, ordered HTTPS sources, independently configured refresh and rotation intervals, audited administration, activation controls, safe source-type rendering, and authenticated portal and wallboard routes. Authorized administrators can permanently delete an individual source after an explicit confirmation; the deletion retains its identifying metadata in the audit log and does not remove the parent tile or dashboard. Source freshness is calculated inside MySQL so PHP and database timezone differences cannot make a freshly tested source appear stale.
 
 Source reliability controls add an optional exact/wildcard approved-domain policy, a configurable stale threshold, administrator-initiated server-side tests, persisted check status and response metadata, and visible wallboard fallback links. Server-side tests pin the validated public IPv4 destination for the request, reject local/private/reserved destinations, do not follow redirects, enforce TLS certificate verification, and never send application credentials. Browser load failures also expose a visible unavailable state instead of leaving a silent broken tile.

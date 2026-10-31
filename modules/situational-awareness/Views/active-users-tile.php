@@ -4,8 +4,8 @@ $metrics=$tile['internal_data']??\Modules\SituationalAwareness\OperationalMetric
 ?>
 <div class="saw-metrics" data-active-users data-metrics-url="<?=View::e(Url::to('situational-awareness/active-users?tile='.(int)$tile['id']))?>">
  <div class="saw-metrics-heading"><strong data-metric-scope><?=View::e($metrics['scope'])?></strong><span>Active within <span data-active-minutes><?=(int)$metrics['minutes']?></span> minutes</span></div>
- <div class="saw-active-total" data-active-count><?=$available?(int)$metrics['count']:'—'?></div><strong>Currently active users</strong>
+ <div class="saw-active-total" data-active-count><?=$available?(int)$metrics['count']:'—'?></div>
  <ul class="saw-active-list" data-active-list><?php if($available&&$metrics['names_visible']):?><?php foreach($metrics['users'] as $user):?><li><?=View::e($user['name'])?></li><?php endforeach;?><?php endif;?></ul>
- <p class="saw-weather-message" data-metric-message><?=View::e($available?($metrics['names_visible']?'Up to five most recently active names shown.':'Count only · User names require authorized user administration.'):(ucfirst($metrics['state']).' · Active-user count not available'))?></p>
- <?php if($available&&$metrics['names_visible']):?><a class="saw-weather-link" data-metric-link href="<?=Url::to('admin/users')?>">Open user administration</a><?php endif;?>
+ <p class="saw-weather-message" data-metric-message><?=View::e($available?($metrics['names_visible']?'Recent names · Up to 5.':'Count only · Names restricted.'):(ucfirst($metrics['state']).' · Active-user count not available'))?></p>
+ <?php if($available&&$metrics['names_visible']):?><a class="saw-weather-link saw-tile-detail-link" data-metric-link href="<?=Url::to('admin/users')?>">Open user administration</a><?php endif;?>
 </div>

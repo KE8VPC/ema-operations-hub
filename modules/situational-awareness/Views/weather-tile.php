@@ -11,5 +11,5 @@ $color=$state==='active'?(in_array($data['highest_severity'],['Extreme','Severe'
  <?php if($data['alerts']):?><div class="saw-weather-list">
   <?php foreach($data['alerts'] as $alert):?><div class="saw-weather-alert"><strong><?=View::e($alert['event_name'])?></strong><span><?=View::e($alert['headline']?:$alert['area_description'])?></span></div><?php endforeach;?>
  </div><?php endif;?>
- <?php if($data['can_open']):?><a class="saw-weather-link" href="<?=Url::to('weather-alerts')?>">Open Weather &amp; Alerts</a><?php endif;?>
+ <?php if($data['can_open']):?><a class="saw-weather-link saw-tile-detail-link" href="<?=Url::to('weather-alerts')?>">Open Weather &amp; Alerts</a><?php endif;?>
 </div>
