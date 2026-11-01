@@ -1,4 +1,5 @@
 <?php use App\Core\{Auth,ModuleRegistry,Url,View};?>
 <h1>Weather</h1><p>Monitoring configured for this installation. Provider observations remain separate from locally issued actions.</p>
 <div class="row g-3"><?php foreach(['wind-conditions'=>['Wind and conditions','weather/wind','wind.view'],'weather-alerts'=>['Alerts','weather-alerts','weather_alerts.view'],'river-gauges'=>['River gauges','river-gauges','river_gauges.view'],'cocorahs'=>['CoCoRaHS','weather/cocorahs','cocorahs.view']] as $id=>[$label,$path,$permission]):if(!isset(ModuleRegistry::available()[$id])||!Auth::can($permission))continue;?><div class="col-md-4"><a class="card card-body h-100" href="<?=Url::to($path)?>"><h2 class="h4"><?=View::e($label)?></h2><span>Open monitoring</span></a></div><?php endforeach;?></div>
+<div class="row g-3 mt-1"><div class="col-md-4"><a class="card card-body h-100" href="<?=Url::to('weather/radar')?>"><h2 class="h4">Radar</h2><span>Open radar sources</span></a></div></div>
 <div class="d-flex flex-wrap gap-2 mt-3"><a class="btn btn-outline-primary" href="<?=Url::to('weather/snapshots')?>">Saved snapshots</a></div>

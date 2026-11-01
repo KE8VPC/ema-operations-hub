@@ -2,6 +2,9 @@
 use Modules\Weather\Controllers\WorkspaceController;
 use Modules\Weather\Controllers\EvidenceController;
 return [
+ ['GET','/weather/radar',\Modules\Weather\Controllers\RadarController::class,'index','weather.view'],
+ ['GET','/agency-admin/weather/radar',\Modules\Weather\Controllers\RadarController::class,'settings','agency_admin.manage'],
+ ['POST','/agency-admin/weather/radar',\Modules\Weather\Controllers\RadarController::class,'save','agency_admin.manage'],
  ['GET','/agency-admin/weather/wind-conditions',WorkspaceController::class,'windSettings','agency_admin.manage'],
  ['GET','/weather',WorkspaceController::class,'index','weather.view'],
  ['GET','/agency-admin/weather/alerts',WorkspaceController::class,'alertsSettings','agency_admin.manage'],
