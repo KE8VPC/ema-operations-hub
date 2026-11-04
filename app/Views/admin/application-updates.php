@@ -37,7 +37,7 @@
 <button class="btn btn-primary">Back up and install / resume</button></form>
 <?php if($run['phase']==='staged'):?><form method="post" action="<?=Url::to('admin/application-updates/cancel')?>" class="mt-2"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>"><button class="btn btn-outline-secondary">Cancel prepared update</button></form><?php endif;?>
 <?php elseif($canContinue&&in_array($run['phase'],['backup','copy','migrate','health'],true)):?>
-<form method="post" action="<?=Url::to('admin/application-updates/step')?>" data-application-update><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>"><button class="btn btn-primary">Continue update</button><p role="status" class="mt-2" data-update-status>Continuing approved update…</p></form>
+<form method="post" action="<?=Url::to('admin/application-updates/step')?>" data-application-update><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>"><button class="btn btn-primary">Resume update</button><p class="mt-2 mb-0"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" data-update-spinner hidden></span><span role="status" data-update-status>Continuing approved update…</span></p></form>
 <script src="<?=Url::to('public/assets/application-updates.js?v='.substr(hash_file('sha256',ROOT_PATH.'/public/assets/application-updates.js'),0,12))?>" defer></script>
 <?php endif;?></section>
 <?php endif;?>

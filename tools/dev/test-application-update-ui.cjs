@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'../..');const render=mode=>execFileSync('php'
 try{
  for(const width of [1366,768,390])for(const mode of ['unconfigured','setup','local','staged','recovery_required','complete']){
   const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/*',route=>{const u=new URL(route.request().url());assert.equal(u.origin,'https://opshub.test');if(u.pathname.startsWith('/hub/public/assets/'))return route.fulfill({path:path.join(root,u.pathname.slice(5))});return route.fulfill({contentType:'text/html',body:render(mode)});});
+  await page.route('**/*',async route=>{const u=new URL(route.request().url());assert.equal(u.origin,'https://opshub.test');if(u.pathname.startsWith('/hub/public/assets/'))return route.fulfill({path:path.join(root,u.pathname.slice(5))});return route.fulfill({contentType:'text/html',body:render(mode)});});
   await page.goto('https://opshub.test/hub/admin/application-updates');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+mode+' '+width);
   check(await page.getByRole('heading',{name:'Application updates',exact:true}).isVisible(),'Update heading');
   check(await page.locator('script:not([src])').count()===0,'Release notes injected markup');
@@ -18,14 +18,17 @@ try{
   if(mode==='setup'){check(await page.getByRole('button',{name:'Prepare private update storage',exact:true}).isVisible(),'One-time storage setup');check(await page.getByLabel('Current password',{exact:true}).count()===0,'Setup uses administrator session');}
   check(errors.length===0,'Runtime errors');const out=path.join(root,'outputs/application-updater');fs.mkdirSync(out,{recursive:true});await page.screenshot({path:path.join(out,`${mode}-${width}.png`),fullPage:true});await page.close();
  }
- for(const failing of [false,true]){
-  const page=await browser.newPage();let requests=0,complete=false;
-  await page.route('**/*',route=>{const u=new URL(route.request().url());assert.equal(u.origin,'https://opshub.test');if(u.pathname.startsWith('/hub/public/assets/'))return route.fulfill({path:path.join(root,u.pathname.slice(5))});
-   if(u.pathname.endsWith('/step')){requests++;check(route.request().method()==='POST','Step method');check(route.request().postData().includes('_csrf'),'Step CSRF field');if(failing)return route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({error:'Injected migration uncertainty'})});const phase=['copy','migrate','health','complete'][Math.min(requests-1,3)];complete=phase==='complete';return route.fulfill({contentType:'application/json',body:JSON.stringify({phase,files:1,total:1,migrations:1})});}
-   return route.fulfill({contentType:'text/html',body:render(complete?'complete':'copy')});
+ for(const width of [1366,768,390])for(const failing of [false,true]){
+  const page=await browser.newPage({viewport:{width,height:900}});let requests=0,complete=false,documents=0,releaseFirst,firstRequested;
+  const heldFirst=new Promise(resolve=>{releaseFirst=resolve;});const firstSeen=new Promise(resolve=>{firstRequested=resolve;});
+  await page.route('**/*',async route=>{const u=new URL(route.request().url());assert.equal(u.origin,'https://opshub.test');if(u.pathname.startsWith('/hub/public/assets/'))return route.fulfill({path:path.join(root,u.pathname.slice(5))});
+   if(u.pathname.endsWith('/step')){requests++;check(route.request().method()==='POST','Step method');check(route.request().postData().includes('_csrf'),'Step CSRF field');if(requests===1){firstRequested();await heldFirst;}if(failing)return route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({error:'Injected migration uncertainty'})});const phase=['copy','migrate','health','complete'][Math.min(requests-1,3)];complete=phase==='complete';return route.fulfill({contentType:'application/json',body:JSON.stringify({phase,files:1,total:1,migrations:1})});}
+   documents++;return route.fulfill({contentType:'text/html',body:render(failing&&documents>1?'recovery_required':complete?'complete':'copy')});
   });
   await page.goto('https://opshub.test/hub/admin/application-updates');
-  if(failing){await page.getByRole('status').filter({hasText:'Injected migration uncertainty'}).waitFor();await page.waitForTimeout(800);check(requests===1,'Failed step was automatically retried');check(await page.getByRole('button',{name:'Continue update',exact:true}).isEnabled(),'Manual retry unavailable');}
+  await firstSeen;check(await page.getByRole('button',{name:'Resume update',exact:true}).isHidden(),'Running update hides redundant resume button');check(await page.locator('[data-update-spinner]').isVisible(),'Running progress indicator');check(await page.locator('[data-application-update]').getAttribute('aria-busy')==='true','Running update announced as busy');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Running layout '+width);
+  await page.locator('[data-application-update]').evaluate(form=>form.requestSubmit());check(requests===1,'Duplicate submit during an active request');releaseFirst();
+  if(failing){await page.getByRole('status').filter({hasText:'Injected migration uncertainty'}).waitFor();await page.waitForTimeout(800);check(requests===1,'Failed step was automatically retried');check(await page.getByRole('button',{name:'Review update status',exact:true}).isEnabled(),'Stopped update offers status review');check(await page.locator('[data-update-spinner]').isHidden(),'Stopped progress indicator hidden');await page.getByRole('button',{name:'Review update status',exact:true}).click();await page.getByText('Installation stopped.',{exact:false}).waitFor();check(requests===1,'Review must reload journal instead of blindly retrying uncertain step');}
   else{await page.getByText('File hashes, database updates and the sign-in page verified.',{exact:false}).waitFor();check(requests===4,'Sequential approved steps');}
   await page.close();
  }
