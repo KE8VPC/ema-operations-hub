@@ -1,5 +1,17 @@
 # OPSHUB — condensed progress and roadmap
 
+## Current development update — November 4, 2026
+
+The signed application updater, ePCR removal, and ZIP/device-location controls for Wind monitoring are implemented and committed. The combined update package through d0446b2 was provided; its upload has not been confirmed. The updater needs a separately configured trusted signing key/private folder and isolated hosted backup/install/recovery acceptance. Its bootstrap adds Core migration 115; ePCR retirement adds non-destructive Core migration 116. Wind location lookup needs no schema change. A read-only public lookup for ZIP 45895 succeeded; real device GPS and authenticated hosted use remain separate checks.
+
+Current Help instructions now reflect the combined single-agency administration, automatic-check controls, passkey fallback, signed-update approval and public road-closure permission. This is workflow documentation maintenance, not a new full security audit or a finalized changelog milestone.
+
+### Recorded TODO
+
+- **River Gauges:** remove the visible **Owning agency:** label. Preserve stored ownership, agency boundaries and access checks. Recorded on November 4, 2026; not implemented in this documentation pass.
+
+The older dated checkpoint and acceptance details below remain historical evidence; unconfirmed hosted gates remain open.
+
 ## Current checkpoint - October 28, 2026
 
 The permanent configured-agency boundary, manual participating-agency directory and incident records, retired local sharing/workspace endpoints, scoped polling/CAD and configuration/account exports, and optional installation-link preparation are implemented. Core migration 113 was applied by the operator, and the October 26 administrator workflow checks passed; legacy records are retained. Actual cross-install exchange is disabled and requires a separate implementation and acceptance pass. See [SINGLE-AGENCY-SYSTEM.md](SINGLE-AGENCY-SYSTEM.md) for upgrade and recovery boundaries.

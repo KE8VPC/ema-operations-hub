@@ -1,5 +1,12 @@
 <?php
 return [
+ ['title'=>'Application release updates and uploaded packages','permission'=>'modules.manage','steps'=>[
+  'Only the actual Site Administrator can install an application release. Open System, Updates, then Application release updates. An operator must first configure the trusted public signing key and private update folder; uploading the bootstrap does not enable update checks.',
+  'Check the configured release service, or place a publisher-signed release.zip in the installation updates folder and choose Inspect uploaded release.zip. Historical manual upload ZIPs and clean-install ZIPs are not signed releases and cannot use this workflow.',
+  'Review the offered build, changed file count and listed database migrations. Approve with your current password and recent passkey/authenticator verification, then type INSTALL UPDATE. Automatic checks only notify; a newly uploaded ZIP never installs automatically.',
+  'Normal access pauses while the approved update runs. Database and site backups must verify before application files change. Keep the page open or resume the same approved run; completion still requires checking the affected workflows.',
+  'If the updater reports recovery required, stop and follow the operator recovery guide. Do not repeatedly apply a failed migration or blindly restore code over a changed database. Configuration, uploads and server rules remain protected.'
+ ]],
  ['title'=>'Single-agency setup and administration','steps'=>[
   'Each OPSHUB installation serves one agency. Complete setup, sign in and create your agency. The setup administrator manages application and agency configuration without changing workspaces.',
   'Use Agency profile for identity and contact details, System for modules, scheduled jobs and backups, and Module administration for each enabled module. Member permissions still control individual access.',
