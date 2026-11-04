@@ -742,20 +742,6 @@ return [
   ]
 ,
   [
-    'title'=>'Create and manage an initial ePCR draft',
-    'permission'=>'epcr.view',
-    'steps'=>[
-      'Open Incidents, then ePCR. The list shows only drafts belonging to agencies you are permitted to view. Search by run number or unit; lists show ten drafts per page.',
-      'With Manage ePCR drafts permission and agency update access, choose New draft. Select the responding agency, enter the run or call number and responding unit, then save.',
-      'Response start and end times are optional and use the site timezone. The end must not precede the start. Choose the operational outcome or leave it Not selected.',
-      'The external report field accepts a reference number for your existing patient-care system. Do not enter patient names, clinical notes or other patient details here. Clinical charting is not available in this initial update.',
-      'Open a draft to review its details or edit it. If another user saved changes first, reopen before saving so their changes are not overwritten.',
-      'Use Delete draft and type DELETE to permanently remove an incorrect draft. Agency update access and Manage ePCR drafts permission are required. Incidents shared with an agency do not automatically share ePCR drafts.',
-      'Drafts are not submitted reports. This update has no clinical validation, signatures, NEMSIS submission or external provider delivery. Disabling ePCR hides its navigation and blocks its routines while retaining saved drafts.'
-    ]
-  ]
-,
-  [
     'title'=>'Check and ingest river gauge observations',
     'permission'=>'river_gauges.view',
     'steps'=>[

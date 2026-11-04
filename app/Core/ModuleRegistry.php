@@ -3,12 +3,13 @@ declare(strict_types=1);
 namespace App\Core;
 final class ModuleRegistry
 {
+ public static function retired(string $id):bool{return $id==='epcr';}
  private static ?array $manifests=null;private static array $failures=[];private static array $autoload=[];
  public static function all():array
  {
   if(self::$manifests!==null)return self::$manifests;self::$manifests=[];
   $files=array_merge(glob(ROOT_PATH.'/modules/*/module.json')?:[],glob(ROOT_PATH.'/plugins/*/plugin.json')?:[]);
-  foreach($files as $file){try{$manifest=self::readManifest($file);if(isset(self::$manifests[$manifest['id']]))throw new \RuntimeException('Extension ID is already registered.');self::$manifests[$manifest['id']]=$manifest;}catch(\Throwable $e){self::$failures[basename(dirname($file))]=$e->getMessage();ErrorHandler::log($e,'modules');}}
+  foreach($files as $file){if(self::retired(basename(dirname($file))))continue;try{$manifest=self::readManifest($file);if(isset(self::$manifests[$manifest['id']]))throw new \RuntimeException('Extension ID is already registered.');self::$manifests[$manifest['id']]=$manifest;}catch(\Throwable $e){self::$failures[basename(dirname($file))]=$e->getMessage();ErrorHandler::log($e,'modules');}}
   ksort(self::$manifests);self::attachState();return self::$manifests;
  }
  public static function catalog():array{return array_filter(self::all(),static fn($m)=>empty($m['component_of']));}

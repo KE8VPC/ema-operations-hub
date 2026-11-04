@@ -22,7 +22,7 @@ Document Library administration is now available in Module administration for ex
 | Pager Audio | Audio Intake settings in Module administration; ordinary intake review remains operational |
 | Damage assessments | Field-device administration; assessment creation/review is operational work, not module configuration |
 | Documents | `admin/document-library`; content categories, controlled revisions and approval workflows retain existing permissions |
-| NERIS / ePCR | Shared agency reporting identifiers remain in the agency profile under administration; incident/draft entry remains operational |
+| NERIS | Agency reporting identifiers remain in the agency profile under administration; incident entry remains operational. ePCR was removed on November 4, 2026; see EPCR-REMOVAL.md. |
 | Agency links | Optional module administration; cross-install exchange remains disabled |
 | Help / Reports | Reader/report filters are operational controls; no new provider configuration or background job was added |
 

@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, '../..');
                 const pathname = new URL(route.request().url()).pathname;
                 if (pathname === '/hub/agency-admin/weather/areas') return route.fulfill({ json: { areas: [{ id: 'OHC011', name: 'Auglaize' }] } });
                 const asset = pathname === '/hub/public/assets/installer.js' ? 'public/assets/installer.js'
-                    : pathname.endsWith('bootstrap-5.3.8-ui-test.css') ? 'outputs/bootstrap-5.3.8-ui-test.css'
+                    : pathname.endsWith('bootstrap-5.3.8-ui-test.css') ? 'public/assets/vendor/bootstrap-5.3.8/bootstrap.min.css'
                     : /^\/(installer|wind|weather|alerts|cocorahs|utility|scheduler|directory|participation|links|agency-field|search|eoc-resource|pager-identities|document-review|agency-admin)\.html$/.test(pathname) ? `outputs/single-agency-settings-fixtures${pathname}` : null;
                 if (!asset) return route.abort();
                 return route.fulfill({ path: path.join(root, asset), contentType: asset.endsWith('.css') ? 'text/css' : asset.endsWith('.js') ? 'text/javascript' : 'text/html' });
@@ -24,6 +24,11 @@ const root = path.resolve(__dirname, '../..');
                 await page.goto(`http://opshub.test/${name}.html`);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} overflows at ${width}`); checks++;
                 assert.equal(await page.locator('select[name=organization_id]').count(), 0); checks++;
+                if (name === 'agency-admin') {
+                    assert.equal(await page.getByText('NERIS Entity ID', { exact: true }).count(), 1); checks++;
+                    assert.equal(await page.locator('[name=epcr_agency_id]').count(), 0); checks++;
+                    assert.equal(/epcr/i.test(await page.locator('body').innerText()), false); checks++;
+                }
                 if (name === 'installer') {
                     assert.equal(await page.locator('[name=installation_mode]').count(), 0); checks++;
                     await page.locator('#select-all-extensions').click();

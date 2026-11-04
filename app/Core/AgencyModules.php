@@ -15,6 +15,7 @@ final class AgencyModules
     }
     public static function allows(string $module,int $organization,array $seen=[]):bool
     {
+        if(ModuleRegistry::retired($module))return false;
         if($organization>0&&SingleAgencyMode::enabled()&&!SingleAgencyMode::allowsOrganization($organization))return false;
         if($organization<=0)return true;$manifest=ModuleRegistry::get($module);if(!$manifest||!empty($manifest['core']))return true;
         if(in_array($module,$seen,true))return false;$seen[]=$module;
@@ -24,6 +25,7 @@ final class AgencyModules
     public static function preference(string $module,int $organization):bool{return self::preferences()[$organization][$module]??true;}
     public static function forUser(string $module):bool
     {
+        if(ModuleRegistry::retired($module))return false;
         $user=Auth::user();if(!$user)return false;$organization=(int)($user['organization_id']??0);if(Auth::isSystemAdmin()&&(!SingleAgencyMode::enabled()||$organization===0))return true;return self::allows($module,$organization);
     }
     public static function requireForUser(string $module):void{if(!self::forUser($module))throw new HttpException(409,'This module is turned off for your agency. An Agency Administrator can re-enable it under Agency module availability.');}

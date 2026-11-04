@@ -29,11 +29,15 @@ def main():
         'config/defaults.php', 'docs/APPLICATION-UPDATES.md',
         'docs/UPGRADING.md', 'docs/DISTRIBUTION-UPGRADING.md',
         'tools/run-application-update.php', 'tools/recover-application-update.php',
+        'docs/EPCR-REMOVAL.md',
     }
     files = {'app/Views/auth/login.php', 'app/Views/installer.php'}
     for line in changed:
         status, path = line.split('\t')
-        if path in special or path.startswith(('app/', 'public/', 'database/migrations/')):
+        # Legacy server files are inert through registry/route retirement; never delete them here.
+        if path.startswith('modules/epcr/'):
+            continue
+        if path in special or path.startswith(('app/', 'modules/', 'plugins/', 'themes/', 'public/', 'database/migrations/')):
             if status == 'D':
                 raise ValueError('Manual review required for deleted runtime file: ' + path)
             files.add(path)
@@ -50,7 +54,7 @@ def main():
         raise ValueError('Bootstrap inventory is incomplete.')
     output = ROOT / 'outputs'
     output.mkdir(exist_ok=True)
-    label = 'opshub-updater-bootstrap-20261104-' + commit[:7]
+    label = 'opshub-updater-epcr-removal-20261104-' + commit[:7]
     archive = output / (label + '.zip')
     entries = []
     payload = {path: git('show', commit + ':' + path) for path in sorted(files)}
@@ -73,8 +77,8 @@ def main():
         'OPSHUB updater bootstrap - MANUAL UPLOAD, not a signed future release.\n\n'
         'Back up the site and database. In a quiet window, extract the ZIP into the existing site root, '
         'preserving paths. Keep config/app.php, storage, all .htaccess files and server-only data. '
-        'Let pre-existing requests/CLI workers finish. Apply Core migration 115 in System > Updates. '
-        'This adds a disabled metadata-check job and removes no operational data.\n\n'
+        'Let pre-existing requests/CLI workers finish. Apply pending Core migrations 115 and 116 in System > Updates. '
+        'These add a disabled metadata-check job and retire ePCR activation flags. No operational data is deleted.\n\n'
         'Read docs/APPLICATION-UPDATES.md. Configure a trusted public signing key and private update '
         'folder outside the public document root before enabling the updater. No production key or '
         'release endpoint was created by this package. The selected default feed is '
@@ -83,6 +87,8 @@ def main():
         'System > Updates > Application release updates. Approval and verified database/site backups '
         'are required before file changes. This bootstrap ZIP itself cannot use that workflow.\n\n'
         'Includes the prior installer Select all and default login-description fixes. '
+        'ePCR is removed from module discovery, navigation, setup, Help and agency settings. '
+        'Existing drafts, identifiers and audit records are retained. Old server files need not be deleted. '
         'No automatic deployment or migration has occurred. Local checks passed; isolated hosted '
         'MySQL, backup/recovery and full update acceptance remain required before operational use.\n'
         'Source commit: ' + commit + '\n', encoding='utf-8')

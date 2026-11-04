@@ -29,7 +29,6 @@ final class AboutController
             'utility-outages'=>'Agency outage maps, manual observations and fixed reporting snapshots. Provider coverage is partial.',
             'weather'=>'Agency alerts, river and precipitation monitoring, wind observations and forecasts, with saved reporting evidence.',
             'river-gauges'=>'Weather river monitoring with USGS readings and manual reports.',
-            'epcr'=>'Initial agency response drafts; clinical charting and external reporting remain planned.',
         ];
         $extensions=['module'=>[],'plugin'=>[]];
         foreach(ModuleRegistry::catalog() as $module){if(!empty($module['core']))continue;$module['brief']=$summaries[$module['id']]??mb_strimwidth((string)($module['description']??'Optional installed extension.'),0,140,'...');$module['usable']=isset(ModuleRegistry::enabled()[$module['id']]);$extensions[$module['type']][]=$module;}

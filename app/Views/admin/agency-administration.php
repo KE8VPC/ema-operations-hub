@@ -86,4 +86,4 @@ $situationalEnabled = isset(ModuleRegistry::available()['situational-awareness']
     <div class="card-footer"><button class="btn btn-primary">Save agency details</button></div>
 </form>
 
-<?php if(!empty($nerisModuleEnabled)||!empty($epcrModuleEnabled)):require ROOT_PATH.'/app/Views/admin/agency-reporting-identity.php';endif;?>
+<?php if(!empty($nerisModuleEnabled)):require ROOT_PATH.'/app/Views/admin/agency-reporting-identity.php';endif;?>

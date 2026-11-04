@@ -12,7 +12,7 @@ $paths = [Collections.Generic.List[string]]::new()
 foreach ($dir in @('app','database','modules','plugins','public','themes')) {
     foreach ($f in (Get-ChildItem -LiteralPath (Join-Path $repo $dir) -Recurse -File -Force)) {
         $rel = [IO.Path]::GetRelativePath($repo,$f.FullName).Replace('\','/')
-        if ($rel -like 'modules/developer-example/*') { continue }
+        if ($rel -like 'modules/developer-example/*' -or $rel -like 'modules/epcr/*') { continue }
         if ($f.Extension -eq '.md' -and $f.Name -notmatch '(?i)^(licen[sc]e|notice|copying)([-.]|$)') { continue }
         if ($rel -eq 'public/neris-actions-preview.html') { continue }
         if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked file: $rel" }

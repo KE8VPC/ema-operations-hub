@@ -1,2 +1,2 @@
 <?php
-// ePCR and Weather tools are available through navigation; no Home cards.
+// Optional operational tools use navigation rather than Home cards.

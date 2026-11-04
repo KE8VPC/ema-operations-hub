@@ -25,7 +25,7 @@ The target is a standalone OPSHUB installation for one agency. Optional interage
 | Cleanup and neutrality | Redundant vendor/reference/package-note files removed from source; one-time hosted cleanup tool provided, execution not confirmed. Database/GIS storage diagnostics built. Neutral GIS/weather UI uploaded and operator UI pass recorded; Chrome found old overlay script wording, so script-cache fix was built and included in the subsequent map-default package. Operator confirmed the map-default package and subsequently confirmed GIS is updated. |
 | Fresh-install defaults | Neutral OHGO boundary defaults package built. Latest Operational Mapping migration 000_neutral_traffic_bounds_defaults.sql uploaded and applied per operator. Existing settings are preserved. |
 | NERIS | Extensive agency/per-unit reporting drafts, structured fields, local review and report preparation built and moved into a module. Full hosted verification and official provider submission acceptance remain; compliance is not yet established. |
-| ePCR / proposed ePCR Notes | Existing demonstration module remains unchanged. Proposed replacement is a limited response checklist and mileage export, not full clinical charting. Scope/privacy review precedes implementation; no compliance established. |
+| ePCR | Removed by operator request on November 4, 2026. Legacy drafts and identifiers are retained for recovery; no replacement is scheduled. |
 
 ## Workflow follow-ups — October 28, 2026
 
@@ -54,7 +54,7 @@ This order supersedes the October 15 multi-agency/default-agency direction and t
 | 5 | Optional interagency incident-sharing API module | After the single-agency boundary is stable, connect independently hosted installations only when both agencies enable the module and explicitly authorize a peer. Scope selected incident data and agreed fields/classifications; define versioned least-privilege endpoints, credentials/key rotation, revocation, audit logging, rate limits, replay protection, conflict handling and outage behavior. Keep source records agency-owned; no central database or silent publication. |
 | 6 | Local HazMat reference availability and fixed report evidence | October 29: bundled April 2025 EPA List of Lists main table, local lookup, printable source notes, JSON downloads and explicit fixed incident/SITREP/EOC attachments are built; hosted acceptance is deferred. Attachments require additive HazMat module migration 002. See [catalog scope](HAZMAT-LOCAL-REGULATORY-CATALOG.md) and [fixed evidence](HAZMAT-FIXED-EVIDENCE.md). Next: PAC data if rights/access are established and NIOSH/ERG completeness. |
 | 7 | HazMat map import and report graphics | Evaluate SHP and DBZ formats plus protected image/PDF report evidence. MARPLOT export findings remain: DBZ, SHP and KMZ are available; do not claim native DBZ support until format and styling are validated. |
-| Later | Other roadmap proposals | Limited ePCR Notes, privacy-conscious usage analytics, GIS performance expansion, authorized Active911 expansion, OpenFEMA/Ohio guidance and other lower-priority integrations remain deferred. |
+| Later | Other roadmap proposals | Privacy-conscious usage analytics, GIS performance expansion, authorized Active911 expansion, OpenFEMA/Ohio guidance and other lower-priority integrations remain deferred. |
 
 ## Site-wide optimization scope - paired with the full security audit
 
