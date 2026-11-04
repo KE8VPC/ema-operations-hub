@@ -4,6 +4,7 @@ return [
  ['GET','/weather/wind',Controller::class,'index','wind.view'],
  ['GET','/agency-admin/weather/wind-monitoring',Controller::class,'adminSettings','wind.manage'],
  ['POST','/agency-admin/weather/wind-monitoring/save',Controller::class,'save','wind.manage'],
+ ['POST','/agency-admin/weather/wind-monitoring/zip',Controller::class,'postalLookup','wind.manage'],
  ['POST','/agency-admin/weather/wind-monitoring/discover',Controller::class,'discover','wind.manage'],
  ['POST','/agency-admin/weather/wind-monitoring/stations',Controller::class,'stations','wind.manage'],
  ['GET','/weather/wind/settings',Controller::class,'settings','wind.manage'],

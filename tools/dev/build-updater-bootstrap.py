@@ -30,6 +30,7 @@ def main():
         'docs/UPGRADING.md', 'docs/DISTRIBUTION-UPGRADING.md',
         'tools/run-application-update.php', 'tools/recover-application-update.php',
         'docs/EPCR-REMOVAL.md',
+        'docs/WIND-LOCATION-SETUP.md',
     }
     files = {'app/Views/auth/login.php', 'app/Views/installer.php'}
     for line in changed:
@@ -54,7 +55,7 @@ def main():
         raise ValueError('Bootstrap inventory is incomplete.')
     output = ROOT / 'outputs'
     output.mkdir(exist_ok=True)
-    label = 'opshub-updater-epcr-removal-20261104-' + commit[:7]
+    label = 'opshub-combined-update-20261104-' + commit[:7]
     archive = output / (label + '.zip')
     entries = []
     payload = {path: git('show', commit + ':' + path) for path in sorted(files)}
@@ -89,6 +90,8 @@ def main():
         'Includes the prior installer Select all and default login-description fixes. '
         'ePCR is removed from module discovery, navigation, setup, Help and agency settings. '
         'Existing drafts, identifiers and audit records are retained. Old server files need not be deleted. '
+        'Wind monitoring settings now offer online U.S. ZIP lookup and an explicit device location button. '
+        'Review and apply a proposed location, then save settings. No new schema is needed for location lookup. '
         'No automatic deployment or migration has occurred. Local checks passed; isolated hosted '
         'MySQL, backup/recovery and full update acceptance remain required before operational use.\n'
         'Source commit: ' + commit + '\n', encoding='utf-8')

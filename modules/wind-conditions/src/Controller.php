@@ -19,6 +19,15 @@ final class Controller
  public function index():void{$this->display();}
  public function settings():void{Url::redirect('agency-admin/weather/wind-monitoring?organization_id='.(int)Request::input('organization_id',WeatherPreferences::organization()));}
  public function adminSettings():void{$this->display(true);}
+ public function postalLookup():void
+ {
+  Auth::requirePermission('wind.manage');Csrf::verify();$this->org();$zip=PostalLocation::zip(Request::input('zip'));
+  header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+  if((int)Session::get('wind_zip_lookup_at',0)>time()-3){http_response_code(429);echo json_encode(['error'=>'Wait a few seconds before another ZIP lookup.']);return;}
+  Session::put('wind_zip_lookup_at',time());
+  try{echo json_encode(['places'=>(new PostalLocation())->lookup($zip)],JSON_THROW_ON_ERROR);}
+  catch(\RuntimeException $error){http_response_code(422);echo json_encode(['error'=>$error->getMessage()],JSON_THROW_ON_ERROR);}
+ }
  private function redirect(int $org,bool $settings=false):void{Url::redirect(($settings?'agency-admin/weather/wind-monitoring':'weather/wind').'?organization_id='.$org);}
  public function save():void
  {
