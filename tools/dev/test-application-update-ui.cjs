@@ -10,11 +10,12 @@ try{
   await page.goto('https://opshub.test/hub/admin/application-updates');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+mode+' '+width);
   check(await page.getByRole('heading',{name:'Application updates',exact:true}).isVisible(),'Update heading');
   check(await page.locator('script:not([src])').count()===0,'Release notes injected markup');
-  if(mode==='staged'){check(await page.getByRole('button',{name:'Back up and install / resume',exact:true}).isVisible(),'Approval form');check(await page.getByLabel('Current password',{exact:true}).count()===1,'Password field');check(await page.getByText('Synthetic release <script>alert(1)</script>',{exact:true}).first().isVisible(),'Escaped release notes');}
+  check(await page.locator('[name=current_password], [name=code]').count()===0,'Updater does not repeat sign-in credentials');
+  if(mode==='staged'){check(await page.getByRole('button',{name:'Back up and install / resume',exact:true}).isVisible(),'Approval form');check(await page.getByLabel('Current password',{exact:true}).count()===0,'No repeated password field');check(await page.getByText('Synthetic release <script>alert(1)</script>',{exact:true}).first().isVisible(),'Escaped release notes');}
   if(mode==='recovery_required')check(await page.getByText('Installation stopped.',{exact:false}).isVisible(),'Recovery information');
   if(mode==='unconfigured')check(await page.getByRole('button',{name:'Check for updates',exact:true}).count()===0,'Unconfigured service is inactive');
   if(mode==='local'){check(await page.getByRole('button',{name:'Check for updates',exact:true}).count()===0,'Local mode does not offer server checks');check(await page.getByRole('button',{name:'Inspect uploaded release.zip',exact:true}).isVisible(),'Local signed ZIP remains available');}
-  if(mode==='setup'){check(await page.getByRole('button',{name:'Prepare private update storage',exact:true}).isVisible(),'One-time storage setup');check(await page.getByLabel('Current password',{exact:true}).count()===1,'Setup password confirmation');}
+  if(mode==='setup'){check(await page.getByRole('button',{name:'Prepare private update storage',exact:true}).isVisible(),'One-time storage setup');check(await page.getByLabel('Current password',{exact:true}).count()===0,'Setup uses administrator session');}
   check(errors.length===0,'Runtime errors');const out=path.join(root,'outputs/application-updater');fs.mkdirSync(out,{recursive:true});await page.screenshot({path:path.join(out,`${mode}-${width}.png`),fullPage:true});await page.close();
  }
  for(const failing of [false,true]){

@@ -6,12 +6,10 @@
 <?php if($error):?><p class="alert alert-danger"><?=View::e($error)?></p><?php endif;?>
 <?php if(!$configured):?>
 <section class="card card-body mb-3"><h2 class="h4">One-time update setup</h2>
-<p>Prepare private update storage before using a signed package. Local development needs no release server. This step does not install an update or enable automatic checks.</p>
+<p>Your signed-in administrator session authorizes setup. Prepare private update storage before using a signed package. Local development needs no release server. This step does not install an update or enable automatic checks.</p>
 <?php if($setupPlan):?>
 <details class="mb-3"><summary>Proposed private storage</summary><code><?=View::e($setupPlan['work_dir'])?></code><p class="small mb-0">Outside the public website, separate for this installation. Application configuration and uploaded files are unchanged.</p></details>
 <form method="post" action="<?=Url::to('admin/application-updates/setup')?>"><?=Csrf::field()?>
-<label class="form-label d-block">Current password<input class="form-control" type="password" name="current_password" autocomplete="current-password" required></label>
-<label class="form-label d-block">Authenticator code, if recent verification is unavailable<input class="form-control" name="code" inputmode="numeric" autocomplete="one-time-code"></label>
 <button class="btn btn-primary">Prepare private update storage</button></form>
 <?php else:?><p class="alert alert-info mb-0"><?=View::e($setupError??'An operator must configure the trusted public signing key and private storage using the Application Updates setup guide.')?></p><?php endif;?></section>
 <?php else:?>
@@ -32,10 +30,8 @@
 <?php if($run['phase']==='recovery_required'):?><p class="alert alert-danger">Installation stopped. Maintenance remains active. <?=View::e((string)$run['error'])?> Use the Application Updates recovery guide; changing files alone does not undo database changes.</p>
 <?php elseif($run['phase']==='complete'):?><p class="alert alert-success">File hashes, database updates and the sign-in page verified. Verify affected workflows.</p>
 <?php elseif($run['phase']==='staged'||in_array($run['phase'],['backup','copy','migrate','health'],true)&&!$canContinue):?>
-<p>Installation temporarily pauses normal access and background jobs. Both backups must verify before application files change. Configuration, uploads, existing server rules and module activation preferences are preserved.</p>
+<p>Your signed-in administrator session authorizes this action. Review the package and confirm installation below. Installation temporarily pauses normal access and background jobs. Both backups must verify before application files change. Configuration, uploads, existing server rules and module activation preferences are preserved.</p>
 <form method="post" action="<?=Url::to('admin/application-updates/begin')?>"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>">
-<label class="form-label d-block">Current password<input class="form-control" type="password" name="current_password" autocomplete="current-password" required></label>
-<label class="form-label d-block">Authenticator code, if recent verification is unavailable<input class="form-control" name="code" inputmode="numeric" autocomplete="one-time-code"></label>
 <label class="form-label d-block">Type INSTALL UPDATE<input class="form-control" name="confirmation" required autocomplete="off"></label>
 <button class="btn btn-primary">Back up and install / resume</button></form>
 <?php if($run['phase']==='staged'):?><form method="post" action="<?=Url::to('admin/application-updates/cancel')?>" class="mt-2"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>"><button class="btn btn-outline-secondary">Cancel prepared update</button></form><?php endif;?>

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Controllers;
-use App\Core\{AgencyPreview,AgencyWorkspace,Auth,Csrf,Database,HttpException,Passkeys,Request,Session,TwoFactor,Url,View};
+use App\Core\{AgencyPreview,AgencyWorkspace,Auth,Csrf,Database,HttpException,Request,Session,Url,View};
 use App\Updates\{Service,Trust};
 
 final class ApplicationUpdateController
@@ -20,7 +20,7 @@ final class ApplicationUpdateController
     }
     public function setup():void
     {
-        $user=$this->admin();Csrf::verify();$this->verifyAdministrator($user);
+        $user=$this->admin();Csrf::verify();
         try{\App\Updates\Setup::prepare((int)$user['id']);Session::flash('success','Private update storage prepared. You can now inspect a signed release.zip. No update was installed.');}
         catch(\Throwable $error){Session::flash('error',$error->getMessage());}
         Url::redirect('admin/application-updates');
@@ -32,23 +32,8 @@ final class ApplicationUpdateController
     }
     public function stage():void{$this->admin();Csrf::verify();try{Service::stage();Session::flash('success','Release downloaded, verified and ready for review.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}
     public function stageLocal():void{$this->admin();Csrf::verify();try{Service::stageLocal();Session::flash('success','Uploaded release verified and ready for review.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}
-    private function verifyAdministrator(array $user):void
-    {
-        $now=time();$attempts=(array)Session::get('update_password_attempts',[]);$attempts=array_values(array_filter($attempts,static fn($t)=>is_int($t)&&$t>$now-900));
-        if(count($attempts)>=5)throw new HttpException(429,'Too many incorrect update passwords. Wait fifteen minutes.');
-        if(!password_verify((string)Request::input('current_password'),$user['password_hash'])){
-            $attempts[]=$now;Session::put('update_password_attempts',$attempts);
-            throw new HttpException(403,'Your current password was not accepted.');
-        }
-        // Storage/backup failures after a correct password must not consume the password limit.
-        Session::put('update_password_attempts',[]);
-        if(!Passkeys::verifiedFor($user,true)&&!TwoFactor::recentlyVerified($user)){
-            if(empty($user['two_factor_enabled']))throw new HttpException(403,'Verify an enrolled passkey, or enroll an authenticator, before approving an application update.');TwoFactor::verifyAccountStepUp($user,(string)Request::input('code'));
-        }
-    }
     private function approve(array $user,string $run):void
     {
-        $this->verifyAdministrator($user);
         Session::put('application_update_grant',['run'=>$run,'expires'=>time()+7200,'binding'=>hash('sha256',$user['id'].'|'.$user['password_hash'])]);
     }
     public function begin():void

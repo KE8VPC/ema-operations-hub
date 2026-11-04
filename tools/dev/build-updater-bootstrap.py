@@ -86,7 +86,7 @@ def main():
         'Read docs/APPLICATION-UPDATES.md and docs/UPDATE-ROLLOUT-HANDOFF.md. The public publisher '
         'verification key is included; its private key stays on the publishing workstation. '
         'Open Application release updates and use Prepare private update storage once on supported '
-        'hosting, confirming your password and recent passkey/authenticator protection. Local development '
+        'hosting, using the signed-in administrator session without extra credential prompts. Local development '
         'uses signed /updates/release.zip with release-server checks off. The future planned feed is '
         'https://ke8vpc.net/hub/updates/stable.json; no endpoint was created or enabled.\n\n'
         'Future publisher-signed releases can be placed at updates/release.zip and inspected in '

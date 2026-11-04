@@ -6,7 +6,7 @@ The selected workflow is a signed ZIP placed in `/updates/release.zip`. Browser 
 
 1. Back up the existing installation and upload the complete manual bootstrap package with paths preserved. Keep config/app.php, storage, all .htaccess files and server-only files. Apply pending Core migrations 115/116 from the previous work if shown.
 2. Open System > Updates > Application release updates. The workflow should say Local development.
-3. Use Prepare private update storage once, reviewing the proposed outside-public-root directory and confirming your password plus recent passkey/authenticator verification. If the host cannot create private sibling directories, use the manual configuration in APPLICATION-UPDATES.md. No update or scheduler is started by setup.
+3. Use Prepare private update storage once, reviewing the proposed outside-public-root directory and confirming through the existing signed-in administrator session. The updater adds no extra password or authenticator entry; normal login protection remains enforced. If the host cannot create private sibling directories, use the manual configuration in APPLICATION-UPDATES.md. No update or scheduler is started by setup.
 4. On the publishing workstation, create a signed exact-base release with publish-application-release.php --local. Keep its publication.json and deployed package hash inventories. Only the publisher's public key belongs in the application; its private key stays outside Git and hosting.
 5. Upload the signed ZIP to a temporary name inside the installation's updates folder, then rename it to release.zip when transfer is complete. Do not extract a signed release into the application root.
 6. Choose Inspect uploaded release.zip, review its signed notes/files/migrations, and approve installation. Both backups must verify before code changes. Keep the updater page open and verify the affected workflows after completion.
@@ -23,6 +23,8 @@ SHA256 36852ecd3f4ef28431e6c98232058a8cb27c467b0178f6b4706e95d7492161f6
 ```
 
 Verify this through the original package handoff when establishing trust. It is a public verification key, not an application encryption key or a private signing credential. The private publisher key was created separately in a restricted workstation folder. Keep a secure offline recovery copy; loss of that key requires a separately reviewed manual public-key rotation.
+
+The operator reported the verification update from 2026110401 to 2026110402 complete on November 4, 2026. The next streamlined-approval package targets that installed baseline and advances to 2026110404. It replaces the update controller/view, Help guidance and build identity, removes updater-only credential prompts and the obsolete password counter, and retains explicit installation approval and all package/backup checks. Do not use the earlier 2026110401-based password-retry package on a site already at 2026110402. Hosted backup restoration and future release-server acceptance are still separate gates.
 
 ## Phase 2 — establish release hosting
 
