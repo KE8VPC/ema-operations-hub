@@ -23,7 +23,8 @@
 <?php if(($offer['expires']??0)<time()):?><p>The cached release offer expired. Check for updates again.</p><?php elseif($offer['build']<=$identity['build']):?><p>You have this build or a newer one.</p><?php elseif($offer['base_build']!==$identity['build']):?><p>This release requires an intermediate build. Contact the release operator.</p><?php elseif(!$run||in_array($run['phase'],['complete','cancelled'],true)):?><form method="post" action="<?=Url::to('admin/application-updates/stage')?>"><?=Csrf::field()?><button class="btn btn-primary">Download and verify</button></form><?php endif;?></section>
 <?php endif;?>
 <?php if($run):?>
-<section class="card card-body"><h2 class="h4">Update <?=View::e($run['phase'])?></h2><p>Build <?=(int)$run['offer']['base_build']?> → <?=(int)$run['offer']['build']?> · <?=count($run['manifest']['files'])?> files · <?=count($run['migrations'])?> database updates</p>
+<?php $phaseLabels=['staged'=>'Ready to install','backup'=>'Creating backups','copy'=>'Installing files','migrate'=>'Applying database updates','health'=>'Verifying installation','complete'=>'Update complete','recovery_required'=>'Update needs recovery','cancelled'=>'Update cancelled']; ?>
+<section class="card card-body"><h2 class="h4" data-update-heading><?=View::e($phaseLabels[$run['phase']]??'Update status')?></h2><p>Build <?=(int)$run['offer']['base_build']?> → <?=(int)$run['offer']['build']?> · <?=count($run['manifest']['files'])?> files · <?=count($run['migrations'])?> database updates</p>
 <?php if(!empty($run['offer']['notes'])):?><p><?=View::e($run['offer']['notes'])?></p><?php endif;?>
 <?php if($run['migrations']):?><details><summary>Database updates included</summary><ul><?php foreach($run['migrations'] as $migration):?><li><?=View::e($migration)?></li><?php endforeach;?></ul></details><?php endif;?>
 <?php if($run['backups']):?><p>Verified database recovery archive and site-file backup retained in private update storage. Database backup ID <?=(int)$run['backups']['database_backup_id']?>.</p><?php endif;?>
@@ -37,7 +38,7 @@
 <button class="btn btn-primary">Back up and install / resume</button></form>
 <?php if($run['phase']==='staged'):?><form method="post" action="<?=Url::to('admin/application-updates/cancel')?>" class="mt-2"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>"><button class="btn btn-outline-secondary">Cancel prepared update</button></form><?php endif;?>
 <?php elseif($canContinue&&in_array($run['phase'],['backup','copy','migrate','health'],true)):?>
-<form method="post" action="<?=Url::to('admin/application-updates/step')?>" data-application-update><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>"><button class="btn btn-primary">Resume update</button><p class="mt-2 mb-0"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" data-update-spinner hidden></span><span role="status" data-update-status>Continuing approved update…</span></p></form>
+<form method="post" action="<?=Url::to('admin/application-updates/step')?>" data-application-update data-update-phase="<?=View::e($run['phase'])?>" data-update-total-migrations="<?=count($run['migrations'])?>"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>"><button class="btn btn-primary">Resume update</button><p class="mt-2 mb-0"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" data-update-spinner hidden></span><span role="status" data-update-status>Continuing approved update…</span></p></form>
 <script src="<?=Url::to('public/assets/application-updates.js?v='.substr(hash_file('sha256',ROOT_PATH.'/public/assets/application-updates.js'),0,12))?>" defer></script>
 <?php endif;?></section>
 <?php endif;?>

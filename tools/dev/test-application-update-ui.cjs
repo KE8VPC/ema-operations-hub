@@ -27,9 +27,40 @@ try{
   });
   await page.goto('https://opshub.test/hub/admin/application-updates');
   await firstSeen;check(await page.getByRole('button',{name:'Resume update',exact:true}).isHidden(),'Running update hides redundant resume button');check(await page.locator('[data-update-spinner]').isVisible(),'Running progress indicator');check(await page.locator('[data-application-update]').getAttribute('aria-busy')==='true','Running update announced as busy');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Running layout '+width);
+  check(await page.getByRole('heading',{name:'Installing files',exact:true}).isVisible(),'Heading reflects the active stage');
   await page.locator('[data-application-update]').evaluate(form=>form.requestSubmit());check(requests===1,'Duplicate submit during an active request');releaseFirst();
   if(failing){await page.getByRole('status').filter({hasText:'Injected migration uncertainty'}).waitFor();await page.waitForTimeout(800);check(requests===1,'Failed step was automatically retried');check(await page.getByRole('button',{name:'Review update status',exact:true}).isEnabled(),'Stopped update offers status review');check(await page.locator('[data-update-spinner]').isHidden(),'Stopped progress indicator hidden');await page.getByRole('button',{name:'Review update status',exact:true}).click();await page.getByText('Installation stopped.',{exact:false}).waitFor();check(requests===1,'Review must reload journal instead of blindly retrying uncertain step');}
   else{await page.getByText('File hashes, database updates and the sign-in page verified.',{exact:false}).waitFor();check(requests===4,'Sequential approved steps');}
+  await page.close();
+ }
+ for(const failure of ['session','csrf','html','network','counts','phase']){
+  const page=await browser.newPage();let requests=0;
+  await page.route('**/*',async route=>{
+   const u=new URL(route.request().url());assert.equal(u.origin,'https://opshub.test');
+   if(u.pathname.startsWith('/hub/public/assets/'))return route.fulfill({path:path.join(root,u.pathname.slice(5))});
+   if(!u.pathname.endsWith('/step'))return route.fulfill({contentType:'text/html',body:render('copy')});
+   requests++;
+   if(failure==='network')return route.abort('failed');
+   if(['session','csrf','html'].includes(failure))return route.fulfill({status:failure==='session'?403:failure==='csrf'?419:502,contentType:'text/html',body:'<h1>Unavailable</h1>'});
+   return route.fulfill({contentType:'application/json',body:JSON.stringify({phase:failure==='phase'?'unrecognized':'copy',files:failure==='counts'?2:1,total:1,migrations:0})});
+  });
+  await page.goto('https://opshub.test/hub/admin/application-updates');await page.getByRole('button',{name:'Review update status',exact:true}).waitFor();await page.waitForTimeout(600);
+  const message=await page.getByRole('status').innerText();check(requests===1,'No retry for '+failure);check(message.includes('No automatic retry was made.'),'State review required for '+failure);check(!message.includes('Unexpected token'),'No raw JSON parsing error');
+  if(failure==='session')check(message.includes('Administrator verification is needed'),'Session expiry explanation');
+  if(failure==='csrf')check(message.includes('page has expired'),'Expired page explanation');
+  if(failure==='network'||failure==='html')check(message.includes('may still be working'),'Uncertain request is not declared rolled back');
+  await page.close();
+ }
+ {
+  const page=await browser.newPage();let requests=0;
+  await page.route('**/*',async route=>{
+   const u=new URL(route.request().url());assert.equal(u.origin,'https://opshub.test');
+   if(u.pathname.startsWith('/hub/public/assets/'))return route.fulfill({path:path.join(root,u.pathname.slice(5))});
+   if(!u.pathname.endsWith('/step'))return route.fulfill({contentType:'text/html',body:render('copy-no-migrations')});
+   requests++;if(requests>1)return route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({error:'Fixture stop'})});
+   return route.fulfill({contentType:'application/json',body:JSON.stringify({phase:'migrate',files:1,total:1,migrations:0})});
+  });
+  await page.goto('https://opshub.test/hub/admin/application-updates');await page.getByRole('heading',{name:'Applying database updates',exact:true}).waitFor();check((await page.getByRole('status').innerText()).includes('No database updates are included'),'File-only update has a clear zero-migration stage');
   await page.close();
  }
  console.log(`PASS ${checks} local update UI checks including responsive approval/recovery views and sequenced/error-stopped requests. Synthetic transport only.`);
