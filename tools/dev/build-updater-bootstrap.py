@@ -30,7 +30,7 @@ def main():
         'docs/UPGRADING.md', 'docs/DISTRIBUTION-UPGRADING.md',
         'tools/run-application-update.php', 'tools/recover-application-update.php',
     }
-    files = {'app/Views/auth/login.php', 'app/Views/install.php'}
+    files = {'app/Views/auth/login.php', 'app/Views/installer.php'}
     for line in changed:
         status, path = line.split('\t')
         if path in special or path.startswith(('app/', 'public/', 'database/migrations/')):
@@ -53,9 +53,9 @@ def main():
     label = 'opshub-updater-bootstrap-20261104-' + commit[:7]
     archive = output / (label + '.zip')
     entries = []
+    payload = {path: git('show', commit + ':' + path) for path in sorted(files)}
     with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as package:
-        for path in sorted(files):
-            data = git('show', commit + ':' + path)
+        for path, data in payload.items():
             package.writestr(path, data)
             entries.append({'path': path, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
     with zipfile.ZipFile(archive) as package:
