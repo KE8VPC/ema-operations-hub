@@ -13,11 +13,17 @@ final class Controller
  private function display(bool $settings=false,?array $discovery=null):void
  {
   $org=$this->org(false);$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];
-  $config=$org?WeatherPreferences::settings($org,'wind'):[];if($settings&&\App\Core\SingleAgencyMode::enabled()&&Auth::isSystemAdmin()){$q=Database::connection()->query("SELECT is_enabled FROM scheduled_jobs WHERE job_key='wind_observation_poll'");$config['checks_enabled']=!empty($config['checks_enabled'])&&(bool)$q->fetchColumn()&&\App\Core\AgencyAutomation::allows('wind',$org);}$stations=$org?Store::stations($org):[];$current=$org?Store::current($org):[];$manual=$org?Store::manual($org):[];$forecast=$org?Store::forecast($org):null;$graphs=$org?Store::chartPanels($org):[];
-  View::renderModule('wind-conditions',$settings?'settings':'index',compact('org','organizations','config','stations','current','manual','forecast','graphs','discovery'));
+  $config=$org?WeatherPreferences::settings($org,'wind'):[];if($settings&&\App\Core\SingleAgencyMode::enabled()&&Auth::isSystemAdmin()){$q=Database::connection()->query("SELECT is_enabled FROM scheduled_jobs WHERE job_key='wind_observation_poll'");$config['checks_enabled']=!empty($config['checks_enabled'])&&(bool)$q->fetchColumn()&&\App\Core\AgencyAutomation::allows('wind',$org);}$stations=$org?Store::stations($org):[];$current=$org?Store::current($org):[];$forecast=$org?Store::forecast($org):null;$graphs=$org?Store::chartPanels($org):[];
+  View::renderModule('wind-conditions',$settings?'settings':'index',compact('org','organizations','config','stations','current','forecast','graphs','discovery'));
  }
  public function index():void{$this->display();}
  public function settings():void{Url::redirect('agency-admin/weather/wind-monitoring?organization_id='.(int)Request::input('organization_id',WeatherPreferences::organization()));}
+ public function stationMap():void
+ {
+  Auth::requirePermission('wind.view');$org=$this->org();$current=Store::current($org);
+  $windMarkers=Client::mapMarkers($current,(string)Config::get('app.timezone','America/New_York'));
+  View::renderModule('wind-conditions','station-map',compact('org','windMarkers'));
+ }
  public function adminSettings():void{$this->display(true);}
  public function postalLookup():void
  {
@@ -50,15 +56,10 @@ final class Controller
   Csrf::verify();$org=$this->org();$id=Client::stationId((string)Request::input('station_id'));if(!in_array($id,array_column(Store::stations($org),'station_id'),true))throw new HttpException(404,'Selected agency station not found.');
   try{Store::refresh($id);Session::flash('success','Station readings checked. Repeated checks within one minute use saved data. NWS may not have a newer observation.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}$this->redirect($org);
  }
- public function manual():void
+ public function retiredManual():void
  {
-  Csrf::verify();$org=$this->org();[$lat,$lon]=Client::location(Request::input('latitude'),Request::input('longitude'));$speed=Request::input('speed_mph');$gust=Request::input('gust_mph','');$bearing=Request::input('direction_degrees','');$status=(string)Request::input('direction_status');$dateRaw=(string)Request::input('observed_at');$zone=new \DateTimeZone((string)Config::get('app.timezone','America/New_York'));$date=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$dateRaw,$zone);$observer=trim((string)Request::input('observer'));$notes=trim((string)Request::input('notes',''));
-  if(!is_numeric($speed)||!is_finite((float)$speed)||(float)$speed<0||(float)$speed>350||($gust!==''&&(!is_numeric($gust)||!is_finite((float)$gust)||(float)$gust<0||(float)$gust>350))||!in_array($status,['Known','Calm','Variable','Unknown'],true)||($status==='Known'&&(!is_numeric($bearing)||!is_finite((float)$bearing)||(float)$bearing<0||(float)$bearing>360))||($status==='Calm'&&(float)$speed!==0.0)||!$date||$date->format('Y-m-d\TH:i')!==$dateRaw||$date->getTimestamp()>time()+300||$observer===''||mb_strlen($observer)>190||strlen($notes)>10000)throw new HttpException(422,'Enter a valid wind reading, observation time, location and observer. Calm requires zero wind speed.');
-  Store::saveReading(['station_id'=>null,'observed_at_utc'=>$date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),'speed_mph'=>(float)$speed,'gust_mph'=>$gust===''?null:(float)$gust,'direction_degrees'=>$status==='Known'?fmod((float)$bearing,360):null,'direction_status'=>$status,'temperature_c'=>null,'latitude'=>$lat,'longitude'=>$lon],$org,$observer,$notes);Audit::log('wind.manual_saved','organization',$org);$this->redirect($org);
- }
- public function delete():void
- {
-  Csrf::verify();$org=$this->org();if(Request::input('confirmation')!=='DELETE')throw new HttpException(422,'Type DELETE to remove this manual reading.');$q=Database::connection()->prepare("DELETE FROM wind_readings WHERE id=? AND organization_id=? AND source='Manual'");$id=(int)Request::input('id');$q->execute([$id,$org]);if(!$q->rowCount())throw new HttpException(404,'Manual reading not found.');Audit::log('wind.manual_deleted','wind_reading',$id,['organization_id'=>$org]);$this->redirect($org);
+  Auth::requirePermission('wind.manage');Csrf::verify();$this->org();
+  throw new HttpException(410,'Manual wind readings have been removed. Existing records and saved snapshots are retained.');
  }
  public function forecast():void
  {

@@ -29,4 +29,6 @@
  const show = () => { map.resize(); if (!bounds.isEmpty()) map.fitBounds(bounds, {padding: 50, maxZoom: 12, duration: 0}); };
  container.closest('details')?.addEventListener('toggle', () => { if (container.closest('details').open) requestAnimationFrame(show); });
  if (container.closest('details')?.open) requestAnimationFrame(show);
+ if (!container.closest('details')) { map.on('load', show); requestAnimationFrame(show); }
+ if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => map.resize()).observe(container);
 })();

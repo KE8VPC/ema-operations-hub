@@ -19,7 +19,12 @@ final class MapController
 {
     public function index(): void
     {
-        View::renderModule('operational-map','hub');
+        $windMapAvailable=false;
+        if(isset(\App\Core\ModuleRegistry::available()['wind-conditions'])&&Auth::can('wind.view')){
+            $org=\App\Core\SingleAgencyMode::organizationId();
+            if($org>0&&\App\Core\AgencyScope::ownsOrganization($org))$windMapAvailable=(bool)\Modules\WindConditions\Store::stations($org);
+        }
+        View::renderModule('operational-map','hub',compact('windMapAvailable'));
     }
 
     public function combined(): void

@@ -1,8 +1,11 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
-    final class Auth {public static bool $allowed=true;public static function requirePermission(string $permission):void{if(!self::$allowed)throw new HttpException(403,'Denied');}public static function isSystemAdmin():bool{return true;}}
-    final class ModuleRegistry {public static bool $active=true;public static function requireActive(string $id):void{if(!self::$active)throw new HttpException(409,'Disabled');}}
+    final class Auth {public static bool $allowed=true;public static function can(string $permission):bool{return self::$allowed;}public static function requirePermission(string $permission):void{if(!self::$allowed)throw new HttpException(403,'Denied');}public static function isSystemAdmin():bool{return true;}}
+    final class ModuleRegistry {public static bool $active=true;public static function requireActive(string $id):void{if(!self::$active)throw new HttpException(409,'Disabled');}public static function available():array{return self::$active&&AgencyModules::$allows?['wind-conditions'=>[]]:[];}}
+    final class Config {public static function get(string $key,mixed $default=null):mixed{return $default;}}
+    final class WeatherPreferences {public static function settings(int $org,string $section):array{return ['stale_minutes'=>90];}}
+    final class View {public static array $data=[];public static function renderModule(string $module,string $view,array $data=[]):void{self::$data=$data;}}
     final class ConfigurationBackup {public static function exists(\PDO $pdo,string $table):bool{return true;}}
     final class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
     final class SingleAgencyMode {public static function enabled():bool{return true;}public static function organizationId():int{return 1;}}
@@ -14,7 +17,8 @@ namespace App\Core {
 namespace {
     if(PHP_SAPI!=='cli')exit(2);$root=dirname(__DIR__,2);
     require $root.'/app/Core/HttpException.php';require $root.'/app/Core/Request.php';
-    foreach(['Client','PostalLocation','Controller'] as $name)require $root.'/modules/wind-conditions/src/'.$name.'.php';
+    foreach(['Client','PostalLocation','Controller','Store'] as $name)require $root.'/modules/wind-conditions/src/'.$name.'.php';
+    require $root.'/modules/operational-map/src/Controllers/MapController.php';
     use Modules\WindConditions\{PostalLocation,Controller};use App\Core\{Auth,AgencyScope,AgencyModules,Database,HttpException,ModuleRegistry,Session};
     $checks=0;$check=static function(bool $ok,string $label)use(&$checks):void{if(!$ok)throw new RuntimeException($label);$checks++;};
     $denied=static function(callable $call,?int $status=null)use($check):void{try{$call();throw new LogicException('Operation was accepted');}catch(RuntimeException $error){$check(!$error instanceof LogicException&&($status===null||$error instanceof HttpException&&$error->status===$status),'Expected rejection');}};
@@ -36,5 +40,16 @@ namespace {
     $check((int)$pdo->query('SELECT COUNT(*) FROM organizations')->fetchColumn()===1,'Lookup leaves stored agency data intact');
     ModuleRegistry::$active=false;$denied(static fn()=>new Controller(),409);
     $routes=require $root.'/modules/wind-conditions/routes.php';$matches=array_values(array_filter($routes,static fn($route)=>$route[1]==='/agency-admin/weather/wind-monitoring/zip'));$check(count($matches)===1&&$matches[0][0]==='POST'&&$matches[0][4]==='wind.manage','Lookup is permission-gated POST only');
-    echo "PASS $checks ZIP parsing, provider-response validation, real-controller permission/CSRF/agency/module rejection and throttle checks. No provider calls or hosted writes.\n";
+    ModuleRegistry::$active=true;$pdo->exec("CREATE TABLE wind_stations(station_id TEXT,name TEXT,latitude REAL,longitude REAL,last_error TEXT);INSERT INTO wind_stations VALUES('OWN','Own selected station',40,-84,NULL),('OTHER','Other agency station',41,-85,NULL);
+        CREATE TABLE wind_agency_stations(organization_id INT,station_id TEXT);INSERT INTO wind_agency_stations VALUES(2,'OTHER');
+        CREATE TABLE wind_readings(id INT,station_id TEXT,source TEXT,observed_at_utc TEXT,speed_mph REAL,gust_mph REAL,direction_degrees REAL,direction_status TEXT,temperature_c REAL,latitude REAL,longitude REAL);");
+    $map=new Modules\OperationalMap\Controllers\MapController();$map->index();$check(App\Core\View::$data['windMapAvailable']===false,'Map card hidden without selected stations');
+    $pdo->exec("INSERT INTO wind_agency_stations VALUES(1,'OWN')");$map->index();$check(App\Core\View::$data['windMapAvailable']===true,'Map card available for configured selected stations');
+    Auth::$allowed=false;$map->index();$check(App\Core\View::$data['windMapAvailable']===false,'Map card hidden without Wind permission');$denied(static fn()=>$controller->stationMap(),403);Auth::$allowed=true;
+    AgencyScope::$owns=false;$map->index();$check(App\Core\View::$data['windMapAvailable']===false,'Map card does not expose an unauthorized agency');$denied(static fn()=>$controller->stationMap(),403);AgencyScope::$owns=true;
+    AgencyModules::$allows=false;$map->index();$check(App\Core\View::$data['windMapAvailable']===false,'Map card hidden when Wind unavailable');$denied(static fn()=>$controller->stationMap(),403);AgencyModules::$allows=true;
+    $controller->stationMap();$markers=App\Core\View::$data['windMarkers'];$check(count($markers)===1&&str_contains($markers[0]['name'],'OWN')&&$markers[0]['toward']===null,'Map includes selected own station only and withholds missing arrows');
+    $_POST=['_csrf'=>'fixture'];$denied(static fn()=>$controller->retiredManual(),410);$_POST['_csrf']='bad';$denied(static fn()=>$controller->retiredManual(),419);
+    $manual=array_values(array_filter($routes,static fn($route)=>str_starts_with($route[1],'/weather/wind/manual')));$check(count($manual)===2&&array_column($manual,3)===['retiredManual','retiredManual'],'Both legacy manual mutation routes are retired');
+    echo "PASS $checks ZIP lookup and Wind map permission/agency/module boundaries, selected-station visibility and retired manual endpoints. No provider calls or hosted writes.\n";
 }

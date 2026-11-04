@@ -32,6 +32,7 @@ def main():
         'docs/EPCR-REMOVAL.md',
         'docs/WIND-LOCATION-SETUP.md',
         'docs/HELP-WORKFLOW-CONSISTENCY-20261104.md',
+        'docs/WIND-MAPS-RADAR-VIEWPORT.md',
     }
     files = {'app/Views/auth/login.php', 'app/Views/installer.php'}
     for line in changed:
@@ -94,6 +95,7 @@ def main():
         'Wind monitoring settings now offer online U.S. ZIP lookup and an explicit device location button. '
         'Review and apply a proposed location, then save settings. No new schema is needed for location lookup. '
         'Help now reflects the current single-agency, monitoring, passkey and signed-update workflows. '
+        'Maps includes monitored Wind stations for authorized users. Manual wind entry/readout is retired without deleting legacy evidence. Radar adds viewport fitting, expanded viewing and full screen. '
         'No automatic deployment or migration has occurred. Local checks passed; isolated hosted '
         'MySQL, backup/recovery and full update acceptance remain required before operational use.\n'
         'Source commit: ' + commit + '\n', encoding='utf-8')

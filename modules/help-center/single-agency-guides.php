@@ -1,5 +1,11 @@
 <?php
 return [
+ ['title'=>'Weather radar viewing','module'=>'weather','permission'=>'weather.view','steps'=>[
+  'Open Weather, Radar and choose a configured provider. View radar keeps your selected source; Open provider is available if embedding is blocked or you prefer the provider website.',
+  'The panel fits the available page height. Weather pages is collapsible to leave more room for radar. Choose Expand radar to cover the application navigation while retaining source controls, then Restore view to return.',
+  'Full screen asks the browser to use the entire display. If it is unavailable, expanded viewing remains available. Use Exit full screen or the browser Escape key, then Restore view if needed.',
+  'Check the provider observation time. This is a live online provider display, not a saved Weather snapshot; changing viewing size does not fetch or archive OPSHUB observations.'
+ ]],
  ['title'=>'Application release updates and uploaded packages','permission'=>'modules.manage','steps'=>[
   'Only the actual Site Administrator can install an application release. Open System, Updates, then Application release updates. An operator must first configure the trusted public signing key and private update folder; uploading the bootstrap does not enable update checks.',
   'Check the configured release service, or place a publisher-signed release.zip in the installation updates folder and choose Inspect uploaded release.zip. Historical manual upload ZIPs and clean-install ZIPs are not signed releases and cannot use this workflow.',

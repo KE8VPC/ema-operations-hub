@@ -26,6 +26,16 @@ const root=path.resolve(__dirname,'../..'),out=path.join(root,'outputs/weather-r
       if(selection===0){assert.equal(await page.locator('iframe').getAttribute('sandbox'),'allow-scripts allow-same-origin allow-forms allow-popups');checks++;}
       if(selection===1){await page.getByRole('img').waitFor({state:'visible'});checks++;}
       if(selection===2){assert.equal(await page.locator('iframe,img').count(),0);checks++;}
+      await page.getByRole('button',{name:'Expand radar',exact:true}).click();
+      let box=await page.locator('[data-radar-viewer]').boundingBox();assert(Math.abs(box.x)<1&&Math.abs(box.y)<1&&Math.abs(box.width-w)<2&&Math.abs(box.height-h)<2);checks++;
+      assert.equal(await page.locator('[data-radar-expanded]').inputValue(),'1');checks++;
+      assert(await page.getByRole('link',{name:'Open provider',exact:true}).isVisible());checks++;
+      await page.getByRole('button',{name:'Restore view',exact:true}).click();
+      assert.equal(await page.locator('[data-radar-expanded]').inputValue(),'0');checks++;
+      await page.getByRole('button',{name:'Expand radar',exact:true}).click();await page.keyboard.press('Escape');
+      assert.equal(await page.locator('[data-radar-viewer]').evaluate(el=>el.classList.contains('is-expanded')),false);checks++;
+      if(selection===0){const display=await page.locator('.weather-radar-display').boundingBox();assert(display.height>h*.45);checks++;}
+      if(selection===0){await page.evaluate(()=>{document.querySelector('[data-radar-viewer]').requestFullscreen=()=>Promise.reject(new Error('Test blocked fullscreen'));});await page.getByRole('button',{name:'Full screen',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-radar-status]').textContent.includes('Expanded radar is active'));assert(await page.getByRole('button',{name:'Restore view',exact:true}).isVisible());checks++;await page.getByRole('button',{name:'Restore view',exact:true}).click();}
     }
     if(empty){assert(await page.getByText('No radar sources configured.',{exact:false}).isVisible());checks++;}
     if(mode==='admin'){assert.equal(await page.locator('fieldset').count(),10);checks++;}

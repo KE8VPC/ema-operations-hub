@@ -3,6 +3,21 @@ declare(strict_types=1);
 namespace Modules\WindConditions;
 final class Client
 {
+ public static function mapMarkers(array $current,string $timezone):array
+ {
+  $zone=new \DateTimeZone($timezone);$markers=[];
+  foreach($current as $item){
+   $station=$item['station'];$reading=$item['reading'];$latitude=$reading['latitude']??$station['latitude'];$longitude=$reading['longitude']??$station['longitude'];
+   if(!is_numeric($latitude)||!is_numeric($longitude)||!is_finite((float)$latitude)||!is_finite((float)$longitude)||abs((float)$latitude)>90||abs((float)$longitude)>180)continue;
+   $arrow=self::arrow($reading,$item['status']);$observed='Not received';
+   if(!empty($reading['observed_at_utc'])){try{$observed=(new \DateTimeImmutable($reading['observed_at_utc'],new \DateTimeZone('UTC')))->setTimezone($zone)->format('n/j/Y g:i A T');}catch(\Throwable){$observed='Invalid observation time';}}
+   $markers[]=['name'=>$station['name'].' ('.$station['station_id'].')','latitude'=>(float)$latitude,'longitude'=>(float)$longitude,'status'=>$item['status'],'observed'=>$observed,
+    'speed'=>$reading&&$reading['speed_mph']!==null?round((float)$reading['speed_mph'],1).' mph':'Unknown',
+    'from'=>$reading&&$reading['direction_degrees']!==null?self::bearing((float)$reading['direction_degrees']):($reading['direction_status']??'Unknown'),
+    'toward'=>$arrow['toward'],'historical'=>$arrow['historical'],'arrow_label'=>$arrow['toward']!==null?$arrow['label']:'No arrow: '.$arrow['reason']];
+  }
+  return $markers;
+ }
  public static function location(mixed $lat,mixed $lon):array
  {
   if(!is_numeric($lat)||!is_numeric($lon)||!is_finite((float)$lat)||!is_finite((float)$lon)||abs((float)$lat)>90||abs((float)$lon)>180||((float)$lat===0.0&&(float)$lon===0.0))throw new \App\Core\HttpException(422,'Enter valid latitude and longitude.');
