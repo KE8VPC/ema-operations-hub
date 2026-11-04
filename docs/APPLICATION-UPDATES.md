@@ -105,6 +105,10 @@ Publish only the refreshed stable.json. It preserves package URL/hash and sequen
 
 ## Backups, interruption and recovery
 
+### Password-attempt message during setup
+
+The update password limit counts incorrect passwords only and clears after a correct password. Authenticator verification keeps its separate protection. A storage/backup error after correct authentication does not consume another password attempt. Early bootstrap code counted every retry; if that older session is already blocked, wait for its fifteen-minute window to expire or sign out and authenticate again to create a fresh session. No server-side credential or session-file edits are needed. The signed password-retry fix replaces only the update controller and advances the build; its installation still requires normal approval and backups.
+
 All run files live in the private configured folder. Each approved run retains:
 
 - `release.zip` and `state.json` with exact file/migration progress.

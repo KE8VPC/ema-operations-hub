@@ -34,8 +34,14 @@ final class ApplicationUpdateController
     public function stageLocal():void{$this->admin();Csrf::verify();try{Service::stageLocal();Session::flash('success','Uploaded release verified and ready for review.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}
     private function verifyAdministrator(array $user):void
     {
-        $attempts=(array)Session::get('update_password_attempts',[]);$attempts=array_values(array_filter($attempts,static fn($t)=>is_int($t)&&$t>time()-900));if(count($attempts)>=5)throw new HttpException(429,'Too many update password attempts. Wait fifteen minutes.');$attempts[]=time();Session::put('update_password_attempts',$attempts);
-        if(!password_verify((string)Request::input('current_password'),$user['password_hash']))throw new HttpException(403,'Your current password was not accepted.');
+        $now=time();$attempts=(array)Session::get('update_password_attempts',[]);$attempts=array_values(array_filter($attempts,static fn($t)=>is_int($t)&&$t>$now-900));
+        if(count($attempts)>=5)throw new HttpException(429,'Too many incorrect update passwords. Wait fifteen minutes.');
+        if(!password_verify((string)Request::input('current_password'),$user['password_hash'])){
+            $attempts[]=$now;Session::put('update_password_attempts',$attempts);
+            throw new HttpException(403,'Your current password was not accepted.');
+        }
+        // Storage/backup failures after a correct password must not consume the password limit.
+        Session::put('update_password_attempts',[]);
         if(!Passkeys::verifiedFor($user,true)&&!TwoFactor::recentlyVerified($user)){
             if(empty($user['two_factor_enabled']))throw new HttpException(403,'Verify an enrolled passkey, or enroll an authenticator, before approving an application update.');TwoFactor::verifyAccountStepUp($user,(string)Request::input('code'));
         }
