@@ -12,6 +12,7 @@ namespace {
     $run=['id'=>str_repeat('a',32),'offer'=>$offer,'phase'=>$mode,'manifest'=>['files'=>[['path'=>'app/example.php']]],'migrations'=>['database/migrations/999_synthetic.sql'],'backups'=>null,'error'=>'Synthetic migration uncertainty'];
     if($mode==='unconfigured')$run=null;if($mode==='complete')$run['backups']=['database_backup_id'=>7];$canContinue=$mode==='copy';
     if($mode==='copy-no-migrations'){$mode='copy';$run['phase']='copy';$run['migrations']=[];$canContinue=true;}
+    if($mode==='copy-review'){$mode='copy';$run['phase']='copy';$canContinue=false;}
     $fixture=$mode;$mode=$fixture==='local'||$fixture==='setup'?'local':'server';$remoteEnabled=$configured&&$mode==='server';$setupPlan=null;$setupError=null;
     if($fixture==='local'){$run=null;$offer=null;}
     if($fixture==='setup'){$configured=false;$run=null;$setupPlan=['work_dir'=>'/private/fictional-updater/site-test'];}

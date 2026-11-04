@@ -1,8 +1,8 @@
-<?php use App\Core\{Csrf,Url,View}; ?>
+<?php use App\Core\{Csrf,Url,View}; $pendingRun=$run&&!in_array($run['phase'],['complete','cancelled'],true); ?>
 <h1>Application updates</h1>
 <p>Installed build <strong><?=(int)$identity['build']?></strong> · Version <?=View::e($identity['version'])?></p>
 <p><strong>Workflow:</strong> <?=View::e($mode==='local'?'Local development — signed ZIP in /updates':($mode==='server'?'Release server with local ZIP fallback':'Disabled — configuration needs correction'))?></p>
-<a class="btn btn-outline-secondary mb-3" href="<?=Url::to('admin/updates')?>">Database updates</a>
+<?php if(!$pendingRun):?><a class="btn btn-outline-secondary mb-3" href="<?=Url::to('admin/updates')?>">Database updates</a><?php endif;?>
 <?php if($error):?><p class="alert alert-danger"><?=View::e($error)?></p><?php endif;?>
 <?php if(!$configured):?>
 <section class="card card-body mb-3"><h2 class="h4">One-time update setup</h2>
@@ -13,6 +13,7 @@
 <button class="btn btn-primary">Prepare private update storage</button></form>
 <?php else:?><p class="alert alert-info mb-0"><?=View::e($setupError??'An operator must configure the trusted public signing key and private storage using the Application Updates setup guide.')?></p><?php endif;?></section>
 <?php else:?>
+<?php if(!$pendingRun):?>
 <?php if($remoteEnabled):?>
 <div class="d-flex flex-wrap gap-2 mb-3"><form method="post" action="<?=Url::to('admin/application-updates/check')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Check for updates</button></form><form method="post" action="<?=Url::to('admin/application-updates/schedule')?>"><?=Csrf::field()?><label><input type="checkbox" name="enabled" value="1" <?=$automatic?'checked':''?>> Check automatically</label> <button class="btn btn-outline-primary">Save check preference</button></form></div>
 <?php else:?><p class="alert alert-info"><?=$mode==='local'?'Local development is active. Release-server checks and downloads are off.':'A release-server address is not configured. Local signed packages remain available.'?></p><?php endif;?>
@@ -22,10 +23,12 @@
 <section class="card card-body mb-3"><h2 class="h4">Release <?=View::e($offer['version'])?> · Build <?=(int)$offer['build']?></h2><p><?=View::e((string)($offer['notes']??''))?></p>
 <?php if(($offer['expires']??0)<time()):?><p>The cached release offer expired. Check for updates again.</p><?php elseif($offer['build']<=$identity['build']):?><p>You have this build or a newer one.</p><?php elseif($offer['base_build']!==$identity['build']):?><p>This release requires an intermediate build. Contact the release operator.</p><?php elseif(!$run||in_array($run['phase'],['complete','cancelled'],true)):?><form method="post" action="<?=Url::to('admin/application-updates/stage')?>"><?=Csrf::field()?><button class="btn btn-primary">Download and verify</button></form><?php endif;?></section>
 <?php endif;?>
+<?php endif;?>
 <?php if($run):?>
 <?php $phaseLabels=['staged'=>'Ready to install','backup'=>'Creating backups','copy'=>'Installing files','migrate'=>'Applying database updates','health'=>'Verifying installation','complete'=>'Update complete','recovery_required'=>'Update needs recovery','cancelled'=>'Update cancelled']; ?>
 <section class="card card-body"><h2 class="h4" data-update-heading><?=View::e($phaseLabels[$run['phase']]??'Update status')?></h2><p>Build <?=(int)$run['offer']['base_build']?> → <?=(int)$run['offer']['build']?> · <?=count($run['manifest']['files'])?> files · <?=count($run['migrations'])?> database updates</p>
 <?php if(!empty($run['offer']['notes'])):?><p><?=View::e($run['offer']['notes'])?></p><?php endif;?>
+<details class="mb-2" data-update-files><summary>Files included (<?=count($run['manifest']['files'])?>)</summary><ul class="small mt-2 mb-0"><?php foreach($run['manifest']['files'] as $file):?><li><code class="text-break"><?=View::e($file['path'])?></code></li><?php endforeach;?></ul></details>
 <?php if($run['migrations']):?><details><summary>Database updates included</summary><ul><?php foreach($run['migrations'] as $migration):?><li><?=View::e($migration)?></li><?php endforeach;?></ul></details><?php endif;?>
 <?php if($run['backups']):?><p>Verified database recovery archive and site-file backup retained in private update storage. Database backup ID <?=(int)$run['backups']['database_backup_id']?>.</p><?php endif;?>
 <?php if($run['phase']==='recovery_required'):?><p class="alert alert-danger">Installation stopped. Maintenance remains active. <?=View::e((string)$run['error'])?> Use the Application Updates recovery guide; changing files alone does not undo database changes.</p>
