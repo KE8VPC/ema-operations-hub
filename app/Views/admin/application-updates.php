@@ -29,6 +29,7 @@
 <?php if($run['backups']):?><p>Verified database recovery archive and site-file backup retained in private update storage. Database backup ID <?=(int)$run['backups']['database_backup_id']?>.</p><?php endif;?>
 <?php if($run['phase']==='recovery_required'):?><p class="alert alert-danger">Installation stopped. Maintenance remains active. <?=View::e((string)$run['error'])?> Use the Application Updates recovery guide; changing files alone does not undo database changes.</p>
 <?php elseif($run['phase']==='complete'):?><p class="alert alert-success">File hashes, database updates and the sign-in page verified. Verify affected workflows.</p>
+<p>The installed package may remain in <code>/updates/release.zip</code>. Inspecting it again does not reinstall it: its starting build is now older than the installed build. For the next update, replace that ZIP with a signed package prepared for the installed build shown above.</p>
 <?php elseif($run['phase']==='staged'||in_array($run['phase'],['backup','copy','migrate','health'],true)&&!$canContinue):?>
 <p>Your signed-in administrator session authorizes this action. Review the package and confirm installation below. Installation temporarily pauses normal access and background jobs. Both backups must verify before application files change. Configuration, uploads, existing server rules and module activation preferences are preserved.</p>
 <form method="post" action="<?=Url::to('admin/application-updates/begin')?>"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>">

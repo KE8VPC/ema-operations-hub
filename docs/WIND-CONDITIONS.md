@@ -2,7 +2,7 @@
 
 This is an agency-controlled subsection of Weather. It uses the free NWS API
 for nearby station discovery, saved station observations and hourly forecasts.
-Manual readings remain separate. It does not calculate chemical dispersion,
+Manual entry controls are retired; historical records are retained. It does not calculate chemical dispersion,
 hazard distances or evacuation zones.
 
 ## Install and configure
@@ -10,21 +10,21 @@ hazard distances or evacuation zones.
 1. Extract the update ZIP into the existing site root.
 2. Open System Updates and apply the **Weather** module migration
    wind-conditions--001_wind_conditions.sql.
-3. Enable Weather at site level and for the agency. Wind and conditions is a
+3. Enable Weather and its Wind and conditions section. Wind and conditions is a
    Weather subsection, not a separate top-level module card.
-4. Open Module administration, Weather, choose the agency if needed, and open
-   Wind and conditions. Save its agency availability.
-5. Open Monitoring location and station settings. Enter latitude and longitude
-   from a known location or incident map. Save the location before discovery.
+4. Open Module administration, Weather, then Wind and conditions. Settings use
+   the installation's configured agency without an agency selector.
+5. Open Monitoring location and station settings. Find a U.S. ZIP code, use
+   the device-location button with browser permission, or enter latitude and
+   longitude manually. Save the location before discovery.
 6. Discover stations. Select up to 20 and save selections. Previously selected
    stations remain selected when discovering another location.
 7. Open Wind and conditions and check individual stations. Forecast wind has
    its own check button and is displayed separately.
-8. For automatic observations, enable agency monitoring, the shared
-   **NWS wind observation checks** job, and hosting cron or pseudo-cron.
-   The job starts disabled and checks two stations per run, every five minutes.
-   Larger lists take more runs. Shared stations are fetched once and may
-   continue updating when another active agency monitors them.
+8. For automatic observations, save automatic monitoring and its job controls
+   in Weather administration, and configure hosting cron or pseudo-cron.
+   The job checks two stations per run, every five minutes by default.
+   Larger lists take more runs. Disabled Weather/Wind monitoring does not poll.
 9. Assign wind.view and wind.manage to appropriate agency roles. Existing
    Agency Administrator and System Administrator role templates receive both.
    Fixed snapshots also require the existing weather.snapshots permission.
@@ -33,8 +33,9 @@ hazard distances or evacuation zones.
 
 - Speed and gust are displayed in mph. NWS units are converted before saving.
 - Wind direction is **where wind comes from**. A west wind travels east.
-- Downwind arrows appear only for current, known, non-calm station readings
-  and recent known manual readings. Dots identify other selected stations.
+- Downwind arrows identify known, non-calm station readings. Current arrows
+  are blue; historical bearings are gray/dashed and explicitly labeled.
+  Dots identify readings whose bearing is withheld, with the reason shown.
 - Current means within the agency's configured age limit; it is not a claim
   that a measurement was taken at the moment the page was opened.
 - Missing fields remain Unknown. Calm, Variable and Unknown are distinct.
@@ -47,25 +48,25 @@ hazard distances or evacuation zones.
   never stored as station observations. Failed checks preserve earlier
   forecasts, and older forecasts remain labeled.
 
-## Manual readings, dashboards and reports
+## Maps, dashboards and reports
 
-Enter speed, optional gust, direction status, location, observation time and
-observer/instrument. Use Calm only for zero wind speed; Variable or Unknown
-does not establish a downwind bearing. Managers can delete invalid manual
-readings by typing DELETE. This does not alter already saved evidence.
+Maps includes Wind stations when the user can view Wind and monitored stations
+are configured. It opens the same selected-station map available from Wind and
+conditions. Opening either page does not poll NWS. Manual entry, deletion and
+reading-list controls are removed; historical rows and saved evidence remain.
 
-Add a Wind and conditions dashboard tile for an authorized agency. It displays
-up to five of that agency's selected stations. Automatic tile refresh reads
-cached observations, never the external NWS feed. Shared dashboard access
-does not grant another agency's wind configuration access.
+Add a Wind and conditions dashboard tile for the configured agency. It displays
+up to five selected stations. Automatic tile refresh reads cached observations,
+never the external NWS feed. Existing permissions and agency boundaries apply.
 
 Save fixed wind evidence into the Weather snapshot library. It includes
-station readings, the 20 latest manual measurements, forecast periods and
-station speed/gust graphs. Review locations and timestamps before attaching
+station readings and speed/gust graphs. Forecasts are excluded unless Include
+forecast is selected. New snapshots exclude historical manual measurements.
+Review locations and timestamps before attaching
 the copy to an incident, draft SITREP or EOC activation. Snapshot charts cover
 up to 100 latest readings per station within 72 hours to keep report size
 bounded; the live page graphs use up to 500. Gaps over three hours break lines.
-Later feed checks and manual deletions do not change saved copies.
+Later feed checks do not change saved copies.
 
 ## Source and verification
 

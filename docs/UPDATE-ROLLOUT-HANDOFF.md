@@ -28,6 +28,8 @@ The operator reported the verification update from 2026110401 to 2026110402 comp
 
 ## Phase 2 — establish release hosting
 
+Chrome verification on November 4 confirmed installed build 2026110404 and its completed four-file update, with retained database recovery archive ID 2 and site-file backup. No updater-specific password or authenticator inputs were present. An additional inspection of the already installed ZIP was rejected because its base build was 2026110402; this does not undo or invalidate the completed run. Replace the distribution ZIP with the next exact-base package instead of reusing an installed release. Backup restoration and interrupted-run recovery have not been exercised by this observation.
+
 The intended static HTTPS address remains https://ke8vpc.net/hub/updates. No directory, release feed or remote installation was created by this build.
 
 Host only distributable signed release ZIPs and feeds. Publish each ZIP under an immutable releases/BUILD/release.zip path, verify its download/hash, then publish stable.json last. The feed and ZIP must use the same configured host and direct credential-free HTTPS responses; redirects and private/reserved DNS addresses are rejected. Keep backups, site configuration, signing keys, agency records and development outputs out of that directory.

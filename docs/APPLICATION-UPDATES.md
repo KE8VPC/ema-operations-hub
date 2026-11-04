@@ -53,6 +53,8 @@ A local upload does not need a release web server. After this updater and its tr
 
 Local mode does not disable the final HTTPS sign-in-page health probe after an approved installation. That probe targets this installation only and still requires a publicly resolvable HTTPS sign-in address. Local mode means no release-server checks/downloads; it is not a disconnected-host installer.
 
+After completion, the distribution ZIP may remain in `/updates/release.zip`. Inspecting that same ZIP again safely rejects its older starting build; it does not reinstall the release or undo the completed run. Use the installed build shown on the page to select the next exact-base package, and replace the public ZIP only when that package is ready. Retained recovery archives remain in private update storage.
+
 `/updates` can also host stable.json and release subdirectories for other sites, so both options can coexist under an existing installation. These are static distribution files and are never executed or modified by the installer. Normal OPSHUB Apache rules serve existing ZIP/JSON files directly. Keep only distributable code packages/feed files there, with directory listing disabled; never put backups, signing keys or configuration in it. The updater does not expose a general browser-upload endpoint or automatically install a newly uploaded file. The public distribution `/updates` folder is excluded from site recovery archives to avoid collecting historical release ZIPs, and is preserved during installation.
 
 ## Publisher workflow on Windows
