@@ -24,7 +24,8 @@ final class App
     {
         Session::start(); $path = Request::path();
         if (!Config::installed()) { (new InstallerController())->handle($path); return; }
-        ModuleRegistry::boot();
+        $updateMaintenance=\App\Updates\Gate::maintenance()&&str_starts_with($path,'/admin/application-updates');
+        if(!$updateMaintenance)ModuleRegistry::boot();
         AgencyPreview::guard($path);AgencyWorkspace::guard($path);
         if (str_starts_with($path, '/install')) { Url::redirect(''); }
         // A successful password check with 2FA enabled creates a pending
@@ -44,6 +45,11 @@ final class App
         if(Auth::check()&&TwoFactor::required(Auth::realUser())&&empty(Auth::realUser()['two_factor_enabled'])&&!in_array($path,['/account/two-factor/setup','/account/two-factor/enable','/account/security','/account/password','/logout','/account/passkeys/options','/account/passkeys/register'],true))Url::redirect('account/security');
         InstallationBoundary::guard($path);
         if(Auth::check()&&Auth::isSystemAdmin()&&SingleAgencyMode::organizationId()===0&&!str_starts_with($path,'/account')&&!str_starts_with($path,'/two-factor')&&!str_starts_with($path,'/admin/installation-agency')&&!in_array($path,['/logout','/health','/admin/updates','/admin/updates/apply'],true)&&(int)Database::connection()->query('SELECT COUNT(*) FROM organizations')->fetchColumn()>0)Url::redirect('admin/installation-agency');
+        if($updateMaintenance){
+            $updateRoutes=['GET /admin/application-updates'=>'index','POST /admin/application-updates/check'=>'check','POST /admin/application-updates/schedule'=>'schedule','POST /admin/application-updates/stage'=>'stage','POST /admin/application-updates/local'=>'stageLocal','POST /admin/application-updates/begin'=>'begin','POST /admin/application-updates/step'=>'step','POST /admin/application-updates/cancel'=>'cancel'];
+            $action=$updateRoutes[Request::method().' '.$path]??null;if(!$action)throw new HttpException(404,'Update action not found.');
+            (new \App\Controllers\ApplicationUpdateController())->$action();return;
+        }
         $routes = [
             'GET /admin/installation-agency' => [\App\Controllers\InstallationAgencyController::class,'index'],
             'POST /admin/installation-agency' => [\App\Controllers\InstallationAgencyController::class,'save'],
@@ -124,6 +130,14 @@ final class App
             'GET /admin/agency-relationships' => [AccessController::class,'relationships'], 'POST /admin/agency-relationships' => [AccessController::class,'saveRelationship'],
             'GET /admin/agency-relationships/delete' => [AccessController::class,'deleteRelationship'], 'POST /admin/agency-relationships/delete' => [AccessController::class,'deleteRelationship'],
             'GET /admin/roles' => [AccessController::class,'roles'], 'GET /admin/roles/form' => [AccessController::class,'roleForm'], 'POST /admin/roles/save' => [AccessController::class,'saveRole'],
+            'GET /admin/application-updates' => [\App\Controllers\ApplicationUpdateController::class,'index'],
+            'POST /admin/application-updates/check' => [\App\Controllers\ApplicationUpdateController::class,'check'],
+            'POST /admin/application-updates/schedule' => [\App\Controllers\ApplicationUpdateController::class,'schedule'],
+            'POST /admin/application-updates/local' => [\App\Controllers\ApplicationUpdateController::class,'stageLocal'],
+            'POST /admin/application-updates/stage' => [\App\Controllers\ApplicationUpdateController::class,'stage'],
+            'POST /admin/application-updates/begin' => [\App\Controllers\ApplicationUpdateController::class,'begin'],
+            'POST /admin/application-updates/step' => [\App\Controllers\ApplicationUpdateController::class,'step'],
+            'POST /admin/application-updates/cancel' => [\App\Controllers\ApplicationUpdateController::class,'cancel'],
             'GET /admin/updates' => [SystemController::class,'updates'], 'POST /admin/updates' => [SystemController::class,'apply'],
             'GET /admin/email/templates' => [EmailController::class,'templates'], 'POST /admin/email/templates' => [EmailController::class,'templates'], 'GET /admin/email' => [EmailController::class,'settings'], 'POST /admin/email' => [EmailController::class,'saveSettings'], 'POST /admin/email/test' => [EmailController::class,'test'], 'POST /admin/email/run' => [EmailController::class,'runQueue'],
             'GET /admin/scheduled-jobs' => [SystemController::class,'scheduler'], 'POST /admin/scheduled-jobs' => [SystemController::class,'saveScheduler'], 'POST /admin/scheduled-jobs/job' => [SystemController::class,'saveJob'], 'POST /admin/scheduled-jobs/run' => [SystemController::class,'runJob'],

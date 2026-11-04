@@ -1,5 +1,7 @@
 # Updating OPSHUB
 
+For signed releases, the optional Application Updates page can inspect a publisher-signed ZIP placed in the installation's `/updates/release.zip`, or check a configured HTTPS feed. Installation still requires administrator approval and verified backups. Initial setup and recovery instructions are in [APPLICATION-UPDATES.md](APPLICATION-UPDATES.md). The first updater bootstrap is a manual upload with Core migration 115; ordinary historical update ZIPs cannot be installed through the signed updater.
+
 1. Download and retain an encrypted site backup, its password and the original configuration/encryption key. Follow DATA-BACKUPS.md. Also preserve external audio folders and any other storage excluded from the backup.
 2. Read the supplied update instructions. Extract files into the existing site root, preserving paths and hidden protection files. Keep the installed config/app.php and private storage. Do not run the fresh installer over an existing site.
 3. Open System Updates as Site Administrator. Apply pending Core and module migrations. Do not assume an upload applies SQL automatically.

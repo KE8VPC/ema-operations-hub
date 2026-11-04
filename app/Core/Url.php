@@ -17,7 +17,17 @@ final class Url
             $urlPath = rtrim((string) (parse_url($base, PHP_URL_PATH) ?? ''), '/');
             if ($urlPath !== $configuredPath && !str_ends_with($urlPath, $configuredPath)) $base .= $configuredPath;
         }
-        return $base . '/' . ltrim($path, '/');
+        $url = $base . '/' . ltrim($path, '/');
+        // Patch builds can share a displayed version; their static assets must not share a stale cache key.
+        if (str_starts_with(ltrim($path, '/'), 'public/assets/')) {
+            $releaseFile = ROOT_PATH . '/app/release.json';
+            $release = is_file($releaseFile) ? json_decode((string) file_get_contents($releaseFile), true) : null;
+            if (is_array($release) && is_int($release['build'] ?? null) && $release['build'] > 0) {
+                $parts = explode('#', $url, 2);
+                $url = $parts[0] . (str_contains($parts[0], '?') ? '&' : '?') . 'build=' . $release['build'] . (isset($parts[1]) ? '#' . $parts[1] : '');
+            }
+        }
+        return $url;
     }
 
     public static function redirect(string $path): never

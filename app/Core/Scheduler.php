@@ -25,6 +25,7 @@ final class Scheduler
             'gis_snapshot_step'=>'admin/operational-map/gis',
             'email_queue_delivery'=>'admin/email',
             'core_weekly_backup'=>'admin/backups',
+            'application_update_check'=>'admin/application-updates',
             default=>null,
         };
     }
@@ -158,6 +159,7 @@ final class Scheduler
             try { return (new \Modules\Active911Cad\Active911Importer())->poll(); }
             finally { flock($lock, LOCK_UN); fclose($lock); }
         }
+        if ($jobKey === 'application_update_check') { $offer=\App\Updates\Service::check();return ['message'=>'Release check completed. Latest build: '.$offer['build'].'. Installation requires administrator approval.','scanned'=>1,'errors'=>0]; }
         if ($jobKey === 'core_weekly_backup') return BackupVault::tick();
         if ($jobKey === 'email_queue_delivery') return EmailManager::deliver(5);
         if (!in_array($jobKey, ['pager_audio_scan', 'pager_audio_purge', 'pager_audio_reconcile'], true)) throw new \RuntimeException('The scheduled job is not registered in this application version.');

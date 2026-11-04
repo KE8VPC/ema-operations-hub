@@ -1,0 +1,1 @@
+INSERT IGNORE INTO scheduled_jobs(job_key,display_name,interval_seconds,is_enabled,allow_pseudo_cron,updated_at) VALUES('application_update_check','Application release availability check',43200,0,0,NOW());

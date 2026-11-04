@@ -79,7 +79,7 @@ final class BackupVault
         if(!$zip->addFile($source,$name)||!$zip->setEncryptionName($name,\ZipArchive::EM_AES_256,$password))throw new HttpException(503,'An encrypted backup entry could not be created.');
     }
 
-    public static function create(?int $organizationId,?int $userId=null):array
+    public static function create(?int $organizationId,?int $userId=null,bool $retain=true):array
     {
         if(!class_exists(\ZipArchive::class)||!\ZipArchive::isEncryptionMethodSupported(\ZipArchive::EM_AES_256))throw new HttpException(503,'PHP ZIP with AES-256 support is required for backups.');
         $dir=self::directory();$lock=fopen($dir.'/generation.lock','c');if(!$lock||!flock($lock,LOCK_EX|LOCK_NB))throw new HttpException(409,'Another backup is being created. Try again shortly.');
@@ -158,7 +158,7 @@ final class BackupVault
             if(!$zip->close())throw new HttpException(503,'The backup could not be finalized.');@chmod($path,0600);
             $size=filesize($path);$hash=hash_file('sha256',$path);
             $stmt=$pdo->prepare('INSERT INTO core_backups(organization_id,scope,file_token,byte_size,sha256,summary_json,created_by,created_at) VALUES(?,?,?,?,?,?,?,NOW())');$stmt->execute([$organizationId,$organizationId?'agency':'site',$token,$size,$hash,json_encode($summary,JSON_THROW_ON_ERROR),$userId]);$id=(int)$pdo->lastInsertId();$success=true;
-            self::retain($organizationId);return ['id'=>$id,'size'=>$size,'tables'=>count($counts),'files'=>$added,'missing'=>count($missing)];
+            if($retain)self::retain($organizationId);return ['id'=>$id,'size'=>$size,'tables'=>count($counts),'files'=>$added,'missing'=>count($missing)];
         }finally{
             if($pdo->inTransaction())$pdo->rollBack();if($buffered!==null)$pdo->setAttribute((defined('Pdo\Mysql::ATTR_USE_BUFFERED_QUERY')?constant('Pdo\Mysql::ATTR_USE_BUFFERED_QUERY'):constant('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY')),$buffered);
             if(is_resource($handle))fclose($handle);if(is_file($data))unlink($data);

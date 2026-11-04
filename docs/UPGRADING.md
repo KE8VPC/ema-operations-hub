@@ -1,5 +1,7 @@
 # Upgrading an installed EMA Operations Hub site
 
+The optional signed Application Updates workflow, initial bootstrap migration 115, local `/updates/release.zip` inspection and recovery procedures are documented in [APPLICATION-UPDATES.md](APPLICATION-UPDATES.md). This is separate from manual file-upload updates below; ordinary historical ZIPs are not signed updater releases.
+
 ## Version 1.3.20 upgrade
 
 Version 1.3.20 adds the local NIMS-aligned Situation Report workflow and the accepted pre-snapshot interface consolidation. Back up the database, configuration, private storage, and external Pager Audio directory; upload the complete update with paths preserved; and apply Core migration `034_nims_sitrep_foundation.sql`. No additional Core migration is required for the readable incident labels, consolidated Weather navigation, corrected Situational Awareness freshness calculation, Operational Mapping facility-type filter, Damage Assessment incident-area filter, or incident print-photo layout correction. Apply any pending module migrations shown under **System > Modules**, then confirm Core 1.3.20 and zero pending Core/module migrations. Review `docs/NIMS-SITREP-1.3.20.md` and `docs/INTERFACE-CONSOLIDATION-1.3.20.md` for acceptance boundaries.

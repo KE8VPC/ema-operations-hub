@@ -1,3 +1,5 @@
+> Historical prototype notes. The November 4, 2026 signed application updater is implemented separately under `app/Updates`; see [APPLICATION-UPDATES.md](APPLICATION-UPDATES.md) for setup, limits, publisher tools and recovery. The CLI prototypes below remain read-only development fixtures and are not the production endpoints. Hosted update acceptance is still required.
+
 # Optional browser-based development updater - proposal only
 
 User asked on 2026-09-12 whether browser uploads could replace the FTP workflow. No executable updater, signing key, new permission or public endpoint has been implemented.

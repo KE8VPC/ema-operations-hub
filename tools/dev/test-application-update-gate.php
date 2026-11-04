@@ -1,0 +1,18 @@
+<?php
+declare(strict_types=1);
+namespace App\Core {class Config {public static function installed():bool{return true;}}class Request {public static function path():string{return '/dashboard';}}}
+namespace {
+    if(PHP_SAPI!=='cli')exit(2);$source=dirname(__DIR__,2);$temp=sys_get_temp_dir().'/opshub-gate-test-'.bin2hex(random_bytes(6));mkdir($temp,0700);mkdir($temp.'/storage',0700);mkdir($temp.'/storage/cache',0700);define('ROOT_PATH',$temp);require $source.'/app/Updates/Gate.php';
+    $child=$temp.'/child.php';file_put_contents($child,'<?php namespace App\\Core {class Config {static function installed(){return true;}}class Request {static function path(){return "/dashboard";}}} namespace {define("ROOT_PATH",$argv[1]);require $argv[2];if(($argv[3]??"")==="worker")define("OPSHUB_UPDATE_WORKER",true);App\\Updates\\Gate::enter();echo "READY\n";fflush(STDOUT);if(($argv[3]??"")!=="worker")fgets(STDIN);}');
+    $start=static function($mode='')use($child,$source,$temp){$pipes=[];$process=proc_open([PHP_BINARY,$child,$temp,$source.'/app/Updates/Gate.php',$mode],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);return [$process,$pipes];};$count=0;
+    try{
+        [$p,$pipes]=$start();if(trim(fgets($pipes[1]))!=='READY')throw new RuntimeException('Child did not acquire gate.');$blocked=false;try{App\Updates\Gate::exclusive();}catch(Throwable){$blocked=true;}if(!$blocked)throw new RuntimeException('Live request was not drained.');$count++;
+        fwrite($pipes[0],"finish\n");foreach($pipes as $pipe)fclose($pipe);if(proc_close($p)!==0)throw new RuntimeException('Child failed.');$lock=App\Updates\Gate::exclusive();$count++;App\Updates\Gate::set(true,str_repeat('a',32));flock($lock,LOCK_UN);fclose($lock);
+        [$p,$pipes]=$start();fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);if(proc_close($p)!==75||str_contains($out,'READY'))throw new RuntimeException('Maintenance did not block a CLI job.');$count++;
+        [$p,$pipes]=$start('worker');fclose($pipes[0]);$out=stream_get_contents($pipes[1]);fclose($pipes[1]);fclose($pipes[2]);if(proc_close($p)!==0||!str_contains($out,'READY'))throw new RuntimeException('Independent worker cannot continue.');$count++;
+        App\Updates\Gate::set(false);if(App\Updates\Gate::maintenance())throw new RuntimeException('Maintenance did not clear.');$count++;
+        $db=new PDO('sqlite::memory:');$db->sqliteCreateFunction('NOW',static fn()=>date('Y-m-d H:i:s'));$db->exec('CREATE TABLE scheduled_jobs(job_key TEXT PRIMARY KEY,display_name TEXT,interval_seconds INT,is_enabled INT,allow_pseudo_cron INT,updated_at TEXT)');$sql=str_replace('INSERT IGNORE','INSERT OR IGNORE',file_get_contents($source.'/database/migrations/115_application_release_check.sql'));$db->exec($sql);$row=$db->query('SELECT * FROM scheduled_jobs')->fetch(PDO::FETCH_ASSOC);if($row['is_enabled']!=0||$row['allow_pseudo_cron']!=0||$row['interval_seconds']!=43200)throw new RuntimeException('Release checker must start paused.');$count++;
+        $db->exec('UPDATE scheduled_jobs SET is_enabled=1');$db->exec($sql);if($db->query('SELECT COUNT(*) FROM scheduled_jobs')->fetchColumn()!=1||$db->query('SELECT is_enabled FROM scheduled_jobs')->fetchColumn()!=1)throw new RuntimeException('Migration changed existing preference.');$count++;
+        echo "PASS $count process-level maintenance/drain/worker and SQLite-adapted scheduling-migration checks. Native MySQL remains separate.\n";
+    }finally{foreach(['child.php','storage/cache/application-update.lock','storage/cache/application-update-maintenance.json'] as $path)if(is_file($temp.'/'.$path))unlink($temp.'/'.$path);rmdir($temp.'/storage/cache');rmdir($temp.'/storage');rmdir($temp);}
+}
