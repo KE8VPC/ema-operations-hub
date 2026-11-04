@@ -12,25 +12,37 @@ final class ApplicationUpdateController
     }
     public function index():void
     {
-        $user=$this->admin();$configured=Service::configured();$offer=$run=null;$error=null;$automatic=false;
-        try{if($configured){$offer=Service::offer();$run=Service::active();}$q=Database::connection()->query("SELECT is_enabled FROM scheduled_jobs WHERE job_key='application_update_check'");$automatic=(bool)$q->fetchColumn();}catch(\Throwable $e){$error=$e->getMessage();}
+        $user=$this->admin();$configured=Service::configured();$mode=Service::mode();$remoteEnabled=Service::remoteEnabled();$offer=$run=null;$error=null;$automatic=false;$setupPlan=null;$setupError=null;
+        try{if($configured){if($remoteEnabled)$offer=Service::offer();$run=Service::active();}$q=Database::connection()->query("SELECT is_enabled FROM scheduled_jobs WHERE job_key='application_update_check'");$automatic=$remoteEnabled&&(bool)$q->fetchColumn();}catch(\Throwable $e){$error=$e->getMessage();}
+        if(!$configured){try{if($mode==='disabled')throw new \RuntimeException('Set updates.mode to local or server in the local configuration.');Service::key();if(DIRECTORY_SEPARATOR==='\\')throw new \RuntimeException('Create a private folder with restricted NTFS permissions and configure its paths using the setup guide.');$setupPlan=\App\Updates\Setup::plan((string)($_SERVER['DOCUMENT_ROOT']??''));}catch(\Throwable $e){$setupError=$e->getMessage();}}
         $identity=Trust::json((string)file_get_contents(ROOT_PATH.'/app/release.json'));$grant=Session::get('application_update_grant');$canContinue=$run&&is_array($grant)&&($grant['run']??'')===$run['id']&&($grant['expires']??0)>time()&&($grant['binding']??'')===hash('sha256',$user['id'].'|'.$user['password_hash']);
-        View::render('admin/application-updates',compact('configured','offer','run','error','identity','automatic','canContinue'),\App\Updates\Gate::maintenance()?'updater':'app');
+        View::render('admin/application-updates',compact('configured','mode','remoteEnabled','offer','run','error','identity','automatic','canContinue','setupPlan','setupError'),\App\Updates\Gate::maintenance()?'updater':'app');
+    }
+    public function setup():void
+    {
+        $user=$this->admin();Csrf::verify();$this->verifyAdministrator($user);
+        try{\App\Updates\Setup::prepare((int)$user['id']);Session::flash('success','Private update storage prepared. You can now inspect a signed release.zip. No update was installed.');}
+        catch(\Throwable $error){Session::flash('error',$error->getMessage());}
+        Url::redirect('admin/application-updates');
     }
     public function check():void{$this->admin();Csrf::verify();try{Service::check();Session::flash('success','Release check completed.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}
     public function schedule():void
     {
-        $this->admin();Csrf::verify();if(\App\Updates\Gate::maintenance())throw new HttpException(409,'Release-check settings are paused during installation.');if(!Service::configured())throw new HttpException(409,'Configure the release service first.');$enabled=Request::input('enabled')==='1';Database::connection()->prepare("UPDATE scheduled_jobs SET is_enabled=?,allow_pseudo_cron=1,next_run_at=IF(?=1,NOW(),NULL) WHERE job_key='application_update_check'")->execute([(int)$enabled,(int)$enabled]);Session::flash('success','Automatic release-check preference saved. Updates still require approval.');Url::redirect('admin/application-updates');
+        $this->admin();Csrf::verify();if(\App\Updates\Gate::maintenance())throw new HttpException(409,'Release-check settings are paused during installation.');if(!Service::remoteEnabled())throw new HttpException(409,'Release-server mode is not configured. Local development uses uploaded signed packages.');$enabled=Request::input('enabled')==='1';Database::connection()->prepare("UPDATE scheduled_jobs SET is_enabled=?,allow_pseudo_cron=1,next_run_at=IF(?=1,NOW(),NULL) WHERE job_key='application_update_check'")->execute([(int)$enabled,(int)$enabled]);Session::flash('success','Automatic release-check preference saved. Updates still require approval.');Url::redirect('admin/application-updates');
     }
     public function stage():void{$this->admin();Csrf::verify();try{Service::stage();Session::flash('success','Release downloaded, verified and ready for review.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}
     public function stageLocal():void{$this->admin();Csrf::verify();try{Service::stageLocal();Session::flash('success','Uploaded release verified and ready for review.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}
-    private function approve(array $user,string $run):void
+    private function verifyAdministrator(array $user):void
     {
         $attempts=(array)Session::get('update_password_attempts',[]);$attempts=array_values(array_filter($attempts,static fn($t)=>is_int($t)&&$t>time()-900));if(count($attempts)>=5)throw new HttpException(429,'Too many update password attempts. Wait fifteen minutes.');$attempts[]=time();Session::put('update_password_attempts',$attempts);
         if(!password_verify((string)Request::input('current_password'),$user['password_hash']))throw new HttpException(403,'Your current password was not accepted.');
         if(!Passkeys::verifiedFor($user,true)&&!TwoFactor::recentlyVerified($user)){
             if(empty($user['two_factor_enabled']))throw new HttpException(403,'Verify an enrolled passkey, or enroll an authenticator, before approving an application update.');TwoFactor::verifyAccountStepUp($user,(string)Request::input('code'));
         }
+    }
+    private function approve(array $user,string $run):void
+    {
+        $this->verifyAdministrator($user);
         Session::put('application_update_grant',['run'=>$run,'expires'=>time()+7200,'binding'=>hash('sha256',$user['id'].'|'.$user['password_hash'])]);
     }
     public function begin():void

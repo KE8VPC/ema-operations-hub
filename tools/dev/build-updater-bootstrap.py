@@ -33,6 +33,7 @@ def main():
         'docs/WIND-LOCATION-SETUP.md',
         'docs/HELP-WORKFLOW-CONSISTENCY-20261104.md',
         'docs/WIND-MAPS-RADAR-VIEWPORT.md',
+        'docs/UPDATE-ROLLOUT-HANDOFF.md',
     }
     files = {'app/Views/auth/login.php', 'app/Views/installer.php'}
     for line in changed:
@@ -82,10 +83,12 @@ def main():
         'preserving paths. Keep config/app.php, storage, all .htaccess files and server-only data. '
         'Let pre-existing requests/CLI workers finish. Apply pending Core migrations 115 and 116 in System > Updates. '
         'These add a disabled metadata-check job and retire ePCR activation flags. No operational data is deleted.\n\n'
-        'Read docs/APPLICATION-UPDATES.md. Configure a trusted public signing key and private update '
-        'folder outside the public document root before enabling the updater. No production key or '
-        'release endpoint was created by this package. The selected default feed is '
-        'https://ke8vpc.net/hub/updates/stable.json.\n\n'
+        'Read docs/APPLICATION-UPDATES.md and docs/UPDATE-ROLLOUT-HANDOFF.md. The public publisher '
+        'verification key is included; its private key stays on the publishing workstation. '
+        'Open Application release updates and use Prepare private update storage once on supported '
+        'hosting, confirming your password and recent passkey/authenticator protection. Local development '
+        'uses signed /updates/release.zip with release-server checks off. The future planned feed is '
+        'https://ke8vpc.net/hub/updates/stable.json; no endpoint was created or enabled.\n\n'
         'Future publisher-signed releases can be placed at updates/release.zip and inspected in '
         'System > Updates > Application release updates. Approval and verified database/site backups '
         'are required before file changes. This bootstrap ZIP itself cannot use that workflow.\n\n'

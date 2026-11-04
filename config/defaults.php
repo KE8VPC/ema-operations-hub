@@ -14,7 +14,7 @@ return [
         'key' => '',
         'theme' => 'default',
     ],
-    'updates' => ['feed_url'=>'https://ke8vpc.net/hub/updates/stable.json','public_key'=>'','work_dir'=>'','public_root'=>''],
+    'updates' => ['mode'=>'local','feed_url'=>'','public_key'=>'hkPj+K24KWL/jR6RSlIrBRDONR7zdmuesVDXjNccB+c=','work_dir'=>'','public_root'=>''],
     'db' => ['host' => 'localhost', 'port' => 3306, 'name' => '', 'user' => '', 'password' => '', 'charset' => 'utf8mb4'],
     'security' => ['session_lifetime' => 7200, 'max_login_attempts' => 5, 'lockout_seconds' => 900],
     'uploads' => [

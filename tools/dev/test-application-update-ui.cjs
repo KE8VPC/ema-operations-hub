@@ -4,15 +4,17 @@ const {chromium}=require('C:/Users/wapak/.cache/codex-runtimes/codex-primary-run
 const root=path.resolve(__dirname,'../..');const render=mode=>execFileSync('php',['tools/dev/application-update-fixture.php',mode],{cwd:root,encoding:'utf8'});
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});let checks=0;const check=(ok,label)=>{assert(ok,label);checks++;};
 try{
- for(const width of [1366,768,390])for(const mode of ['unconfigured','staged','recovery_required','complete']){
+ for(const width of [1366,768,390])for(const mode of ['unconfigured','setup','local','staged','recovery_required','complete']){
   const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>{const u=new URL(route.request().url());assert.equal(u.origin,'https://opshub.test');if(u.pathname.startsWith('/hub/public/assets/'))return route.fulfill({path:path.join(root,u.pathname.slice(5))});return route.fulfill({contentType:'text/html',body:render(mode)});});
   await page.goto('https://opshub.test/hub/admin/application-updates');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+mode+' '+width);
   check(await page.getByRole('heading',{name:'Application updates',exact:true}).isVisible(),'Update heading');
   check(await page.locator('script:not([src])').count()===0,'Release notes injected markup');
-  if(mode==='staged'){check(await page.getByRole('button',{name:'Back up and install / resume',exact:true}).isVisible(),'Approval form');check(await page.getByLabel('Current password',{exact:true}).count()===1,'Password field');check(await page.getByText('Synthetic release <script>alert(1)</script>',{exact:true}).isVisible(),'Escaped release notes');}
+  if(mode==='staged'){check(await page.getByRole('button',{name:'Back up and install / resume',exact:true}).isVisible(),'Approval form');check(await page.getByLabel('Current password',{exact:true}).count()===1,'Password field');check(await page.getByText('Synthetic release <script>alert(1)</script>',{exact:true}).first().isVisible(),'Escaped release notes');}
   if(mode==='recovery_required')check(await page.getByText('Installation stopped.',{exact:false}).isVisible(),'Recovery information');
   if(mode==='unconfigured')check(await page.getByRole('button',{name:'Check for updates',exact:true}).count()===0,'Unconfigured service is inactive');
+  if(mode==='local'){check(await page.getByRole('button',{name:'Check for updates',exact:true}).count()===0,'Local mode does not offer server checks');check(await page.getByRole('button',{name:'Inspect uploaded release.zip',exact:true}).isVisible(),'Local signed ZIP remains available');}
+  if(mode==='setup'){check(await page.getByRole('button',{name:'Prepare private update storage',exact:true}).isVisible(),'One-time storage setup');check(await page.getByLabel('Current password',{exact:true}).count()===1,'Setup password confirmation');}
   check(errors.length===0,'Runtime errors');const out=path.join(root,'outputs/application-updater');fs.mkdirSync(out,{recursive:true});await page.screenshot({path:path.join(out,`${mode}-${width}.png`),fullPage:true});await page.close();
  }
  for(const failing of [false,true]){

@@ -131,6 +131,7 @@ final class App
             'GET /admin/agency-relationships/delete' => [AccessController::class,'deleteRelationship'], 'POST /admin/agency-relationships/delete' => [AccessController::class,'deleteRelationship'],
             'GET /admin/roles' => [AccessController::class,'roles'], 'GET /admin/roles/form' => [AccessController::class,'roleForm'], 'POST /admin/roles/save' => [AccessController::class,'saveRole'],
             'GET /admin/application-updates' => [\App\Controllers\ApplicationUpdateController::class,'index'],
+            'POST /admin/application-updates/setup' => [\App\Controllers\ApplicationUpdateController::class,'setup'],
             'POST /admin/application-updates/check' => [\App\Controllers\ApplicationUpdateController::class,'check'],
             'POST /admin/application-updates/schedule' => [\App\Controllers\ApplicationUpdateController::class,'schedule'],
             'POST /admin/application-updates/local' => [\App\Controllers\ApplicationUpdateController::class,'stageLocal'],

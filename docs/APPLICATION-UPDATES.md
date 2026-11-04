@@ -1,6 +1,6 @@
 # Signed application updates
 
-This updater checks a static HTTPS release feed and installs only an administrator-approved signed package. It never installs merely because a release was found. Each installation remains independent; no agency/member/incident data or hosting credentials are sent to the release service. Normal source-host access logs can still record requesting IP addresses.
+The current development workflow uses a publisher-signed ZIP uploaded into the installation's `/updates` folder. A separately enabled release-server mode can check a static HTTPS feed later. Both install only an administrator-approved signed package. Finding or uploading a release never installs it automatically. Each installation remains independent; no agency/member/incident data or hosting credentials are sent to the release service. Normal source-host access logs can still record requesting IP addresses.
 
 ## First installation of the updater
 
@@ -12,24 +12,29 @@ The updater engine/trust/maintenance implementation and app/bootstrap.php cannot
 
 64-bit PHP **8.2+**, ZIP with AES-256, Sodium, cURL, OpenSSL, a compatible MySQL 8.x database, writable application files and a private writable update folder are required. MariaDB is not accepted by this first updater version. The update backup limit is 512 MiB for each backup operation. Larger sites must use the hosting deployment/backup workflow. No SSH shell, WSL, GitHub Actions or signing private key is needed on an agency installation.
 
-An operator must create a folder **outside the actual public document root**, with mode 0700. Add the following `updates` section to the existing local `config/app.php` array, retaining all existing configuration:
+The bootstrap includes the publisher's public verification key. The private signing key stays on the publishing workstation, outside Git and every upload package. It was prepared separately with restricted Windows permissions; development tests continue to use ephemeral keys only.
+
+On supported Unix hosting, open Application release updates and use **Prepare private update storage** once. Review the proposed location and verify your current password plus recent passkey/authenticator protection. The setup creates 0700 directories outside the verified document root and stores only host-local paths in application settings. It does not edit config/app.php, change the trust key, contact a release host or install anything. If the host does not permit creating a private sibling folder, an operator must create one. Windows-hosted PHP requires manually restricted NTFS storage instead of automatic folder creation.
+
+Manual configuration remains available. Create an existing folder **outside the actual public document root**, with mode 0700 on Unix. Add this section to the existing local `config/app.php` array, retaining all existing configuration:
 
 ```php
 'updates' => [
-    'feed_url' => 'https://ke8vpc.net/hub/updates/stable.json',
-    'public_key' => 'BASE64_ED25519_PUBLIC_KEY',
+    'mode' => 'local',
+    'feed_url' => '',
+    'public_key' => 'hkPj+K24KWL/jR6RSlIrBRDONR7zdmuesVDXjNccB+c=',
     'work_dir' => '/home/hosting-user/.opshub-updates/site-name',
     'public_root' => '/home/hosting-user/example.org',
 ],
 ```
 
-The operator selected https://ke8vpc.net/hub/updates as the release location. The directory/feed have not been created or verified by this build. The public key and private filesystem paths above are placeholders: verify the signing key independently and use the actual agency host paths. The feed URL is provided as a default, but checks remain inactive until the trusted key/private paths are configured and the paused job is explicitly enabled. Keep the signing private key on the publishing workstation, outside the repository and outside public hosting. Changing the trust key or update host is a deliberate local configuration action. Existing installations are not automatically enrolled, contacted or updated by uploading the bootstrap files.
+The public key above is the bundled publisher trust key; the filesystem paths are examples and must match the actual host. A local trust-key override is preserved. The future selected release location is https://ke8vpc.net/hub/updates; it has not been created or verified. Defaults are now local mode with an empty feed address. A saved feed address alone does not enable networking. Switching to server mode is a deliberate local configuration change; automatic metadata checks also require explicitly enabling the paused job. Existing enabled release-check jobs are skipped in local/unconfigured mode without failure runs or network calls. No production endpoint is enrolled merely by uploading the bootstrap.
 
 ## Agency administrator workflow
 
 1. Open **System > Updates > Application release updates**.
-2. Choose Check for updates. Optionally enable Check automatically. This only enables metadata checks through the existing scheduled-job dispatcher. Hosting cron is preferred; pseudo-cron also requires its existing global switch. Automatic installation is not offered in v1.
-3. Download and verify the compatible offered release. Review its build, file count, notes and complete list of selected database migrations.
+2. In local development, upload the signed package as `/updates/release.zip`, then choose Inspect uploaded release.zip. In configured server mode, choose Check for updates and Download and verify; local ZIP inspection remains available as a fallback. Only server mode offers automatic metadata checks. Hosting cron is preferred; pseudo-cron also requires its existing global switch.
+3. Review the verified package build, file count, signed notes and complete list of selected database migrations. Ordinary historical manual-upload ZIPs are not signed releases.
 4. Enter the current administrator password and, if needed, a fresh authenticator code. An already verified passkey/authenticator session is accepted for the five-minute step-up window. Type **INSTALL UPDATE** and approve Back up and install.
 5. The page advances the approved run through backup, bounded file copying, one migration at a time, and verification. Keep the page open. A refresh can continue the same approved run. After its two-hour browser approval expires, the administrator must explicitly approve resuming it again.
 6. Confirm completion, then verify sign-in and changed workflows. The updater checks expected file hashes, migration ledgers and a real HTTPS sign-in-page response. Static asset URLs receive the installed build ID so a patch sharing the displayed version does not reuse old cached CSS/JS. That is not complete feature/provider acceptance.
@@ -46,6 +51,8 @@ Create a static HTTPS directory at ke8vpc.net/hub/updates. Place stable.json dir
 
 A local upload does not need a release web server. After this updater and its trusted public key/private folder are configured, upload an **updater-signed** package as `<installation>/updates/release.zip`. Upload to a temporary name first and rename it after transfer finishes. Under System > Updates > Application release updates choose **Inspect uploaded release.zip**. The updater copies it into the private run folder, verifies the embedded publisher signature, exact payload hashes, baseline and compatibility, and presents the same approval/backup/migration workflow. No feed file or network download is needed for this local inspection. An ordinary historical update ZIP or clean-install ZIP has no trusted updater signature and is refused.
 
+Local mode does not disable the final HTTPS sign-in-page health probe after an approved installation. That probe targets this installation only and still requires a publicly resolvable HTTPS sign-in address. Local mode means no release-server checks/downloads; it is not a disconnected-host installer.
+
 `/updates` can also host stable.json and release subdirectories for other sites, so both options can coexist under an existing installation. These are static distribution files and are never executed or modified by the installer. Normal OPSHUB Apache rules serve existing ZIP/JSON files directly. Keep only distributable code packages/feed files there, with directory listing disabled; never put backups, signing keys or configuration in it. The updater does not expose a general browser-upload endpoint or automatically install a newly uploaded file. The public distribution `/updates` folder is excluded from site recovery archives to avoid collecting historical release ZIPs, and is preserved during installation.
 
 ## Publisher workflow on Windows
@@ -60,6 +67,16 @@ Create the parent directory privately first. The command prints only the public 
 
 For a release, commit and validate the source first. Use the previous published source commit and its installed build/version, a strictly increasing target build, and a target version matching `Migrations::APP_VERSION`:
 
+For current local development, omit the package URL and use `--local`:
+
+```powershell
+php -d extension=zip -d extension=sodium tools/dev/publish-application-release.php --local --key=C:/Users/OWNER/.opshub-signing/opshub-publisher/opshub-release.key --base-ref=PREVIOUS_COMMIT --target-ref=HEAD --base-build=2026110401 --base-version=1.3.57 --build=2026110402 --version=1.3.57 --output=outputs/local-release-2026110402 --notes="Describe the tested changes"
+```
+
+This creates release.zip and local publication metadata without a stable.json feed or network access. Copy only release.zip into the installation's updates folder. Retain publication.json and deployed hash manifests for the next exact-base release. Do not re-upload an older bootstrap after a signed release: its installed build identity can be older.
+
+For future release-server publication:
+
 ```powershell
 php -d extension=zip -d extension=sodium tools/dev/publish-application-release.php --key=C:/Users/OWNER/.opshub-signing/release.key --base-ref=PREVIOUS_COMMIT --target-ref=HEAD --base-build=2026110401 --base-version=1.3.57 --build=2026110402 --version=1.3.57 --package-url=https://ke8vpc.net/hub/updates/releases/2026110402/release.zip --output=outputs/release-2026110402 --notes="Describe the tested changes"
 ```
@@ -69,6 +86,14 @@ Add `--reviewed-additive` only after reviewing any included SQL. The publisher d
 Older Windows-built manual packages can contain CRLF bytes that differ from Git's LF bytes. For that baseline, supply `--baseline-manifest=PATH` with the retained deployed package's hash manifest. Repeat the option in deployment order to overlay subsequent manual package manifests, including this bootstrap's manifest. These trusted local inventories determine the exact expected prior hashes; they do not relax on-server matching. Without a matching deployed inventory, a differing installation safely refuses the release and needs a deliberately prepared bridge/manual update. Do not change existing migration bytes or ignore a conflict to force installation.
 
 Publish `release.zip` at its immutable HTTPS address first; publish `stable.json` last. Publish only to an audience intended to receive the application source code. This version uses credential-free HTTPS downloads; external host/IP restrictions can limit access, but authenticated release APIs are not implemented. Copy only the ZIP/feed to the release server. Publish no key files, site backups, database credentials, development fixtures or local configuration. Package and feed must use the same configured HTTPS host. Downloads do not follow redirects, send credentials, or permit private/reserved DNS destinations. ZIP links, unsafe/colliding/unlisted entries and oversized payloads are rejected.
+
+To publish a feed for an already tested local signed ZIP without rebuilding its bytes:
+
+```powershell
+php -d extension=zip -d extension=sodium tools/dev/publish-application-release.php --feed-for=outputs/local-release-2026110402/release.zip --key=C:/Users/OWNER/.opshub-signing/opshub-publisher/opshub-release.key --package-url=https://ke8vpc.net/hub/updates/releases/2026110402/release.zip --output=outputs/server-feed-2026110402 --notes="Describe the tested release"
+```
+
+The command verifies the existing ZIP with the publisher key and creates only stable.json. It does not modify or upload the package. See UPDATE-ROLLOUT-HANDOFF.md before enabling server mode or preparing the separate long-term installation.
 
 Feeds expire after seven days by default, with a maximum accepted remaining lifetime of fourteen days. To keep a stable release available without changing its immutable ZIP, re-sign the existing feed offline periodically:
 
@@ -114,4 +139,4 @@ Retained run artifacts are not automatically pruned. Monitor private disk usage 
 
 ## Validation boundary
 
-Development tests exercise signed metadata/archives, path and baseline rejection, resumable filesystem installation, backup failure, encrypted archive verification, uncertain migration stop, process locks, authorization/CSRF, scheduling defaults, offline publishing and responsive synthetic UI flows. Tests create ephemeral keys and disposable files only. Native MySQL migrations, real full-site backup generation/restore, HTTPS release-host downloads and host timeout/recovery behavior still require an isolated hosted acceptance installation before using this for a live operational update. No public release endpoint or production signing key is configured by this build.
+Development tests exercise signed metadata/archives, local/server isolation, private-path planning, path and baseline rejection, resumable filesystem installation, backup failure, encrypted archive verification, uncertain migration stop, process locks, authorization/CSRF, scheduling defaults, offline publishing/feed promotion and responsive synthetic UI flows. Tests create ephemeral keys and disposable files only. Native MySQL migrations, automatic Unix hosting-folder preparation, real full-site backup generation/restore, HTTPS release-host downloads and host timeout/recovery behavior still require isolated hosted acceptance. The publisher key was prepared separately on the workstation; only its public key is distributed. No release endpoint or production installation was configured by this build.

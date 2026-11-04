@@ -5,14 +5,42 @@ use App\Core\{Audit,Config,Database,Migrations,ModuleMigrator,ModuleRegistry};
 
 final class Service
 {
-    public static function configured():bool{return Config::get('updates.feed_url','')!==''&&Config::get('updates.public_key','')!==''&&Config::get('updates.work_dir','')!==''&&Config::get('updates.public_root','')!=='';}
+    public static function setting(string $key):string
+    {
+        $value=Config::get('updates.'.$key,'');
+        if(is_string($value)&&trim($value)!=='')return $value;
+        if(in_array($key,['work_dir','public_root'],true)&&class_exists(\App\Core\Settings::class)){
+            $saved=\App\Core\Settings::get('application_updates.'.$key,'');
+            return is_string($saved)?$saved:'';
+        }
+        return '';
+    }
+    public static function mode():string
+    {
+        $mode=Config::get('updates.mode','local');
+        return is_string($mode)&&in_array($mode,['local','server'],true)?$mode:'disabled';
+    }
+    public static function configured():bool
+    {
+        if(self::mode()==='disabled')return false;
+        foreach(['public_key','work_dir','public_root'] as $key)if(self::setting($key)==='')return false;
+        return true;
+    }
+    public static function remoteEnabled():bool
+    {
+        return self::configured()&&self::mode()==='server'&&self::setting('feed_url')!=='';
+    }
     public static function directory():string
     {
-        $input=(string)Config::get('updates.work_dir','');if(!str_starts_with($input,'/')&&!preg_match('/^[A-Za-z]:[\\\\\/]/',$input))throw new \RuntimeException('Use an absolute private update folder.');$dir=realpath($input);
+        return self::validateDirectory(self::setting('work_dir'),self::setting('public_root'));
+    }
+    public static function validateDirectory(string $input,string $publicRoot):string
+    {
+        if(!str_starts_with($input,'/')&&!preg_match('/^[A-Za-z]:[\\\\\/]/',$input))throw new \RuntimeException('Use an absolute private update folder.');$dir=realpath($input);
         if(!$dir||!is_dir($dir)||is_link($input)||!is_writable($dir))throw new \RuntimeException('Configure an existing writable private update folder outside the public website.');
         $normal=static fn($p)=>strtolower(str_replace('\\','/',rtrim($p,'/\\'))).'/';$real=$normal($dir);
-        if(PHP_SAPI==='cli'&&!realpath((string)Config::get('updates.public_root','')))throw new \RuntimeException('Configure the actual public document root for CLI update checks.');
-        foreach([realpath(ROOT_PATH),realpath((string)Config::get('updates.public_root',$_SERVER['DOCUMENT_ROOT']??ROOT_PATH)),realpath($_SERVER['DOCUMENT_ROOT']??ROOT_PATH)] as $web)if($web&&str_starts_with($real,$normal($web)))throw new \RuntimeException('Update staging must be outside the public website.');
+        if($publicRoot===''||!realpath($publicRoot))throw new \RuntimeException('Configure the actual public document root for update checks.');
+        foreach([realpath(ROOT_PATH),realpath($publicRoot),realpath($_SERVER['DOCUMENT_ROOT']??ROOT_PATH)] as $web)if($web&&str_starts_with($real,$normal($web)))throw new \RuntimeException('Update staging must be outside the public website.');
         $cursor=$input;while($cursor!==dirname($cursor)){if(is_link($cursor))throw new \RuntimeException('Private update path contains a symbolic link.');$cursor=dirname($cursor);}
         if(DIRECTORY_SEPARATOR!=='\\'&&(fileperms($dir)&0077)!==0)throw new \RuntimeException('Private update folder must have permissions 0700.');return $dir;
     }
@@ -38,6 +66,7 @@ final class Service
     }
     public static function check():array
     {
+        if(!self::remoteEnabled())throw new \RuntimeException('Release-server checks are off. Local development uses the signed /updates/release.zip package.');
         if(Gate::maintenance())throw new \RuntimeException('Update checking is paused during installation.');$lock=self::lock();$file=self::directory().'/feed-'.bin2hex(random_bytes(8));
         try{$url=(string)Config::get('updates.feed_url');$parts=Trust::url($url);Trust::download($url,$file,1048576,$parts['host']);$floorFile=self::directory().'/offer.json';
             $offer=Trust::feed((string)file_get_contents($file),self::key(),self::floor(),time());if(strtolower(parse_url($offer['package_url'],PHP_URL_HOST))!==strtolower($parts['host']))throw new \RuntimeException('Release package host mismatch.');$offer['checked_at']=time();Engine::write($floorFile,$offer);Engine::write(self::directory().'/highest.json',['sequence'=>$offer['sequence']]);return $offer;
@@ -63,6 +92,7 @@ final class Service
     }
     public static function stage():array
     {
+        if(!self::remoteEnabled())throw new \RuntimeException('Release-server downloads are off. Inspect the locally uploaded signed release.zip instead.');
         self::requirements();$lock=self::lock();$download=self::directory().'/download-'.bin2hex(random_bytes(8));
         try{$offer=self::offer();if(!$offer||$offer['expires']<time())throw new \RuntimeException('Check for a fresh release offer first.');$parts=Trust::url((string)Config::get('updates.feed_url'));Trust::download($offer['package_url'],$download,$offer['package_bytes'],$parts['host']);return self::prepare($download,$offer);}
         finally{if(is_file($download))unlink($download);flock($lock,LOCK_UN);fclose($lock);}

@@ -1,20 +1,32 @@
 <?php use App\Core\{Csrf,Url,View}; ?>
 <h1>Application updates</h1>
 <p>Installed build <strong><?=(int)$identity['build']?></strong> · Version <?=View::e($identity['version'])?></p>
+<p><strong>Workflow:</strong> <?=View::e($mode==='local'?'Local development — signed ZIP in /updates':($mode==='server'?'Release server with local ZIP fallback':'Disabled — configuration needs correction'))?></p>
 <a class="btn btn-outline-secondary mb-3" href="<?=Url::to('admin/updates')?>">Database updates</a>
 <?php if($error):?><p class="alert alert-danger"><?=View::e($error)?></p><?php endif;?>
 <?php if(!$configured):?>
-<p class="alert alert-info">The release service is not configured. An operator must configure the trusted release address, public signing key and private work folder using the Application Updates setup guide.</p>
+<section class="card card-body mb-3"><h2 class="h4">One-time update setup</h2>
+<p>Prepare private update storage before using a signed package. Local development needs no release server. This step does not install an update or enable automatic checks.</p>
+<?php if($setupPlan):?>
+<details class="mb-3"><summary>Proposed private storage</summary><code><?=View::e($setupPlan['work_dir'])?></code><p class="small mb-0">Outside the public website, separate for this installation. Application configuration and uploaded files are unchanged.</p></details>
+<form method="post" action="<?=Url::to('admin/application-updates/setup')?>"><?=Csrf::field()?>
+<label class="form-label d-block">Current password<input class="form-control" type="password" name="current_password" autocomplete="current-password" required></label>
+<label class="form-label d-block">Authenticator code, if recent verification is unavailable<input class="form-control" name="code" inputmode="numeric" autocomplete="one-time-code"></label>
+<button class="btn btn-primary">Prepare private update storage</button></form>
+<?php else:?><p class="alert alert-info mb-0"><?=View::e($setupError??'An operator must configure the trusted public signing key and private storage using the Application Updates setup guide.')?></p><?php endif;?></section>
 <?php else:?>
+<?php if($remoteEnabled):?>
 <div class="d-flex flex-wrap gap-2 mb-3"><form method="post" action="<?=Url::to('admin/application-updates/check')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Check for updates</button></form><form method="post" action="<?=Url::to('admin/application-updates/schedule')?>"><?=Csrf::field()?><label><input type="checkbox" name="enabled" value="1" <?=$automatic?'checked':''?>> Check automatically</label> <button class="btn btn-outline-primary">Save check preference</button></form></div>
+<?php else:?><p class="alert alert-info"><?=$mode==='local'?'Local development is active. Release-server checks and downloads are off.':'A release-server address is not configured. Local signed packages remain available.'?></p><?php endif;?>
 <section class="card card-body mb-3"><h2 class="h4">Use an uploaded package</h2><p>Place the signed <code>release.zip</code> in this installation’s <code>/updates</code> folder. Ordinary clean-install or file-transfer ZIPs are not accepted.</p><form method="post" action="<?=Url::to('admin/application-updates/local')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Inspect uploaded release.zip</button></form></section>
-<p class="small text-secondary">Automatic checks only notify you. Installation requires approval. Automatic checks run through your existing scheduler.</p>
-<?php if($offer):?>
+<p class="small text-secondary">Both update sources require a publisher signature, compatible baseline, administrator approval and verified backups. Automatic checks only notify you.</p>
+<?php if($remoteEnabled&&$offer):?>
 <section class="card card-body mb-3"><h2 class="h4">Release <?=View::e($offer['version'])?> · Build <?=(int)$offer['build']?></h2><p><?=View::e((string)($offer['notes']??''))?></p>
 <?php if(($offer['expires']??0)<time()):?><p>The cached release offer expired. Check for updates again.</p><?php elseif($offer['build']<=$identity['build']):?><p>You have this build or a newer one.</p><?php elseif($offer['base_build']!==$identity['build']):?><p>This release requires an intermediate build. Contact the release operator.</p><?php elseif(!$run||in_array($run['phase'],['complete','cancelled'],true)):?><form method="post" action="<?=Url::to('admin/application-updates/stage')?>"><?=Csrf::field()?><button class="btn btn-primary">Download and verify</button></form><?php endif;?></section>
 <?php endif;?>
 <?php if($run):?>
 <section class="card card-body"><h2 class="h4">Update <?=View::e($run['phase'])?></h2><p>Build <?=(int)$run['offer']['base_build']?> → <?=(int)$run['offer']['build']?> · <?=count($run['manifest']['files'])?> files · <?=count($run['migrations'])?> database updates</p>
+<?php if(!empty($run['offer']['notes'])):?><p><?=View::e($run['offer']['notes'])?></p><?php endif;?>
 <?php if($run['migrations']):?><details><summary>Database updates included</summary><ul><?php foreach($run['migrations'] as $migration):?><li><?=View::e($migration)?></li><?php endforeach;?></ul></details><?php endif;?>
 <?php if($run['backups']):?><p>Verified database recovery archive and site-file backup retained in private update storage. Database backup ID <?=(int)$run['backups']['database_backup_id']?>.</p><?php endif;?>
 <?php if($run['phase']==='recovery_required'):?><p class="alert alert-danger">Installation stopped. Maintenance remains active. <?=View::e((string)$run['error'])?> Use the Application Updates recovery guide; changing files alone does not undo database changes.</p>

@@ -5,7 +5,8 @@ if(PHP_SAPI!=='cli')exit(2);
 define('ROOT_PATH',dirname(__DIR__,2));
 require ROOT_PATH.'/app/Updates/Trust.php';require ROOT_PATH.'/app/Updates/Package.php';
 use App\Updates\{Trust,Package};
-$options=getopt('',['key:','refresh-feed:','create-key:','base-ref:','target-ref:','base-build:','base-version:','baseline-manifest:','build:','version:','package-url:','output:','notes:','reviewed-additive','expires:']);
+$options=getopt('',['key:','local','feed-for:','refresh-feed:','create-key:','base-ref:','target-ref:','base-build:','base-version:','baseline-manifest:','build:','version:','package-url:','output:','notes:','reviewed-additive','expires:']);
+if(isset($options['local'])&&(isset($options['package-url'])||isset($options['feed-for'])||isset($options['refresh-feed'])))throw new RuntimeException('Local packages do not use a package URL or feed action.');
 $outside=static function(string $path):void{$parent=realpath(dirname($path));if(!$parent||str_starts_with(strtolower(str_replace('\\','/',$parent)).'/',strtolower(str_replace('\\','/',ROOT_PATH)).'/'))throw new RuntimeException('Keep signing keys outside the repository.');};
 if(isset($options['create-key'])){$path=$options['create-key'];$outside($path);$keypair=sodium_crypto_sign_keypair();$secret=base64_encode(sodium_crypto_sign_secretkey($keypair));$handle=fopen($path,'xb');if(!$handle)throw new RuntimeException('Signing key target already exists.');chmod($path,0600);fwrite($handle,$secret);fclose($handle);echo 'Public key: '.base64_encode(sodium_crypto_sign_publickey($keypair))."\nPrivate key saved outside the repository; store it offline.\n";exit;}
 if(isset($options['refresh-feed'])){
@@ -15,6 +16,14 @@ if(isset($options['refresh-feed'])){
     $payload=json_encode($feed,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$envelope=json_encode(['payload'=>base64_encode($payload),'signature'=>base64_encode(sodium_crypto_sign_detached($payload,$key))],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);Trust::feed($envelope,$public,0,time());
     if(file_exists($options['output'])||!mkdir($options['output'],0700,true))throw new RuntimeException('Choose a new output folder.');file_put_contents($options['output'].'/stable.json',$envelope);sodium_memzero($key);echo "Refreshed signed feed only; package URL and hash preserved. No upload performed.\n";exit;
 }
+if(isset($options['feed-for'])){
+    foreach(['key','package-url','output'] as $field)if(!isset($options[$field])||!is_string($options[$field]))throw new RuntimeException('Missing --'.$field);
+    $outside($options['key']);$key=base64_decode(trim((string)file_get_contents($options['key'])),true);if($key===false||strlen($key)!==64)throw new RuntimeException('Invalid signing key.');$public=sodium_crypto_sign_publickey_from_secretkey($key);
+    $feed=Package::localOffer($options['feed-for'],$public,0);unset($feed['source']);$feed['package_url']=$options['package-url'];$feed['expires']=time()+604800;$feed['notes']=(string)($options['notes']??'');Trust::offer($feed,0,time());
+    $payload=json_encode($feed,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$envelope=json_encode(['payload'=>base64_encode($payload),'signature'=>base64_encode(sodium_crypto_sign_detached($payload,$key))],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);Trust::feed($envelope,$public,0,time());
+    if(file_exists($options['output'])||!mkdir($options['output'],0700,true))throw new RuntimeException('Choose a new output folder.');file_put_contents($options['output'].'/stable.json',$envelope);sodium_memzero($key);echo "Verified release-server feed for the existing signed ZIP; package bytes unchanged. No upload or deployment performed.\n";exit;
+}
+if(isset($options['local']))$options['package-url']='https://local-upload.invalid/release.zip';
 foreach(['key','base-ref','base-build','base-version','build','version','package-url','output'] as $field)if(!isset($options[$field])||!is_string($options[$field]))throw new RuntimeException('Missing --'.$field);
 $outside($options['key']);$key=base64_decode(trim((string)file_get_contents($options['key'])),true);if($key===false||strlen($key)!==64)throw new RuntimeException('Invalid signing key.');
 $public=sodium_crypto_sign_publickey_from_secretkey($key);
@@ -36,7 +45,7 @@ foreach($changes===''?[]:explode("\n",$changes) as $line){$parts=explode("\t",$l
     $data=$git(['show',$target.':'.$name]);$previous=$git(['show',$base.':'.$name],true);$payload[$name]=$data;$files[]=['path'=>$name,'size'=>strlen($data),'sha256'=>hash('sha256',$data),'previous_sha256'=>$previous===null?null:($baseline[$name]??hash('sha256',$previous))];
 }
 $name='app/release.json';$previous=json_encode(['build'=>$baseBuild,'version'=>$options['base-version']],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$data=json_encode(['build'=>$build,'version'=>$options['version']],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$payload[$name]=$data;$files[]=['path'=>$name,'size'=>strlen($data),'sha256'=>hash('sha256',$data),'previous_sha256'=>hash('sha256',$previous)];
-$manifest=['format'=>'opshub-release-v1','base_build'=>$baseBuild,'build'=>$build,'version'=>$options['version'],'source_commit'=>$target,'min_php'=>'8.2','min_mysql'=>'8.0','migrations_reviewed_additive'=>isset($options['reviewed-additive']),'files'=>$files];
+$manifest=['format'=>'opshub-release-v1','base_build'=>$baseBuild,'build'=>$build,'version'=>$options['version'],'source_commit'=>$target,'notes'=>(string)($options['notes']??''),'min_php'=>'8.2','min_mysql'=>'8.0','migrations_reviewed_additive'=>isset($options['reviewed-additive']),'files'=>$files];
 foreach($payload as $name=>$data)if(str_ends_with(strtolower($name),'.php')){
     $pipes=[];$process=proc_open([PHP_BINARY,'-n','-l'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);if(!is_resource($process))throw new RuntimeException('PHP syntax checking is unavailable.');fwrite($pipes[0],$data);fclose($pipes[0]);$lint=stream_get_contents($pipes[1]);$lintError=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);if(proc_close($process)!==0)throw new RuntimeException('Release PHP syntax failed: '.$name);
 }
@@ -48,5 +57,5 @@ $now=time();$expires=isset($options['expires'])?(int)$options['expires']:$now+60
 $feed=['format'=>'opshub-feed-v1','base_build'=>$baseBuild,'build'=>$build,'version'=>$options['version'],'sequence'=>$build,'expires'=>$expires,'package_url'=>$options['package-url'],'package_bytes'=>filesize($path),'package_sha256'=>hash_file('sha256',$path),'manifest_sha256'=>hash('sha256',$raw),'notes'=>(string)($options['notes']??'')];
 $feedPayload=json_encode($feed,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$envelope=json_encode(['payload'=>base64_encode($feedPayload),'signature'=>base64_encode(sodium_crypto_sign_detached($feedPayload,$key))],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
 Trust::feed($envelope,$public,0,$now);Package::inspect($path,$public,$feed);
-file_put_contents($out.'/stable.json',$envelope);file_put_contents($out.'/manifest.json',$raw);file_put_contents($out.'/publication.json',json_encode(['source_commit'=>$target,'base_commit'=>$base,'base_build'=>$baseBuild,'build'=>$build,'public_key'=>base64_encode($public),'zip_sha256'=>$feed['package_sha256']],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));sodium_memzero($key);
-echo 'Verified signed release: '.$out."\nPublish release.zip at the specified HTTPS URL, then publish stable.json last. No upload or deployment performed.\n";
+if(!isset($options['local']))file_put_contents($out.'/stable.json',$envelope);file_put_contents($out.'/manifest.json',$raw);file_put_contents($out.'/publication.json',json_encode(['source_commit'=>$target,'base_commit'=>$base,'base_build'=>$baseBuild,'build'=>$build,'workflow'=>isset($options['local'])?'local':'server','public_key'=>base64_encode($public),'zip_sha256'=>$feed['package_sha256']],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));sodium_memzero($key);
+echo 'Verified signed release: '.$out.(isset($options['local'])?"\nPlace release.zip in the installation /updates folder and inspect it in Application updates. No feed was created.":"\nPublish release.zip at the specified HTTPS URL, then publish stable.json last.")." No upload or deployment performed.\n";

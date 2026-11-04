@@ -24,4 +24,10 @@ with tempfile.TemporaryDirectory(prefix='opshub-publisher-test-') as temp:
         manifest=json.loads(z.read('manifest.json'));assert next(f for f in manifest['files'] if f['path']=='app/example.php')['previous_sha256']==deployed_hash
     refreshed=task/'refresh';subprocess.check_output(command+['--key='+str(key),'--refresh-feed='+str(out/'stable.json'),'--output='+str(refreshed)],stderr=subprocess.STDOUT)
     newfeed=json.loads(base64.b64decode(json.loads((refreshed/'stable.json').read_text())['payload']));assert newfeed['package_sha256']==feed['package_sha256'];assert newfeed['package_url']==feed['package_url']
+    local=task/'local-release';subprocess.check_output(command+['--local','--key='+str(key),'--base-ref='+base,'--base-build=1','--base-version=1.3.57','--build=2','--version=1.3.57','--output='+str(local)],stderr=subprocess.STDOUT)
+    assert (local/'release.zip').is_file() and not (local/'stable.json').exists();assert json.loads((local/'publication.json').read_text())['workflow']=='local'
+    original=hashlib.sha256((local/'release.zip').read_bytes()).hexdigest();promoted=task/'server-feed'
+    subprocess.check_output(command+['--feed-for='+str(local/'release.zip'),'--key='+str(key),'--package-url=https://updates.provider.org/releases/2/release.zip','--output='+str(promoted)],stderr=subprocess.STDOUT)
+    promoted_feed=json.loads(base64.b64decode(json.loads((promoted/'stable.json').read_text())['payload']));assert promoted_feed['package_sha256']==original;assert hashlib.sha256((local/'release.zip').read_bytes()).hexdigest()==original
+    assert promoted_feed['package_url']=='https://updates.provider.org/releases/2/release.zip'
     print('PASS offline publisher: ephemeral key, isolated Git diff, signed ZIP/feed self-verification, exact deployed baseline overlays, target bytes and feed refresh without package mutation. No network/deployment.')

@@ -1,0 +1,53 @@
+# Update rollout: local development first, release server later
+
+## Phase 1 — current development installation
+
+The selected workflow is a signed ZIP placed in `/updates/release.zip`. Browser ZIP uploads are not implemented. Release-server checks and downloads are off by default, even if an older feed URL or enabled job remains saved.
+
+1. Back up the existing installation and upload the complete manual bootstrap package with paths preserved. Keep config/app.php, storage, all .htaccess files and server-only files. Apply pending Core migrations 115/116 from the previous work if shown.
+2. Open System > Updates > Application release updates. The workflow should say Local development.
+3. Use Prepare private update storage once, reviewing the proposed outside-public-root directory and confirming your password plus recent passkey/authenticator verification. If the host cannot create private sibling directories, use the manual configuration in APPLICATION-UPDATES.md. No update or scheduler is started by setup.
+4. On the publishing workstation, create a signed exact-base release with publish-application-release.php --local. Keep its publication.json and deployed package hash inventories. Only the publisher's public key belongs in the application; its private key stays outside Git and hosting.
+5. Upload the signed ZIP to a temporary name inside the installation's updates folder, then rename it to release.zip when transfer is complete. Do not extract a signed release into the application root.
+6. Choose Inspect uploaded release.zip, review its signed notes/files/migrations, and approve installation. Both backups must verify before code changes. Keep the updater page open and verify the affected workflows after completion.
+
+The separate signed verification package advances only app/release.json from build 2026110401 to 2026110402; it has no schema or operational feature change. Use it only after the matching bootstrap is uploaded, pending migrations are applied and storage setup succeeds. It exercises signature/baseline checks, explicit approval, backups and final health verification. It is not evidence of successful production recovery or feature acceptance by itself. Do not apply the old bootstrap again after advancing the signed build.
+
+The public trust key included in this bootstrap is:
+
+```text
+hkPj+K24KWL/jR6RSlIrBRDONR7zdmuesVDXjNccB+c=
+SHA256 36852ecd3f4ef28431e6c98232058a8cb27c467b0178f6b4706e95d7492161f6
+```
+
+Verify this through the original package handoff when establishing trust. It is a public verification key, not an application encryption key or a private signing credential. The private publisher key was created separately in a restricted workstation folder. Keep a secure offline recovery copy; loss of that key requires a separately reviewed manual public-key rotation.
+
+## Phase 2 — establish release hosting
+
+The intended static HTTPS address remains https://ke8vpc.net/hub/updates. No directory, release feed or remote installation was created by this build.
+
+Host only distributable signed release ZIPs and feeds. Publish each ZIP under an immutable releases/BUILD/release.zip path, verify its download/hash, then publish stable.json last. The feed and ZIP must use the same configured host and direct credential-free HTTPS responses; redirects and private/reserved DNS addresses are rejected. Keep backups, site configuration, signing keys, agency records and development outputs out of that directory.
+
+An already tested local ZIP can be promoted using --feed-for with its eventual public package URL. This signs a feed for the unchanged ZIP; it does not rebuild, upload or install it. Feeds expire and must be refreshed as documented. Retain immutable release metadata and publish a compatible bridge for installations on an older baseline.
+
+After the host/download checks pass, deliberately configure the target installation:
+
+```php
+'updates' => [
+    'mode' => 'server',
+    'feed_url' => 'https://ke8vpc.net/hub/updates/stable.json',
+    // Retain the independently verified public key and existing private storage.
+],
+```
+
+Config/defaults.php values merge with local overrides. If trust/path fields were previously set in config/app.php, retain them. Host-local paths prepared through the admin setup stay in application settings. Enable automatic metadata checks explicitly if wanted. Both sources retain signature verification, administrator approval, backups and migration journaling; there is no automatic installation. Local ZIP inspection remains available in server mode.
+
+Existing scheduler preferences are retained. A previously enabled release-check job is inert in local mode and becomes eligible again when server mode and its feed are deliberately enabled. Review the preference when making that transition; new installations start with checks paused.
+
+## Phase 3 — separate long-term handoff installation
+
+Create a new independent installation using a clean-install package, an empty database, its own public address, application encryption key, administrator credentials and private update folder. Do not clone the development config/app.php, database, storage, sessions or agency/member records. Register passkeys on the new hostname. The public release verification key may be shared; the private publisher key must not be copied onto the release server or recipient installation.
+
+Before handoff, verify clean setup, module preferences, access controls, release checks, signature/baseline rejection, backup creation and isolated recovery, an approved file update, and a reviewed additive migration on disposable data. Verify browser timeout/resume behavior and retain a written recovery procedure. Existing local/synthetic checks do not complete these hosted gates.
+
+Neither a development release, feed publication nor a Git push authorizes a hosted deployment. Use the documented approval-gated Windows workflow for manual deployments, or the authenticated updater approval for a staged signed release. No migration, backup restore or production install runs as part of publishing a ZIP/feed.

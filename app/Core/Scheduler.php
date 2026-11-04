@@ -53,6 +53,7 @@ final class Scheduler
     }
     public static function pauseReason(string $jobKey): ?string
     {
+        if($jobKey==='application_update_check'&&(!class_exists(\App\Updates\Service::class)||!\App\Updates\Service::remoteEnabled()))return 'Release-server checks are off; use the local signed update package workflow.';
         $id=self::MODULE_JOBS[$jobKey]??null;
         if($id===null)return null;
         $module=ModuleRegistry::get($id);
@@ -60,7 +61,7 @@ final class Scheduler
     }
     public static function eligibilitySql(): string
     {
-        $blocked=[];foreach(self::MODULE_JOBS as $key=>$id)if(self::pauseReason($key)!==null)$blocked[]=Database::connection()->quote($key);
+        $blocked=[];foreach(array_merge(array_keys(self::MODULE_JOBS),['application_update_check']) as $key)if(self::pauseReason($key)!==null)$blocked[]=Database::connection()->quote($key);
         return $blocked?' AND job_key NOT IN ('.implode(',',$blocked).')':'';
     }
     public static function due(int $limit = 1, bool $pseudoOnly = true): array
