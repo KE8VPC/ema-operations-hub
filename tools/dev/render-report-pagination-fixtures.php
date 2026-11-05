@@ -57,6 +57,10 @@ namespace {
         $report['reporting_details_json']=json_encode($details,JSON_THROW_ON_ERROR);
         $reportPhotos=$details['photos'];$cocorahsCopies=[];
         $render('sitrep-'.($extended?'long':'short'),'sitreps/report',compact('report','reportPhotos','cocorahsCopies'));
+        if(!$extended){
+            foreach(['executive_summary','current_situation','impacts','actions_completed','planned_actions','resource_status','unmet_needs','weather_summary'] as $key)$report[$key]='';
+            $render('sitrep-empty','sitreps/report',compact('report','reportPhotos','cocorahsCopies'));
+        }
     }
     $activation=array_replace($defaults('modules/eoc-coordination/Views/eoc/report.php','activation'),$branding,['id'=>1,'name'=>'Synthetic long EOC report','activation_number'=>'TEST-EOC-1','status'=>'Activated','activation_level'=>'Monitoring','record_classification'=>'Test','activated_at'=>'2026-10-28 12:00:00','deactivated_at'=>null,'eoc_manager'=>'Fictional operator','location'=>'Fictional EOC']);
     foreach(['objectives','priorities','situation_summary','unmet_needs','planned_actions'] as $key)$activation[$key]=substr($long,0,1800);
@@ -86,5 +90,5 @@ namespace {
     }
     ob_start();echo '<h1>Synthetic HazMat pagination report</h1><p>Public catalog values with fictional capture metadata and context.</p>';\App\Core\HazmatEvidence::render($copies);$content=ob_get_clean();$data=[];
     ob_start();require ROOT_PATH.'/app/Views/layouts/print.php';file_put_contents($out.'/hazmat-long.html',ob_get_clean());
-    echo "12 synthetic reports rendered through real templates and print layout; no private configuration, provider or operational data loaded.\n";
+    echo "13 synthetic reports rendered through real templates and print layout; no private configuration, provider or operational data loaded.\n";
 }

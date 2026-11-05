@@ -20,6 +20,14 @@ The follow-up lets impact counts flow in the Google document while preserving th
 
 Local checks: 41 formatted-document checks, 19 controller authorization checks and 45 OAuth callback lifecycle checks pass. Short/long template comparisons preserve all 89/724 saved text runs respectively. Desktop/tablet/mobile and browser-PDF regressions are recorded in RELEASE-CANDIDATE-20261105.md. Native Word rendering remains unavailable because LibreOffice is absent; final Google pagination and field conversion require a fresh hosted export. No Google documents or operational records were changed during this follow-up.
 
+### Hosted result and compact empty sections
+
+Chrome verification subsequently confirmed build 2026110511 complete, recovery archive 13 and the full-site backup retained. A new Google Docs copy of the operator's test SITREP exported to five pages instead of six. Visual review of all five PDF pages confirmed branding, both river graphs with their notes, precipitation graph and correctly evaluated Page X of 5 footer fields. The timestamp-only final page was gone. The Hub report stayed at saved revision 1; the newly created Google copy is independent. No photo was present in this report.
+
+One empty Weather summary section still occupied page three alone. The next patch marks empty narrative sections in the saved-report template and formats only those sections as compact label/value paragraphs in the Word interchange, for example `Weather summary: None recorded.` Populated narratives and mismatched markup retain their full heading/body layout. The Hub screen/print appearance, Evidence page break, values, missing-data wording, graphs and permissions are retained. Final Google pagination for this follow-up remains pending installation and a fresh export; no exact page-count promise is made.
+
+Current local validation: 47 formatted-document checks pass, including all eight empty sections rendered through the real report template. The repaired operational-context harness passes 49 checks, including configured-agency member/administrator rejection of retained foreign shares and disabled-incident metadata suppression. The fixture now supplies current core dependencies and reads report keys from the actual module templates; its existing legacy compatibility assertions are retained. Evidence services in that context harness are empty stubs, with export evidence covered separately. These are local SQLite/synthetic checks, not a new hosted role test or native MySQL acceptance.
+
 ## Requirements and bounds
 
 Formatted export requires PHP DOM, ZIP, mbstring and GD when charts or a WebP logo are present, plus the existing cURL/Google connection requirements. The existing owning-agency checks, SITREP view/print permissions, CSRF validation, restricted-report access and saved destination-folder validation remain in place. The import uses the existing Google account and OAuth setup; no new public sharing is required.

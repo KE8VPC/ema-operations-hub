@@ -9,10 +9,18 @@ namespace App\Core {
         public static function isSystemAdmin(): bool { return self::$admin; }
         public static function user(): array { return ['id'=>1]; }
     }
-    class ModuleRegistry { public static array $modules = ['damage-assessment'=>[], 'operational-map'=>[], 'weather-alerts'=>[]]; public static function enabled(): array { return self::$modules; } }
+    class ModuleRegistry { public static array $modules = ['damage-assessment'=>[], 'operational-map'=>[], 'weather-alerts'=>[]]; public static function enabled(): array { return self::$modules; } public static function available():array{return self::$modules;} }
+    class IncidentAvailability {public static bool $active=true;public static function forUser():bool{return self::$active;}public static function forAgency(int $id):bool{return self::$active;}}
+    class SingleAgencyMode {public static bool $active=false;public static function enabled():bool{return self::$active;}public static function organizationId():int{return 1;}public static function allowsOrganization(int $id):bool{return $id===1;}}
+    class AgencyWorkspace {public static function ready():bool{return false;}public static function id():int{return 1;}}
+    class Session {public static function get(string $key):mixed{return null;}}
+    // This harness covers live context/reference scope; retained evidence has separate tests.
+    class WeatherEvidence {public static function forTarget(...$args):array{return [];}}
+    class UtilityEvidence {public static function forTarget(...$args):array{return [];}}
+    class HazmatEvidence {public static function forTarget(...$args):array{return [];}public static function render(array $copies):void{if($copies)throw new \RuntimeException('Unexpected evidence outside context fixture');}}
     class Settings { public static array $values=[]; public static function get(string $key, mixed $default=null): mixed { return self::$values[$key] ?? $default; } }
     class Url { public static function to(string $path): string { return '/EOCHUB/'.$path; } }
-    class ErrorHandler { public static array $errors=[]; public static function log(\Throwable $error, string $context): void { self::$errors[]=$context; } }
+    class ErrorHandler { public static array $errors=[]; public static function log(\Throwable $error, string $context): void { self::$errors[]=$context.': '.$error->getMessage(); } }
 }
 namespace {
     use App\Core\AgencyScope;
@@ -22,11 +30,12 @@ namespace {
     use App\Core\Settings;
     use App\Core\SitrepOperationalContext;
     $root=dirname(__DIR__,2);
+    define('ROOT_PATH',$root);
     foreach (['AgencyScope','HttpException','View','SitrepOperationalContext','SitrepDetails'] as $class) require $root.'/app/Core/'.$class.'.php';
     require $root.'/modules/operational-map/src/MapData.php';
     require $root.'/app/Controllers/SitrepController.php';
     $count=0;
-    function check(bool $ok,string $label): void { global $count; if (!$ok) throw new \RuntimeException($label); ++$count; echo "PASS $label\n"; }
+    function check(bool $ok,string $label): void { global $count; if (!$ok) throw new \RuntimeException($label.'; captured fixture errors: '.json_encode(\App\Core\ErrorHandler::$errors)); ++$count; echo "PASS $label\n"; }
     function resetScope(): void { foreach (['organizationCache','incidentAccessCache'] as $field) { $property=new \ReflectionProperty(AgencyScope::class,$field); $property->setValue(null,[]); } }
     $pdoClass=class_exists(\Pdo\Sqlite::class) ? \Pdo\Sqlite::class : \PDO::class;
     $pdo=new $pdoClass('sqlite::memory:',null,null,[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,\PDO::ATTR_DEFAULT_FETCH_MODE=>\PDO::FETCH_ASSOC]);
@@ -85,12 +94,12 @@ namespace {
     $hiddenReference=reference(2);
     require $root.'/app/Core/Migrations.php'; require $root.'/app/Core/SafeHtml.php';
     foreach(['index','show','report'] as $template){
-        $source=file_get_contents($root.'/app/Views/sitreps/'.$template.'.php');
+        $source=file_get_contents($root.'/modules/eoc-coordination/Views/sitreps/'.$template.'.php');
         preg_match_all('/\$report\[\x27([^\x27]+)\x27\]/',$source,$keys);
-        $base=array_fill_keys($keys[1],'');
+        $base=array_fill_keys([...$keys[1],'executive_summary','impacts','actions_completed','planned_actions','resource_status','unmet_needs','weather_summary'],'');
         $base=array_merge($base,['id'=>9,'title'=>'Visible report','workflow_status'=>'draft','distribution_classification'=>'internal','revision_number'=>1,'period_start'=>'2026-09-01','period_end'=>'2026-09-02']);
         foreach([false,true] as $allowed){
-            $report=array_merge($base,$allowed?reference(1):$hiddenReference);$reports=[$report];$revisions=[];
+            $report=array_merge($base,$allowed?reference(1):$hiddenReference);$reports=[$report];$revisions=[];$savedRiverSnapshots=[];
             $linkedContext=['formal_status'=>null,'activation'=>null,'period'=>null,'incident'=>null];
             ob_start();require $root.'/app/Views/sitreps/'.$template.'.php';$rendered=ob_get_clean();
             check($allowed ? str_contains($rendered,$template==='index'?'SECRET-NUMBER':'SECRET-TITLE') : (!str_contains($rendered,'SECRET-NUMBER')&&!str_contains($rendered,'SECRET-TITLE')&&!str_contains($rendered,'incidents/view?id=2')), $template.' renders authorized reference and suppresses denied metadata: '.($allowed?'allowed':'denied'));
@@ -173,6 +182,16 @@ namespace {
     check($deniedContext['incident']===null && !$deniedContext['activities'] && $deniedContext['operational']===null,'Controller also suppresses existing incident details and activity without restricted membership');
     $pdo->exec('UPDATE incidents SET is_restricted=0 WHERE id=1');
     resetScope();
+    \App\Core\SingleAgencyMode::$active=true;
+    $pdo->exec("UPDATE incident_shares SET revoked_at=NULL,expires_at=NULL WHERE incident_id=2");
+    foreach([false,true] as $administrator){
+        Auth::$admin=$administrator;resetScope();
+        check(SitrepOperationalContext::forIncident(1)['damage']['state']==='ready','Configured agency remains accessible: '.($administrator?'administrator':'member'));
+        check(SitrepOperationalContext::forIncident(2)===null&&reference(2)['incident_name']===null,'Configured agency rejects foreign legacy share: '.($administrator?'administrator':'member'));
+    }
+    \App\Core\IncidentAvailability::$active=false;resetScope();
+    check(SitrepOperationalContext::forIncident(1)===null&&reference(1)['incident_name']===null,'Disabled incidents hide both live context and reference metadata');
+    \App\Core\IncidentAvailability::$active=true;\App\Core\SingleAgencyMode::$active=false;Auth::$admin=false;resetScope();
     $pdo->exec('DROP TABLE damage_assessments');
     $failure=SitrepOperationalContext::forIncident(1);
     check($failure['damage']['state']==='error' && $failure['closures']['state']==='ready' && count(\App\Core\ErrorHandler::$errors)===1,'Missing source table fails independently and logs without exposing details');
