@@ -51,7 +51,14 @@ namespace {
     }
     try{$controller->begin();throw new RuntimeException('Installation confirmation not required');}catch(App\Core\HttpException $error){if($error->status!==422)throw $error;$count++;}
     if(isset(App\Core\Session::$values['application_update_grant']))throw new RuntimeException('Grant created before explicit confirmation');$count++;
-    App\Core\Request::$values=['confirmation'=>'INSTALL UPDATE'];$redirect($controller->begin(...));
+    foreach(['','0','on','true',1,['1']] as $invalidReview){
+        foreach(['begin','queueBegin'] as $method){
+            App\Core\Request::$values=['reviewed_update'=>$invalidReview,'queue'=>'queue-fixture','confirmation'=>'INSTALL UPDATES'];
+            try{$controller->$method();throw new RuntimeException('Invalid review acknowledgement accepted');}catch(App\Core\HttpException $error){if($error->status!==422)throw $error;$count++;}
+            if(App\Updates\Service::$actions!==[]||App\Core\ApplicationUpdateQueue::$calls!==[]||isset(App\Core\Session::$values['application_update_grant'])||isset(App\Core\Session::$values['application_update_queue_grant']))throw new RuntimeException('Update action or grant created without a checked review acknowledgement');$count++;
+        }
+    }
+    App\Core\Request::$values=['reviewed_update'=>'1'];$redirect($controller->begin(...));
     $grant=App\Core\Session::$values['application_update_grant'];if($grant['run']!=='synthetic'||$grant['expires']<=time()||$grant['binding']!==hash('sha256','1|test')||App\Updates\Service::$actions!==['begin'])throw new RuntimeException('Explicit administrator approval did not create a bound grant');$count++;
     ob_start();$controller->step();$response=json_decode(ob_get_clean(),true,16,JSON_THROW_ON_ERROR);if($response['phase']!=='copy')throw new RuntimeException('Approved step failed');$count++;
     foreach(['expired','other-run','changed-password','role-revoked'] as $case){
@@ -65,10 +72,10 @@ namespace {
     App\Core\Auth::$user=null;App\Core\Auth::$admin=true;App\Core\Session::$values['application_update_grant']['expires']=time()-1;
     $redirect($controller->begin(...));if(App\Core\Session::$values['application_update_grant']['expires']<=time())throw new RuntimeException('Authenticated resume did not renew explicit approval');$count++;
     $redirect($controller->cancel(...));if(end(App\Updates\Service::$actions)!=='cancel')throw new RuntimeException('Cancellation failed');$count++;
-    App\Core\Request::$values=['queue'=>'queue-fixture','confirmation'=>'wrong'];
+    App\Core\Request::$values=['queue'=>'queue-fixture','reviewed_update'=>'0'];
     try{$controller->queueBegin();throw new RuntimeException('Queue confirmation not required');}catch(App\Core\HttpException $e){if($e->status!==422)throw $e;$count++;}
     if(App\Core\ApplicationUpdateQueue::$calls!==[])throw new RuntimeException('Queue action ran before approval');$count++;
-    App\Core\Request::$values['confirmation']='INSTALL UPDATES';$redirect($controller->queueBegin(...));
+    App\Core\Request::$values['reviewed_update']='1';$redirect($controller->queueBegin(...));
     $queueGrant=App\Core\Session::$values['application_update_queue_grant'];
     if($queueGrant['queue']!=='queue-fixture'||$queueGrant['binding']!==hash('sha256','1|test')||$queueGrant['expires']<=time())throw new RuntimeException('Unbound queue approval');$count++;
     ob_start();$controller->queueStep();$response=json_decode(ob_get_clean(),true,16,JSON_THROW_ON_ERROR);if($response['phase']!=='complete')throw new RuntimeException('Approved queue step failed');$count++;

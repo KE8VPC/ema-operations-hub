@@ -53,7 +53,7 @@
 <?php elseif($run['phase']==='staged'||in_array($run['phase'],['backup','copy','migrate','health'],true)&&!$canContinue):?>
 <p>Your signed-in administrator session authorizes this action. Review the package and confirm installation below. Installation temporarily pauses normal access and background jobs. Both backups must verify before application files change. Configuration, uploads, existing server rules and module activation preferences are preserved.</p>
 <form method="post" action="<?=Url::to('admin/application-updates/begin')?>"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>">
-<label class="form-label d-block">Type INSTALL UPDATE<input class="form-control" name="confirmation" required autocomplete="off"></label>
+<label class="form-check d-block mb-3"><input class="form-check-input" type="checkbox" name="reviewed_update" value="1" required><span class="form-check-label">I have reviewed this update.</span></label>
 <button class="btn btn-primary">Back up and install / resume</button></form>
 <?php if($run['phase']==='staged'):?><form method="post" action="<?=Url::to('admin/application-updates/cancel')?>" class="mt-2"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>"><button class="btn btn-outline-secondary">Cancel prepared update</button></form><?php endif;?>
 <?php elseif($canContinue&&in_array($run['phase'],['backup','copy','migrate','health'],true)):?>

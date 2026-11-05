@@ -22,7 +22,11 @@ const render=mode=>execFileSync('php',['tools/dev/application-update-fixture.php
    }
    if(mode==='staged'){
     check(await page.getByRole('button',{name:'Install all 2 updates',exact:true}).isVisible(),'All requires explicit approval');
-    check(await page.locator('[name=confirmation]').count()===1,'One sequence confirmation');
+    check(await page.locator('[name=reviewed_update]').count()===1,'One sequence confirmation');
+    const review=page.getByRole('checkbox',{name:'I have reviewed these updates.',exact:true});
+    check(await review.evaluate(e=>e.required&&!e.checked&&e.validity.valueMissing),'Review starts unchecked and blocks submission');
+    await review.check();check(await review.evaluate(e=>e.validity.valid&&e.value==='1'),'Checked review satisfies browser validation');
+    await review.uncheck();check(await review.evaluate(e=>e.validity.valueMissing),'Clearing review requires acknowledgement again');
     check(await page.getByRole('button',{name:'Inspect and prepare update',exact:true}).count()===0,'No competing legacy prepare');
     check(await page.getByRole('link',{name:'Database updates',exact:true}).count()===0,'No migration navigation during queue');
    }

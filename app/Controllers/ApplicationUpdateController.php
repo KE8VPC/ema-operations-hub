@@ -56,7 +56,7 @@ final class ApplicationUpdateController
     public function begin():void
     {
         $user=$this->admin();Csrf::verify();\App\Core\ApplicationUpdateQueue::assertNoPending();$id=(string)Request::input('run');$run=Service::active();if(!$run||$run['id']!==$id)throw new HttpException(409,'Update preview changed.');
-        if(Request::input('confirmation')!=='INSTALL UPDATE')throw new HttpException(422,'Type INSTALL UPDATE to approve backups, file installation and the listed migrations.');$this->approve($user,$id);
+        if(Request::input('reviewed_update')!=='1')throw new HttpException(422,'Confirm that you have reviewed this update before approving installation.');$this->approve($user,$id);
         try{if($run['phase']==='staged')Service::action('begin',$id,(int)$user['id']);elseif(!in_array($run['phase'],['backup','copy','migrate','health'],true))throw new \RuntimeException('This run requires recovery or is already finished.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');
     }
     public function step():void
@@ -77,7 +77,7 @@ final class ApplicationUpdateController
     public function queueBegin():void
     {
         $user=$this->admin();Csrf::verify();$id=(string)Request::input('queue');
-        if(Request::input('confirmation')!=='INSTALL UPDATES')throw new HttpException(422,'Type INSTALL UPDATES to approve the displayed sequence, backups and database updates.');
+        if(Request::input('reviewed_update')!=='1')throw new HttpException(422,'Confirm that you have reviewed the displayed updates before approving the sequence.');
         try{
             \App\Core\ApplicationUpdateQueue::begin($id,(int)$user['id']);
             Session::put('application_update_queue_grant',['queue'=>$id,'expires'=>time()+7200,'binding'=>hash('sha256',$user['id'].'|'.$user['password_hash'])]);

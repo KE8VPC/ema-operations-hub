@@ -15,6 +15,13 @@ try{
   if(pending){check(await page.getByRole('button',{name:'Inspect and prepare update',exact:true}).count()===0,'No competing package inspection in '+mode);check(await page.getByRole('button',{name:'Check for updates',exact:true}).count()===0,'No competing release check in '+mode);check(await page.getByRole('button',{name:'Save check preference',exact:true}).count()===0,'No scheduling change in '+mode);check(await page.getByRole('link',{name:'Database updates',exact:true}).count()===0,'No concurrent database update navigation in '+mode);}
   if(mode==='complete'||mode==='cancelled'){check(await page.getByRole('button',{name:'Inspect and prepare update',exact:true}).isVisible(),'Package inspection returns after '+mode);check(await page.getByRole('button',{name:'Check for updates',exact:true}).isVisible(),'Release checks return after '+mode);check(await page.getByRole('link',{name:'Database updates',exact:true}).isVisible(),'Database updates return after '+mode);}
   if(mode==='staged'){check(await page.getByRole('button',{name:'Back up and install / resume',exact:true}).isVisible(),'Approval form');check(await page.getByLabel('Current password',{exact:true}).count()===0,'No repeated password field');check(await page.getByText('Synthetic release <script>alert(1)</script>',{exact:true}).first().isVisible(),'Escaped release notes');}
+  if(mode==='staged'||mode==='copy-review'){
+   const review=page.getByRole('checkbox',{name:'I have reviewed this update.',exact:true});
+   check(await review.evaluate(e=>e.required&&!e.checked&&e.validity.valueMissing),'Single update/resume requires unchecked review');
+   await review.check();check(await review.evaluate(e=>e.validity.valid&&e.value==='1'),'Checked review satisfies single update/resume');
+   await review.uncheck();check(await review.evaluate(e=>e.validity.valueMissing),'Cleared review blocks single update/resume again');
+   check(await page.locator('[name=confirmation]').count()===0,'No phrase entry remains');
+  }
   if(mode==='staged'){await page.locator('[data-update-files] summary').click();check(await page.locator('[data-update-files]').getByText('app/example.php',{exact:true}).isVisible(),'Signed file plan can be reviewed before approval');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Expanded file plan layout '+width);}
   if(mode==='recovery_required')check(await page.getByText('Installation stopped.',{exact:false}).isVisible(),'Recovery information');
   if(mode==='unconfigured')check(await page.getByRole('button',{name:'Check for updates',exact:true}).count()===0,'Unconfigured service is inactive');
