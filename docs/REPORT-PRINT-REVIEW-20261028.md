@@ -30,3 +30,33 @@ Back up the site/database and upload the three-file update preserving paths. It 
 Authenticated Chrome checks after operator upload confirmed the new participant-table class and shared print CSS on test incident 2, with the saved manual mutual-aid participant retained. SITREP 1 renders its Evidence and attachments section with a page-start class. EOC 1 renders with the updated print rules. Weather snapshot 7 retains seven station graphs and its separately labeled forecast, and loads the bounded evidence-table rules. The Incident Volume printable Pie report renders four updated chart panels, a page-start chart heading and the print flow rules, and omits the incident detail listing. Normal report-page rendering was visually inspected; no unexpected error page appeared.
 
 These checks verify uploaded templates, content and print-style presence. The actual hosted Chrome print dialog, physical printer scaling and damage-assessment photo printing were not exercised during this browser run; use the separate local Letter/A4 synthetic PDF results for bounded pagination evidence. No report, setting or record was saved, and no print job or provider refresh was requested. No additional upload or migration is needed for this verification record.
+
+## Follow-up — November 5, 2026
+
+The current source generated 24 synthetic PDFs from 12 actual-template scenarios
+in Letter and A4, now including observed-only Weather, forecast-only Weather
+and fixed HazMat evidence. The PDF checker passed 1,174 content, margin, image,
+section-placement and pagination checks. Twelve incident-print scenarios and
+the six report-route/link permission guards also passed. Visual inspection of
+six rasterized pages covered long participant identifiers/tables, SITREP
+evidence starting on a new page, protected portrait/landscape photos, analytics
+charts, the separately identified Weather forecast and fixed HazMat source
+fields. No clipping, photo-heading overlap or new defect was found in those
+inspected pages. Generated fixtures remain excluded from Git.
+
+The initial hosted navigation was unauthenticated; after operator passkey
+sign-in, Chrome showed the administrator Reports page and successfully loaded
+Incident volume and response times and its printable Pie report. The period
+October 7 through November 5 contained zero accessible incidents. Native Chrome
+print preview finished generating two pages: summary on the first page and
+the chart-section heading/no-data breakdowns on the second, with numbered
+footers. No print job or hosted PDF save was submitted. This closes only the
+empty-report preview check; populated hosted incident/SITREP/EOC/Weather/photo
+pagination and physical printing remain unverified.
+
+The operator reported a frozen login transition. An extension page-read attempt
+timed out, but native observation subsequently showed successful authenticated
+navigation, and extension reads/navigation then worked. No passkey request was
+repeated and no credential/security setting was changed. These observations do
+not identify the cause of the delay. Native interaction was paused when Chrome
+reported user activity; report preview was not deliberately saved or printed.
