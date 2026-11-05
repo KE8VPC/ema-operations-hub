@@ -1,5 +1,7 @@
 # Numbered local update queue
 
+The combined SITREP/Google export update **2026110506 → 2026110510** also includes this queue feature. If using that package, skip the older standalone 0507 package and its 0508/0509 test pair; those tests require the 0507 starting build. Future numbered releases can start from 0510 normally.
+
 OPSHUB can keep several signed incremental releases in its installation's `/updates` folder. This adds a queue around the existing updater engine; its signature, before-hash, database/module compatibility, migration, backup and health checks remain in force. No protected `app/Updates` engine files are replaced by this feature.
 
 ## Enable the queue

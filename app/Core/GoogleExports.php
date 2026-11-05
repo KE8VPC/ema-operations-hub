@@ -68,6 +68,19 @@ final class GoogleExports
         };
         $text=trim(preg_replace('/\n[ \t]*\n(?:[ \t]*\n)+/',"\n\n",$walk($dom))??'');if(mb_strlen($text)>200000)throw new HttpException(422,'This report exceeds the Google Docs export size limit.');return $text."\n";
     }
+    public static function createFormattedReport(string $token,string $title,string $html,string $folder,array $approvedImages=[]):string
+    {
+        $document=ReportDocx::build($html,$approvedImages);
+        $metadata=['name'=>$title,'mimeType'=>'application/vnd.google-apps.document'];
+        if($folder!=='root')$metadata['parents']=[$folder];
+        $boundary='opshub_'.bin2hex(random_bytes(24));
+        $body='--'.$boundary."\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n".json_encode($metadata,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\r\n--".$boundary."\r\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\n".$document."\r\n--".$boundary."--\r\n";
+        $created=self::call('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,mimeType','POST',$token,$body,'multipart/related; boundary='.$boundary);
+        $id=(string)($created['id']??'');
+        if(!preg_match('/^[A-Za-z0-9_-]{1,190}$/D',$id))throw new HttpException(422,'Google did not return a valid document ID. Check Drive before retrying an interrupted upload.');
+        if(($created['mimeType']??'')!=='application/vnd.google-apps.document'){self::discard($token,$id);throw new HttpException(422,'Google did not convert the formatted report into an editable document.');}
+        return $id;
+    }
     public static function call(string $url,string $method,string $token='',?string $body=null,string $contentType='application/json'): array
     {
         $host=parse_url($url,PHP_URL_HOST);if(parse_url($url,PHP_URL_SCHEME)!=='https'||!in_array($host,['oauth2.googleapis.com','www.googleapis.com','sheets.googleapis.com','docs.googleapis.com'],true))throw new \LogicException('Invalid Google service endpoint.');

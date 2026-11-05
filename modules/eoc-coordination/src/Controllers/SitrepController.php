@@ -101,12 +101,15 @@ final class SitrepController
         if(!Auth::isSystemAdmin()&&(int)(Auth::user()['organization_id']??0)!==$org)throw new HttpException(403,'Only the owning agency can export this report to its Google account.');
         $connection=\App\Core\GoogleExports::connection($org);if(!$connection||empty($connection['is_enabled']))throw new HttpException(409,'Connect Google in Agency administration before exporting.');
         $report=$this->visibleIncidentReference($report);ob_start();try{require dirname(__DIR__,2).'/Views/sitreps/report.php';$html=(string)ob_get_contents();}finally{ob_end_clean();}
-        $text=\App\Core\GoogleExports::reportText($html).'Exported from OPSHUB: '.date('Y-m-d H:i:s T')."\n";
-        $token=\App\Core\GoogleExports::token($connection);$folder=\App\Core\GoogleExports::destination($connection,(string)Request::input('google_folder_id',''),$token);$id='';
-        try{$created=\App\Core\GoogleExports::call('https://docs.googleapis.com/v1/documents','POST',$token,json_encode(['title'=>$report['report_number'].' - '.$report['title'].' - Revision '.$report['revision_number']],JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR));$id=(string)($created['documentId']??'');if($id==='')throw new HttpException(422,'Google did not return a document ID.');
-            \App\Core\GoogleExports::move($token,$id,$folder);
-            \App\Core\GoogleExports::call('https://docs.googleapis.com/v1/documents/'.rawurlencode($id).':batchUpdate','POST',$token,json_encode(['requests'=>[['insertText'=>['location'=>['index'=>1],'text'=>$text]],['updateTextStyle'=>['range'=>['startIndex'=>1,'endIndex'=>1+intdiv(strlen(mb_convert_encoding($text,'UTF-16LE','UTF-8')),2)],'textStyle'=>['weightedFontFamily'=>['fontFamily'=>'Arial'],'fontSize'=>['magnitude'=>10,'unit'=>'PT']],'fields'=>'weightedFontFamily,fontSize']]]],JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR));
-        }catch(\Throwable $error){if($id!=='')\App\Core\GoogleExports::discard($token,$id);throw $error;}
+        $html.='<p>Exported from OPSHUB: '.\App\Core\View::e(date('Y-m-d H:i:s T')).'</p>';
+        $images=[];
+        if(!empty($report['organization_logo_file'])){
+            $root=realpath(ROOT_PATH.'/storage/uploads/organization-logos');$path=$root?realpath($root.'/'.basename((string)$report['organization_logo_file'])):false;
+            if(!$root||!$path||dirname($path)!==$root||!is_file($path)||filesize($path)>2097152)throw new HttpException(422,'The agency logo is unavailable for private document export.');
+            $images[Url::to('organization-logo?id='.$org)]=(string)file_get_contents($path);
+        }
+        $token=\App\Core\GoogleExports::token($connection);$folder=\App\Core\GoogleExports::destination($connection,(string)Request::input('google_folder_id',''),$token);
+        $id=\App\Core\GoogleExports::createFormattedReport($token,$report['report_number'].' - '.$report['title'].' - Revision '.$report['revision_number'],$html,$folder,$images);
         Session::put('google_last_sitrep_export',['report_id'=>(int)$report['id'],'url'=>'https://docs.google.com/document/d/'.rawurlencode($id).'/edit']);Audit::log('sitrep.google_exported','situation_report',(int)$report['id'],['document_id'=>$id,'revision'=>$report['revision_number'],'folder_id'=>$folder]);Session::flash('success','Google Docs copy created. Open it at https://docs.google.com/document/d/'.$id.'/edit');Url::redirect('sitreps/view?id='.$report['id']);
     }
 

@@ -2,6 +2,8 @@
 
 ## Latest hosted checkpoint — November 5, 2026
 
+The SITREP feedback pass implements formatted Google document import with native tables/headings, saved embedded photos/charts, saved-revision-only content and unchanged export access checks. It also expands a lone linked-briefing card and wraps incident activity-correction controls inside their card. The combined build 2026110510 targets confirmed hosted build 2026110506 and includes the unuploaded queue feature. Local structural/layout/access tests passed; actual Google conversion/pagination and hosted layout acceptance await upload. See SITREP-FORMATTED-GOOGLE-EXPORT.md.
+
 Numbered local release queues are implemented for build 2026110507, targeting the read-only-confirmed hosted build 2026110506. The feature discovers signed incremental paths, prepares one or all packages privately, takes one explicit sequence approval, and delegates every release to the existing backup/migration/health engine. Missing/ambiguous paths and failures stop progression. Counted notifications, legacy `release.zip` support and numbered publisher output are included. Hosted batch installation/recovery and remote multi-release discovery remain separate acceptance/work items. See UPDATE-QUEUE.md.
 
 The operator verified the local signed-update notifier. Chrome subsequently confirmed build 2026110504 complete, retained backups and no remaining update badge on Home. The report actions are now directly below the incident heading, before the long Situation text. These are bounded hosted checks; release-server and recovery gates remain separate.
