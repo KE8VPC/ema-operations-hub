@@ -37,3 +37,24 @@ and participant table on screen. Native hosted populated print-preview/PDF
 acceptance remains pending after the browser-control interruption. The existing
 Test-classified incident ID 1 is retained for that continuation; this source
 fix does not change it. Physical printer acceptance remains separate.
+
+## Incident report actions near the heading
+
+The operator requested moving Printable incident report and Situation reports
+out of the lower incident sidebar. The existing report-action card now sits
+directly below the incident heading and before administrative controls and the
+Situation narrative. The NERIS readiness link moves with that same card when
+its module and permission are available. Existing per-link permissions, module
+guards, destinations and the printable report's separate-tab behavior are
+unchanged. Buttons stack on phones and wrap into a row on wider screens.
+
+The actual action fragment passed local layout checks at 1366, 768 and 390
+pixels: each link occurs once, precedes the narrative and fits without page
+overflow. PHP syntax and the existing report-route/link permission checks
+passed. This is a synthetic fragment preview, not hosted interaction acceptance.
+
+A fresh read-only comparison confirmed the host has advanced to build
+2026110501 with expected report-layout and incident-detail hashes. The next
+signed patch advances that baseline to 2026110502, replacing the incident-detail
+view and generated build identity only. No database update is required, and
+no runtime deployment was performed while preparing it.
