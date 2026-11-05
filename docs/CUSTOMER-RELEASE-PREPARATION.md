@@ -15,3 +15,16 @@ Runtime and required distribution files come from a Git archive of that commit, 
 The archive contains no site configuration, operational uploads, customer database, backups, signing private key, development attachments, Git checkout or prior update ZIPs. Only the public release-verification key is distributed. The two immutable SQLite reference catalogs are distributable resource data, not agency operational databases. Keep each installation's credentials, encryption key, public URL and private updater workspace independent.
 
 Package checks and PHP lint do not establish a completed MySQL installation. Before customer operational use, complete a fresh setup on the intended host, create its agency/admin through the normal installer, verify selected module settings and application-update setup, and record any deferred acceptance checks from RELEASE-CANDIDATE-20261105.md. No hosted installation, migration, account credential entry or release publication is performed by this packaging command.
+
+## Candidate built November 5
+
+- Filename: `opshub-clean-install-candidate-20261105-build2026110515.zip`
+- Application version/build: 1.3.57 / 2026110515.
+- Source commit: `9f5a5156bf1cc76b07af814730469a9157da8dec`.
+- Inventory: 1,468 files; ZIP size 5,887,639 bytes.
+- SHA-256: `53b183a82490bec489623b847645584703fa763b9f39873dd52966c4ca44ff5c`.
+- Independent package inspection passed 8,223 content/path/privacy/identity/committed-byte checks, including PHP syntax checks for all 873 packaged PHP files. Metadata and per-file/hash receipts are next to the ZIP. Missing build ID, unsafe label and dirty-checkout guards were also checked before building.
+- Installer selection passed 78 actual-template browser checks at the domain root and `/hub`, using desktop/tablet/phone widths. No install was submitted by those checks.
+- The local MySQL service at guarded port 33317 was unavailable; native fresh-install and database-result checks were not completed. The ZIP is a customer/test candidate, not a completed fresh-host acceptance result.
+
+The packager and documentation maintenance do not change the running application. Existing build 2026110515 sites do not need a new signed application patch from this pass. Photo export testing remains explicitly deferred by the operator. Independent reviewer, isolated restore/recovery and real-device GPS/offline acceptance remain listed separately.

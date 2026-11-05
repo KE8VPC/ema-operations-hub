@@ -25,6 +25,12 @@ Photo testing was explicitly deferred by the operator. The attempted synthetic-i
 
 The local Document Library review-policy/controller suite passed 20 checks, approval-authority suite passed 20 checks, and authority-form validation/layout checks passed at desktop/mobile widths. These are SQLite/synthetic checks; an independent hosted approver session remains separate.
 
+## Customer handoff package
+
+A clean-install candidate for a new empty folder/database is built at version 1.3.57 / build 2026110515. It contains the current runtime plus the queue operating guide, with no local credentials, private signing key or operational records. The packager now requires the reviewed build ID and uses exact committed bytes to avoid Windows line-ending mismatches in future signed updates. Its 1,468-file archive passed 8,223 independent checks, including all 873 PHP files; installer selection passed 78 root/subfolder responsive browser checks. See CUSTOMER-RELEASE-PREPARATION.md for filename, source commit and hash.
+
+Native MySQL installation on an empty customer/test host remains required. This tooling/documentation-only pass does not require another update on the existing hosted build 2026110515. A customer candidate package is not a finalized changelog milestone or a declaration that deferred hosted/device checks passed.
+
 ## Local verification supporting this checkpoint
 
 - Formatted export: 47 checks, including eight empty sections from the real report template. Export-controller authorization: 19 checks. OAuth lifecycle: 45 checks. Context/reference handling: 49 SQLite/synthetic checks, including configured-agency boundaries and disabled-incident metadata suppression.
