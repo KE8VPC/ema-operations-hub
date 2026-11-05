@@ -60,3 +60,26 @@ navigation, and extension reads/navigation then worked. No passkey request was
 repeated and no credential/security setting was changed. These observations do
 not identify the cause of the delay. Native interaction was paused when Chrome
 reported user activity; report preview was not deliberately saved or printed.
+
+### Populated hosted incident prepared for preview
+
+Using the operator's prior authorization for mock agency/incident data, created
+incident ID 1, **TEST ONLY — Hosted report pagination — 2026-11-05**, in the
+configured Test agency. It is classified **Test**, status Draft, type Exercise,
+priority Low, with no entered coordinates or real event. A fictional manual
+mutual-aid participant and a clearly marked test activity entry were added.
+Manual participation creates no account or installation access. Before creation,
+the administrator Email delivery page showed outbound email and visitor-triggered
+delivery disabled, with an empty queue; no email settings were changed.
+
+The printable incident page rendered the Test classification, all 16 synthetic
+narrative sections, the long unbroken identifier and final narrative marker,
+participant table and final activity marker without an application error.
+The Weather evidence library was empty, so no existing snapshot was linked or
+modified. A local verification screenshot was retained outside Git.
+
+The Print report request timed out while Chrome was in use in another tab.
+Populated native print preview/page breaks remain pending. The operator was
+asked to resolve any open print preview and leave the OPSHUB report tab active
+before another request. The test incident and fictional participant are retained
+for continuation; no record was deleted or voided, and no print job was sent.
