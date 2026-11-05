@@ -34,6 +34,8 @@ The operator installed 2026110409, and Chrome subsequently confirmed the complet
 
 ## Phase 2 — establish release hosting
 
+The administrator navigation notifier is packaged as build 2026110503 for the read-only-confirmed hosted baseline 2026110502. It adds a cached, authenticated availability endpoint and an **Update available** badge for newer compatible local packages or saved release-server offers. It replaces the prior remote-only banner, changes no database schema, and never stages or installs an update. Local checks cover signed-package classification, access gates, caching and responsive navbar rendering; hosted positive detection requires a subsequent signed package after installing this notifier. See [UPDATE-NOTIFIER.md](UPDATE-NOTIFIER.md).
+
 Chrome verification on November 4 confirmed installed build 2026110404 and its completed four-file update, with retained database recovery archive ID 2 and site-file backup. No updater-specific password or authenticator inputs were present. An additional inspection of the already installed ZIP was rejected because its base build was 2026110402; this does not undo or invalidate the completed run. Replace the distribution ZIP with the next exact-base package instead of reusing an installed release. Backup restoration and interrupted-run recovery have not been exercised by this observation.
 
 The intended static HTTPS address remains https://ke8vpc.net/hub/updates. No directory, release feed or remote installation was created by this build.

@@ -23,6 +23,15 @@ final class ApplicationUpdateController
         }
         View::render('admin/application-updates',compact('configured','mode','remoteEnabled','offer','run','error','identity','automatic','canContinue','setupPlan','setupError','uploaded'),\App\Updates\Gate::maintenance()?'updater':'app');
     }
+    public function notice():void
+    {
+        $user=$this->admin();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        try{$notice=\App\Core\ApplicationUpdateNotice::current((int)$user['id']);}
+        catch(\Throwable){$notice=['available'=>false];}
+        echo json_encode($notice,JSON_THROW_ON_ERROR);
+    }
     public function setup():void
     {
         $user=$this->admin();Csrf::verify();

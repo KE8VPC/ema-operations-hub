@@ -14,6 +14,7 @@ use App\Core\Url;
 use App\Core\View;
 
 $user=Auth::user();
+$showUpdateNotice=Auth::isSystemAdmin((int)(Auth::realUser()['id']??0))&&!\App\Core\AgencyPreview::active()&&!\App\Core\AgencyWorkspace::support();
 $appearance=Appearance::current();
 $currentPath=Request::path();
 $footerCopyright=str_replace('{year}',date('Y'),(string)Settings::get('footer.copyright','© {year}'));
@@ -153,6 +154,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom app-admin-navigation" aria-label="Administration navigation">
     <div class="container-fluid">
         <span class="navbar-brand d-lg-none">Administration</span>
+        <?php if($showUpdateNotice): ?><a class="btn btn-sm btn-warning ms-auto me-2 order-lg-last" href="<?=Url::to('admin/application-updates')?>" data-application-update-notice="<?=View::e(Url::to('admin/application-updates/notice'))?>" hidden>Update available</a><?php endif; ?>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#administration-navigation" aria-controls="administration-navigation" aria-expanded="false" aria-label="Toggle administration"><span class="navbar-toggler-icon"></span></button>
         <div id="administration-navigation" class="collapse navbar-collapse">
             <ul class="navbar-nav me-auto">
@@ -190,7 +192,6 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
     <?php if($m=Session::pullFlash('success')): ?><div class="alert alert-success"><?=View::e($m)?></div><?php endif; ?>
     <?php if($m=Session::pullFlash('error')): ?><div class="alert alert-danger"><?=View::e($m)?></div><?php endif; ?>
     <?php if($totalUpdateCount): ?><div class="alert alert-warning" role="alert"><strong>Database update required.</strong> <?php if($coreUpdateCount):?><?=View::e($coreUpdateCount)?> Core update<?=$coreUpdateCount===1?'':'s'?> pending; <a class="alert-link" href="<?=Url::to('admin/updates')?>">open System updates</a>.<?php endif;?><?php if($coreUpdateCount&&$moduleUpdateCount):?> <?php endif;?><?php if($moduleUpdateCount):?><?=View::e($moduleUpdateCount)?> module update<?=$moduleUpdateCount===1?'':'s'?> pending; <a class="alert-link" href="<?=Url::to('admin/modules')?>">open Modules</a>.<?php endif;?></div><?php elseif($updateStatusError&&Auth::isSystemAdmin()): ?><div class="alert alert-danger" role="alert"><strong>Update status could not be fully verified.</strong> Open <a class="alert-link" href="<?=Url::to('health')?>">System health</a> and review the application logs before continuing operations.</div><?php endif; ?>
-    <?php if(Auth::isSystemAdmin()&&class_exists(\App\Updates\Service::class)&&\App\Updates\Service::remoteEnabled()):try{$releaseOffer=\App\Updates\Service::offer();$releaseIdentity=\App\Updates\Trust::json((string)file_get_contents(ROOT_PATH.'/app/release.json'));if($releaseOffer&&$releaseOffer['expires']>=time()&&$releaseOffer['build']>$releaseIdentity['build']):?><p class="alert alert-info">An OPSHUB application update is available. <a href="<?=Url::to('admin/application-updates')?>">Review update</a></p><?php endif;}catch(\Throwable){}endif;?>
     <?=$content?>
 </main>
 
@@ -202,5 +203,6 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
 </footer>
 <script src="<?=View::e(\App\Core\Url::to('public/assets/vendor/bootstrap-5.3.8/bootstrap.bundle.min.js'))?>" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 <script src="<?=View::e(Url::to('public/assets/appearance.js?v='.\App\Core\Migrations::APP_VERSION))?>" defer></script>
+<?php if($showUpdateNotice): ?><script src="<?=View::e(Url::to('public/assets/application-update-notice.js?v='.substr(hash_file('sha256',ROOT_PATH.'/public/assets/application-update-notice.js'),0,16)))?>" defer></script><?php endif; ?>
 </body>
 </html>

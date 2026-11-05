@@ -1,0 +1,26 @@
+# Administrator update notifier
+
+The common application administration bar displays **Update available**, linking to **System → Application updates**, when a newer compatible release is detected. The badge is outside the collapsed administration menu on phones and tablets. Only the actual System Administrator sees it; agency preview/support sessions and ordinary users do not receive it. It is separate from the existing pending database-migration count.
+
+In local mode, upload the signed package as `updates/release.zip`. The notifier verifies its signature and payload, installed base build, version and release floor. Already installed, older, invalid and incompatible packages do not trigger the badge. During an unfinished or recovery-required update run, the badge is hidden; use Application updates to finish or review that run.
+
+In release-server mode, a saved, unexpired compatible offer from the existing release checker can also trigger the badge. The notifier itself does not contact the release server. That check must remain configured and scheduled separately.
+
+The browser requests status when the page opens and every minute while it is visible. An unchanged upload's verification result is cached in the administrator's session for at most 60 seconds. File metadata, installed identity, user, signing key or release-floor changes invalidate that cache. A failure to check status hides the badge. Open Application updates for detailed status if the badge is absent unexpectedly. Guest, public and wallboard layouts do not include it.
+
+Availability is a review hint, not an installation-readiness guarantee. The existing staging checks still verify destination files, requirements and migration compatibility. The notifier neither stages nor installs an update, deletes a ZIP, runs migrations, changes the release-check schedule, or alters backups. Explicit installation approval and backup requirements remain in place.
+
+## Validation
+
+Local validation commands:
+
+```
+php tools/dev/test-application-update-notice.php
+php tools/dev/test-application-update-access.php
+php -d extension=zip -d extension=sodium tools/dev/test-application-updater.php
+node tools/dev/test-application-update-notice.cjs
+```
+
+The browser checks render the shared administration navbar at 1366, 768 and 390 pixels with synthetic status responses. The updater contract checks use disposable files and ephemeral signatures. These are local checks, not hosted acceptance.
+
+After installation, the installed release ZIP should not trigger the badge. To accept positive hosted detection, upload a subsequent signed package built for the installed identity, visit another ordinary application page as the actual administrator, and confirm the badge opens Application updates. Check it again after installation to confirm it disappears. Ordinary users and preview/support sessions must not see the badge.

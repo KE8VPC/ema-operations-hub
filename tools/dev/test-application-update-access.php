@@ -9,6 +9,7 @@ namespace App\Core {
     class Request {public static array $values=[];public static function input($k,$d=null){return self::$values[$k]??($k==='run'?'synthetic':$d);}}
     class Session {public static array $values=[];public static function get($k,$d=null){return self::$values[$k]??$d;}public static function put($k,$v){self::$values[$k]=$v;}public static function flash($k,$v){self::$values['flash:'.$k]=$v;}}
     class Passkeys {public static function verifiedFor($user,$recent){throw new \RuntimeException('Unexpected extra passkey verification');}}
+    class ApplicationUpdateNotice {public static function current(int $userId):array{return ['available'=>true,'build'=>3];}}
     class TwoFactor {public static function recentlyVerified($user){throw new \RuntimeException('Unexpected extra authenticator verification');}}
     class Url {public static function redirect($path){throw new \RuntimeException('fixture redirect');}}
 }
@@ -23,7 +24,7 @@ namespace App\Updates {
 }
 namespace {
     require dirname(__DIR__,2).'/app/Controllers/ApplicationUpdateController.php';$count=0;
-    foreach(['index','setup','check','schedule','stage','stageLocal','begin','step','cancel'] as $method)foreach(['anonymous','nonadmin','preview','support'] as $case){
+    foreach(['index','notice','setup','check','schedule','stage','stageLocal','begin','step','cancel'] as $method)foreach(['anonymous','nonadmin','preview','support'] as $case){
         App\Core\Auth::$login=$case!=='anonymous';App\Core\Auth::$admin=$case!=='nonadmin';App\Core\AgencyPreview::$active=$case==='preview';App\Core\AgencyWorkspace::$active=$case==='support';
         try{(new App\Controllers\ApplicationUpdateController())->$method();throw new RuntimeException('Access was granted');}catch(App\Core\HttpException $e){if(!in_array($e->status,[401,403],true))throw $e;$count++;}
     }
@@ -31,6 +32,8 @@ namespace {
     foreach(['setup','check','schedule','stage','stageLocal','begin','step','cancel'] as $method)try{(new App\Controllers\ApplicationUpdateController())->$method();throw new RuntimeException('Missing CSRF accepted');}catch(App\Core\HttpException $e){if($e->status!==419)throw $e;$count++;}
     App\Core\Csrf::$valid=true;try{(new App\Controllers\ApplicationUpdateController())->step();throw new RuntimeException('Missing run approval accepted');}catch(App\Core\HttpException $e){if($e->status!==403)throw $e;$count++;}
     $controller=new App\Controllers\ApplicationUpdateController();
+    ob_start();$controller->notice();$notice=json_decode(ob_get_clean(),true,16,JSON_THROW_ON_ERROR);
+    if($notice!==['available'=>true,'build'=>3]||App\Updates\Service::$actions!==[])throw new RuntimeException('Read-only notifier response failed');$count++;
     $redirect=static function(callable $call):void{try{$call();throw new LogicException('Expected redirect');}catch(RuntimeException $error){if($error->getMessage()!=='fixture redirect')throw $error;}};
     App\Core\Session::$values=['update_password_attempts'=>array_fill(0,5,time())];App\Core\Request::$values=[];
     for($i=0;$i<6;$i++){
