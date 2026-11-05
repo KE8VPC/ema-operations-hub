@@ -4,12 +4,12 @@ This is the current release-preparation checkpoint. Earlier dated feature notes 
 
 ## Confirmed on the host
 
-- Chrome confirmed installed build **2026110513**, version 1.3.57, with its update sequence complete. Database recovery archive **15** and full-site backup retention were displayed. The numbered ZIP is correctly recognized as installed. No production deployment or migration was performed by the agent during this verification.
+- Chrome confirmed installed build **2026110515**, version 1.3.57, with its update sequence complete. Database recovery archive **16** and full-site backup retention were displayed. Both retained numbered/legacy ZIPs are correctly labeled installed or older. No production deployment or migration was performed by the agent during this verification.
 - A fresh Google Docs copy of the saved test SITREP was exported to PDF and all **four pages** visually reviewed. Agency branding, reporting details, all eight explicit empty narrative states, two river graphs with their notes, the precipitation graph/table, custom footer and correctly evaluated Page X of 4 fields are retained. The empty Weather summary page and timestamp-only final page are gone. The saved Hub report remains revision 1; the Google copy is independent. This report contains no saved photo.
 - The hosted utility-outage page showed **all ten selected provider/county readings current**, including AES Ohio, Midwest and Pioneer. The prior current-feed failure is no longer present in that view. Its original cause remains unknown; the agent did not trigger polling or change configuration. Coverage still represents only configured providers/counties.
 - Current Home correctly excludes the fictional Exercise incident from the operational incident count. The earlier report/correction-form fixes remain installed. An independent role session was not used in this pass.
 
-## Final small display patch
+## Installed corrections
 
 Combined build **2026110515** targets installed build 2026110513 and changes four runtime files, including build identity, with no database changes. It supersedes the uninstalled standalone 0514 ZIP:
 
@@ -18,6 +18,12 @@ Combined build **2026110515** targets installed build 2026110513 and changes fou
 - Utility Power Outages snapshot destinations use the correct draft-SITREP filter rather than a nonexistent `voided_at` column. Chrome/server-log evidence and local original-code reproduction confirmed the library's HTTP 500. The real controller/target regression passes five checks after the fix. See UTILITY-SNAPSHOT-DESTINATIONS-FIX.md.
 
 Install this signed patch through Application updates. The required review checkbox introduced in 0513 should now be used for approval. Existing administrator/session/CSRF/signature and verified-backup requirements remain. Afterward, check the historical ZIP label, Home's river-alert message and Utility snapshot library/save workflow.
+
+The operator installed this combined build. Hosted follow-up confirmed the snapshot library and its existing test snapshot/chart, and attachment to the fictional incident with the same saved readings/chart in its printable report. The test attachment is retained. Actual SITREP/EOC attachment remains untested; their destination choices were displayed. See the fix guide for details.
+
+Photo testing was explicitly deferred by the operator. The attempted synthetic-image chooser timed out before selection; no image was uploaded and no saved SITREP was edited. The prepared image is a local test fixture only. The browser extension file-access setting remains a prerequisite if this test is resumed.
+
+The local Document Library review-policy/controller suite passed 20 checks, approval-authority suite passed 20 checks, and authority-form validation/layout checks passed at desktop/mobile widths. These are SQLite/synthetic checks; an independent hosted approver session remains separate.
 
 ## Local verification supporting this checkpoint
 
@@ -31,7 +37,7 @@ Install this signed patch through Application updates. The required review check
 
 These are the previously deferred checks, not newly discovered defects or a restart of the completed source review:
 
-1. A real Google export containing a saved photo; physical printing when available.
+1. A real Google export containing a saved photo — explicitly deferred by the operator; physical printing when available.
 2. An independent local Document Library approver session.
 3. A hosted multi-release batch, interrupted-run recovery and isolated backup restoration. Successful backup creation does not establish restoration.
 4. Real-device GPS and offline field workflows.

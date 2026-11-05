@@ -1,9 +1,26 @@
-param([switch]$StageOnly,[switch]$InventoryOnly,[string]$Label = 'opshub-clean-install')
+param([switch]$StageOnly,[switch]$InventoryOnly,[string]$Label = 'opshub-clean-install',[long]$ReleaseBuild = 0)
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if($Label -notmatch '^(ema-operations-hub|opshub)-[a-zA-Z0-9.-]+$'){throw 'Invalid package label.'}
 $output = Join-Path $repo 'outputs'
 $stage = Join-Path $output ($label + '-files')
+if($ReleaseBuild -le 0 -or $ReleaseBuild -gt 9007199254740991){throw 'Specify -ReleaseBuild with the reviewed release build ID. The source bootstrap identity is not a customer release build.'}
+$sourceCommit = (& git -C $repo rev-parse --verify HEAD).Trim()
+if($LASTEXITCODE -ne 0){throw 'Could not resolve the committed package source.'}
+if((& git -C $repo status --porcelain --untracked-files=no)){throw 'Commit or preserve pending tracked changes before building a distribution. Only committed bytes are packaged.'}
+$sourceArchive = Join-Path $output ($label + '-source.zip')
+if(Test-Path -LiteralPath $sourceArchive){throw 'Source archive already exists; choose a new package label.'}
+New-Item -ItemType Directory -Path $output -Force | Out-Null
+& git -C $repo archive --format=zip "--output=$sourceArchive" $sourceCommit
+if($LASTEXITCODE -ne 0){throw 'Could not create the committed source archive.'}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$committed = [IO.Compression.ZipFile]::OpenRead($sourceArchive)
+try {
+$versionStream = $committed.GetEntry('app/Core/Migrations.php').Open()
+$versionReader = [IO.StreamReader]::new($versionStream)
+try {$versionSource=$versionReader.ReadToEnd()} finally {$versionReader.Dispose()}
+if($versionSource -notmatch "APP_VERSION\s*=\s*'([0-9]+\.[0-9]+\.[0-9]+)'"){throw 'Could not determine the committed application version.'}
+$applicationVersion=$Matches[1]
 if (!$InventoryOnly) {
     if (Test-Path -LiteralPath $stage) { throw 'Output already exists; choose a new build timestamp.' }
     New-Item -ItemType Directory -Path $stage -Force | Out-Null
@@ -28,7 +45,7 @@ foreach ($dir in @('app','database','modules','plugins','public','themes')) {
     }
 }
 # Essential operational documentation only. Development history stays in Git.
-foreach ($rel in @('index.php','.htaccess','robots.txt','site.webmanifest','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/import-gis-snapshots.php','tools/process-email-queue.php','tools/run-scheduled-jobs.php','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','tools/restore-site-backup.php','tools/recover-application-update.php','tools/run-application-update.php','docs/APPLICATION-UPDATES.md','docs/UPDATE-ROLLOUT-HANDOFF.md','INSTALL.md','README.md','docs/HOSTING.md','docs/UPGRADING.md','docs/DATA-BACKUPS.md','docs/ACCOUNT-AND-ROLE-TRANSFER.md','docs/THIRD-PARTY-NOTICES.md')) { $paths.Add($rel) }
+foreach ($rel in @('index.php','.htaccess','robots.txt','site.webmanifest','config/defaults.php','config/.htaccess','storage/.htaccess','storage/cache/.gitkeep','storage/logs/.gitkeep','storage/uploads/.gitkeep','tools/.htaccess','tools/import-gis-snapshots.php','tools/process-email-queue.php','tools/run-scheduled-jobs.php','tools/admin-recovery.php','tools/modules.php','tools/poll-weather-alerts.php','tools/purge-pager-audio.php','tools/reconcile-pager-audio.php','tools/scan-pager-audio.php','tools/restore-site-backup.php','tools/recover-application-update.php','tools/run-application-update.php','docs/APPLICATION-UPDATES.md','docs/UPDATE-QUEUE.md','docs/UPDATE-ROLLOUT-HANDOFF.md','INSTALL.md','README.md','docs/HOSTING.md','docs/UPGRADING.md','docs/DATA-BACKUPS.md','docs/ACCOUNT-AND-ROLE-TRANSFER.md','docs/THIRD-PARTY-NOTICES.md')) { $paths.Add($rel) }
 $sourceOverrides = @{ 'README.md' = 'docs/DISTRIBUTION-README.md'; 'docs/UPGRADING.md' = 'docs/DISTRIBUTION-UPGRADING.md' }
 $manifest = @()
 foreach ($rel in ($paths | Sort-Object -Unique)) {
@@ -36,13 +53,26 @@ foreach ($rel in ($paths | Sort-Object -Unique)) {
     $source = Join-Path $repo $sourceRel
     if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing required file: $rel" }
     if ((Get-Item -LiteralPath $source).Length -eq 0 -and $rel -notlike '*/.gitkeep') { throw "Empty runtime file: $rel" }
+    $entry = $committed.GetEntry($sourceRel)
+    if(!$entry){throw "Required package file is not in the reviewed source commit: $sourceRel"}
+    $memory = [IO.MemoryStream]::new()
+    $stream = $entry.Open()
+    try {$stream.CopyTo($memory);$bytes=$memory.ToArray()} finally {$stream.Dispose();$memory.Dispose()}
+    if($rel -ceq 'app/release.json'){
+        $identity = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
+        if($identity.version -cne $applicationVersion){throw 'Committed build identity and application version do not match.'}
+        $bytes = [Text.UTF8Encoding]::new($false).GetBytes(([ordered]@{build=$ReleaseBuild;version=$identity.version} | ConvertTo-Json -Compress))
+    }
     $destination = Join-Path $stage $rel
     if (!$InventoryOnly) {
         New-Item -ItemType Directory -Path (Split-Path $destination) -Force | Out-Null
-        Copy-Item -LiteralPath $source -Destination $destination
+        [IO.File]::WriteAllBytes($destination,$bytes)
     }
-    $manifest += [ordered]@{path=$rel;bytes=(Get-Item -LiteralPath $source).Length;sha256=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()}
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try {$digest=[Convert]::ToHexString($hasher.ComputeHash($bytes)).ToLowerInvariant()} finally {$hasher.Dispose()}
+    $manifest += [ordered]@{path=$rel;bytes=$bytes.Length;sha256=$digest}
 }
+} finally {$committed.Dispose();Remove-Item -LiteralPath $sourceArchive -Force}
 if ($manifest.Count -lt 250) { throw 'Incomplete source inventory.' }
 if ($InventoryOnly) { $manifest | ConvertTo-Json -Depth 3; exit }
 if ($StageOnly) { Write-Output $stage; exit }
@@ -66,5 +96,6 @@ try {
 $sha = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText($archivePath+'.sha256', $sha+'  '+[IO.Path]::GetFileName($archivePath)+[Environment]::NewLine)
 [IO.File]::WriteAllText($archivePath+'.manifest.json',($manifest | ConvertTo-Json -Depth 3))
+[IO.File]::WriteAllText($archivePath+'.build.json',([ordered]@{source_commit=$sourceCommit;build=$ReleaseBuild;version=$identity.version} | ConvertTo-Json))
 Write-Output "ARCHIVE=$archivePath"
 Write-Output "FILES=$($manifest.Count) BYTES=$((Get-Item $archivePath).Length) SHA256=$sha"
