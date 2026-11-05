@@ -1,5 +1,13 @@
 # OPSHUB — condensed progress and roadmap
 
+## Latest hosted checkpoint — November 5, 2026
+
+The operator verified the local signed-update notifier. Chrome subsequently confirmed build 2026110504 complete, retained backups and no remaining update badge on Home. The report actions are now directly below the incident heading, before the long Situation text. These are bounded hosted checks; release-server and recovery gates remain separate.
+
+The operator then reported a cramped Author column in the incident report's activity timeline. A focused template/layout change reserves space for time, type and author while wrapping the entry text. The next signed patch targets confirmed build 2026110504; hosted display and native print acceptance remain pending until installation. No database changes are involved.
+
+Read-only scheduled-job review traced Home's one failure to the utility-outage job: AES Ohio's saved reading is marked Check failed, while Midwest and Pioneer are current. The outage page correctly reports partial coverage and excludes the failed reading from its total. The specific AES fetch/parser failure is not exposed by that page; no provider refresh or scheduler setting change was submitted.
+
 ## Report display follow-up — November 5, 2026
 
 The hosted mock incident revealed horizontal scrolling around long text in the printable report's screen view. The shared layout fix extends the existing print wrapping/bounded-table rules to screen viewing. It passed 180 explicit desktop/tablet/mobile screen checks, the 24-PDF regression with 1,174 checks and targeted visual review. The signed patch from confirmed build 2026110409 to 2026110501 has no database updates; hosted upload/display acceptance is pending. Populated native print preview and physical printing remain separate gates. See REPORT-SCREEN-WRAPPING-20261105.md.

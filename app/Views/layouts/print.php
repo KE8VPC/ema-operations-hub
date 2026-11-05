@@ -3,6 +3,11 @@ main { overflow-wrap: anywhere; }
 table { max-width: 100%; }
 th, td { overflow-wrap: anywhere; }
 .incident-participants-table { table-layout: fixed; width: 100%; }
+.incident-activity-table { table-layout: fixed; width: 100%; }
+.incident-activity-table .activity-time { width: 20%; }
+.incident-activity-table .activity-type { width: 18%; }
+.incident-activity-table .activity-entry { width: 42%; }
+.incident-activity-table .activity-author { width: 20%; }
 @media print {
     main { overflow-wrap: anywhere; }
     table { max-width: 100%; }

@@ -27,6 +27,15 @@ const reports=['incident-short','incident-long','sitrep-short','sitrep-long','eo
    const check=(ok,label)=>{checks++;if(!ok)failures.push(`${report} ${width}: ${label}`);};
    check(facts.width===width,'Requested viewport was not applied');check(errors.length===0,'JavaScript errors');check(facts.heading,'Report heading missing');check(facts.scroll<=facts.width+1,`whole-page horizontal overflow (${facts.scroll}px)`);
    check(facts.images.every(image=>image.loaded&&image.left>=-1&&image.right<=width+1),'Image outside viewport or not loaded');
+   if(report==='incident-short'||report==='incident-long'){
+    const columns=await page.locator('.incident-activity-table').evaluate(table=>{
+     const author=table.querySelector('th:last-child');const range=document.createRange();range.selectNodeContents(author);
+     return {table:table.getBoundingClientRect().width,author:author.getBoundingClientRect().width,headingLines:range.getClientRects().length,entry:table.querySelector('th:nth-child(3)').getBoundingClientRect().width};
+    });
+    check(columns.headingLines===1,'Author heading broken across lines');
+    check(columns.author>=columns.table*.19,'Author column squeezed by entry text');
+    check(columns.entry>=columns.table*.41,'Entry column lost its readable share');
+   }
    if(report==='incident-long'||report==='hazmat-long')await page.screenshot({path:path.join(output,`screen-${report}-${width}.png`),fullPage:false});
    await page.close();
   }

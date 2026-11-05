@@ -30,6 +30,14 @@ const output = path.join(root, 'outputs/report-pagination');
    await page.locator('body').evaluate(async()=>{await Promise.all([...document.images].map(image=>image.decode()));await document.fonts.ready;});
    assert.deepEqual(errors,[],report);
    assert.equal(await page.locator('.no-print:visible').count(),0,report+' print controls');
+   if(report.startsWith('incident-')){
+    const activity=await page.locator('.incident-activity-table').evaluate(table=>{
+     const author=table.querySelector('th:last-child');const range=document.createRange();range.selectNodeContents(author);
+     return {headingLines:range.getClientRects().length,author:author.getBoundingClientRect().width,total:table.getBoundingClientRect().width};
+    });
+    assert.equal(activity.headingLines,1,format+' Author heading must stay on one line');
+    assert(activity.author>=activity.total*.19,format+' Author column must retain its space');
+   }
    if(report==='damage-long'){
     const spacing=await page.locator('.report-photo-grid').evaluate(grid=>({top:grid.getBoundingClientRect().top,headingBottom:grid.previousElementSibling.getBoundingClientRect().bottom}));
     assert(spacing.top>=spacing.headingBottom,format+' photo grid crowds its heading');

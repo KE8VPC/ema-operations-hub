@@ -83,3 +83,11 @@ Populated native print preview/page breaks remain pending. The operator was
 asked to resolve any open print preview and leave the OPSHUB report tab active
 before another request. The test incident and fictional participant are retained
 for continuation; no record was deleted or voided, and no print job was sent.
+
+### Activity-column follow-up — November 5, 2026
+
+Authenticated Chrome confirmed that the printable-report and Situation reports actions appear immediately below the incident heading. The populated report still loads its synthetic narrative, participant and activity content. A new print-button attempt timed out; native inspection did not confirm an opened preview, so no second print action or print job was submitted.
+
+The operator supplied a screenshot showing the activity table's Author heading split into “Autho” and “r”. Its automatic table layout let long activity text squeeze the rightmost column. The focused fix gives this table a fixed layout with 20% Time, 18% Type, 42% Entry and 20% Author, shared by screen and print. Long values continue wrapping within their own cells; no report content or permissions change. The long fixture now includes an unbroken activity identifier. Local desktop/tablet/phone checks explicitly verify that the Author heading stays on one line and retains its column share; Letter/A4 generation checks the same rules. Hosted acceptance of this patch remains pending.
+
+Validation passed: 198 screen checks at 1366/768/390 pixels, 24 regenerated Letter/A4 PDFs with 1,180 content/margin/pagination checks, targeted activity-column print assertions, PHP syntax and six report permission/link guard checks. Visual review of the 390-pixel activity table and the Letter PDF activity section confirmed a readable Author heading and preserved author names. Signed build 2026110505 targets the read-only-confirmed 2026110504 baseline and changes the incident template, shared print layout and build identity only, with zero database updates. Generated images/PDFs remain outside Git.

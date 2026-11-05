@@ -24,3 +24,7 @@ node tools/dev/test-application-update-notice.cjs
 The browser checks render the shared administration navbar at 1366, 768 and 390 pixels with synthetic status responses. The updater contract checks use disposable files and ephemeral signatures. These are local checks, not hosted acceptance.
 
 After installation, the installed release ZIP should not trigger the badge. To accept positive hosted detection, upload a subsequent signed package built for the installed identity, visit another ordinary application page as the actual administrator, and confirm the badge opens Application updates. Check it again after installation to confirm it disappears. Ordinary users and preview/support sessions must not see the badge.
+
+### Hosted checkpoint — November 5, 2026
+
+The operator reported the notifier working with the signed identity-only test package (2026110503 → 2026110504). Subsequent authenticated Chrome inspection confirmed installed build 2026110504, the completed one-file run with zero database updates, retained database recovery archive ID 9 and site-file backup, and an installed-package status with no new update available. Home no longer displayed the update badge. This accepts the local notification/install/clear workflow. Release-server checks, independent-user hosted access checks, recovery and physical backup restoration remain separate gates.
