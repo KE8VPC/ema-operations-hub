@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## Report display follow-up — November 5, 2026
+
+The hosted mock incident revealed horizontal scrolling around long text in the printable report's screen view. The shared layout fix extends the existing print wrapping/bounded-table rules to screen viewing. It passed 180 explicit desktop/tablet/mobile screen checks, the 24-PDF regression with 1,174 checks and targeted visual review. The signed patch from confirmed build 2026110409 to 2026110501 has no database updates; hosted upload/display acceptance is pending. Populated native print preview and physical printing remain separate gates. See REPORT-SCREEN-WRAPPING-20261105.md.
+
 ## Current development update — November 4, 2026
 
 The signed application updater, ePCR removal, and ZIP/device-location controls for Wind monitoring are implemented and committed. Chrome verification on November 4 confirmed updater build 2026110409 complete, retained database recovery archive ID 5 and site-file backup, and the uploaded ZIP identified as already targeting the installed build without a new-update prepare button. No updater-specific password/authenticator fields remain. Local development uses signed ZIPs in /updates; release-server mode remains off. Actual backup restoration, interrupted-run recovery and the separate long-term installation remain acceptance gates. Core migrations 115/116 belong to the earlier bootstrap/ePCR work. Wind location lookup needs no schema change. A read-only public lookup for ZIP 45895 succeeded; real device GPS remains a separate check.
