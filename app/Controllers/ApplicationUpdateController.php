@@ -16,7 +16,12 @@ final class ApplicationUpdateController
         try{if($configured){if($remoteEnabled)$offer=Service::offer();$run=Service::active();}$q=Database::connection()->query("SELECT is_enabled FROM scheduled_jobs WHERE job_key='application_update_check'");$automatic=$remoteEnabled&&(bool)$q->fetchColumn();}catch(\Throwable $e){$error=$e->getMessage();}
         if(!$configured){try{if($mode==='disabled')throw new \RuntimeException('Set updates.mode to local or server in the local configuration.');Service::key();if(DIRECTORY_SEPARATOR==='\\')throw new \RuntimeException('Create a private folder with restricted NTFS permissions and configure its paths using the setup guide.');$setupPlan=\App\Updates\Setup::plan((string)($_SERVER['DOCUMENT_ROOT']??''));}catch(\Throwable $e){$setupError=$e->getMessage();}}
         $identity=Trust::json((string)file_get_contents(ROOT_PATH.'/app/release.json'));$grant=Session::get('application_update_grant');$canContinue=$run&&is_array($grant)&&($grant['run']??'')===$run['id']&&($grant['expires']??0)>time()&&($grant['binding']??'')===hash('sha256',$user['id'].'|'.$user['password_hash']);
-        View::render('admin/application-updates',compact('configured','mode','remoteEnabled','offer','run','error','identity','automatic','canContinue','setupPlan','setupError'),\App\Updates\Gate::maintenance()?'updater':'app');
+        $uploaded=null;
+        if($configured&&(!$run||in_array($run['phase'],['complete','cancelled'],true))){
+            try{$uploaded=\App\Core\UploadedUpdateStatus::describe(ROOT_PATH,$identity,Service::key(),Service::floor());}
+            catch(\Throwable){$uploaded=['state'=>'unavailable'];}
+        }
+        View::render('admin/application-updates',compact('configured','mode','remoteEnabled','offer','run','error','identity','automatic','canContinue','setupPlan','setupError','uploaded'),\App\Updates\Gate::maintenance()?'updater':'app');
     }
     public function setup():void
     {

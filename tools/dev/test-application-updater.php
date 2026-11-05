@@ -4,6 +4,7 @@ namespace App\Core {final class Config {public static array $values=[];public st
 namespace {
     if(PHP_SAPI!=='cli')exit(2);$source=dirname(__DIR__,2);$temp=sys_get_temp_dir().'/opshub-update-test-'.bin2hex(random_bytes(6));mkdir($temp,0700);define('ROOT_PATH',$temp.'/site');mkdir(ROOT_PATH,0700);mkdir(ROOT_PATH.'/app',0700);
     foreach(['Trust','Package','Engine','Service','Backups','Gate'] as $class)require $source.'/app/Updates/'.$class.'.php';
+    require $source.'/app/Core/UploadedUpdateStatus.php';
     use App\Updates\{Trust,Package,Engine,Service,Backups};
     $checks=0;$case=0;$pair=sodium_crypto_sign_keypair();$public=sodium_crypto_sign_publickey($pair);$secret=sodium_crypto_sign_secretkey($pair);
     function check(bool $ok,string $name):void{global $checks;if(!$ok)throw new RuntimeException($name);$checks++;}
@@ -28,6 +29,21 @@ namespace {
         foreach(['../app/x.php','app/../x.php','config/app.php','storage/uploads/x.php','app/Updates/Trust.php','app/updates/Trust.php','app/BOOTSTRAP.php','public/.htaccess','public/CON.txt','public/name.','/app/x.php','C:/app/x.php','app/a\\x.php'] as $path)check(!Package::path($path),'Reject protected path '.$path);
         check(count(Package::inspect($zip,$public,$offer)['files'])===48,'Signed ZIP inspection');
         $localOffer=Package::localOffer($zip,$public,0);check($localOffer['source']==='local'&&$localOffer['build']===2,'Local uploaded signed release');fails(fn()=>Package::localOffer($zip,$public,3),'Local upload replay floor');fails(fn()=>Package::localOffer($zip,str_repeat('x',32),0),'Untrusted local upload');
+        $status=\App\Core\UploadedUpdateStatus::class;$identity=['build'=>1,'version'=>'1.3.57'];
+        check($status::describe($root,$identity,$public)['state']==='absent','No upload is not an available update');
+        mkdir($root.'/updates',0700);$uploaded=$root.'/updates/release.zip';copy($zip,$uploaded);$before=hash_file('sha256',$uploaded);
+        check($status::describe($root,$identity,$public)['state']==='available','Verified compatible upload detected');
+        check($status::describe($root,['build'=>2,'version'=>'1.3.57'],$public)['state']==='installed','Installed ZIP is not a new update');
+        check($status::describe($root,['build'=>2,'version'=>'9.0.0'],$public)['state']==='incompatible','Same build with different version is not identified as installed');
+        check($status::describe($root,['build'=>3,'version'=>'1.3.57'],$public)['state']==='older','Old uploaded ZIP identified');
+        check($status::describe($root,$identity,$public,3)['state']==='incompatible','Observed release floor retained');
+        check($status::describe($root,['build'=>1,'version'=>'9.0.0'],$public)['state']==='incompatible','Version downgrade not advertised');
+        check($status::describe($root,$identity,str_repeat('x',32))['state']==='invalid','Untrusted upload not advertised');
+        check(hash_file('sha256',$uploaded)===$before&&file_get_contents($root.'/app/example.php')==='old'&&!is_file($work.'/active.json'),'Status neither deletes ZIP nor stages or installs it');
+        $wrong=$manifest;$wrong['base_build']=3;$wrong['build']=4;$wrongPayload=$payload;$wrongPayload['app/release.json']=canonical(['build'=>4,'version'=>'1.3.57']);foreach($wrong['files'] as &$entry)if($entry['path']==='app/release.json'){$entry['size']=strlen($wrongPayload['app/release.json']);$entry['sha256']=hash('sha256',$wrongPayload['app/release.json']);}unset($entry);
+        makeZip($uploaded,$wrong,$wrongPayload);clearstatcache();check($status::describe($root,$identity,$public)['state']==='incompatible','Wrong base identified without staging');
+        copy($zip,$uploaded);$damaged=new ZipArchive();$damaged->open($uploaded);$damaged->addFromString('payload/app/example.php','tampered');$damaged->setExternalAttributesName('payload/app/example.php',ZipArchive::OPSYS_UNIX,0100644<<16);$damaged->close();clearstatcache();check($status::describe($root,$identity,$public)['state']==='invalid','Signed manifest with damaged payload is not available');
+        file_put_contents($uploaded,'incomplete upload');clearstatcache();check($status::describe($root,$identity,$public)['state']==='invalid','Partial upload is not an available update');
 
         $backups=0;$migrations=0;$health=0;$e=engine($root,$work,static function($dir)use(&$backups){$backups++;return syntheticBackup($dir);},static function()use(&$migrations){$migrations++;},static function()use(&$health){$health++;});
         $s=$e->stage($zip,$offer,$public,[]);check($s['phase']==='staged'&&file_get_contents($root.'/app/example.php')==='old','Stage never changes live files');$s=$e->begin($s['id'],7,$public);check($s['phase']==='backup'&&$backups===0,'Approval precedes backups');

@@ -17,7 +17,17 @@
 <?php if($remoteEnabled):?>
 <div class="d-flex flex-wrap gap-2 mb-3"><form method="post" action="<?=Url::to('admin/application-updates/check')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Check for updates</button></form><form method="post" action="<?=Url::to('admin/application-updates/schedule')?>"><?=Csrf::field()?><label><input type="checkbox" name="enabled" value="1" <?=$automatic?'checked':''?>> Check automatically</label> <button class="btn btn-outline-primary">Save check preference</button></form></div>
 <?php else:?><p class="alert alert-info"><?=$mode==='local'?'Local development is active. Release-server checks and downloads are off.':'A release-server address is not configured. Local signed packages remain available.'?></p><?php endif;?>
-<section class="card card-body mb-3"><h2 class="h4">Use an uploaded package</h2><p>Place the signed <code>release.zip</code> in this installation’s <code>/updates</code> folder. Ordinary clean-install or file-transfer ZIPs are not accepted.</p><form method="post" action="<?=Url::to('admin/application-updates/local')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Inspect uploaded release.zip</button></form></section>
+<section class="card card-body mb-3"><h2 class="h4">Uploaded update</h2>
+<?php $uploadState=$uploaded['state']??'unavailable'; ?>
+<?php if($uploadState==='available'):?><p class="alert alert-success" role="status"><strong>New signed update detected</strong><br>Build <?=(int)$uploaded['base_build']?> → <?=(int)$uploaded['build']?>. Inspect and prepare it for review. Installation still requires approval and verified backups.</p>
+<?php elseif($uploadState==='installed'):?><p class="alert alert-info" role="status">The uploaded package targets the installed build (<?=(int)$uploaded['build']?>). No new update is available from this ZIP. Replace it when the next signed package is ready.</p>
+<?php elseif($uploadState==='older'):?><p class="alert alert-info" role="status">The uploaded package is older than the installed build. Replace it with a package prepared for this installation.</p>
+<?php elseif($uploadState==='incompatible'):?><p class="alert alert-warning" role="status">A signed package for build <?=(int)$uploaded['build']?> is present, but it does not match this installation's upgrade path. Use a package prepared for the installed build shown above.</p>
+<?php elseif($uploadState==='invalid'):?><p class="alert alert-warning" role="status">The uploaded ZIP could not be verified. It may be incomplete, invalid, or signed by a different publisher. Finish uploading a trusted signed release.zip before inspection.</p>
+<?php elseif($uploadState==='absent'):?><p role="status">No uploaded update package was found.</p>
+<?php else:?><p role="status">Uploaded-package status is unavailable. You can inspect a signed package manually.</p><?php endif;?>
+<p>Place the signed <code>release.zip</code> in this installation’s <code>/updates</code> folder, then refresh this page. Ordinary clean-install or file-transfer ZIPs are not accepted.</p>
+<?php if(in_array($uploadState,['available','unavailable'],true)):?><form method="post" action="<?=Url::to('admin/application-updates/local')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Inspect and prepare update</button></form><?php endif;?></section>
 <p class="small text-secondary">Both update sources require a publisher signature, compatible baseline, administrator approval and verified backups. Automatic checks only notify you.</p>
 <?php if($remoteEnabled&&$offer):?>
 <section class="card card-body mb-3"><h2 class="h4">Release <?=View::e($offer['version'])?> · Build <?=(int)$offer['build']?></h2><p><?=View::e((string)($offer['notes']??''))?></p>
