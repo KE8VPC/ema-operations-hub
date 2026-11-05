@@ -44,7 +44,7 @@ final class LocalUpdateCatalog
                 $offer = Package::localOffer($root.'/updates/'.$name, $key, 0);
                 $manifest = Package::inspect($root.'/updates/'.$name, $key, $offer);
                 $status = $offer['build'] <= $identity['build'] ? 'Installed or older' : 'Waiting for starting build';
-                if ($offer['build'] < $floor || version_compare($offer['version'], $identity['version'], '<')) $status = 'Incompatible release floor or version';
+                if ($offer['build'] > $identity['build'] && ($offer['build'] < $floor || version_compare($offer['version'], $identity['version'], '<'))) $status = 'Incompatible release floor or version';
                 $entries[] = ['name'=>$name,'status'=>$status,'offer'=>$offer,'manifest'=>$manifest];
             } catch (\Throwable) {$entries[] = ['name'=>$name,'status'=>'Signature or package verification failed'];}
         }

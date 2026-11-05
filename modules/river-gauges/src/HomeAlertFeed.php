@@ -21,7 +21,7 @@ final class HomeAlertFeed
     $result['alerts'][]=['id'=>(int)$station['id'],'name'=>$station['name'],'agency'=>$station['agency_name'],'severity'=>$status['state'],'label'=>$status['label'],'levels'=>$levels];
    }
    usort($result['alerts'],static fn($a,$b)=>($rank[$b['severity']]<=>$rank[$a['severity']])?:strcmp($a['name'],$b['name']));$result['count']=count($result['alerts']);$result['alerts']=array_slice($result['alerts'],0,3);$result['available']=true;
-   $result['message']=$result['count']?($result['limited']?'At least ':'').$result['count'].' gauge'.($result['count']===1?' is':'s are').' at a configured alert level.':($stations?'No current river gauge alerts among the checked gauges.':'No enabled gauge alert levels in your authorized agencies.');
+   $result['message']=$result['count']?($result['limited']?'At least ':'').$result['count'].' gauge'.($result['count']===1?' is':'s are').' at a configured alert level.':($stations?'No current river gauge alerts among the checked gauges.':'No enabled river gauge alert levels.');
    return $result;
   }catch(\Throwable $e){ErrorHandler::log($e,'home-river-alerts');$result['message']='River gauge alerts could not be checked. Review River Gauges and pending module updates.';return $result;}
  }

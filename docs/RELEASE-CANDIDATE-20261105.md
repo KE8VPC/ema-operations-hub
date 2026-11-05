@@ -1,35 +1,38 @@
-# November 5 release preparation
+# November 5 customer-release checklist
 
-This is a focused release checklist, not a new repository-wide security audit or a declaration that all historical roadmap items are complete.
+This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
-## Ready locally
+## Confirmed on the host
 
-- The numbered local updater queue and previous report/form fixes are in installed build 2026110510, confirmed by read-only comparison with retained release inventories on November 5.
-- The next patch addresses the Google SITREP pagination defects in the supplied six-page PDF: impact-count spacing, compact tables, bounded charts, graph-note grouping and an export timestamp/page-number footer. It does not change schemas, saved reports, existing Google copies or export permissions.
-- Formatted document structure, embedded chart/image safety and synthetic provider import: 41 checks passed. Actual export controller authorization and saved-template boundary: 19 checks passed. OAuth callback lifecycle: 45 checks passed, including configured-agency changes during authorization. Provider/database services in these tests are synthetic.
-- All 89/724 saved text runs in short/long actual-template documents are unchanged from the previous exporter. Generated documents reopen through the local Word-format reader.
-- Browser screen layouts: 198 report checks and 54 correction-form/briefing-card checks passed at desktop, tablet and phone widths. Six report route/link permission pairs passed static checks. These are local synthetic checks, not hosted or physical-device acceptance.
+- Chrome confirmed installed build **2026110513**, version 1.3.57, with its update sequence complete. Database recovery archive **15** and full-site backup retention were displayed. The numbered ZIP is correctly recognized as installed. No production deployment or migration was performed by the agent during this verification.
+- A fresh Google Docs copy of the saved test SITREP was exported to PDF and all **four pages** visually reviewed. Agency branding, reporting details, all eight explicit empty narrative states, two river graphs with their notes, the precipitation graph/table, custom footer and correctly evaluated Page X of 4 fields are retained. The empty Weather summary page and timestamp-only final page are gone. The saved Hub report remains revision 1; the Google copy is independent. This report contains no saved photo.
+- The hosted utility-outage page showed **all ten selected provider/county readings current**, including AES Ohio, Midwest and Pioneer. The prior current-feed failure is no longer present in that view. Its original cause remains unknown; the agent did not trigger polling or change configuration. Coverage still represents only configured providers/counties.
+- Current Home correctly excludes the fictional Exercise incident from the operational incident count. The earlier report/correction-form fixes remain installed. An independent role session was not used in this pass.
 
-## Follow-up checkpoint
+## Final small display patch
 
-- Chrome confirmed build 2026110511 complete, with database recovery archive 13 and full-site backup retained. A fresh real Google export was reviewed on all five pages: branding, tables, two river graphs, precipitation graph, graph notes, timestamp footer and evaluated page fields passed. Existing Hub report/revision content was unchanged. This closes the original 0511 conversion gate for this test report; saved-photo conversion and physical printing remain separate.
-- An empty Weather summary section still occupied its own page. Build 2026110512 condenses only explicitly empty narrative sections into label/value lines, retaining every `None recorded.` status, full populated narratives and the Evidence page boundary. Final Google pagination awaits a fresh export after installation.
-- Current formatted-export checks: 47 passed. The restored context/reference harness passes 49 checks, including configured-agency rejection of foreign legacy shares and disabled-incident suppression. The 19 export-controller and 45 OAuth checks still pass.
-- Module setup: 15 obsolete-form/CSRF/navigation checks and 231 single-agency settings-interface checks passed at desktop/tablet/phone widths. The 198 report-screen checks and 1,180 checks across 24 browser-generated PDFs still pass. These do not establish every hosted module/provider workflow.
-- Read-only provider checks through the application's actual client fetched and parsed AES Ohio (24 county entries), Midwest (7) and Pioneer (11) successfully from the development computer on November 5. This does not establish that DreamHost polling succeeded or explain the earlier saved AES failure. No hosted provider reading or scheduler setting was changed by those local requests.
+Build **2026110514** targets installed build 2026110513 and changes three runtime files, including build identity, with no database changes:
 
-## Next upload acceptance
+- Verified uploaded ZIPs targeting an already installed or older build display **Installed or older**, even after the anti-replay floor advances. Package/signature verification still runs, and future incompatible releases are still excluded from the install chain.
+- Home's empty river-alert message reads **No enabled river gauge alert levels.** Stored agency scope, access checks and alert evaluation are unchanged.
 
-1. Install the signed 2026110511 → 2026110512 patch through the existing updater. It contains three runtime files, including build identity, and no database migrations. Existing backup and approval steps still apply.
-2. Create a fresh Google Docs copy of the same saved SITREP. Check the compact empty sections, final page flow and retained graph notes/footer/branding. Existing copies do not acquire new formatting.
-3. Check one report containing a saved photo. The supplied PDF confirmed logo and chart conversion, not photo conversion. Inspect native print/PDF page breaks and a physical print when available.
+Install this signed patch through Application updates. The required review checkbox introduced in 0513 should now be used for approval. Existing administrator/session/CSRF/signature and verified-backup requirements remain. Afterward, check the historical ZIP label and Home's river-alert message.
 
-## Remaining release decisions and limitations
+## Local verification supporting this checkpoint
 
-- The existing queue implementation still needs hosted multi-release sequence/recovery acceptance. Remote multi-release discovery is future work; it is not part of the local upload queue.
-- Successful updater backups are not proof of restoration. Isolated restore and interrupted-update recovery remain separately recorded acceptance tasks.
-- An independent Document Library reviewer session and real device GPS/offline field acceptance remain open. These were previously deferred; they are not newly discovered defects or a reason to restart the completed source review.
-- AES Ohio's last reviewed saved utility reading reported a check failure while two other providers were current. Partial coverage is explicitly shown and the failed reading excluded. Its cause has not been established; no provider polling or settings were changed in this pass.
-- The older standalone operational-context fixture limitation is resolved locally with 49 passing checks. Native MySQL Google integration was not rerun here.
+- Formatted export: 47 checks, including eight empty sections from the real report template. Export-controller authorization: 19 checks. OAuth lifecycle: 45 checks. Context/reference handling: 49 SQLite/synthetic checks, including configured-agency boundaries and disabled-incident metadata suppression.
+- Report screen layouts: 198 desktop/tablet/phone checks. Correction forms/briefing cards: 54 checks. Browser printing: 1,180 checks across 24 Letter/A4 PDFs. Six report route/link permission pairs passed static checks.
+- Module settings: 15 obsolete-form/CSRF/navigation checks and 231 responsive single-agency interface checks.
+- Update approval/session gates: 118 checks. Single-update UI: 479 checks. Queue UI: 129 checks. Queue/catalog/engine: 44 real-signature/disposable-file checks, including retained old ZIP status and continued rejection of incompatible or corrupt packages. Backup/migration/health adapters in those engine scenarios are synthetic. The 75 updater contract/recovery checks also passed in the prior checkbox pass.
+- The latest patch receives PHP syntax and package inventory/baseline checks. Native MySQL integration was not rerun: no listener was available at the guarded local test port 33317 and Docker's local engine was not running. Existing databases and production configuration were not used for substitute testing.
 
-Before customer handoff, decide which outstanding acceptance items are required for that customer's enabled features and record any deferrals. Do not present deferred device/provider/recovery checks as completed. Changelog publication remains reserved for an explicitly finalized milestone.
+## Retained acceptance items
+
+These are the previously deferred checks, not newly discovered defects or a restart of the completed source review:
+
+1. A real Google export containing a saved photo; physical printing when available.
+2. An independent local Document Library approver session.
+3. A hosted multi-release batch, interrupted-run recovery and isolated backup restoration. Successful backup creation does not establish restoration.
+4. Real-device GPS and offline field workflows.
+
+Remote multi-release discovery, inter-install API sharing, lightning and mPING remain future scope. Record any customer-specific feature deferrals before handoff. Keep these evidence boundaries when preparing release notes or finalizing a milestone.

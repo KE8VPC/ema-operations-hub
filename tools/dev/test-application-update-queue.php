@@ -96,6 +96,12 @@ namespace {
         resetCase();mkdir(ROOT_PATH.'/database');mkdir(ROOT_PATH.'/database/migrations');release(1,2,'old','middle',null,true);release(2,3,'middle','new');$q=Queue::stage('all',catalog()['plan']);Service::$failMigration=true;Queue::begin($q['id'],7);fails(fn()=>complete($q['id']),'Migration uncertainty stops sequence');check(Service::$migrations===1&&Service::$backups===1&&Service::engine()->identity()['build']===1,'No next release or blind migration retry');fails(fn()=>Queue::step($q['id'],7),'Blocked queue cannot automatically retry migration');
         resetCase();release(1,2,'old','middle');$c=catalog(true);file_put_contents(ROOT_PATH.'/updates/release-9.zip','incomplete upload');check(count(catalog(true)['entries'])===2,'New file invalidates catalog cache');check(count(catalog()['chain'])===1,'Invalid ZIP never enters chain');
         Engine::write(Service::$dir.'/highest.json',['sequence'=>3]);check(!catalog()['chain'],'Release floor cannot be bypassed by queue');
+        check(catalog()['entries'][0]['status']==='Incompatible release floor or version','Future release below the replay floor remains incompatible');
+        file_put_contents(ROOT_PATH.'/app/release.json','{"build":3,"version":"1.3.57"}');
+        $older=catalog();check($older['entries'][0]['status']==='Installed or older'&&!$older['chain'],'Verified older release is described as installed, not an incompatible upgrade');
+        $notice=Notice::current(7);check(!$notice['available'],'Retained old packages do not create a new-update notification');
+        file_put_contents(ROOT_PATH.'/updates/opshub-update-1-to-2.zip','invalid old package');
+        check(catalog()['entries'][0]['status']==='Signature or package verification failed','Old filename does not bypass package verification');
         echo "PASS $count queue/catalog/notifier checks with real signatures, private files and update engine; backup/health/migration adapters are synthetic. No hosted or MySQL changes.\n";
     } finally {clean(ROOT_PATH);clean(Service::$dir);rmdir($temp);}
 }

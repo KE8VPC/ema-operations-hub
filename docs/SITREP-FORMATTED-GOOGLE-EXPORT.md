@@ -28,6 +28,8 @@ One empty Weather summary section still occupied page three alone. The next patc
 
 Current local validation: 47 formatted-document checks pass, including all eight empty sections rendered through the real report template. The repaired operational-context harness passes 49 checks, including configured-agency member/administrator rejection of retained foreign shares and disabled-incident metadata suppression. The fixture now supplies current core dependencies and reads report keys from the actual module templates; its existing legacy compatibility assertions are retained. Evidence services in that context harness are empty stubs, with export evidence covered separately. These are local SQLite/synthetic checks, not a new hosted role test or native MySQL acceptance.
 
+Hosted follow-up on installed build 2026110513: a new Google copy of the same saved test report exported to four pages. All four pages were visually reviewed; compact empty-state lines, Evidence start, branding, tables, both river graphs with their notes, precipitation graph and Page X of 4 footer fields passed. No nearly empty Weather summary page remains. The saved Hub report was not edited. Saved-photo conversion and physical printing remain separate checks.
+
 ## Requirements and bounds
 
 Formatted export requires PHP DOM, ZIP, mbstring and GD when charts or a WebP logo are present, plus the existing cURL/Google connection requirements. The existing owning-agency checks, SITREP view/print permissions, CSRF validation, restricted-report access and saved destination-folder validation remain in place. The import uses the existing Google account and OAuth setup; no new public sharing is required.
