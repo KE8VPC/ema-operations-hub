@@ -30,6 +30,8 @@ Read-only hash comparison subsequently confirmed build 2026110405 and its exact 
 
 A subsequent read-only comparison confirmed hosted build 2026110408, including the exact controller/page/script hashes. The uploaded-package status patch advances that baseline to 2026110409. It verifies the public ZIP on administrator-page refresh, distinguishing a newer signed package from an installed, old, incompatible, incomplete or invalid one. It never stages, installs or deletes a package during detection. Full preparation still re-verifies the private copy, compatibility and installed-file hashes. No database update, background watcher, update-engine replacement or automatic cleanup is included.
 
+The operator installed 2026110409, and Chrome subsequently confirmed the completed five-file update with zero database updates, database backup ID 5 and retained site-file backup. Uploaded-package status correctly identified its target build as already installed and offered no prepare button. This closes the hosted installed-ZIP display check, not the newer-ZIP detection, isolated recovery or release-server gates.
+
 ## Phase 2 — establish release hosting
 
 Chrome verification on November 4 confirmed installed build 2026110404 and its completed four-file update, with retained database recovery archive ID 2 and site-file backup. No updater-specific password or authenticator inputs were present. An additional inspection of the already installed ZIP was rejected because its base build was 2026110402; this does not undo or invalidate the completed run. Replace the distribution ZIP with the next exact-base package instead of reusing an installed release. Backup restoration and interrupted-run recovery have not been exercised by this observation.

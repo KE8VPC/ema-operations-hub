@@ -2,14 +2,14 @@
 
 ## Current development update — November 4, 2026
 
-The signed application updater, ePCR removal, and ZIP/device-location controls for Wind monitoring are implemented and committed. Chrome verification on November 4 confirmed updater build 2026110404 complete, retained database recovery archive ID 2 and site-file backup, and no updater-specific password/authenticator fields. Local development uses signed ZIPs in /updates; release-server mode remains off. Actual backup restoration, interrupted-run recovery and the separate long-term installation remain acceptance gates. Core migrations 115/116 belong to the earlier bootstrap/ePCR work. Wind location lookup needs no schema change. A read-only public lookup for ZIP 45895 succeeded; real device GPS remains a separate check.
+The signed application updater, ePCR removal, and ZIP/device-location controls for Wind monitoring are implemented and committed. Chrome verification on November 4 confirmed updater build 2026110409 complete, retained database recovery archive ID 5 and site-file backup, and the uploaded ZIP identified as already targeting the installed build without a new-update prepare button. No updater-specific password/authenticator fields remain. Local development uses signed ZIPs in /updates; release-server mode remains off. Actual backup restoration, interrupted-run recovery and the separate long-term installation remain acceptance gates. Core migrations 115/116 belong to the earlier bootstrap/ePCR work. Wind location lookup needs no schema change. A read-only public lookup for ZIP 45895 succeeded; real device GPS remains a separate check.
 
 Current Help instructions now reflect the combined single-agency administration, automatic-check controls, passkey fallback, signed-update approval and public road-closure permission. This is workflow documentation maintenance, not a new full security audit or a finalized changelog milestone.
 
 ### Recorded TODO
 
-- **River Gauges:** the visible **Owning agency:** label is removed in the next signed update. Stored ownership, agency boundaries and access checks are unchanged; hosted display acceptance follows upload.
-- **Wind Maps / Radar:** monitored stations are linked from Maps, manual wind entry controls are retired without deleting historical records, and Radar has Expand radar / Full screen controls. These were included in the updater bootstrap; focused hosted display acceptance remains separate. See WIND-MAPS-RADAR-VIEWPORT.md.
+- **River Gauges:** Chrome confirmed the **Owning agency:** label absent on November 4. Stored ownership, agency boundaries and access checks are unchanged.
+- **Wind Maps / Radar:** November 4 Chrome checks confirmed the Maps wind-station link, rendered station map/arrows, distinct stale/unknown readings, Fahrenheit temperatures, absent manual wind controls, and the NWS Radar expanded/full-screen/restore controls. Other roles, providers, device GPS and polling remain separate. See WEATHER-DISPLAY-ACCEPTANCE-20261104.md and WIND-MAPS-RADAR-VIEWPORT.md.
 
 The older dated checkpoint and acceptance details below remain historical evidence; unconfirmed hosted gates remain open.
 
