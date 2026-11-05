@@ -17,6 +17,7 @@
             });
             if (!response.ok) throw new Error('Update status unavailable');
             const notice = await response.json();
+            badge.textContent = Number.isSafeInteger(notice.count) && notice.count > 1 ? `${notice.count} updates available` : 'Update available';
             badge.hidden = notice.available !== true;
         } catch (_) {
             badge.hidden = true;

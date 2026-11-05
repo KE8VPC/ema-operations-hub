@@ -2,6 +2,8 @@
 
 ## Latest hosted checkpoint — November 5, 2026
 
+Numbered local release queues are implemented for build 2026110507, targeting the read-only-confirmed hosted build 2026110506. The feature discovers signed incremental paths, prepares one or all packages privately, takes one explicit sequence approval, and delegates every release to the existing backup/migration/health engine. Missing/ambiguous paths and failures stop progression. Counted notifications, legacy `release.zip` support and numbered publisher output are included. Hosted batch installation/recovery and remote multi-release discovery remain separate acceptance/work items. See UPDATE-QUEUE.md.
+
 The operator verified the local signed-update notifier. Chrome subsequently confirmed build 2026110504 complete, retained backups and no remaining update badge on Home. The report actions are now directly below the incident heading, before the long Situation text. These are bounded hosted checks; release-server and recovery gates remain separate.
 
 The operator then reported a cramped Author column in the incident report's activity timeline. A focused template/layout change reserves space for time, type and author while wrapping the entry text. The next signed patch targets confirmed build 2026110504; hosted display and native print acceptance remain pending until installation. No database changes are involved.

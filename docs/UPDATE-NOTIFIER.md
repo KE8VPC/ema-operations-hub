@@ -1,5 +1,7 @@
 # Administrator update notifier
 
+The numbered-package queue adds a reachable-release count to the badge, such as **3 updates available**. Both numbered uploads and legacy `release.zip` participate; duplicate copies of the same ZIP count once. Prepared/running/blocked queues suppress the badge in favor of their Application updates status. See [UPDATE-QUEUE.md](UPDATE-QUEUE.md). Release-server multi-release discovery is not yet included.
+
 The common application administration bar displays **Update available**, linking to **System → Application updates**, when a newer compatible release is detected. The badge is outside the collapsed administration menu on phones and tablets. Only the actual System Administrator sees it; agency preview/support sessions and ordinary users do not receive it. It is separate from the existing pending database-migration count.
 
 In local mode, upload the signed package as `updates/release.zip`. The notifier verifies its signature and payload, installed base build, version and release floor. Already installed, older, invalid and incompatible packages do not trigger the badge. During an unfinished or recovery-required update run, the badge is hidden; use Application updates to finish or review that run.

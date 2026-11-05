@@ -1,0 +1,22 @@
+<?php use App\Core\{Csrf,Url,View};$queueLabels=['staged'=>'Review update sequence','running'=>'Installing update sequence','next'=>'Continuing update sequence','blocked'=>'Update sequence stopped','complete'=>'Update sequence complete','cancelled'=>'Update sequence cancelled']; ?>
+<section class="card card-body mb-3">
+<h2 class="h4"><?=View::e($queueLabels[$queue['phase']]??'Update sequence')?></h2>
+<p><?=(int)$queue['index']?> of <?=count($queue['items'])?> releases completed. Every release requires verified database and full-site backups before its files change. A failure stops the sequence.</p>
+<ol class="ps-3">
+<?php foreach($queue['items'] as $index=>$item):?><li class="mb-3"><strong>Build <?=(int)$item['offer']['base_build']?> → <?=(int)$item['offer']['build']?></strong> · <?=$index<$queue['index']?'Complete':($index===$queue['index']?'Next / current':'Queued')?>
+<div class="small text-break"><?=View::e($item['name'])?> · <?=count($item['manifest']['files'])?> files</div>
+<?php if(isset($queueRuns[$index])):?><p class="small">Run <code class="text-break"><?=View::e($queueRuns[$index]['id'])?></code>.<?php if(!empty($queueRuns[$index]['backups'])):?> Verified database recovery archive #<?=(int)$queueRuns[$index]['backups']['database_backup_id']?> and site-file backup retained.<?php endif;?></p><?php endif;?>
+<?php if(!empty($item['manifest']['notes'])):?><p><?=View::e($item['manifest']['notes'])?></p><?php endif;?>
+<details><summary>Files and database changes</summary><ul class="small mt-2"><?php foreach($item['manifest']['files'] as $file):?><li class="text-break"><?=View::e($file['path'])?><?=str_ends_with($file['path'],'.sql')?' · database migration (applied only when its component is enabled)':''?></li><?php endforeach;?></ul></details>
+</li><?php endforeach;?></ol>
+<?php if($queue['phase']==='blocked'):?><p class="alert alert-danger" role="alert"><?=View::e($queue['error']??'Review the recorded update state before proceeding.')?> No later release will run. If the current release requires recovery, use the existing recovery guide; cancelling a queue does not undo completed releases or database changes.</p><?php endif;?>
+<?php if(in_array($queue['phase'],['staged','running','next'],true)&&empty($queueCanContinue)):?>
+<p>Approve this exact sequence. If your session expires or changes, approval is required again; individual releases do not ask for another password or authenticator code.</p>
+<form method="post" action="<?=Url::to('admin/application-updates/queue/begin')?>"><?=Csrf::field()?><input type="hidden" name="queue" value="<?=View::e($queue['id'])?>"><label class="form-label d-block">Type INSTALL UPDATES<input class="form-control" name="confirmation" required autocomplete="off"></label><button class="btn btn-primary"><?=$queue['phase']==='staged'?(count($queue['items'])===1?'Install next update':'Install all '.count($queue['items']).' updates'):'Approve and resume sequence'?></button></form>
+<?php elseif(!empty($queueCanContinue)&&in_array($queue['phase'],['running','next'],true)):?>
+<form method="post" action="<?=Url::to('admin/application-updates/queue/step')?>" data-update-queue data-queue-index="<?=(int)$queue['index']?>" data-queue-count="<?=count($queue['items'])?>"><?=Csrf::field()?><input type="hidden" name="queue" value="<?=View::e($queue['id'])?>"><p role="status" data-queue-status>Continuing approved sequence…</p><button class="btn btn-outline-primary" data-queue-review hidden type="button">Review update status</button></form>
+<script src="<?=Url::to('public/assets/application-update-queue.js?v='.substr(hash_file('sha256',ROOT_PATH.'/public/assets/application-update-queue.js'),0,12))?>" defer></script>
+<?php endif;?>
+<?php if(in_array($queue['phase'],['staged','next','blocked'],true)&&(!$run||in_array($run['phase'],['staged','complete','cancelled'],true))):?><form method="post" action="<?=Url::to('admin/application-updates/queue/cancel')?>" class="mt-3"><?=Csrf::field()?><input type="hidden" name="queue" value="<?=View::e($queue['id'])?>"><button class="btn btn-outline-secondary">Cancel remaining queue</button></form><?php endif;?>
+<?php if(in_array($queue['phase'],['complete','cancelled'],true)):?><p>Private packages, per-release journals and recovery backups are retained. Public uploaded ZIPs are unchanged. Installed packages are excluded from the next update sequence.</p><?php endif;?>
+</section>

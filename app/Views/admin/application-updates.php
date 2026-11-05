@@ -1,4 +1,4 @@
-<?php use App\Core\{Csrf,Url,View}; $pendingRun=$run&&!in_array($run['phase'],['complete','cancelled'],true); ?>
+<?php use App\Core\{Csrf,Url,View}; $pendingQueue=!empty($queue)&&!in_array($queue['phase'],['complete','cancelled'],true);$pendingRun=$pendingQueue||$run&&!in_array($run['phase'],['complete','cancelled'],true); ?>
 <h1>Application updates</h1>
 <p>Installed build <strong><?=(int)$identity['build']?></strong> · Version <?=View::e($identity['version'])?></p>
 <p><strong>Workflow:</strong> <?=View::e($mode==='local'?'Local development — signed ZIP in /updates':($mode==='server'?'Release server with local ZIP fallback':'Disabled — configuration needs correction'))?></p>
@@ -13,11 +13,17 @@
 <button class="btn btn-primary">Prepare private update storage</button></form>
 <?php else:?><p class="alert alert-info mb-0"><?=View::e($setupError??'An operator must configure the trusted public signing key and private storage using the Application Updates setup guide.')?></p><?php endif;?></section>
 <?php else:?>
+<?php if(!empty($queue))require __DIR__.'/application-update-queue.php'; ?>
 <?php if(!$pendingRun):?>
 <?php if($remoteEnabled):?>
 <div class="d-flex flex-wrap gap-2 mb-3"><form method="post" action="<?=Url::to('admin/application-updates/check')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Check for updates</button></form><form method="post" action="<?=Url::to('admin/application-updates/schedule')?>"><?=Csrf::field()?><label><input type="checkbox" name="enabled" value="1" <?=$automatic?'checked':''?>> Check automatically</label> <button class="btn btn-outline-primary">Save check preference</button></form></div>
 <?php else:?><p class="alert alert-info"><?=$mode==='local'?'Local development is active. Release-server checks and downloads are off.':'A release-server address is not configured. Local signed packages remain available.'?></p><?php endif;?>
-<section class="card card-body mb-3"><h2 class="h4">Uploaded update</h2>
+<?php if(isset($catalog)):?><section class="card card-body mb-3"><h2 class="h4">Local update queue</h2>
+<p>Upload numbered signed ZIPs into <code>/updates</code>, for example <code>opshub-update-2026110506-to-2026110507.zip</code>. Starting and target builds come from the signed package, not its filename. Up to 25 packages / 500 MiB can be checked together.</p>
+<?php if($catalog['problem']):?><p class="alert alert-warning" role="status"><?=View::e($catalog['problem'])?></p><?php endif;?>
+<?php if($catalog['entries']):?><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Package</th><th>Build path</th><th>Status</th></tr></thead><tbody><?php foreach($catalog['entries'] as $entry):?><tr><td class="text-break"><?=View::e($entry['name'])?></td><td><?php if(isset($entry['offer'])):?><?=(int)$entry['offer']['base_build']?> → <?=(int)$entry['offer']['build']?><?php else:?>Unknown<?php endif;?></td><td><?=View::e($entry['status'])?></td></tr><?php endforeach;?></tbody></table></div><?php else:?><p>No local release packages found.</p><?php endif;?>
+<?php if($catalog['chain']):?><p><?=count($catalog['chain'])?> update<?=count($catalog['chain'])===1?'':'s'?> ready in sequence, ending at build <?=(int)$catalog['target']?>. Preparation verifies private copies and shows the changes for approval.</p><form method="post" action="<?=Url::to('admin/application-updates/queue/stage')?>" class="d-flex flex-wrap gap-2"><?=Csrf::field()?><input type="hidden" name="plan" value="<?=View::e($catalog['plan'])?>"><button class="btn btn-outline-primary" name="mode" value="next">Prepare next update</button><button class="btn btn-primary" name="mode" value="all" <?=$catalog['problem']?'disabled':''?>>Prepare all <?=count($catalog['chain'])?> updates</button></form><?php endif;?></section><?php endif;?>
+<section class="card card-body mb-3"><h2 class="h4">Uploaded update · release.zip</h2>
 <?php $uploadState=$uploaded['state']??'unavailable'; ?>
 <?php if($uploadState==='available'):?><p class="alert alert-success" role="status"><strong>New signed update detected</strong><br>Build <?=(int)$uploaded['base_build']?> → <?=(int)$uploaded['build']?>. Inspect and prepare it for review. Installation still requires approval and verified backups.</p>
 <?php elseif($uploadState==='installed'):?><p class="alert alert-info" role="status">The uploaded package targets the installed build (<?=(int)$uploaded['build']?>). No new update is available from this ZIP. Replace it when the next signed package is ready.</p>
@@ -26,7 +32,7 @@
 <?php elseif($uploadState==='invalid'):?><p class="alert alert-warning" role="status">The uploaded ZIP could not be verified. It may be incomplete, invalid, or signed by a different publisher. Finish uploading a trusted signed release.zip before inspection.</p>
 <?php elseif($uploadState==='absent'):?><p role="status">No uploaded update package was found.</p>
 <?php else:?><p role="status">Uploaded-package status is unavailable. You can inspect a signed package manually.</p><?php endif;?>
-<p>Place the signed <code>release.zip</code> in this installation’s <code>/updates</code> folder, then refresh this page. Ordinary clean-install or file-transfer ZIPs are not accepted.</p>
+<p>The original single-package method still accepts <code>/updates/release.zip</code>. Use numbered filenames and the queue above to keep multiple releases together. Ordinary clean-install or file-transfer ZIPs are not accepted.</p>
 <?php if(in_array($uploadState,['available','unavailable'],true)):?><form method="post" action="<?=Url::to('admin/application-updates/local')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Inspect and prepare update</button></form><?php endif;?></section>
 <p class="small text-secondary">Both update sources require a publisher signature, compatible baseline, administrator approval and verified backups. Automatic checks only notify you.</p>
 <?php if($remoteEnabled&&$offer):?>
@@ -34,7 +40,7 @@
 <?php if(($offer['expires']??0)<time()):?><p>The cached release offer expired. Check for updates again.</p><?php elseif($offer['build']<=$identity['build']):?><p>You have this build or a newer one.</p><?php elseif($offer['base_build']!==$identity['build']):?><p>This release requires an intermediate build. Contact the release operator.</p><?php elseif(!$run||in_array($run['phase'],['complete','cancelled'],true)):?><form method="post" action="<?=Url::to('admin/application-updates/stage')?>"><?=Csrf::field()?><button class="btn btn-primary">Download and verify</button></form><?php endif;?></section>
 <?php endif;?>
 <?php endif;?>
-<?php if($run):?>
+<?php if($run&&!$pendingQueue&&(!isset($queue)||!in_array($run['id'],$queue['runs']??[],true))):?>
 <?php $phaseLabels=['staged'=>'Ready to install','backup'=>'Creating backups','copy'=>'Installing files','migrate'=>'Applying database updates','health'=>'Verifying installation','complete'=>'Update complete','recovery_required'=>'Update needs recovery','cancelled'=>'Update cancelled']; ?>
 <section class="card card-body"><h2 class="h4" data-update-heading><?=View::e($phaseLabels[$run['phase']]??'Update status')?></h2><p>Build <?=(int)$run['offer']['base_build']?> → <?=(int)$run['offer']['build']?> · <?=count($run['manifest']['files'])?> files · <?=count($run['migrations'])?> database updates</p>
 <?php if(!empty($run['offer']['notes'])):?><p><?=View::e($run['offer']['notes'])?></p><?php endif;?>
@@ -43,7 +49,7 @@
 <?php if($run['backups']):?><p>Verified database recovery archive and site-file backup retained in private update storage. Database backup ID <?=(int)$run['backups']['database_backup_id']?>.</p><?php endif;?>
 <?php if($run['phase']==='recovery_required'):?><p class="alert alert-danger">Installation stopped. Maintenance remains active. <?=View::e((string)$run['error'])?> Use the Application Updates recovery guide; changing files alone does not undo database changes.</p>
 <?php elseif($run['phase']==='complete'):?><p class="alert alert-success">File hashes, database updates and the sign-in page verified. Verify affected workflows.</p>
-<p>The installed package may remain in <code>/updates/release.zip</code>. Inspecting it again does not reinstall it: its starting build is now older than the installed build. For the next update, replace that ZIP with a signed package prepared for the installed build shown above.</p>
+<p>The installed package may remain in <code>/updates/release.zip</code>; inspecting it does not reinstall it. Future packages can use numbered filenames in the queue above, or replace <code>release.zip</code> for the original single-package method.</p>
 <?php elseif($run['phase']==='staged'||in_array($run['phase'],['backup','copy','migrate','health'],true)&&!$canContinue):?>
 <p>Your signed-in administrator session authorizes this action. Review the package and confirm installation below. Installation temporarily pauses normal access and background jobs. Both backups must verify before application files change. Configuration, uploads, existing server rules and module activation preferences are preserved.</p>
 <form method="post" action="<?=Url::to('admin/application-updates/begin')?>"><?=Csrf::field()?><input type="hidden" name="run" value="<?=View::e($run['id'])?>">

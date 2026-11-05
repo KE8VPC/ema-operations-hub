@@ -10,11 +10,16 @@ final class ApplicationUpdateNotice
     public static function current(int $userId): array
     {
         if (!Service::configured()) return ['available'=>false];
+        if (class_exists(ApplicationUpdateQueue::class) && ApplicationUpdateQueue::pending()) return ['available'=>false];
         $run = Service::active();
         if ($run && !in_array($run['phase'], ['complete','cancelled'], true)) return ['available'=>false];
         $identity = Trust::json((string) file_get_contents(ROOT_PATH.'/app/release.json'));
         $key = Service::key();
         $floor = Service::floor();
+        if (class_exists(LocalUpdateCatalog::class)) {
+            $catalog = LocalUpdateCatalog::scan(ROOT_PATH,$identity,$key,$floor,true);
+            if ($catalog['chain']) return ['available'=>true,'build'=>$catalog['target'],'count'=>count($catalog['chain'])];
+        }
         if (Service::remoteEnabled()) {
             // Offers were signature-checked when saved by the release checker.
             // This request never contacts the release server or downloads a ZIP.

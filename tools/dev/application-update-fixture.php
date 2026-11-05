@@ -18,5 +18,12 @@ namespace {
     $fixture=$mode;$mode=$fixture==='local'||$fixture==='setup'?'local':'server';$remoteEnabled=$configured&&$mode==='server';$setupPlan=null;$setupError=null;
     if($fixture==='local'){$run=null;$offer=null;}
     if($fixture==='setup'){$configured=false;$run=null;$setupPlan=['work_dir'=>'/private/fictional-updater/site-test'];}
+    if(str_starts_with($fixture,'queue-')){
+        $mode='local';$remoteEnabled=false;$offer=null;$queueCanContinue=false;
+        $item=['name'=>'opshub-update-1-to-2.zip','offer'=>['base_build'=>1,'build'=>2],'manifest'=>['notes'=>'Fixture update <script>bad</script>','files'=>[['path'=>'app/LongFixturePath'.str_repeat('Token',30).'.php'],['path'=>'database/migrations/999_fixture.sql']]]];
+        $second=$item;$second['name']='opshub-update-2-to-3.zip';$second['offer']=['base_build'=>2,'build'=>3];
+        if(in_array($fixture,['queue-catalog','queue-gap'],true)){$run=null;$catalog=['entries'=>[$item+['status'=>'Ready in sequence'],$second+['status'=>'Waiting for starting build']],'chain'=>[$item,$second],'target'=>3,'plan'=>str_repeat('b',64),'problem'=>$fixture==='queue-gap'?'Missing intermediate update.':null];}
+        else{$phase=substr($fixture,6);$queue=['id'=>str_repeat('c',32),'phase'=>$phase,'index'=>in_array($phase,['next','complete'],true)?($phase==='complete'?2:1):0,'items'=>[$item,$second],'error'=>'Injected failure; later updates untouched.'];$queueCanContinue=in_array($phase,['running','next'],true);$run['phase']=match($phase){'running'=>'copy','next','complete'=>'complete','blocked'=>'recovery_required',default=>'staged'};}
+    }
     ob_start();require ROOT_PATH.'/app/Views/admin/application-updates.php';$content=ob_get_clean();require ROOT_PATH.'/app/Views/layouts/updater.php';
 }

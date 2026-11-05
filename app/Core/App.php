@@ -46,7 +46,7 @@ final class App
         InstallationBoundary::guard($path);
         if(Auth::check()&&Auth::isSystemAdmin()&&SingleAgencyMode::organizationId()===0&&!str_starts_with($path,'/account')&&!str_starts_with($path,'/two-factor')&&!str_starts_with($path,'/admin/installation-agency')&&!in_array($path,['/logout','/health','/admin/updates','/admin/updates/apply'],true)&&(int)Database::connection()->query('SELECT COUNT(*) FROM organizations')->fetchColumn()>0)Url::redirect('admin/installation-agency');
         if($updateMaintenance){
-            $updateRoutes=['GET /admin/application-updates'=>'index','GET /admin/application-updates/notice'=>'notice','POST /admin/application-updates/check'=>'check','POST /admin/application-updates/schedule'=>'schedule','POST /admin/application-updates/stage'=>'stage','POST /admin/application-updates/local'=>'stageLocal','POST /admin/application-updates/begin'=>'begin','POST /admin/application-updates/step'=>'step','POST /admin/application-updates/cancel'=>'cancel'];
+            $updateRoutes=['GET /admin/application-updates'=>'index','GET /admin/application-updates/notice'=>'notice','POST /admin/application-updates/queue/stage'=>'queueStage','POST /admin/application-updates/queue/begin'=>'queueBegin','POST /admin/application-updates/queue/step'=>'queueStep','POST /admin/application-updates/queue/cancel'=>'queueCancel','POST /admin/application-updates/check'=>'check','POST /admin/application-updates/schedule'=>'schedule','POST /admin/application-updates/stage'=>'stage','POST /admin/application-updates/local'=>'stageLocal','POST /admin/application-updates/begin'=>'begin','POST /admin/application-updates/step'=>'step','POST /admin/application-updates/cancel'=>'cancel'];
             $action=$updateRoutes[Request::method().' '.$path]??null;if(!$action)throw new HttpException(404,'Update action not found.');
             (new \App\Controllers\ApplicationUpdateController())->$action();return;
         }
@@ -132,6 +132,10 @@ final class App
             'GET /admin/roles' => [AccessController::class,'roles'], 'GET /admin/roles/form' => [AccessController::class,'roleForm'], 'POST /admin/roles/save' => [AccessController::class,'saveRole'],
             'GET /admin/application-updates' => [\App\Controllers\ApplicationUpdateController::class,'index'],
             'GET /admin/application-updates/notice' => [\App\Controllers\ApplicationUpdateController::class,'notice'],
+            'POST /admin/application-updates/queue/stage' => [\App\Controllers\ApplicationUpdateController::class,'queueStage'],
+            'POST /admin/application-updates/queue/begin' => [\App\Controllers\ApplicationUpdateController::class,'queueBegin'],
+            'POST /admin/application-updates/queue/step' => [\App\Controllers\ApplicationUpdateController::class,'queueStep'],
+            'POST /admin/application-updates/queue/cancel' => [\App\Controllers\ApplicationUpdateController::class,'queueCancel'],
             'POST /admin/application-updates/setup' => [\App\Controllers\ApplicationUpdateController::class,'setup'],
             'POST /admin/application-updates/check' => [\App\Controllers\ApplicationUpdateController::class,'check'],
             'POST /admin/application-updates/schedule' => [\App\Controllers\ApplicationUpdateController::class,'schedule'],
