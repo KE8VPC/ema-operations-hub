@@ -68,9 +68,9 @@ final class GoogleExports
         };
         $text=trim(preg_replace('/\n[ \t]*\n(?:[ \t]*\n)+/',"\n\n",$walk($dom))??'');if(mb_strlen($text)>200000)throw new HttpException(422,'This report exceeds the Google Docs export size limit.');return $text."\n";
     }
-    public static function createFormattedReport(string $token,string $title,string $html,string $folder,array $approvedImages=[]):string
+    public static function createFormattedReport(string $token,string $title,string $html,string $folder,array $approvedImages=[],string $footerText=''):string
     {
-        $document=ReportDocx::build($html,$approvedImages);
+        $document=ReportDocx::build($html,$approvedImages,$footerText);
         $metadata=['name'=>$title,'mimeType'=>'application/vnd.google-apps.document'];
         if($folder!=='root')$metadata['parents']=[$folder];
         $boundary='opshub_'.bin2hex(random_bytes(24));

@@ -101,7 +101,7 @@ final class SitrepController
         if(!Auth::isSystemAdmin()&&(int)(Auth::user()['organization_id']??0)!==$org)throw new HttpException(403,'Only the owning agency can export this report to its Google account.');
         $connection=\App\Core\GoogleExports::connection($org);if(!$connection||empty($connection['is_enabled']))throw new HttpException(409,'Connect Google in Agency administration before exporting.');
         $report=$this->visibleIncidentReference($report);ob_start();try{require dirname(__DIR__,2).'/Views/sitreps/report.php';$html=(string)ob_get_contents();}finally{ob_end_clean();}
-        $html.='<p>Exported from OPSHUB: '.\App\Core\View::e(date('Y-m-d H:i:s T')).'</p>';
+        $exportFooter='Exported from OPSHUB: '.date('Y-m-d H:i:s T');
         $images=[];
         if(!empty($report['organization_logo_file'])){
             $root=realpath(ROOT_PATH.'/storage/uploads/organization-logos');$path=$root?realpath($root.'/'.basename((string)$report['organization_logo_file'])):false;
@@ -109,7 +109,7 @@ final class SitrepController
             $images[Url::to('organization-logo?id='.$org)]=(string)file_get_contents($path);
         }
         $token=\App\Core\GoogleExports::token($connection);$folder=\App\Core\GoogleExports::destination($connection,(string)Request::input('google_folder_id',''),$token);
-        $id=\App\Core\GoogleExports::createFormattedReport($token,$report['report_number'].' - '.$report['title'].' - Revision '.$report['revision_number'],$html,$folder,$images);
+        $id=\App\Core\GoogleExports::createFormattedReport($token,$report['report_number'].' - '.$report['title'].' - Revision '.$report['revision_number'],$html,$folder,$images,$exportFooter);
         Session::put('google_last_sitrep_export',['report_id'=>(int)$report['id'],'url'=>'https://docs.google.com/document/d/'.rawurlencode($id).'/edit']);Audit::log('sitrep.google_exported','situation_report',(int)$report['id'],['document_id'=>$id,'revision'=>$report['revision_number'],'folder_id'=>$folder]);Session::flash('success','Google Docs copy created. Open it at https://docs.google.com/document/d/'.$id.'/edit');Url::redirect('sitreps/view?id='.$report['id']);
     }
 

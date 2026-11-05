@@ -4,6 +4,7 @@ namespace App\Core {
  final class Auth {public static array $actor=['id'=>7,'organization_id'=>1];public static bool $admin=false;public static bool $allowed=true;public static function user():array{return self::$actor;}public static function isSystemAdmin():bool{return self::$admin;}public static function requirePermission(string $p):void{if(!self::$allowed)throw new HttpException(403,'Denied');}}
  final class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
  final class AgencyWorkspace {public static bool $manage=true;public static function canManage(int $id):bool{return self::$manage;}}
+ final class SingleAgencyMode {public static bool $enabled=false;public static int $organization=1;public static function enabled():bool{return self::$enabled;}public static function organizationId():int{return self::$organization;}}
  final class AgencyModules {public static bool $enabled=true;public static function forUser(string $id):bool{return self::$enabled;}}
  final class ConfigurationBackup {public static function exists(\PDO $pdo,string $table):bool{return true;}}
  final class Session {public static array $values=[];public static function get(string $k):mixed{return self::$values[$k]??null;}public static function put(string $k,mixed $v):void{self::$values[$k]=$v;}public static function forget(string $k):void{unset(self::$values[$k]);}}
@@ -38,5 +39,10 @@ resetCase();$_POST['organization_id']=2;
 try{$controller->callback();throw new RuntimeException('Expected intercepted provider call');}catch(LogicException $e){check($e->getMessage()==='fixture-exchange-reached','Valid callback reaches exchange');}
 check(GoogleExports::$calls===1,'Exactly one exchange');check($_GET['organization_id']===1&&!isset($_POST['organization_id']),'Posted agency cannot replace pending agency');check(!isset(Session::$values['agency_google_oauth']),'Valid callback consumes pending state');
 GoogleExports::$calls=0;denied(403,'Callback replay');
+\App\Core\SingleAgencyMode::$enabled=true;
+resetCase();\App\Core\SingleAgencyMode::$organization=2;denied(403,'Configured agency changed during authorization');
+resetCase();\App\Core\SingleAgencyMode::$organization=1;$_POST['organization_id']=2;
+try{$controller->callback();throw new RuntimeException('Expected intercepted provider call');}catch(LogicException $e){check($e->getMessage()==='fixture-exchange-reached','Configured-agency callback reaches exchange');}
+check(GoogleExports::$calls===1&&!isset(Session::$values['agency_google_oauth']),'Configured-agency callback makes one exchange and consumes state');
 echo "$checks Google callback scope and lifecycle checks passed. No provider calls or hosted changes.\n";
 }

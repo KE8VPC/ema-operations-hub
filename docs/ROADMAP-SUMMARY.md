@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## Customer-release focus — November 5, 2026
+
+The current short list is in [RELEASE-CANDIDATE-20261105.md](RELEASE-CANDIDATE-20261105.md). Installed build 2026110510 was confirmed by a fresh read-only file comparison. The supplied real Google-exported PDF confirms agency branding, tables and three saved charts; the next patch addresses its remaining pagination defects. A fresh hosted export and the previously deferred feature/recovery checks remain distinct from local validation. This pass does not reopen a full security audit or add future API/lightning/mPING work to the release scope.
+
 ## Latest hosted checkpoint — November 5, 2026
 
 The SITREP feedback pass implements formatted Google document import with native tables/headings, saved embedded photos/charts, saved-revision-only content and unchanged export access checks. It also expands a lone linked-briefing card and wraps incident activity-correction controls inside their card. The combined build 2026110510 targets confirmed hosted build 2026110506 and includes the unuploaded queue feature. Local structural/layout/access tests passed; actual Google conversion/pagination and hosted layout acceptance await upload. See SITREP-FORMATTED-GOOGLE-EXPORT.md.

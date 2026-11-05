@@ -12,6 +12,14 @@ The Google export previously flattened the saved printable report into plain tex
 
 The Google copy remains editable and independent of the saved Hub revision. Its pagination may differ from the browser's printable report; this is a formatted document export, not a pixel-identical browser capture. Existing Google copies are unchanged. Create a fresh copy to use the new formatting.
 
+## Pagination follow-up — November 5, 2026
+
+The operator's six-page Google-exported PDF confirms bounded agency branding, custom header/footer text, native tables, two river graphs and a precipitation graph in a real converted document. It also shows an excessive gap before impact counts, graph notes on the following page, and an export timestamp alone on page six. That sample contains no saved photos, so it does not establish live photo-export acceptance.
+
+The follow-up lets impact counts flow in the Google document while preserving the Evidence section's explicit page start and the Hub's existing printable layout. Table cells use compact paragraph spacing; mixed label/value rows are no longer marked as repeating column headings. Charts have a 2.35-inch height limit, their measurement labels stay with them, and the final river graph stays with its provenance notes. Saved photos retain their previous size limit. The export timestamp moves from the report body to a compact native document footer with PAGE and NUMPAGES fields. Custom report footer text remains in the saved body. Existing Google copies are not changed: create a new copy after updating.
+
+Local checks: 41 formatted-document checks, 19 controller authorization checks and 45 OAuth callback lifecycle checks pass. Short/long template comparisons preserve all 89/724 saved text runs respectively. Desktop/tablet/mobile and browser-PDF regressions are recorded in RELEASE-CANDIDATE-20261105.md. Native Word rendering remains unavailable because LibreOffice is absent; final Google pagination and field conversion require a fresh hosted export. No Google documents or operational records were changed during this follow-up.
+
 ## Requirements and bounds
 
 Formatted export requires PHP DOM, ZIP, mbstring and GD when charts or a WebP logo are present, plus the existing cURL/Google connection requirements. The existing owning-agency checks, SITREP view/print permissions, CSRF validation, restricted-report access and saved destination-folder validation remain in place. The import uses the existing Google account and OAuth setup; no new public sharing is required.
