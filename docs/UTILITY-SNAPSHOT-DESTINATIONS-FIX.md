@@ -1,0 +1,11 @@
+# Utility snapshot library HTTP 500
+
+November 5, 2026: Chrome confirmed HTTP 500 on the Utility Power Outages snapshot library in installed build 2026110513. The server error log identified `Unknown column 'voided_at' in 'where clause'` in the utility evidence controller's destination-list query.
+
+The library uses incidents, draft SITREPs and EOC activations as attach destinations. Incidents and EOC activations have recoverable-void fields, while SITREPs use workflow status and have no `voided_at` column. The former common query applied both filters to SITREPs and failed before rendering the library/save form.
+
+The corrected query applies `workflow_status='draft'` to SITREPs and `voided_at IS NULL` to incidents/EOC activations. It retains configured-agency filtering, enabled-module and destination permissions, restricted-record checks and the existing target validator. Snapshot capture, saved evidence, hashes, reporting copies and provider readings are unchanged. No schema migration or operational-data reset is required.
+
+A regression invoking the actual controller and target validator against disposable SQLite tables without a SITREP `voided_at` column reproduced the SQL error before the fix. Five checks pass after the fix: allowed local destinations, automatic configured-agency selection, disabled-module filtering, destination-permission filtering and absence of attach choices for a view-only account. Voided incidents/EOC records, approved SITREPs, foreign records and restricted destinations are excluded from the expected list. PHP syntax checks pass. This is local reproduction and verification; hosted save/view/attach acceptance remains pending upload.
+
+The signed combined update advances build 2026110513 to 2026110515 and also includes the preceding uninstalled 0514 display corrections. Install the combined package instead of the standalone 0514 ZIP. It changes four runtime files, including identity, with no database migrations. After installation, reopen Saved report snapshots, save a clearly labeled test snapshot, inspect its chart/table and verify the intended reporting destination choices. Do not delete existing snapshots or recreate the database to resolve this error.

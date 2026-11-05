@@ -11,12 +11,13 @@ This is the current release-preparation checkpoint. Earlier dated feature notes 
 
 ## Final small display patch
 
-Build **2026110514** targets installed build 2026110513 and changes three runtime files, including build identity, with no database changes:
+Combined build **2026110515** targets installed build 2026110513 and changes four runtime files, including build identity, with no database changes. It supersedes the uninstalled standalone 0514 ZIP:
 
 - Verified uploaded ZIPs targeting an already installed or older build display **Installed or older**, even after the anti-replay floor advances. Package/signature verification still runs, and future incompatible releases are still excluded from the install chain.
 - Home's empty river-alert message reads **No enabled river gauge alert levels.** Stored agency scope, access checks and alert evaluation are unchanged.
+- Utility Power Outages snapshot destinations use the correct draft-SITREP filter rather than a nonexistent `voided_at` column. Chrome/server-log evidence and local original-code reproduction confirmed the library's HTTP 500. The real controller/target regression passes five checks after the fix. See UTILITY-SNAPSHOT-DESTINATIONS-FIX.md.
 
-Install this signed patch through Application updates. The required review checkbox introduced in 0513 should now be used for approval. Existing administrator/session/CSRF/signature and verified-backup requirements remain. Afterward, check the historical ZIP label and Home's river-alert message.
+Install this signed patch through Application updates. The required review checkbox introduced in 0513 should now be used for approval. Existing administrator/session/CSRF/signature and verified-backup requirements remain. Afterward, check the historical ZIP label, Home's river-alert message and Utility snapshot library/save workflow.
 
 ## Local verification supporting this checkpoint
 

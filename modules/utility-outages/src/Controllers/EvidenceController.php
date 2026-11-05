@@ -16,7 +16,8 @@ final class EvidenceController
   $org=$this->org();$organizations=Auth::isSystemAdmin()&&!\App\Core\SingleAgencyMode::enabled()?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1 ORDER BY name')->fetchAll():[];$snapshots=$org?UtilityEvidence::choices($org):[];$targets=[];
   if($org&&Auth::can('utility_outages.manage'))foreach(['incident'=>['incidents','incidents.update','incident_number','name'],'sitrep'=>['situation_reports','sitreps.update','report_number','title'],'eoc'=>['eoc_activations','eoc.manage','activation_number','name']] as $type=>[$table,$permission,$number,$title]){
    $module=$type==='incident'?'incidents':'eoc-coordination';if(!isset(ModuleRegistry::enabled()[$module])||!Auth::can($permission)||!ConfigurationBackup::exists(Database::connection(),$table))continue;
-   $q=Database::connection()->prepare("SELECT id,$number number,$title title FROM $table WHERE organization_id=? AND voided_at IS NULL".($type==='sitrep'?" AND workflow_status='draft'":'')." ORDER BY id DESC LIMIT 30");$q->execute([$org]);foreach($q->fetchAll() as $r)try{UtilityEvidence::target($type,(int)$r['id'],true);$targets[]=['value'=>$type.':'.$r['id'],'label'=>($type==='sitrep'?'SITREP':ucfirst($type)).' | '.$r['number'].' | '.$r['title']];}catch(HttpException){}
+   $where=$type==='sitrep'?" AND workflow_status='draft'":' AND voided_at IS NULL';
+   $q=Database::connection()->prepare("SELECT id,$number number,$title title FROM $table WHERE organization_id=?$where ORDER BY id DESC LIMIT 30");$q->execute([$org]);foreach($q->fetchAll() as $r)try{UtilityEvidence::target($type,(int)$r['id'],true);$targets[]=['value'=>$type.':'.$r['id'],'label'=>($type==='sitrep'?'SITREP':ucfirst($type)).' | '.$r['number'].' | '.$r['title']];}catch(HttpException){}
   }
   View::renderModule('utility-outages','snapshots',compact('org','organizations','snapshots','targets'));
  }
