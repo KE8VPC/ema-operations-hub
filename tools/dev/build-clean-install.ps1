@@ -40,7 +40,7 @@ foreach ($dir in @('app','database','modules','plugins','public','themes')) {
             $header = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f.FullName)[0..15])
             if ($header -cne "SQLite format 3`0") { throw "Resource catalog is not a valid SQLite database header: $rel" }
         }
-        if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$' -and $rel -notmatch '^public/assets/vendor/(tinymce|maplibre-6\.4\.1|bootstrap-5\.3\.8)/') { throw "Private/generated path: $rel" }
+        if ($rel -match '(?i)(^|/)(storage|uploads|cache|backups|logs|node_modules|vendor)(/|$)|\.(bak|tmp|zip|log)$' -and $rel -notmatch '^public/assets/vendor/(tinymce|maplibre-6\.4\.1|bootstrap-5\.3\.8|qrcode-generator-2\.0\.4)/') { throw "Private/generated path: $rel" }
         $paths.Add($rel)
     }
 }

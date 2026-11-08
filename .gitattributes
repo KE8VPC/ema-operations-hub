@@ -16,3 +16,6 @@ modules/hazmat/data/*.sqlite -text
 app/Libraries/WebAuthn/** -text
 # Upstream formatting is retained so its integrity hashes remain reproducible.
 app/Libraries/WebAuthn/src/** -whitespace
+
+# Keep the authenticator QR script and its pinned SRI byte-exact.
+public/assets/vendor/qrcode-generator-2.0.4/* -text
