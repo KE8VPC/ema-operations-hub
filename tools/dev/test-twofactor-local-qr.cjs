@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
 const {chromium}=require('C:/Users/wapak/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-const root=path.resolve(__dirname,'../..'),vendor=path.join(root,'public/assets/vendor/qrcode-generator-2.0.4');
+const root=path.resolve(__dirname,'../..'),vendor=path.join(root,'public/assets/vendor/qrcode-generator-2-0-4');
 const manifest=JSON.parse(fs.readFileSync(path.join(vendor,'manifest.json'),'utf8'));let checks=0;
 const check=(ok,message)=>{assert(ok,message);checks++;};
 for(const [name,sha] of Object.entries(manifest.files))check(crypto.createHash('sha256').update(fs.readFileSync(path.join(vendor,name))).digest('hex')===sha,'Pinned file: '+name);
@@ -15,7 +15,7 @@ check('sha384-'+crypto.createHash('sha384').update(fs.readFileSync(path.join(ven
   await page.goto('https://opshub.test'+base+'/account/two-factor/setup');
   if(failed){await page.getByText('QR code unavailable. Use the manual setup key below.',{exact:true}).waitFor();check(await page.locator('#two-factor-qr svg').count()===0,'Failure does not claim a rendered QR');}
   else{await page.locator('#two-factor-qr svg').waitFor();check(await page.getByRole('img',{name:'Scan to enroll this account in an authenticator app',exact:true}).isVisible(),'Local library renders enrollment QR');}
-  check(external.length===0,'No external/CDN request');check(requests.some(url=>url.endsWith('/qrcode-generator-2.0.4/qrcode.js')),'Only same-installation QR asset requested');
+  check(external.length===0,'No external/CDN request');check(requests.some(url=>url.endsWith('/qrcode-generator-2-0-4/qrcode.js')),'Only same-installation QR asset requested');
   check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
   const form=page.locator('form');check(await form.getAttribute('action')===base+'/account/two-factor/enable','Enrollment handler retained');
   check(await form.locator('[name=_csrf]').count()===1&&await form.locator('[name=code]').getAttribute('pattern')==='[0-9]{6}'&&await form.locator('[name=code]').getAttribute('required')!==null,'CSRF and required code validation retained');

@@ -18,4 +18,4 @@ app/Libraries/WebAuthn/** -text
 app/Libraries/WebAuthn/src/** -whitespace
 
 # Keep the authenticator QR script and its pinned SRI byte-exact.
-public/assets/vendor/qrcode-generator-2.0.4/* -text
+public/assets/vendor/qrcode-generator-2-0-4/* -text

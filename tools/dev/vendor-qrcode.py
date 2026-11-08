@@ -44,7 +44,7 @@ if actual_sri != SRI:
 files['LICENSE.txt'] = download(LICENSE_URL, 20000)
 if hashlib.sha256(files['LICENSE.txt']).hexdigest() != '3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c':
     raise RuntimeError('Pinned upstream MIT notice mismatch')
-output = ROOT / 'public/assets/vendor' / ('qrcode-generator-' + VERSION)
+output = ROOT / 'public/assets/vendor' / ('qrcode-generator-' + VERSION.replace('.', '-'))
 output.mkdir(parents=True, exist_ok=True)
 for name, data in files.items():
     (output / name).write_bytes(data)
