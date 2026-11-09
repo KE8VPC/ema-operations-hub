@@ -34,3 +34,16 @@ Manual upload is outside these automated safeguards. An interrupted process or i
 ## Reset inspection and acceptance
 
 The reset inspection found one existing repository SSH secret, no repository variables, an unused environment named `DREAMHOST_KNOWN_HOSTS`, and one historical failed Actions run stopped by billing/spending before its job started. That historical failure is not proof of the current billing state. A fresh preview is required to establish it.
+
+
+## Accepted activation - 2026-11-09
+
+The user explicitly approved the first backed-up production rollout, standing main-push publication after hosted checks, and removal of the obsolete environment. The first accepted apply is source `869d786`, GitHub run [42695130851](https://github.com/KE8VPC/ema-operations-hub/actions/runs/42695130851): mandatory SQL/site backups, host lint, unchanged-baseline and hash verification, and canonical HTTPS login health passed; no migrations or operational data changes were performed by the publisher.
+
+Hosted administrator checks passed for System Health (connected database, zero pending updates, healthy enabled modules and writable storage), settings search, Users and Roles and permissions. Independent anonymous requests to dashboard, settings, users, roles and health required login. Independent signed-in Viewer, device/provider and database restoration acceptance remain separate; no operational records or accounts were created for these checks.
+
+Repository variable `OPSHUB_DREAMHOST_AUTO_DEPLOY` is now `true`. The obsolete `DREAMHOST_KNOWN_HOSTS` environment has been removed; the current repository SSH secret and pinned host fingerprint remain. The manual Windows recovery path is retained. See AGENTS.md for the user's standing publication authorization.
+
+**Cancellation/recovery:** canceling an Actions job does not guarantee that its remote helper has stopped. During the initial interrupted run, the remote helper continued and its old noncanonical login check triggered verified code rollback. The corrected subsequent run completed successfully. After any interruption, inspect the private server manifest, receipt, code baseline and active deployment state before retrying. Never infer that no production files changed merely because the Actions job was canceled or its buffered log was empty.
+
+A small operator-documentation/logging checkpoint will verify the first automatic push trigger without changing the application payload. Its run status and private accepted-commit receipt are the end-to-end activation evidence; do not claim automatic-trigger acceptance merely from the variable being set.

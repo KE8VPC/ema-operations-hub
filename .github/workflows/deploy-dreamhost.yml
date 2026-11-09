@@ -43,6 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
+      PYTHONUNBUFFERED: '1'
       OPSHUB_DEPLOY_MODE: ${{ github.event_name == 'push' && 'deploy' || inputs.mode }}
       OPSHUB_DREAMHOST_AUTO_DEPLOY: ${{ vars.OPSHUB_DREAMHOST_AUTO_DEPLOY }}
       OPSHUB_MANUAL_DEPLOY_APPROVAL: ${{ inputs.approval }}

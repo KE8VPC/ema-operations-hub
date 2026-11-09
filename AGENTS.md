@@ -40,9 +40,11 @@ If a required check cannot run, report what was not verified and why.
 
 ## Deployment
 
-A request to implement, commit, or push changes does not authorize a production deployment.
+The user explicitly approved GitHub SSH automatic publication on 2026-11-09. While repository variable `OPSHUB_DREAMHOST_AUTO_DEPLOY` is `true`, eligible tested pushes to `origin/main` are authorized to publish through `.github/workflows/deploy-dreamhost.yml`. Account for that live effect before pushing completed changes; never push unrelated or unvalidated work.
 
-Use the documented Windows deployment workflow. Review a fresh dry run, confirm required backups, and obtain explicit approval before applying changes to production.
+Use the documented GitHub SSH workflow for ordinary publication. Preserve its exact-source/main-branch guards, schema checks, host pinning, mandatory database/site backups, login preflight/post-checks and rollback. Do not bypass a failed check or apply migrations through the code-only publisher.
+
+A request to implement, commit, or push does not independently authorize a manual production deployment outside that standing workflow. For manual maintenance/recovery use the documented Windows workflow, review a fresh dry run, confirm required backups, and obtain explicit production approval. Do not re-enable a disabled publisher or change its destination/authorization without explicit instructions.
 
 Protect production configuration, credentials, databases, uploaded files, and runtime data during deployment.
 
