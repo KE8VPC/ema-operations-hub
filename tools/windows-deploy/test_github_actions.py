@@ -71,6 +71,19 @@ class GitHubTests(unittest.TestCase):
         env.pop('DREAMHOST_SSH_KEY')
         with patch.dict(os.environ,env,clear=True),patch.object(sys,'argv',['github_actions.py']),patch.object(actions,'check_checkout'),self.assertRaisesRegex(RuntimeError,'repository secret'):actions.main()
 
+    def test_canonical_health_and_failure_guards(self):
+        from unittest.mock import MagicMock
+        response=MagicMock();response.status=200;response.geturl.return_value='https://www.auglaize.co/hub/login';response.read.return_value=b'<input name="password">'
+        with patch.object(remote.urllib.request,'urlopen') as request:
+            request.return_value.__enter__.return_value=response
+            remote.check_health()
+            self.assertEqual(request.call_args.args[0],'https://www.auglaize.co/hub/login')
+            response.geturl.return_value='https://other.example/login'
+            with self.assertRaisesRegex(RuntimeError,'health check'):remote.check_health()
+            response.geturl.return_value='https://www.auglaize.co/hub/login';response.read.return_value=b'error page'
+            with self.assertRaisesRegex(RuntimeError,'health check'):remote.check_health()
+        with self.assertRaisesRegex(RuntimeError,'Unexpected health URL'):remote.check_health('http://www.auglaize.co/hub/login')
+
     def test_remote_schema_does_not_stage_or_bootstrap(self):
         with tempfile.TemporaryDirectory() as tmp:
             target=pathlib.Path(tmp)/'hub';(target/'config').mkdir(parents=True);(target/'config/app.php').write_text('private fixture')

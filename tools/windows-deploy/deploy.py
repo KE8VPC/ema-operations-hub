@@ -63,7 +63,7 @@ def main():
             raise RuntimeError('Automation approval must be outside the source checkout')
         policy = json.loads(policy_path.read_text())
         automatic = policy.get('enabled') is True and policy.get('approval') == 'ENABLE OPSHUB PUSH TO LIVE'
-        if not automatic or policy.get('target') != HOST + ':' + TARGET or policy.get('branch') != 'main' or policy.get('health_url') != 'https://auglaize.co/hub/login':
+        if not automatic or policy.get('target') != HOST + ':' + TARGET or policy.get('branch') != 'main' or policy.get('health_url') != 'https://www.auglaize.co/hub/login':
             raise RuntimeError('Push-to-live activation approval missing or target differs')
         if not args.apply:
             raise RuntimeError('Automation policy is only valid with --apply')
@@ -103,11 +103,13 @@ def main():
         def remote(request):
             result = subprocess.check_output(['ssh', *opts, HOST, command], input=json.dumps(request).encode())
             response = json.loads(result)
-            if request['mode'] not in {'plan', 'schema'}:
+            if request['mode'] not in {'plan', 'schema', 'health'}:
                 print(json.dumps(response, indent=2))
             return response
         if args.schema_check:
             validate_schema(ROOT, remote({'mode': 'schema'}))
+            remote({'mode': 'health'})
+            print('Canonical HTTPS login preflight passed.')
         plan = remote({'mode': 'plan', 'files': files})
         reports = ROOT / 'outputs' / 'windows-deploy'
         reports.mkdir(parents=True, exist_ok=True)

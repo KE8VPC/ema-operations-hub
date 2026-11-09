@@ -68,11 +68,24 @@ def restore_code(stage, changed, before, after):
                 raise RuntimeError('Rollback verification failed: ' + name)
 
 
+def check_health(url='https://www.auglaize.co/hub/login'):
+    if url != 'https://www.auglaize.co/hub/login':
+        raise RuntimeError('Unexpected health URL')
+    with urllib.request.urlopen(url, timeout=30) as response:
+        body = response.read(2 * 1024 * 1024).lower()
+        if response.status != 200 or response.geturl() != url or b'name="password"' not in body:
+            raise RuntimeError('Login health check failed')
+
+
 def main():
     os.umask(0o077)
     req = json.load(sys.stdin)
     if TARGET.is_symlink() or TARGET.resolve() != TARGET or not (TARGET / 'config/app.php').is_file():
         raise RuntimeError('Expected installed target missing or redirected')
+    if req['mode'] == 'health':
+        check_health()
+        print(json.dumps({'login_available': True}))
+        return
     if req['mode'] == 'schema':
         # Configuration is read privately; never bootstrap application code or mutate ledgers.
         code = '$d=require $argv[1];$l=require $argv[2];$db=array_replace_recursive($d,$l)["db"];'
@@ -199,12 +212,7 @@ def main():
                 if digest(safe(name)) != value:
                     raise RuntimeError('Post-copy verification failed: ' + name)
             if req.get('health_url'):
-                if req['health_url'] != 'https://auglaize.co/hub/login':
-                    raise RuntimeError('Unexpected health URL')
-                with urllib.request.urlopen(req['health_url'], timeout=30) as response:
-                    body = response.read(2 * 1024 * 1024).lower()
-                    if response.status != 200 or response.geturl() != req['health_url'] or b'name="password"' not in body:
-                        raise RuntimeError('Post-deployment login health check failed')
+                check_health(req['health_url'])
         except Exception as error:
             try:
                 restore_code(stage, changed, req['before'], req['files'])

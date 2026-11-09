@@ -87,7 +87,7 @@ def main():
         if result.returncode:
             raise RuntimeError('Deployment key is invalid or requires a passphrase; GitHub needs a dedicated unattended key')
         policy = directory/'approval.json'
-        policy.write_text(json.dumps({'enabled': True, 'approval':'ENABLE OPSHUB PUSH TO LIVE', 'branch':'main', 'target':deploy.HOST+':'+deploy.TARGET,'health_url':'https://auglaize.co/hub/login'}))
+        policy.write_text(json.dumps({'enabled': True, 'approval':'ENABLE OPSHUB PUSH TO LIVE', 'branch':'main', 'target':deploy.HOST+':'+deploy.TARGET,'health_url':'https://www.auglaize.co/hub/login'}))
         policy.chmod(0o600)
         saved = sys.argv
         try:
