@@ -16,6 +16,15 @@ def allowed(name):
 def run(args, **kw):
     return subprocess.run(args, check=True, **kw)
 
+def validate_origin(origin):
+    if origin not in {
+        'git@github.com:KE8VPC/ema-operations-hub.git',
+        'https://github.com/KE8VPC/ema-operations-hub.git',
+        'https://github.com/KE8VPC/ema-operations-hub',
+    }:
+        raise RuntimeError('Unexpected repository origin')
+
+
 def validate_schema(root, status):
     core = {path.name for path in (root / 'database/migrations').glob('*.sql')}
     applied = set(status['core_migrations'])
@@ -61,8 +70,7 @@ def main():
     run(['git', '-C', str(ROOT), 'diff', '--quiet'])
     run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet'])
     origin = subprocess.check_output(['git', '-C', str(ROOT), 'remote', 'get-url', 'origin'], text=True).strip()
-    if origin not in {'git@github.com:KE8VPC/ema-operations-hub.git', 'https://github.com/KE8VPC/ema-operations-hub.git'}:
-        raise RuntimeError('Unexpected repository origin')
+    validate_origin(origin)
     names = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z']).decode().split('\0')
     files = {}
     for name in names:

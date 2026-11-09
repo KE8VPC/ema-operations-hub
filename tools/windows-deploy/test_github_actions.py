@@ -18,6 +18,12 @@ class GitHubTests(unittest.TestCase):
             with self.subTest(changes=changes),self.assertRaises(RuntimeError):actions.check_context(self.environment(**changes),True)
         actions.check_context(self.environment(OPSHUB_DREAMHOST_AUTO_DEPLOY=''),False)
 
+    def test_exact_repository_url_forms(self):
+        for origin in ['git@github.com:KE8VPC/ema-operations-hub.git','https://github.com/KE8VPC/ema-operations-hub.git','https://github.com/KE8VPC/ema-operations-hub']:
+            deploy.validate_origin(origin)
+        for origin in ['https://github.com/other/ema-operations-hub','https://github.com/KE8VPC/ema-operations-hub/extra','https://github.com.evil.example/KE8VPC/ema-operations-hub','https://user@github.com/KE8VPC/ema-operations-hub','']:
+            with self.subTest(origin=origin),self.assertRaisesRegex(RuntimeError,'repository origin'):deploy.validate_origin(origin)
+
     def test_manual_approval(self):
         env=self.environment(GITHUB_EVENT_NAME='workflow_dispatch',OPSHUB_DREAMHOST_AUTO_DEPLOY='false')
         actions.check_context(env,False)
