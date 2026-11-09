@@ -96,9 +96,13 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Home</a></li>
                 <?php foreach(\App\Core\PrimaryNavigation::groups($moduleNavigation) as $groupName=>$items):$groupActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim($item['url'],'/'),$items));?>
+                <?php if($groupName==='Reports'&&count($items)===1):$item=$items[0];?>
+                <li class="nav-item"><a class="nav-link <?=$groupActive?'active':''?>" <?=$groupActive?'aria-current="page"':''?> href="<?=View::e(Url::to($item['url']))?>"><?=View::e($item['label'])?></a></li>
+                <?php else:?>
                 <li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$groupActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><?=View::e($groupName)?></a><ul class="dropdown-menu">
                 <?php foreach($items as $item):$active=$pathActive(['/'.trim($item['url'],'/')]);?><li><a class="dropdown-item <?=$active?'active':''?>" <?=$active?'aria-current="page"':''?> href="<?=View::e(Url::to($item['url']))?>"><?=View::e($item['label'])?></a></li><?php endforeach;?>
                 </ul></li>
+                <?php endif;?>
                 <?php endforeach;?>
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/about'])?'active':''?>" <?=$pathActive(['/about'])?'aria-current="page"':''?> href="<?=Url::to('about')?>">About</a></li>
 

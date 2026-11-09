@@ -9,7 +9,7 @@ final class AboutController
     {
         Auth::requireLogin();
         $notices=[];
-        foreach(['bootstrap-5.3.8.txt'=>'Bootstrap 5.3.8 - MIT','maplibre-gl-6.4.1.txt'=>'MapLibre GL JS 6.4.1 - BSD and upstream notices','qrcode-generator-2.0.4.txt'=>'QR Code Generator 2.0.4 - MIT','tinymce-8.9.3.txt'=>'TinyMCE Community 8.9.3 - GPL-2.0-or-later','gpl-2.0.txt'=>'GNU General Public License version 2 - full license','tinymce-8.9.3-third-party.txt'=>'TinyMCE included libraries - DOMPurify, PrismJS and Prism Themes'] as $file=>$name){
+        foreach(['webauthn-2.2.0.txt'=>'WebAuthn 2.2.0 - MIT','bootstrap-5.3.8.txt'=>'Bootstrap 5.3.8 - MIT','maplibre-gl-6.4.1.txt'=>'MapLibre GL JS 6.4.1 - BSD and upstream notices','qrcode-generator-2.0.4.txt'=>'QR Code Generator 2.0.4 - MIT','tinymce-8.9.3.txt'=>'TinyMCE Community 8.9.3 - GPL-2.0-or-later','gpl-2.0.txt'=>'GNU General Public License version 2 - full license','tinymce-8.9.3-third-party.txt'=>'TinyMCE included libraries - DOMPurify, PrismJS and Prism Themes'] as $file=>$name){
             $path=ROOT_PATH.'/app/Resources/licenses/'.$file;
             $notices[$name]=is_file($path)?(string)file_get_contents($path):'The license notice is missing from this installation. Ask the Site Administrator to upload the complete About package.';
         }
@@ -17,7 +17,7 @@ final class AboutController
             'active911-cad'=>'Read-only dispatch intake, call routing and incident creation.',
             'agency-procedures'=>'Forms, plans, policies and procedures, checklists, agreements, revisions and approvals.',
             'damage-assessment'=>'Damage assessments, street sheets and Google Sheets exports.',
-            'hazmat'=>'Local chemical/document search, a live CAMEO UN/NA viewer and reviewed map-file exchange.',
+            'hazmat'=>'Local NIOSH, ERG and EPA lookup, online PubChem/CAMEO tools and reviewed map-file exchange.',
             'emergency-response-guidebook'=>'Hazardous-material reference lookup using the ERG.',
             'eoc-coordination'=>'EOC activations, staffing, resources and situation reports.',
             'neris-reporting'=>'Agency and unit reporting drafts, review and validation. Direct NERIS submission is planned.',
@@ -27,7 +27,7 @@ final class AboutController
             'safety-references'=>'NIOSH safety-reference search and incident links.',
             'situational-awareness'=>'Agency dashboards with maps, cameras and other sources.',
             'utility-outages'=>'Agency outage maps, manual observations and fixed reporting snapshots. Provider coverage is partial.',
-            'weather'=>'Agency alerts, river and precipitation monitoring, wind observations and forecasts, with saved reporting evidence.',
+            'weather'=>'Alerts, river and precipitation monitoring, wind, forecasts, configured radar and saved reporting evidence.',
             'river-gauges'=>'Weather river monitoring with USGS readings and manual reports.',
         ];
         $extensions=['module'=>[],'plugin'=>[]];

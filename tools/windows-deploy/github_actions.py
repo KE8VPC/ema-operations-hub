@@ -7,7 +7,7 @@ REF = 'refs/heads/main'
 SECRET = 'DREAMHOST_SSH_KEY'
 TESTS = [
     'test-module-navigation-isolation.php', 'test-primary-navigation.php',
-    'test-settings-directory.php', 'test-installation-local-users.php',
+    'test-settings-directory.php', 'test-installation-local-users.php', 'test-about-maintenance.php',
     'test-single-agency-role-save.php', 'test-single-agency-architecture.php',
     'test-single-agency-audit-boundaries.php', 'test-single-agency-polling-scope.php',
     'test-single-agency-scheduler.php',

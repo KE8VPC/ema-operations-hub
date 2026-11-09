@@ -21,6 +21,7 @@ final class PrimaryNavigation
     'incidents','eoc-coordination','active911-cad','pager-audio','neris-reporting','damage-assessment'=>'Operations',
     'operational-map','situational-awareness','weather','weather-alerts','river-gauges','cocorahs','wind-conditions','utility-outages'=>'Maps & Monitoring',
     'agency-procedures','safety-references','emergency-response-guidebook','hazmat'=>'Personnel & Resources',
+    'reports-analytics'=>'Reports',
     default=>'Modules',
    };
    $add($group,(string)$item['label'],$url);
