@@ -19,3 +19,6 @@ app/Libraries/WebAuthn/src/** -whitespace
 
 # Keep the authenticator QR script and its pinned SRI byte-exact.
 public/assets/vendor/qrcode-generator-2-0-4/* -text
+
+# The About notice must remain byte-identical to the pinned WebAuthn license.
+app/Resources/licenses/webauthn-2.2.0.txt -text

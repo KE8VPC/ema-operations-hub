@@ -15,6 +15,7 @@ on:
       - 'site.webmanifest'
       - 'tools/windows-deploy/**'
       - '.github/workflows/deploy-dreamhost.yml'
+      - '.gitattributes'
   workflow_dispatch:
     inputs:
       mode:
