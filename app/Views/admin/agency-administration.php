@@ -12,10 +12,10 @@ $situationalEnabled = isset(ModuleRegistry::available()['situational-awareness']
 ?>
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
     <div>
-        <h1 class="h2 mb-1">Agency administration</h1>
+        <h1 class="h2 mb-1">Installation profile</h1>
         <p class="text-secondary mb-0">Manage <?= View::e($organization['name']) ?> and its operational configuration.</p>
     </div>
-    <div class="d-flex gap-2 align-self-start"><?php if(isset(ModuleRegistry::available()['help-center'])&&Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Agency Administration'))?>">Help</a><?php endif;?><span class="badge text-bg-primary align-self-center">Agency scoped</span></div>
+    <div class="d-flex gap-2 align-self-start"><?php if(isset(ModuleRegistry::available()['help-center'])&&Auth::can('help-center.view')):?><a class="btn btn-outline-secondary" href="<?=Url::to('help?q='.rawurlencode('Agency Administration'))?>">Help</a><?php endif;?><span class="badge text-bg-primary align-self-center">This installation</span></div>
 </div>
 
 <div class="row g-4 mb-4">

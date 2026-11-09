@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
- class Auth {public static function user():array{return ['id'=>7,'name'=>'Fictional operator','organization_id'=>1,'organization_name'=>'Fictional agency'];}public static function can(string $p):bool{return true;}public static function isSystemAdmin():bool{return true;}public static function check():bool{return true;}}
+ class Auth {public static function realUser():array{return self::user();}public static function user():array{return ['id'=>7,'name'=>'Fictional operator','organization_id'=>1,'organization_name'=>'Fictional agency'];}public static function can(string $p):bool{return true;}public static function isSystemAdmin():bool{return true;}public static function check():bool{return true;}}
  class Appearance {public static string $layout='sidebar';public static function current():array{return ['theme'=>'default','layout'=>self::$layout,'logo_url'=>'','brand_name'=>'OPSHUB','agency_name'=>'Fictional agency'];}}
  class Config {public static string $base='/hub';public static function get(string $key,mixed $default=null):mixed{return $key==='app.name'?'OPSHUB':$default;}}
  class Url {public static function to(string $p=''):string{return Config::$base.'/'.ltrim($p,'/');}public static function detectBasePath():string{return Config::$base;}}
@@ -15,6 +15,7 @@ namespace App\Core {
  class Settings {public static function get(string $key,mixed $default=''):mixed{return $default;}}
  class SiteIdentity {public static function legacyLabel(string $v):string{return $v;}}
  class HubSearch {public static function types():array{return ['incidents'=>'Incidents'];}}
+ class AgencyWorkspace {public static function support():bool{return false;}}
  class AgencyPreview {public static function active():bool{return false;}}
  class SingleAgencyMode {public static function enabled():bool{return true;}public static function organizationId():int{return 1;}}
  class SiteNotice {public static function current():array{return [];}}
@@ -23,7 +24,7 @@ namespace App\Core {
  class ReportBranding {public static function fromData(array $data):array{return [];}}
 }
 namespace {
- define('ROOT_PATH',dirname(__DIR__,2));require ROOT_PATH.'/app/Core/AdministrationNavigation.php';require ROOT_PATH.'/app/Core/WeatherEvidence.php';require ROOT_PATH.'/app/Core/WeatherForecast.php';
+ define('ROOT_PATH',dirname(__DIR__,2));require ROOT_PATH.'/app/Core/AdministrationNavigation.php';require ROOT_PATH.'/app/Core/PrimaryNavigation.php';require ROOT_PATH.'/app/Core/WeatherEvidence.php';require ROOT_PATH.'/app/Core/WeatherForecast.php';
  set_error_handler(static function($level,$message,$file,$line){throw new ErrorException($message,0,$level,$file,$line);});
  $output=ROOT_PATH.'/outputs/weather-gps-bootstrap-fixtures';if(!is_dir($output))mkdir($output,0750,true);
  $render=static function(string $file,string $layoutFile,string $content,array $data=[])use($output):void{extract($data);ob_start();require ROOT_PATH.'/app/Views/layouts/'.$layoutFile.'.php';file_put_contents($output.'/'.$file.'.html',ob_get_clean());};

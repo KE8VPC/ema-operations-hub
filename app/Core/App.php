@@ -112,6 +112,7 @@ final class App
             'POST /agency-admin/active911/member' => [AgencyActive911Controller::class,'saveMember'], 'POST /agency-admin/active911/member/delete' => [AgencyActive911Controller::class,'deleteMember'],
             'POST /agency-admin/active911/delete' => [AgencyActive911Controller::class,'deleteConnection'],
             'GET /account/two-factor/recovery-codes' => [TwoFactorController::class,'recoveryCodes'], 'POST /account/two-factor/recovery-codes' => [TwoFactorController::class,'acknowledgeCodes'], 'POST /account/two-factor/regenerate' => [TwoFactorController::class,'regenerate'],
+            'GET /admin/settings' => [\App\Controllers\SettingsController::class,'index'],
             'GET /admin/users' => [AdminController::class,'users'], 'GET /admin/users/create' => [AdminController::class,'create'], 'POST /admin/users/create' => [AdminController::class,'store'],
             'GET /admin/users/invite' => [EmailController::class,'invite'], 'POST /admin/users/invite' => [EmailController::class,'sendInvite'],
             'GET /admin/users/edit' => [AdminController::class,'edit'], 'POST /admin/users/edit' => [AdminController::class,'update'],

@@ -53,9 +53,9 @@ const root = path.resolve(__dirname, '../..');
      }
      if(layout==='app'){
       if(width<992)await page.getByRole('button',{name:'Toggle main pages',exact:true}).click();
-      const nav=page.getByRole('navigation',{name:'Primary navigation',exact:true});await nav.getByRole('button',{name:'Weather',exact:true}).click();await nav.getByRole('link',{name:'Weather overview',exact:true}).waitFor({state:'visible'});checks++;
+      const nav=page.getByRole('navigation',{name:'Primary navigation',exact:true});await nav.getByRole('button',{name:'Maps & Monitoring',exact:true}).click();await nav.getByRole('link',{name:'Weather overview',exact:true}).waitFor({state:'visible'});checks++;
       if(width<992)await page.getByRole('button',{name:'Toggle administration',exact:true}).click();
-      const admin=page.getByRole('navigation',{name:'Administration navigation',exact:true});await admin.getByRole('button',{name:'System',exact:true}).click();await admin.getByRole('link',{name:'Scheduled jobs',exact:true}).waitFor({state:'visible'});checks++;
+      const admin=page.getByRole('navigation',{name:'Administration navigation',exact:true});await admin.getByRole('link',{name:'Settings & Administration',exact:true}).waitFor({state:'visible'});checks++;
      }
     }
     await page.goto(`https://opshub.test${base}/dashboard-${suffix}.html`);await page.getByRole('link',{name:'Active operational incidents 0',exact:true}).waitFor();checks++;

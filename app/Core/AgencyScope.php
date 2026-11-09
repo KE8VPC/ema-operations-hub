@@ -110,7 +110,7 @@ final class AgencyScope
         if(SingleAgencyMode::enabled()){
             $id=SingleAgencyMode::organizationId();if($id<1)return ['1=0',[]];
             if(Auth::isSystemAdmin())return ["$alias.organization_id=?",[$id]];
-            $ids=self::organizationIds();return $ids?["$alias.organization_id=? AND EXISTS(SELECT 1 FROM user_organizations eoc_uo WHERE eoc_uo.user_id=? AND eoc_uo.organization_id=$alias.organization_id AND eoc_uo.is_active=1 AND eoc_uo.can_view_incidents=1)",[$id,(int)Auth::user()['id']]]:['1=0',[]];
+            $ids=self::organizationIds();return $ids?["$alias.organization_id=?",[$id]]:['1=0',[]];
         }
         if (Auth::isSystemAdmin()) return ['1=1', []];
         if(AgencyWorkspace::ready()){$ids=self::organizationIds();return $ids?["$alias.organization_id=?",[$ids[0]]]:['1=0',[]];}

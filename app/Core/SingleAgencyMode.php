@@ -45,7 +45,7 @@ final class SingleAgencyMode
         if (!self::enabled()) return true;
         $organizationId = self::organizationId();
         if ($organizationId < 1 || $userId < 1) return false;
-        $q = Database::connection()->prepare('SELECT 1 FROM users u WHERE u.id=? AND (u.organization_id=? OR EXISTS(SELECT 1 FROM user_organizations m WHERE m.user_id=u.id AND m.organization_id=? AND m.is_active=1))');
+        $q = Database::connection()->prepare('SELECT 1 FROM users u WHERE u.id=? AND ((u.organization_id IS NULL AND NOT EXISTS(SELECT 1 FROM user_organizations legacy WHERE legacy.user_id=u.id)) OR u.organization_id=? OR EXISTS(SELECT 1 FROM user_organizations m WHERE m.user_id=u.id AND m.organization_id=? AND m.is_active=1))');
         $q->execute([$userId, $organizationId, $organizationId]);
         return (bool) $q->fetchColumn();
     }
@@ -57,7 +57,7 @@ final class SingleAgencyMode
         if (!self::enabled()) return '1=1';
         $id = self::organizationId();
         if ($id < 1) return '1=0';
-        return "($alias.organization_id=$id OR EXISTS(SELECT 1 FROM user_organizations solo_member WHERE solo_member.user_id=$alias.id AND solo_member.organization_id=$id AND solo_member.is_active=1))";
+        return "(($alias.organization_id IS NULL AND NOT EXISTS(SELECT 1 FROM user_organizations legacy WHERE legacy.user_id=$alias.id)) OR $alias.organization_id=$id OR EXISTS(SELECT 1 FROM user_organizations solo_member WHERE solo_member.user_id=$alias.id AND solo_member.organization_id=$id AND solo_member.is_active=1))";
     }
 
     public static function requireUser(int $userId):void

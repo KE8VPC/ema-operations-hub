@@ -5,7 +5,7 @@ namespace App\Core {
     class Settings {public static function get(string $key,mixed $default=''):mixed{return $key===SingleAgencyMode::KEY?'1':$default;}}
     class SiteDefaultAgency {const KEY='administration.default_agency_id';}
     class Auth {public static function user():array{return ['id'=>7,'organization_id'=>1];}}
-    class ModuleRegistry {public static function get(string $id):array{return ['dependencies'=>[],'component_of'=>$id==='weather-alerts'?'weather':null];}}
+    class ModuleRegistry {public static function retired(string $id):bool{return $id==='epcr';}public static function get(string $id):array{return ['dependencies'=>[],'component_of'=>$id==='weather-alerts'?'weather':null];}}
 }
 namespace {
     use App\Core\{AgencyAutomation,AgencyModules,ConfigurationBackup,Database,HttpException,SingleAgencyMode};
