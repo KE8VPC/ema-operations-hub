@@ -28,7 +28,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_release_boundaries(self):
         watch_push.validate_delta(['app/Core/Example.php','public/assets/app.css'])
-        for name in ['database/migrations/123.sql','modules/weather/migrations/1.php','app/Updates/Engine.php','tools/windows-deploy/remote.py','modules/weather/module.json']:
+        for name in ['database/migrations/123.sql','modules/weather/migrations/1.php','app/Updates/Engine.php','tools/windows-deploy/remote.py','modules/weather/module.json','plugins/pager-audio/plugin.json']:
             with self.assertRaisesRegex(RuntimeError,'Manual release review'): watch_push.validate_delta([name])
 
     def test_default_inactive(self):

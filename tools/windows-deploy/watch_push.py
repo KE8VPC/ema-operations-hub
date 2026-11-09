@@ -14,7 +14,7 @@ def command(root, *args):
 
 def validate_delta(names):
     for name in names:
-        if name.endswith('.sql') or '/migrations/' in name or name.startswith(('app/Updates/', 'tools/windows-deploy/')) or name.endswith('/module.json'):
+        if name.endswith('.sql') or '/migrations/' in name or name.startswith(('app/Updates/', 'tools/windows-deploy/')) or name.endswith(('/module.json','/plugin.json')):
             raise RuntimeError('Manual release review required: ' + name)
 
 
@@ -53,12 +53,14 @@ def main():
         subprocess.run(['git','-C',str(root),'merge-base','--is-ancestor',baseline,candidate], check=True)
         names = command(root, 'diff', '--name-only', baseline, candidate).splitlines()
         validate_delta(names)
+        if command(root, 'diff', '--name-only', '--diff-filter=D', baseline, candidate):
+            raise RuntimeError('Tracked file deletions require manual release review')
         command(root, 'checkout', '--detach', candidate)
         # Lint all deployable PHP, not just changed files.
         for name in command(root, 'ls-files').splitlines():
             if deploy.allowed(name) and name.endswith('.php'):
                 subprocess.run(['php','-l',str(root / name)],check=True,stdout=subprocess.DEVNULL)
-        for test in ['test-module-navigation-isolation.php','test-single-agency-role-save.php','test-single-agency-architecture.php','test-single-agency-audit-boundaries.php']:
+        for test in ['test-module-navigation-isolation.php','test-single-agency-role-save.php','test-single-agency-architecture.php','test-single-agency-audit-boundaries.php','test-installation-local-users.php','test-primary-navigation.php','test-settings-directory.php']:
             subprocess.run(['php','-d','extension=pdo_sqlite','-d','extension=mbstring',str(root/'tools/dev'/test)],check=True)
         deploy.ROOT = root
         saved = sys.argv
