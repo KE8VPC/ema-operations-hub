@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 def allowed(name):
     p = pathlib.PurePosixPath(name)
-    return (not p.is_absolute() and '..' not in p.parts and
+    return (bool(p.parts) and not p.is_absolute() and '..' not in p.parts and
             p.parts[0] in {'app', 'config', 'modules', 'plugins', 'public', 'themes', 'index.php', 'robots.txt', 'site.webmanifest'} and
             not any(x.startswith('.') for x in p.parts) and name != 'config/app.php' and
             p.suffix.lower() not in {'.sql', '.sqlite', '.sqlite3', '.db', '.dump', '.bak', '.zip', '.gz', '.log'})
@@ -16,11 +16,34 @@ def allowed(name):
 def run(args, **kw):
     return subprocess.run(args, check=True, **kw)
 
+def validate_schema(root, status):
+    core = {path.name for path in (root / 'database/migrations').glob('*.sql')}
+    applied = set(status['core_migrations'])
+    if core != applied:
+        raise RuntimeError('Core migration ledger differs; use a reviewed manual release')
+    expected = {}
+    for parent in ('modules', 'plugins'):
+        for path in (root / parent).glob('*/migrations/*.sql'):
+            expected[(path.parent.parent.name, path.name)] = path
+    recorded = {(row['module_id'], row['migration']): row['checksum'] for row in status['module_migrations']}
+    if set(expected) != set(recorded):
+        raise RuntimeError('Module migration ledger differs; use a reviewed manual release')
+    for name, path in expected.items():
+        data = path.read_bytes()
+        lf = data.replace(b'\r\n', b'\n')
+        hashes = {hashlib.sha256(value).hexdigest() for value in (data, lf, lf.replace(b'\n', b'\r\n'))}
+        if recorded[name] not in hashes:
+            raise RuntimeError('Module migration checksum differs; use a reviewed manual release: ' + str(name))
+    print('Hosted migration ledgers match source; no migrations will run.')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--apply', action='store_true', help='Preview, then require typed approval and remote backups')
     ap.add_argument('--offline', action='store_true', help='Validate and list local payload only')
     ap.add_argument('--automation-policy', type=pathlib.Path, help='Previously approved private push-to-live policy; never enabled by default')
+    ap.add_argument('--ssh-key', type=pathlib.Path, help='SSH identity file; defaults to the existing workstation key')
+    ap.add_argument('--schema-check', action='store_true', help='Require matching hosted migration ledgers before any staging')
     args = ap.parse_args()
     automatic = False
     if args.automation_policy:
@@ -52,7 +75,7 @@ def main():
     if args.offline:
         print('Offline validation passed; SSH and production were not accessed.')
         return
-    key = pathlib.Path.home() / '.ssh' / 'opshub_deploy'
+    key = args.ssh_key or pathlib.Path.home() / '.ssh' / 'opshub_deploy'
     if not key.is_file():
         raise RuntimeError('Missing deployment key: ' + str(key))
     # Pin the user-supplied ED25519 fingerprint before trusting a scanned key.
@@ -70,9 +93,11 @@ def main():
         def remote(request):
             result = subprocess.check_output(['ssh', *opts, HOST, command], input=json.dumps(request).encode())
             response = json.loads(result)
-            if request['mode'] != 'plan':
+            if request['mode'] not in {'plan', 'schema'}:
                 print(json.dumps(response, indent=2))
             return response
+        if args.schema_check:
+            validate_schema(ROOT, remote({'mode': 'schema'}))
         plan = remote({'mode': 'plan', 'files': files})
         reports = ROOT / 'outputs' / 'windows-deploy'
         reports.mkdir(parents=True, exist_ok=True)
@@ -83,7 +108,7 @@ def main():
             print('  ' + name)
         if len(plan['changes']) > 30:
             print('  ...see the full plan for remaining files.')
-        if not args.apply or not plan['changes']:
+        if not args.apply or (not plan['changes'] and not automatic):
             print('Dry run complete. No remote files changed.' if not args.apply else 'No changes needed.')
             return
         print('Target: ' + HOST + ':' + TARGET)

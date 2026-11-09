@@ -1,60 +1,69 @@
-name: DreamHost deployment preview
+name: OpsHub DreamHost SSH publication
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'config/**'
+      - 'modules/**'
+      - 'plugins/**'
+      - 'public/**'
+      - 'themes/**'
+      - 'index.php'
+      - 'robots.txt'
+      - 'site.webmanifest'
+      - 'tools/windows-deploy/**'
+      - '.github/workflows/deploy-dreamhost.yml'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview only or publish with mandatory backups
+        type: choice
+        options: [preview, deploy]
+        default: preview
+        required: true
+      approval:
+        description: For manual publishing only, enter DEPLOY OPSHUB
+        type: string
+        default: ''
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: opshub-dreamhost-preview
+  group: opshub-dreamhost-production
   cancel-in-progress: false
 
 jobs:
-  preview:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  publish:
+    # An unset/false repository variable skips automatic runs without starting a runner.
+    if: github.event_name == 'workflow_dispatch' || vars.OPSHUB_DREAMHOST_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      OPSHUB_DEPLOY_MODE: ${{ github.event_name == 'push' && 'deploy' || inputs.mode }}
+      OPSHUB_DREAMHOST_AUTO_DEPLOY: ${{ vars.OPSHUB_DREAMHOST_AUTO_DEPLOY }}
+      OPSHUB_MANUAL_DEPLOY_APPROVAL: ${{ inputs.approval }}
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Check out exact source commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
 
-      - name: Configure verified SSH
-        env:
-          DEPLOY_KEY: ${{ secrets.DREAMHOST_SSH_KEY }}
-          KNOWN_HOSTS: ${{ vars.DREAMHOST_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          test -n "$DEPLOY_KEY" || { echo "Missing DREAMHOST_SSH_KEY secret"; exit 1; }
-          test -n "$KNOWN_HOSTS" || { echo "Missing DREAMHOST_KNOWN_HOSTS variable; verify host key before adding it"; exit 1; }
-          install -m 700 -d "$HOME/.ssh"
-          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/id_ed25519"
-          chmod 600 "$HOME/.ssh/id_ed25519"
-          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/known_hosts"
+      - name: Prepare PHP for local validation
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, sqlite3
+          coverage: none
 
-      - name: Preview changes only (no upload or delete)
+      - name: Validate source and recovery safeguards without hosting credentials
+        run: python3 tools/windows-deploy/github_actions.py --validate
+
+      - name: Verify SSH and schema, then preview or publish
         env:
-          HOST: ${{ vars.DREAMHOST_HOST }}
-          USER: ${{ vars.DREAMHOST_USER }}
-          DEST: ${{ vars.DREAMHOST_PATH }}
-        run: |
-          set -euo pipefail
-          test -n "$HOST" && test -n "$USER" && test -n "$DEST"
-          test "$DEST" = "/home/dh_2xwy54/auglaize.co/hub/" || { echo "Unexpected destination"; exit 1; }
-          rsync -avzn --itemize-changes \
-            --exclude='/.git/' \
-            --exclude='/.github/' \
-            --exclude='/config/app.php' \
-            --exclude='/storage/' \
-            --exclude='/.htaccess' \
-            --exclude='/**/.htaccess' \
-            --exclude='/.env' \
-            --exclude='/**/.env' \
-            --exclude='*.sqlite' \
-            --exclude='*.sqlite3' \
-            --exclude='*.db' \
-            --exclude='/INSTALL.md' \
-            --exclude='/INSTALL.txt' \
-            --exclude='/UPLOAD.txt' \
-            -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes' \
-            ./ "$USER@$HOST:$DEST"
+          DREAMHOST_SSH_KEY: ${{ secrets.DREAMHOST_SSH_KEY }}
+        run: python3 tools/windows-deploy/github_actions.py

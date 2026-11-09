@@ -39,7 +39,7 @@ class SafetyTests(unittest.TestCase):
                 src.write_text('new')
                 with tarfile.open(stage / 'payload.tar', 'w') as tar:
                     tar.add(src, arcname='index.php')
-                req = {'mode': 'apply', 'files': files, 'before': plan['before'], 'stage': str(stage)}
+                req = {'mode': 'apply', 'files': files, 'before': plan['before'], 'stage': str(stage), 'commit': 'a'*40}
                 db = {'host': 'localhost', 'name': 'test', 'user': 'test', 'password': 'secret'}
                 non_innodb = {'db': db, 'non_innodb_tables': ['legacy_table']}
                 with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(non_innodb).encode()), patch.object(remote.subprocess, 'run') as run_command:
@@ -75,6 +75,7 @@ class SafetyTests(unittest.TestCase):
                 with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(backup_info).encode()), patch.object(remote.subprocess, 'run', side_effect=successful_backup):
                     result = call(req)
                 self.assertEqual(result['applied'], 1)
+                self.assertEqual(json.loads((base / 'current.json').read_text())['commit'], 'a'*40)
                 self.assertEqual((target / 'index.php').read_text(), 'new')
                 self.assertEqual((target / 'config/app.php').read_text(), 'secret')
                 self.assertTrue((stage / 'site-before.tar.gz').is_file())
@@ -85,12 +86,14 @@ class SafetyTests(unittest.TestCase):
                 remote.shutil.copyfile(stage / 'payload.tar', failed_stage / 'payload.tar')
                 req['stage'] = str(failed_stage)
                 req['health_url'] = 'https://auglaize.co/hub/login'
+                req['commit'] = 'b'*40
                 with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(backup_info).encode()), patch.object(remote.subprocess, 'run', side_effect=successful_backup), patch.object(remote.urllib.request, 'urlopen', side_effect=RuntimeError('synthetic unhealthy login')):
                     with self.assertRaisesRegex(RuntimeError, 'previous code restored'):
                         call(req)
                 self.assertEqual((target / 'index.php').read_text(), 'old')
                 self.assertEqual((target / 'config/app.php').read_text(), 'secret')
                 self.assertEqual(json.loads((failed_stage / 'manifest.json').read_text())['status'], 'rolled_back')
+                self.assertEqual(json.loads((base / 'current.json').read_text())['commit'], 'a'*40)
                 (target / 'index.php').write_text('concurrent change')
                 with self.assertRaisesRegex(RuntimeError, 'changed since preview'):
                     call(req)

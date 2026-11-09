@@ -1,0 +1,36 @@
+# GitHub to DreamHost SSH publication
+
+This replaces the old manual preview workflow and inactive Windows poller. The manual Windows deployment launcher remains available for reviewed maintenance/recovery. The three pending interface corrections are separate and are not changed by this reset.
+
+## Settings
+
+- Repository secret: `DREAMHOST_SSH_KEY`, containing the complete unattended private SSH key authorized on the host. Reuse and test the existing secret first; never reveal it in source, logs or chat.
+- Repository variable: `OPSHUB_DREAMHOST_AUTO_DEPLOY`. Absent or `false` means automatic jobs are skipped without starting a runner. Set `true` only after the first accepted deployment and explicit activation approval. Changing to `false` stops future automatic jobs without interrupting an active deployment.
+- No host/user/path/known-hosts variables are needed. The verified destination and ED25519 fingerprint remain pinned in the reviewed operator code.
+- The old environment named `DREAMHOST_KNOWN_HOSTS` is obsolete. The original workflow never selected it; its stored value also lacked the hostname required by known_hosts format. Remove it after the replacement preview succeeds. No replacement environment or deployment approval rules are created or weakened by this workflow.
+
+## Preview and first publication
+
+1. Push this reviewed workflow with automatic publishing still off.
+2. Open Actions, select **OpsHub DreamHost SSH publication**, then **Run workflow** on `main`, with mode `preview` and approval empty. Local checks run before credentials are exposed. SSH/schema checks and the file comparison are read-only: no staging, upload, backup or production copy occurs.
+3. If authentication fails, the owner should update `DREAMHOST_SSH_KEY` directly in GitHub's secret form. Use a dedicated unencrypted deployment key and authorize its public key on the host separately. The workflow checks key format/passphrase and keeps it only in a temporary mode-restricted file.
+4. If GitHub reports billing or spending restrictions, the account owner must resolve them. Resetting SSH cannot fix a runner that never starts. This work does not change a plan, spending limit or payment method.
+5. Review the fresh comparison, migration compatibility, host backup permissions/free space, and the intended source commit. For the first approved publication, run mode `deploy` and enter `DEPLOY OPSHUB` in the approval input. This authorizes that manual run, including mandatory SQL/site backups and code replacement.
+6. After hosted sign-in, administrator/viewer and changed-page acceptance, explicitly enable `OPSHUB_DREAMHOST_AUTO_DEPLOY=true`. Subsequent eligible pushes to `main` publish automatically with the same validation, backups and rollback. No manual phrase is required for an enabled push.
+
+## Safeguards
+
+- Restricts repository, event, branch and exact checkout SHA; stale queued runs refuse publication when a newer `main` exists.
+- Immutable action pins, read-only repository permissions, serialized deployment jobs and no cancellation of an active publish. Credentials are limited to the SSH step.
+- PHP 8.5 source validation and focused standalone/permission/deployment regressions. Host PHP performs its own pre-copy lint, so source validation does not imply host compatibility.
+- Direct read-only database transaction checks core/module migration filenames and module checksums before staging. Line-ending equivalents are accepted for ledger comparison; migration files are never uploaded or executed. Missing, additional or changed migrations stop for a reviewed manual schema release. This deliberately requires the current installation's included modules to be at the reviewed schema baseline.
+- Protected-file allowlist, no deletion of server-only files, pinned host fingerprint, server lock, changed-baseline refusal, and verified database/full-site backups are retained. Configuration, credentials, uploads, databases and runtime data are excluded from the code payload.
+- Copy/hash/HTTPS login-form failures attempt verified code-only rollback. Rollback refuses concurrent edits and never restores the database or runtime data.
+- Successful publication records commit, UTC time and private backup-run name in `current.json` beside the private server backup runs. Per-run manifests retain status/errors/recovery evidence. GitHub keeps run logs and status; backups and manifests are not uploaded as public artifacts.
+- The temporary SSH key/policy are removed when the SSH step exits. Host identity is verified before any connection uses the deployment credential.
+
+Manual upload is outside these automated safeguards. An interrupted process or incomplete rollback requires inspecting private manifests/backups and the live site before retrying. Public login availability does not establish authenticated module, provider or device acceptance. No automatic database restore or schema migration is performed.
+
+## Reset inspection and acceptance
+
+The reset inspection found one existing repository SSH secret, no repository variables, an unused environment named `DREAMHOST_KNOWN_HOSTS`, and one historical failed Actions run stopped by billing/spending before its job started. That historical failure is not proof of the current billing state. A fresh preview is required to establish it.

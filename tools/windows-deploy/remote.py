@@ -73,6 +73,15 @@ def main():
     req = json.load(sys.stdin)
     if TARGET.is_symlink() or TARGET.resolve() != TARGET or not (TARGET / 'config/app.php').is_file():
         raise RuntimeError('Expected installed target missing or redirected')
+    if req['mode'] == 'schema':
+        # Configuration is read privately; never bootstrap application code or mutate ledgers.
+        code = '$d=require $argv[1];$l=require $argv[2];$db=array_replace_recursive($d,$l)["db"];'
+        code += '$p=new PDO("mysql:host=".$db["host"].";port=".($db["port"]??3306).";dbname=".$db["name"].";charset=utf8mb4",$db["user"],$db["password"],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);'
+        code += '$p->exec("SET TRANSACTION READ ONLY");$p->beginTransaction();'
+        code += '$out=["core_migrations"=>$p->query("SELECT migration FROM migrations")->fetchAll(PDO::FETCH_COLUMN),"module_migrations"=>$p->query("SELECT module_id,migration,checksum FROM module_migrations")->fetchAll(PDO::FETCH_ASSOC)];$p->rollBack();echo json_encode($out);'
+        result = subprocess.check_output(['php', '-r', code, str(TARGET / 'config/defaults.php'), str(TARGET / 'config/app.php')])
+        print(json.dumps(json.loads(result)))
+        return
     if req['mode'] == 'plan':
         before = {name: digest(safe(name)) for name in req['files']}
         changes = [name for name, value in req['files'].items() if before[name] != value]
@@ -89,6 +98,8 @@ def main():
     stage = pathlib.Path(req['stage'])
     if stage.parent != BASE or not stage.name.startswith('run-') or stage.is_symlink() or not stage.is_dir():
         raise RuntimeError('Invalid staging directory')
+    if (BASE / 'current.json').is_symlink():
+        raise RuntimeError('Deployment receipt is a symlink')
     with open(BASE / 'deploy.lock', 'a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         for name in req['files']:
@@ -192,6 +203,15 @@ def main():
             (stage / 'applied.json').write_text(json.dumps(changed))
         journal.update(status='complete', completed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
         (stage / 'manifest.json').write_text(json.dumps(journal, indent=2))
+        if req.get('commit'):
+            receipt = {'commit': req['commit'], 'completed_at': journal['completed_at'], 'run': stage.name, 'status': 'complete'}
+            fd, temp = tempfile.mkstemp(prefix='receipt-', dir=BASE)
+            try:
+                with os.fdopen(fd, 'w') as out:
+                    json.dump(receipt, out)
+                os.replace(temp, BASE / 'current.json')
+            finally:
+                if os.path.exists(temp): os.unlink(temp)
         print(json.dumps({'applied': len(changed), 'backup': str(stage), 'database_modified': False}))
 
 if __name__ == '__main__':
