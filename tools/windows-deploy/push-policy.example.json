@@ -1,0 +1,8 @@
+{
+  "enabled": false,
+  "approval": "",
+  "branch": "main",
+  "target": "dh_2xwy54@auglaize.co:/home/dh_2xwy54/auglaize.co/hub",
+  "health_url": "https://auglaize.co/hub/login",
+  "accepted_live_commit": ""
+}

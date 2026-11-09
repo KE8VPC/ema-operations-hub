@@ -79,6 +79,18 @@ class SafetyTests(unittest.TestCase):
                 self.assertEqual((target / 'config/app.php').read_text(), 'secret')
                 self.assertTrue((stage / 'site-before.tar.gz').is_file())
                 self.assertTrue((stage / 'database.sql').is_file())
+                # A failed HTTP health check after copying must restore only this run's code.
+                (target / 'index.php').write_text('old')
+                failed_stage = pathlib.Path(call({'mode': 'stage'})['stage'])
+                remote.shutil.copyfile(stage / 'payload.tar', failed_stage / 'payload.tar')
+                req['stage'] = str(failed_stage)
+                req['health_url'] = 'https://auglaize.co/hub/login'
+                with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(backup_info).encode()), patch.object(remote.subprocess, 'run', side_effect=successful_backup), patch.object(remote.urllib.request, 'urlopen', side_effect=RuntimeError('synthetic unhealthy login')):
+                    with self.assertRaisesRegex(RuntimeError, 'previous code restored'):
+                        call(req)
+                self.assertEqual((target / 'index.php').read_text(), 'old')
+                self.assertEqual((target / 'config/app.php').read_text(), 'secret')
+                self.assertEqual(json.loads((failed_stage / 'manifest.json').read_text())['status'], 'rolled_back')
                 (target / 'index.php').write_text('concurrent change')
                 with self.assertRaisesRegex(RuntimeError, 'changed since preview'):
                     call(req)

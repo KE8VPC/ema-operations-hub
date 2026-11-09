@@ -1,5 +1,5 @@
 """Executed over SSH stdin protocol; never placed in the public site."""
-import fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, tarfile, tempfile
+import datetime, fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, urllib.request
 
 TARGET = pathlib.Path('/home/dh_2xwy54/auglaize.co/hub')
 BASE = pathlib.Path('/home/dh_2xwy54/.opshub-deploy')
@@ -35,6 +35,38 @@ def make_public_parents(directory):
     for directory in reversed(missing):
         directory.mkdir(mode=0o755)
         os.chmod(directory, 0o755)
+
+def restore_code(stage, changed, before, after):
+    """Restore only this run's code, never configuration, uploads or database data."""
+    with tarfile.open(stage / 'site-before.tar.gz') as archive:
+        for name in reversed(changed):
+            dest = safe(name)
+            current = digest(dest)
+            if current == before[name]:
+                continue
+            if current != after[name]:
+                raise RuntimeError('Rollback refused concurrent change: ' + name)
+            if before[name] is None:
+                dest.unlink()
+                continue
+            member = archive.getmember('hub/' + name)
+            if not member.isfile():
+                raise RuntimeError('Invalid rollback member: ' + name)
+            with archive.extractfile(member) as stream:
+                data = stream.read()
+            if hashlib.sha256(data).hexdigest() != before[name]:
+                raise RuntimeError('Rollback backup hash mismatch: ' + name)
+            fd, temp = tempfile.mkstemp(prefix='.opshub-restore-', dir=dest.parent)
+            try:
+                with os.fdopen(fd, 'wb') as out:
+                    out.write(data)
+                os.chmod(temp, member.mode & 0o777)
+                os.replace(temp, dest)
+            finally:
+                if os.path.exists(temp): os.unlink(temp)
+            if digest(dest) != before[name]:
+                raise RuntimeError('Rollback verification failed: ' + name)
+
 
 def main():
     os.umask(0o077)
@@ -114,7 +146,7 @@ def main():
                     with tar.extractfile(member) as stream:
                         while stream.read(1024 * 1024):
                             pass
-        journal = {'before': req['before'], 'after': req['files'], 'target': str(TARGET)}
+        journal = {'before': req['before'], 'after': req['files'], 'target': str(TARGET), 'commit': req.get('commit'), 'started_at': datetime.datetime.now(datetime.timezone.utc).isoformat()}
         (stage / 'manifest.json').write_text(json.dumps(journal, indent=2))
         for name in req['files']:
             if digest(safe(name)) != req['before'][name]:
@@ -131,15 +163,35 @@ def main():
                     with os.fdopen(fd, 'wb') as out:
                         out.write((payload / name).read_bytes())
                     os.chmod(temp, dest.stat().st_mode & 0o777 if dest.exists() else 0o644)
+                    changed.append(name)
+                    (stage / 'applied.json').write_text(json.dumps(changed))
                     os.replace(temp, dest)
                 finally:
                     if os.path.exists(temp): os.unlink(temp)
-                changed.append(name)
             for name, value in req['files'].items():
                 if digest(safe(name)) != value:
                     raise RuntimeError('Post-copy verification failed: ' + name)
+            if req.get('health_url'):
+                if req['health_url'] != 'https://auglaize.co/hub/login':
+                    raise RuntimeError('Unexpected health URL')
+                with urllib.request.urlopen(req['health_url'], timeout=30) as response:
+                    body = response.read(2 * 1024 * 1024).lower()
+                    if response.status != 200 or response.geturl() != req['health_url'] or b'name="password"' not in body:
+                        raise RuntimeError('Post-deployment login health check failed')
+        except Exception as error:
+            try:
+                restore_code(stage, changed, req['before'], req['files'])
+                journal.update(status='rolled_back', error=str(error))
+            except Exception as recovery:
+                journal.update(status='recovery_required', error=str(error), recovery_error=str(recovery))
+                raise RuntimeError('Deployment failed; automatic recovery incomplete. Inspect private run: ' + str(stage)) from recovery
+            finally:
+                (stage / 'manifest.json').write_text(json.dumps(journal, indent=2))
+            raise RuntimeError('Deployment failed; previous code restored. Inspect private run: ' + str(stage)) from error
         finally:
             (stage / 'applied.json').write_text(json.dumps(changed))
+        journal.update(status='complete', completed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+        (stage / 'manifest.json').write_text(json.dumps(journal, indent=2))
         print(json.dumps({'applied': len(changed), 'backup': str(stage), 'database_modified': False}))
 
 if __name__ == '__main__':

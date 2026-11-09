@@ -20,7 +20,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--apply', action='store_true', help='Preview, then require typed approval and remote backups')
     ap.add_argument('--offline', action='store_true', help='Validate and list local payload only')
+    ap.add_argument('--automation-policy', type=pathlib.Path, help='Previously approved private push-to-live policy; never enabled by default')
     args = ap.parse_args()
+    automatic = False
+    if args.automation_policy:
+        policy_path = args.automation_policy.resolve()
+        if policy_path.is_relative_to(ROOT.resolve()):
+            raise RuntimeError('Automation approval must be outside the source checkout')
+        policy = json.loads(policy_path.read_text())
+        automatic = policy.get('enabled') is True and policy.get('approval') == 'ENABLE OPSHUB PUSH TO LIVE'
+        if not automatic or policy.get('target') != HOST + ':' + TARGET or policy.get('branch') != 'main' or policy.get('health_url') != 'https://auglaize.co/hub/login':
+            raise RuntimeError('Push-to-live activation approval missing or target differs')
+        if not args.apply:
+            raise RuntimeError('Automation policy is only valid with --apply')
     run(['git', '-C', str(ROOT), 'diff', '--quiet'])
     run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet'])
     origin = subprocess.check_output(['git', '-C', str(ROOT), 'remote', 'get-url', 'origin'], text=True).strip()
@@ -75,7 +87,7 @@ def main():
             print('Dry run complete. No remote files changed.' if not args.apply else 'No changes needed.')
             return
         print('Target: ' + HOST + ':' + TARGET)
-        if input('Type DEPLOY OPSHUB to back up and apply this exact plan: ') != 'DEPLOY OPSHUB':
+        if not automatic and input('Type DEPLOY OPSHUB to back up and apply this exact plan: ') != 'DEPLOY OPSHUB':
             raise RuntimeError('Approval not given; cancelled')
         archive = tmp / 'payload.tar'
         with tarfile.open(archive, 'w') as tar:
@@ -85,7 +97,7 @@ def main():
                 tar.add(ROOT / name, arcname=name, recursive=False)
         stage = remote({'mode': 'stage'})['stage']
         run(['scp', *opts, str(archive), HOST + ':' + stage + '/payload.tar'])
-        remote({'mode': 'apply', 'files': files, 'before': plan['before'], 'stage': stage})
+        remote({'mode': 'apply', 'files': files, 'before': plan['before'], 'stage': stage, 'health_url': policy['health_url'] if automatic else None, 'commit': subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip()})
         print('Deployment finished. Perform browser acceptance checks before declaring the release accepted.')
 
 if __name__ == '__main__':
