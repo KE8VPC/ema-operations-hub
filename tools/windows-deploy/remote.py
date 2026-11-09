@@ -80,7 +80,23 @@ def main():
         code += '$p->exec("SET TRANSACTION READ ONLY");$p->beginTransaction();'
         code += '$out=["core_migrations"=>$p->query("SELECT migration FROM migrations")->fetchAll(PDO::FETCH_COLUMN),"module_migrations"=>$p->query("SELECT module_id,migration,checksum FROM module_migrations")->fetchAll(PDO::FETCH_ASSOC)];$p->rollBack();echo json_encode($out);'
         result = subprocess.check_output(['php', '-r', code, str(TARGET / 'config/defaults.php'), str(TARGET / 'config/app.php')])
-        print(json.dumps(json.loads(result)))
+        status = json.loads(result)
+        status['module_migration_files'] = {}
+        for row in status['module_migrations']:
+            module, name = row['module_id'], row['migration']
+            if len(pathlib.PurePosixPath(module).parts) != 1 or len(pathlib.PurePosixPath(name).parts) != 1 or '..' in module or '..' in name:
+                raise RuntimeError('Invalid migration path in ledger')
+            candidates = [TARGET / parent / module / 'migrations' / name for parent in ('modules', 'plugins')]
+            paths = [path for path in candidates if path.is_file()]
+            if len(paths) != 1:
+                raise RuntimeError('Missing or ambiguous hosted migration file')
+            path = paths[0]
+            for parent in [path, *path.parents]:
+                if parent.is_symlink(): raise RuntimeError('Symlink in hosted migration path')
+                if parent == TARGET: break
+            data = path.read_bytes()
+            status['module_migration_files'][module + '/' + name] = {'checksum': hashlib.sha256(data).hexdigest(), 'lf_checksum': hashlib.sha256(data.replace(b'\r\n', b'\n')).hexdigest()}
+        print(json.dumps(status))
         return
     if req['mode'] == 'plan':
         before = {name: digest(safe(name)) for name in req['files']}

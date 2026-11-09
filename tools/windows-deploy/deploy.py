@@ -28,12 +28,14 @@ def validate_schema(root, status):
     recorded = {(row['module_id'], row['migration']): row['checksum'] for row in status['module_migrations']}
     if set(expected) != set(recorded):
         raise RuntimeError('Module migration ledger differs; use a reviewed manual release')
+    hosted_files = status.get('module_migration_files', {})
     for name, path in expected.items():
-        data = path.read_bytes()
-        lf = data.replace(b'\r\n', b'\n')
-        hashes = {hashlib.sha256(value).hexdigest() for value in (data, lf, lf.replace(b'\n', b'\r\n'))}
-        if recorded[name] not in hashes:
-            raise RuntimeError('Module migration checksum differs; use a reviewed manual release: ' + str(name))
+        proof = hosted_files.get('/'.join(name), {})
+        if proof.get('checksum') != recorded[name]:
+            raise RuntimeError('Hosted module migration checksum differs from its ledger: ' + str(name))
+        normalized = path.read_bytes().replace(b'\r\n', b'\n')
+        if hashlib.sha256(normalized).hexdigest() != proof.get('lf_checksum'):
+            raise RuntimeError('Module migration content differs from source; use a reviewed manual release: ' + str(name))
     print('Hosted migration ledgers match source; no migrations will run.')
 
 

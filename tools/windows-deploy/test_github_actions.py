@@ -38,6 +38,7 @@ class GitHubTests(unittest.TestCase):
             root=pathlib.Path(tmp);(root/'database/migrations').mkdir(parents=True);(root/'database/migrations/001.sql').write_text('SELECT 1;')
             module=root/'modules/weather/migrations';module.mkdir(parents=True);(module/'001.sql').write_bytes(b'SELECT 1;\n')
             status={'core_migrations':['001.sql'],'module_migrations':[{'module_id':'weather','migration':'001.sql','checksum':hashlib.sha256(b'SELECT 1;\r\n').hexdigest()}]}
+            status['module_migration_files']={'weather/001.sql':{'checksum':status['module_migrations'][0]['checksum'],'lf_checksum':hashlib.sha256(b'SELECT 1;\n').hexdigest()}}
             deploy.validate_schema(root,status)
             with self.assertRaisesRegex(RuntimeError,'Core migration'):deploy.validate_schema(root,{**status,'core_migrations':[]})
             with self.assertRaisesRegex(RuntimeError,'Module migration ledger'):deploy.validate_schema(root,{**status,'module_migrations':[]})
@@ -68,7 +69,7 @@ class GitHubTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target=pathlib.Path(tmp)/'hub';(target/'config').mkdir(parents=True);(target/'config/app.php').write_text('private fixture')
             base=pathlib.Path(tmp)/'private';out=io.StringIO()
-            status={'core_migrations':[],'module_migrations':[]}
+            status={'core_migrations':[],'module_migrations':[],'module_migration_files':{}}
             with patch.object(remote,'TARGET',target),patch.object(remote,'BASE',base),patch('sys.stdin',io.StringIO('{"mode":"schema"}')),patch.object(remote.subprocess,'check_output',return_value=json.dumps(status).encode()) as query,contextlib.redirect_stdout(out):remote.main()
             self.assertEqual(json.loads(out.getvalue()),status)
             self.assertFalse(base.exists())
