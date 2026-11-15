@@ -2,6 +2,14 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 15 local MySQL follow-up
+
+- MySQL 8.4.13 accepted two clean installs staged from commit `ef099f6`, with core modules only at the domain root and all available modules under `/hub`. The installer completed the selected migrations, left scheduled work disabled, and refused to overwrite the populated schema.
+- The existing customer ZIP for build 2026110515 matched its published SHA-256 and passed a separate all-modules install on the same MySQL version. The ZIP still contains its original November 5 source. See [Customer clean-install candidate preparation](CUSTOMER-RELEASE-PREPARATION.md) for the exact artifact.
+- The setup administrator signed in on the staged current source, created the first agency, received the local Agency Administrator role alongside site administration, and was prevented from creating a second agency. The installer template also passed 78 browser checks at desktop, tablet, and phone widths.
+- The application backup vault passed 16 checks, including encrypted archive access, scope, retained uploads, and round-trip preservation of Unicode, binary values, and decimals. The recovery CLI passed three checks on a separate empty local schema, including disabling recovered scheduled jobs and refusing a second restore into the now-populated target.
+- The signed update queue passed 44 local checks with synthetic backup, migration, and health adapters. The document review and approval authority suites passed 40 local checks. The intended-host clean installation, hosted update and interruption recovery, independent hosted approver, and previously deferred photo and device checks remain open.
+
 ## Confirmed on the host
 
 - Chrome confirmed installed build **2026110515**, version 1.3.57, with its update sequence complete. Database recovery archive **16** and full-site backup retention were displayed. Both retained numbered/legacy ZIPs are correctly labeled installed or older. No production deployment or migration was performed by the agent during this verification.
