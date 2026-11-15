@@ -8,6 +8,7 @@ assert.equal(await page.getByLabel('Find a setting').getAttribute('placeholder')
 const links=await page.locator('[data-settings-item] a').evaluateAll(xs=>xs.map(x=>x.getAttribute('href')));assert.equal(new Set(links).size,links.length);checks++;
 assert.equal(links.includes('/hub/admin/application-updates'),true);assert.equal(links.includes('/hub/admin/users'),true);assert.equal(links.includes('/hub/workspaces'),false);checks+=3;
 await page.getByLabel('Find a setting').fill('weather');assert.equal(await page.locator('[data-settings-item]:visible').count(),1);checks++;await page.getByRole('link',{name:'Weather',exact:true}).waitFor();
+await page.getByLabel('Find a setting').fill('river alert');const riverLink=page.getByRole('link',{name:'River gauge alert levels',exact:true});await riverLink.waitFor();assert.equal(await riverLink.getAttribute('href'),'/hub/agency-admin/weather/river-gauges/configuration');checks++;
 await page.getByLabel('Find a setting').fill('no-such-setting-123');assert.equal(await page.locator('#settings-empty').isVisible(),true);checks++;await page.getByLabel('Find a setting').fill('');assert.equal(await page.locator('#settings-empty').isVisible(),false);checks++;
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);checks+=2;await page.close();}
 console.log(`${checks} settings directory checks passed at desktop, tablet and phone widths.`);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

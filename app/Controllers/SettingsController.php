@@ -9,6 +9,12 @@ final class SettingsController
   Auth::requireLogin();
   $items=\App\Core\ModuleRegistry::navigation();
   $items=array_values(array_filter($items,static fn(array $item):bool=>str_starts_with('/'.ltrim($item['url'],'/'),'/admin/')||str_starts_with('/'.ltrim($item['url'],'/'),'/agency-admin/')));
+  $items[]=[
+   'module_id'=>'river-gauges',
+   'permission'=>'river_gauges.manage',
+   'label'=>'River gauge alert levels',
+   'url'=>'agency-admin/weather/river-gauges/configuration',
+  ];
   $groups=\App\Core\AdministrationNavigation::groups($items);
   if(!$groups)throw new \App\Core\HttpException(403,'You do not have access to installation settings.');
   View::render('admin/settings',compact('groups'));
