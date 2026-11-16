@@ -14,9 +14,20 @@ final class InventoryController
         $connection = Connection::display(Connection::agency());
         $query = Request::input('q', '');
         $query = is_string($query) ? mb_substr(trim($query), 0, 100) : '';
+        $types = $this->options($connection['items'], 'type', ['fixed'=>'Fixed inventory']);
+        $statuses = $this->options($connection['items'], 'status');
+        $type = Request::input('type', '');
+        $type = is_string($type) && isset($types[$type]) ? $type : '';
+        $status = Request::input('status', '');
+        $status = is_string($status) && isset($statuses[$status]) ? $status : '';
+        $filters = array_filter(['q'=>$query, 'type'=>$type, 'status'=>$status], static fn(string $value): bool => $value !== '');
         $requestedPage = filter_var(Request::input('page', 1), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) ?: 1;
-        $items = array_filter($connection['items'], static function (array $item) use ($query): bool {
-            return $query === '' || mb_stripos(implode(' ', [$item['name'], $item['type'], $item['category'], $item['location']]), $query) !== false;
+        $items = array_filter($connection['items'], static function (array $item) use ($query, $type, $status, $types, $statuses): bool {
+            if (($type !== '' && $item['type'] !== $type) || ($status !== '' && $item['status'] !== $status)) {
+                return false;
+            }
+            $text = implode(' ', [$item['name'], $item['type'], $types[$item['type']] ?? '', $item['category'], $item['location'], $statuses[$item['status']] ?? '']);
+            return $query === '' || mb_stripos($text, $query) !== false;
         });
         usort($items, static fn(array $a, array $b): int => strnatcasecmp($a['name'], $b['name']) ?: ($a['id'] <=> $b['id']));
         $total = count($items);
@@ -25,7 +36,20 @@ final class InventoryController
         $items = array_slice($items, ($page - 1) * 50, 50);
         $lastSynced = $connection['last_synced_at'] ?? null;
         $attention = !empty($connection['last_error']);
-        View::renderModule('gpims', 'inventory', compact('items', 'query', 'page', 'pages', 'total', 'lastSynced', 'attention'));
+        View::renderModule('gpims', 'inventory', compact('items', 'query', 'type', 'status', 'types', 'statuses', 'filters', 'page', 'pages', 'total', 'lastSynced', 'attention'));
+    }
+
+    private function options(array $items, string $field, array $labels = []): array
+    {
+        $options = [];
+        foreach ($items as $item) {
+            $value = $item[$field];
+            if ($value !== null && trim($value) !== '') {
+                $options[$value] = $labels[$value] ?? ucfirst(str_replace(['_', '-'], ' ', $value));
+            }
+        }
+        natcasesort($options);
+        return $options;
     }
 
     public function settings(): void

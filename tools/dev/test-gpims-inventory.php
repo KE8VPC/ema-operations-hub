@@ -109,6 +109,16 @@ $expired = static fn(string $path): array => match ($path) {
 };
 $reconciled = InventorySync::read($expired, $next, $snapshot, false);
 check($reconciled['full'] && $reconciled['items'][2]['name'] === 'Reconciled' && count($reconciled['items']) === 1, 'Expired cursor rebuilds complete inventory');
+$v15 = InventorySync::read(static fn(string $path): array => match ($path) {
+    'meta' => meta(0, 0),
+    'items' => page([
+        array_replace(item(1, 0, 0, 'Fixed shelving', '2'), ['type'=>'fixed', 'status'=>'available']),
+        array_replace(item(2, 0, 0, 'Later item type', '1'), ['type'=>'future_type']),
+    ]),
+    default => throw new RuntimeException('Unexpected v1.5 request'),
+}, InventorySync::metadata(static fn()=>meta(0, 0)), null, true);
+check($v15['items'][1]['type']==='fixed' && $v15['items'][1]['qty']==='2'
+    && $v15['items'][2]['type']==='future_type', 'v1.5 fixed inventory and future types survive reconciliation');
 rejects(static fn()=>InventorySync::read(static fn()=>throw new ApiException('Cursor ahead', 410, 'cursor_ahead'), $next, $snapshot, false),
     'A cursor ahead of GPIMS must hold for review instead of silently rebuilding');
 
