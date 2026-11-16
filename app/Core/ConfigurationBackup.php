@@ -14,6 +14,7 @@ final class ConfigurationBackup
   'agency_google_sheets_connections.encrypted_refresh_token'=>'google-sheets-refresh-token',
  ];
  private const SETTING_SECRETS=['email.smtp_password_encrypted'=>'smtp-password','mapping.ohgo.api_key'=>'ohgo-api-key','damage_street_sheets.google_client_secret'=>'damage-street-sheets-google-client-secret'];
+ private const POLL_CURSORS=['weather.cocorahs.region_cursor','weather.nws.region_cursor'];
  // The sole setup administrator and its host-bound passkeys stay on the target.
  // Sign-in rate-limit records are local security state and are never restored.
  private const OPERATIONAL=['hazmat_reference_copies','participating_agencies','incident_participating_agencies','agency_peer_links','incidents','eoc_activations','situation_reports','cad_events','pager_audio_files','neris_reports','damage_assessments','field_devices','help_local_procedures','document_library_files','uploads','event_outbox','email_messages','operational_map_features','gis_snapshot_runs','weather_alerts','river_gauge_stations','eoc_status_states','email_queue'];
@@ -29,7 +30,7 @@ final class ConfigurationBackup
   return array_column($pdo->query('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(\PDO::FETCH_ASSOC),'Field');
  }
  private static function settingAllowed(string $key):bool {
-  return (bool)preg_match('/^(appearance\.|footer\.|public_home\.|email\.|security\.2fa\.|mapping\.|weather_alerts\.|weather\.|utility_outages\.defaults$|situational_awareness\.|active911\.|damage_assessment\.|damage_street_sheets\.|gis\.|scheduler\.check_interval_seconds$)/',$key)
+  return (bool)preg_match('/^(appearance\.|footer\.|public_home\.|email\.|security\.2fa\.|mapping\.|weather_alerts\.|weather\.|utility_outages\.defaults$|situational_awareness\.|active911\.|damage_assessment\.|damage_street_sheets\.|gis\.|scheduler\.check_interval_seconds$|pager_audio\.filename_profiles\.v1$|hazmat\.sections\.(?:emergency-response-guidebook|safety-references)\.enabled$)/',$key)
    &&!preg_match('/(?:^|\.)(last_|next_|lease_|checkpoint|backoff|eoc_verified|weather_updated)/',$key)
    &&$key!=='appearance.site.logo_file';
  }
@@ -42,6 +43,7 @@ final class ConfigurationBackup
   if($table==='reporting_system_facilities')$where[]='facility_id IN (SELECT id FROM organization_facilities WHERE organization_id='.$owner.')';
   if($table==='pager_ignore_schedule_rules')$where[]='pager_rule_id IN (SELECT id FROM pager_mp3_rules WHERE organization_id='.$owner.')';
   if($table==='river_gauge_alert_rules')$where[]='station_id IN (SELECT id FROM river_gauge_stations WHERE organization_id='.$owner.')';
+  if($table==='cocorahs_stations')$where[]='station_number IN (SELECT station_number FROM weather_station_selections WHERE organization_id='.$owner.')';
   $dashboards='SELECT id FROM situational_dashboards WHERE owner_organization_id IS NULL OR owner_organization_id='.$owner;
   if(in_array('dashboard_id',$columns,true))$where[]='dashboard_id IN ('.$dashboards.')';
   if($table==='situational_dashboard_sources')$where[]='tile_id IN (SELECT id FROM situational_dashboard_tiles WHERE (organization_id IS NULL OR organization_id='.$owner.') AND dashboard_id IN ('.$dashboards.'))';
@@ -55,6 +57,7 @@ final class ConfigurationBackup
   try{
    foreach(self::schema() as $table=>$allowed){
     if(!self::exists($pdo,$table))continue;
+    if($table==='cocorahs_stations'&&!self::exists($pdo,'weather_station_selections'))continue;
     $cols=array_values(array_intersect($allowed,self::columns($pdo,$table)));
     if(!$cols)continue;
     $rows=$pdo->query('SELECT `'.implode('`,`',$cols).'` FROM `'.$table.'` WHERE '.self::exportScope($table,$cols,$owner).' LIMIT 10001')->fetchAll(\PDO::FETCH_ASSOC);
@@ -64,7 +67,7 @@ final class ConfigurationBackup
     if($table==='cad_connection_members')usort($rows,fn($a,$b)=>(int)$a['id']<=>(int)$b['id']);
     $tables[$table]=$rows;
    }
-   $settings=[];foreach($pdo->query('SELECT setting_key,setting_value FROM app_settings')->fetchAll(\PDO::FETCH_ASSOC) as $row){$key=(string)$row['setting_key'];if(!self::settingAllowed($key))continue;if(preg_match('/^appearance\.agency\.(\d+)\./',$key,$agencyMatch)&&(int)$agencyMatch[1]!==$owner)continue;$value=$row['setting_value'];$purpose=self::SETTING_SECRETS[$key]??null;if($purpose){if(!$credentials)continue;if($value)$value=SecretBox::decrypt((string)$value,$purpose);}elseif(is_string($value)&&str_starts_with($value,'v1:'))continue;$settings[$key]=$value;}
+   $settings=[];foreach($pdo->query('SELECT setting_key,setting_value FROM app_settings')->fetchAll(\PDO::FETCH_ASSOC) as $row){$key=(string)$row['setting_key'];if(!self::settingAllowed($key)||in_array($key,self::POLL_CURSORS,true))continue;if(preg_match('/^appearance\.agency\.(\d+)\./',$key,$agencyMatch)&&(int)$agencyMatch[1]!==$owner)continue;$value=$row['setting_value'];$purpose=self::SETTING_SECRETS[$key]??null;if($purpose){if(!$credentials)continue;if($value)$value=SecretBox::decrypt((string)$value,$purpose);}elseif(is_string($value)&&str_starts_with($value,'v1:'))continue;$settings[$key]=$value;}
    $modules=array_map(static fn($m)=>['id'=>$m['id'],'enabled'=>(bool)$m['enabled']],array_values(ModuleRegistry::catalog()));
    $access=$accounts?AccessTransfer::export($pdo,$adminId):null;
    if($accounts)AccessTransfer::validate($access,array_column($tables['organizations']??[],'id'));
@@ -109,9 +112,17 @@ final class ConfigurationBackup
  public static function preview(\PDO $pdo,array $backup):array {
   self::validate($backup);$errors=self::freshErrors($pdo);$summary=[];
   foreach($backup['tables'] as $table=>$rows){$summary[$table]=count($rows);if(!self::exists($pdo,$table)){if($rows)$errors[]='Install the module storage required for '.$table.'.';continue;}$target=self::columns($pdo,$table);foreach($rows as $row)if(array_diff(array_keys($row),$target)){$errors[]='Apply pending migrations for '.$table.'.';break;}}
-  foreach($backup['modules'] as $m){if(ModuleRegistry::retired($m['id']))continue;$target=ModuleRegistry::get($m['id']);if(!$target){if($m['enabled'])$errors[]='Upload the required module '.$m['id'].'.';continue;}if($m['enabled']&&(!$target['compatible']||array_filter(ModuleMigrator::pendingWithComponents($target))))$errors[]='Apply pending module migrations for '.$m['id'].'.';}
+  foreach($backup['modules'] as $m){
+   if(!$m['enabled']||ModuleRegistry::retired($m['id']))continue;
+   $target=ModuleRegistry::get($m['id']);
+   if(!$target)$errors[]='Upload the required extension '.$m['id'].'.';
+   elseif(!$target['compatible'])$errors[]='Upload a compatible version of '.$target['name'].'.';
+   elseif(array_filter(ModuleMigrator::pendingWithComponents($target)))$errors[]='Apply pending module migrations for '.$target['name'].'.';
+   elseif(!isset($target['installed_version'])&&empty($target['component_of']))$errors[]='Activate '.$target['name'].' on this installation before restoring.';
+  }
   if(isset($backup['access']))$errors=array_merge($errors,AccessTransfer::preview($pdo,$backup['access']));
-  return ['counts'=>$summary,'settings'=>count($backup['settings']),'agencies'=>array_column($backup['tables']['organizations'],'name'),'credentials'=>(bool)($backup['credentials_included']??false),'access'=>isset($backup['access'])?['users'=>count($backup['access']['users']),'roles'=>count($backup['access']['roles']),'memberships'=>count($backup['access']['memberships'])]:null,'errors'=>array_values(array_unique($errors))];
+  $missingStations=array_diff(array_column($backup['tables']['weather_station_selections']??[],'station_number'),array_column($backup['tables']['cocorahs_stations']??[],'station_number'));
+  return ['counts'=>$summary,'settings'=>count(array_diff_key($backup['settings'],array_flip(self::POLL_CURSORS))),'agencies'=>array_column($backup['tables']['organizations'],'name'),'credentials'=>(bool)($backup['credentials_included']??false),'access'=>isset($backup['access'])?['users'=>count($backup['access']['users']),'roles'=>count($backup['access']['roles']),'memberships'=>count($backup['access']['memberships'])]:null,'errors'=>array_values(array_unique($errors)),'cocorahs_missing_stations'=>count($missingStations)];
  }
  private static function freshErrors(\PDO $pdo):array {
   $errors=[];$restored=$pdo->prepare("SELECT 1 FROM app_settings WHERE setting_key='configuration_backup.restored_at'");$restored->execute();if($restored->fetchColumn())$errors[]='Configuration was already restored to this installation.';if((int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn()!==1||(int)$pdo->query('SELECT COUNT(*) FROM organizations')->fetchColumn()!==1)$errors[]='Restore requires one setup administrator and one setup agency on the destination. Restore before adding other accounts.';
@@ -127,7 +138,7 @@ final class ConfigurationBackup
    // Lock the sole administrator row so concurrent restore attempts recheck after waiting.
    $q=$pdo->prepare('SELECT id FROM users WHERE id=?'.($pdo->getAttribute(\PDO::ATTR_DRIVER_NAME)==='mysql'?' FOR UPDATE':''));$q->execute([$adminId]);if(!$q->fetchColumn())throw new HttpException(403,'The setup administrator was not found.');
    if(self::freshErrors($pdo))throw new HttpException(409,'The installation changed after preview. Preview again.');
-   foreach(array_reverse(array_keys($backup['tables'])) as $table)if($table!=='organizations'&&self::exists($pdo,$table))$pdo->exec('DELETE FROM `'.$table.'`');
+   foreach(array_reverse(array_keys($backup['tables'])) as $table)if(!in_array($table,['organizations','cocorahs_stations'],true)&&self::exists($pdo,$table))$pdo->exec('DELETE FROM `'.$table.'`');
    $orgMap=[];$now=date('Y-m-d H:i:s');if(!$adminOrganization)$adminOrganization=(int)$pdo->query('SELECT id FROM organizations LIMIT 1')->fetchColumn();$sourceSetup=(int)($backup['source_admin_organization_id']?:($backup['tables']['organizations'][0]['id']??0));
    $agencyRows=$backup['tables']['organizations'];usort($agencyRows,fn($a,$b)=>((int)$b['id']===(int)$backup['source_admin_organization_id'])<=>((int)$a['id']===(int)$backup['source_admin_organization_id']));
    foreach($agencyRows as $row){$source=(int)$row['id'];unset($row['id']);$row['created_at']=$now;$row['updated_at']=$now;
@@ -152,7 +163,7 @@ final class ConfigurationBackup
     }
    }
    if(isset($backup['access']))AccessTransfer::restore($pdo,$backup['access'],$orgMap,$adminId);
-   foreach($backup['settings'] as $key=>$value){if(preg_match('/^appearance\.agency\.(\d+)\.(.+)$/',$key,$m)){$source=(int)$m[1];if(!isset($orgMap[$source]))throw new HttpException(422,'Agency appearance refers to a missing agency.');$key='appearance.agency.'.$orgMap[$source].'.'.$m[2];}if($key==='public_home.organization_id'&&$value)$value=$orgMap[(int)$value]??throw new HttpException(422,'Public home refers to a missing agency.');$purpose=self::SETTING_SECRETS[$key]??null;if($purpose&&$value)$value=SecretBox::encrypt((string)$value,$purpose);Settings::set($key,(string)$value,$adminId);}
+   foreach($backup['settings'] as $key=>$value){if(in_array($key,self::POLL_CURSORS,true))continue;if(preg_match('/^appearance\.agency\.(\d+)\.(.+)$/',$key,$m)){$source=(int)$m[1];if(!isset($orgMap[$source]))throw new HttpException(422,'Agency appearance refers to a missing agency.');$key='appearance.agency.'.$orgMap[$source].'.'.$m[2];}if($key==='public_home.organization_id'&&$value)$value=$orgMap[(int)$value]??throw new HttpException(422,'Public home refers to a missing agency.');$purpose=self::SETTING_SECRETS[$key]??null;if($purpose&&$value)$value=SecretBox::encrypt((string)$value,$purpose);Settings::set($key,(string)$value,$adminId);}
    foreach(['scheduler.pseudo_cron_enabled','email.enabled','weather_alerts.enabled','mapping.ohgo.enabled','active911.outbound_enabled'] as $key)Settings::set($key,'0',$adminId);
    if(self::exists($pdo,'scheduled_jobs'))$pdo->exec('UPDATE scheduled_jobs SET is_enabled=0,allow_pseudo_cron=0,next_run_at=NULL,lease_token=NULL,lease_expires_at=NULL');
    foreach($backup['modules'] as $state){$module=ModuleRegistry::get($state['id']);if(!$module)continue;$enabled=!empty($module['core'])||$state['enabled'];$pdo->prepare('UPDATE modules SET is_enabled=?,updated_at=? WHERE module_id=?')->execute([$enabled?1:0,$now,$state['id']]);}
@@ -161,6 +172,14 @@ final class ConfigurationBackup
    $pdo->commit();return $orgMap;
   }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
  }
- private static function insert(\PDO $pdo,string $table,array $row):int {$columns=array_keys($row);if(!$columns)throw new HttpException(422,'An empty configuration row cannot be restored.');$pdo->prepare('INSERT INTO `'.$table.'` (`'.implode('`,`',$columns).'`) VALUES('.implode(',',array_fill(0,count($columns),'?')).')')->execute(array_values($row));return (int)$pdo->lastInsertId();}
+ private static function insert(\PDO $pdo,string $table,array $row):int {
+  $columns=array_keys($row);
+  if(!$columns)throw new HttpException(422,'An empty configuration row cannot be restored.');
+  $sql='INSERT INTO `'.$table.'` (`'.implode('`,`',$columns).'`) VALUES('.implode(',',array_fill(0,count($columns),'?')).')';
+  // Station discovery is local provider data. Keep existing metadata when a selection refers to it.
+  if($table==='cocorahs_stations')$sql.=' ON DUPLICATE KEY UPDATE station_number=cocorahs_stations.station_number';
+  $pdo->prepare($sql)->execute(array_values($row));
+  return (int)$pdo->lastInsertId();
+ }
  private static function sortMembers(array $rows):array {$ordered=[];$done=[];while($rows){$progress=false;foreach($rows as $k=>$row){$parent=$row['parent_member_id']??null;if($parent!==null&&!isset($done[(int)$parent]))continue;$ordered[]=$row;$done[(int)$row['id']]=true;unset($rows[$k]);$progress=true;}if(!$progress)throw new HttpException(422,'Active911 subgroup references are missing or circular.');}return $ordered;}
 }

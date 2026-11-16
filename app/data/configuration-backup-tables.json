@@ -482,6 +482,13 @@
     "updated_by",
     "updated_at"
   ],
+  "cocorahs_stations": [
+    "station_number",
+    "station_name",
+    "state_code",
+    "county_code",
+    "last_discovered_at"
+  ],
   "weather_station_selections": [
     "organization_id",
     "station_number",
