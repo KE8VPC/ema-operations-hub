@@ -137,7 +137,7 @@ final class InventorySync
         }
     }
 
-    private static function item(array $row): array
+    public static function item(array $row): array
     {
         $item = [
             'id'=>self::sequence($row['id'] ?? null, 1),

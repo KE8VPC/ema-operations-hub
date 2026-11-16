@@ -6,9 +6,9 @@
         <label for="gpims-url" class="form-label">GPIMS API URL</label>
         <input id="gpims-url" name="base_url" type="url" class="form-control mb-3" required maxlength="255"
                placeholder="https://inventory.example.org/gpims/api/v1/" value="<?=View::e($connection['base_url'] ?? '')?>">
-        <label for="gpims-token" class="form-label">Read-only API token</label>
+        <label for="gpims-token" class="form-label">GPIMS API token</label>
         <input id="gpims-token" name="token" type="password" autocomplete="new-password" class="form-control" maxlength="512" aria-describedby="gpims-token-help">
-        <div id="gpims-token-help" class="form-text mb-3">Leave blank to keep the saved token for the current URL.</div>
+        <div id="gpims-token-help" class="form-text mb-3">Use read access for inventory sync. Inventory actions also require write access, and checkout requires the GPIMS people scope. Leave blank to keep the saved token for the current URL.</div>
         <div class="form-check mb-3">
             <input id="gpims-automatic" type="checkbox" name="automatic_sync" value="1" class="form-check-input" <?=!empty($connection['automatic_sync']) ? 'checked' : ''?>>
             <label for="gpims-automatic" class="form-check-label">Sync every 10 minutes using scheduled tasks</label>

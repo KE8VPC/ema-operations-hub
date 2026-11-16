@@ -66,9 +66,23 @@ final class Client
 
     public function get(string $path, array $query = []): array
     {
-        if (!preg_match('~\A(?:meta|items(?:/changes|/[1-9][0-9]*)?|transactions)\z~D', $path)) {
+        if (!preg_match('~\A(?:meta|items(?:/changes|/[1-9][0-9]*)?|transactions|people|checkouts)\z~D', $path)) {
             throw new \InvalidArgumentException('Unknown GPIMS endpoint.');
         }
+        return $this->request($path, $query);
+    }
+
+    public function post(string $path, string $body, string $key): array
+    {
+        if (!preg_match('~\A(?:items/[1-9][0-9]*/(?:use|restock|adjust|checkout|return)|transactions/[1-9][0-9]*/undo)\z~D', $path)
+            || !preg_match('/\A[a-f0-9]{32}\z/D', $key)) {
+            throw new \InvalidArgumentException('Invalid GPIMS inventory action.');
+        }
+        return $this->request($path, [], $body, $key);
+    }
+
+    private function request(string $path, array $query, ?string $payload = null, string $key = ''): array
+    {
         $budget = (int)(($this->deadline - microtime(true)) * 1000);
         if (++$this->requests > 80 || $budget < 250) {
             throw new ApiException('GPIMS sync reached its request limit. The last complete inventory was kept.');
@@ -76,8 +90,14 @@ final class Client
         $url = $this->base . $path . ($query ? '?' . http_build_query($query) : '');
         $body = '';
         $curl = curl_init($url);
+        $headers = ['Accept: application/json', 'Authorization: Bearer ' . $this->token];
+        if ($payload !== null) {
+            $headers[] = 'Content-Type: application/json';
+            $headers[] = 'Idempotency-Key: ' . $key;
+            curl_setopt($curl, CURLOPT_POSTFIELDS, $payload);
+        }
         curl_setopt_array($curl, [
-            CURLOPT_HTTPHEADER => ['Accept: application/json', 'Authorization: Bearer ' . $this->token],
+            CURLOPT_HTTPHEADER => $headers,
             CURLOPT_USERAGENT => 'OPSHUB GPIMS Inventory',
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_FOLLOWLOCATION => false,
@@ -100,8 +120,8 @@ final class Client
         if ($ok === false) {
             throw new ApiException('The GPIMS request failed or exceeded its response limit.');
         }
-        if ($status !== 200) {
-            $reason = $status === 410 ? (json_decode($body, true, 32)['error']['code'] ?? null) : null;
+        if ($status !== 200 && !($payload !== null && $status === 201)) {
+            $reason = json_decode($body, true, 32)['error']['code'] ?? null;
             throw new ApiException('GPIMS returned HTTP ' . $status . '.', $status, is_string($reason) ? $reason : null);
         }
         try {

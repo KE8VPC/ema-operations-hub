@@ -1,4 +1,5 @@
 <?php use App\Core\{Auth, Url, View}; ?>
+<?php $canWrite = Auth::can('gpims.write'); ?>
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
         <h1 class="h2 mb-1">GPIMS inventory</h1>
@@ -6,9 +7,14 @@
             <?= $lastSynced ? 'Last completed refresh ' . View::e($lastSynced) : 'Inventory has not synced yet.' ?>
         </div>
     </div>
-    <?php if (Auth::can('gpims.manage')): ?>
-        <a class="btn btn-outline-primary" href="<?=View::e(Url::to('admin/gpims'))?>">GPIMS settings</a>
-    <?php endif; ?>
+    <div class="d-flex flex-wrap gap-2">
+        <?php if ($canWrite): ?>
+            <a class="btn btn-outline-primary" href="<?=View::e(Url::to('gpims/activity'))?>">GPIMS activity</a>
+        <?php endif; ?>
+        <?php if (Auth::can('gpims.manage')): ?>
+            <a class="btn btn-outline-primary" href="<?=View::e(Url::to('admin/gpims'))?>">GPIMS settings</a>
+        <?php endif; ?>
+    </div>
 </div>
 <?php if ($attention): ?>
     <p class="alert alert-warning">The GPIMS connection needs attention. Inventory shown here is from the last completed refresh.</p>
@@ -53,7 +59,11 @@
                     <?php foreach ($items as $item): ?>
                     <tr>
                         <th scope="row" class="text-break">
-                            <?=View::e($item['name'])?>
+                            <?php if ($canWrite): ?>
+                                <a href="<?=View::e(Url::to('gpims/item?id=' . (int)$item['id']))?>"><?=View::e($item['name'])?></a>
+                            <?php else: ?>
+                                <?=View::e($item['name'])?>
+                            <?php endif; ?>
                             <?php if ($item['type'] || $item['category']): ?>
                             <div class="fw-normal small text-secondary"><?=View::e(implode(' · ', array_filter([$types[$item['type']] ?? '', $item['category']])))?></div>
                             <?php endif; ?>

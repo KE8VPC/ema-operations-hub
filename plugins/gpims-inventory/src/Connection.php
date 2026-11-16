@@ -127,6 +127,54 @@ final class Connection
         });
     }
 
+    /** Keep the same verified connection and token for the duration of an interactive action. */
+    public static function withInventoryWriter(int $agency, callable $action): mixed
+    {
+        if ($agency !== self::agency()) {
+            throw new HttpException(403, 'GPIMS is unavailable for this agency.');
+        }
+        return self::locked($agency, static function () use ($agency, $action): mixed {
+            $row = self::load($agency);
+            if (!$row || !$row['identity_json'] || $row['pending_identity'] !== null) {
+                throw new ApiException('Refresh and verify the GPIMS connection in settings first.');
+            }
+            $client = new Client($row['base_url'], SecretBox::decrypt($row['encrypted_token'], self::PURPOSE . ':' . $agency));
+            $raw = $client->get('meta');
+            $meta = InventorySync::metadata(static fn(string $path): array => $raw);
+            $identity = json_encode($meta['identity'], JSON_THROW_ON_ERROR);
+            $snapshot = json_decode($row['snapshot_json'] ?? 'null', true, 32, JSON_THROW_ON_ERROR);
+            if ($identity !== $row['identity_json'] || !$snapshot || $meta['tx'] < $snapshot['tx'] || $meta['change'] < $snapshot['change']) {
+                throw new ApiException('The GPIMS connection changed. Review it and refresh inventory in settings.');
+            }
+            $scopes = is_array($raw['scopes'] ?? null) ? $raw['scopes'] : [];
+            if (!in_array('read', $scopes, true) || !in_array('write', $scopes, true)) {
+                throw new ApiException('Inventory actions require a GPIMS token with read and write access.');
+            }
+            return $action($client, $identity, $scopes);
+        });
+    }
+
+    /** Called under the connection lock. Keep the completed feed cursors and refresh time intact. */
+    public static function rememberWrittenItem(int $agency, string $identity, array $row): void
+    {
+        $item = InventorySync::item($row);
+        $connection = self::load($agency);
+        if (($connection['identity_json'] ?? null) !== $identity) {
+            return;
+        }
+        $snapshot = json_decode($connection['snapshot_json'] ?? 'null', true, 32, JSON_THROW_ON_ERROR);
+        $previous = $snapshot['items'][$item['id']] ?? null;
+        if (!$previous || $item['rev'] < $previous['rev'] || $item['version'] < $previous['version']) {
+            return;
+        }
+        $snapshot['items'][$item['id']] = $item;
+        $json = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        if (strlen($json) <= 4194304) {
+            Database::connection()->prepare('UPDATE gpims_inventory_connections SET snapshot_json=? WHERE organization_id=? AND identity_json=?')
+                ->execute([$json, $agency, $identity]);
+        }
+    }
+
     private static function load(int $agency): array
     {
         $q = Database::connection()->prepare('SELECT * FROM gpims_inventory_connections WHERE organization_id=?');

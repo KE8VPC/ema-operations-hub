@@ -8,6 +8,7 @@
   "dependencies": ["gpims-inventory"],
   "permissions": [
     {"slug":"gpims.view","name":"View GPIMS inventory","description":"View the configured agency's saved GPIMS inventory."},
-    {"slug":"gpims.manage","name":"Manage GPIMS inventory","description":"Configure the GPIMS connection and refresh inventory."}
+    {"slug":"gpims.manage","name":"Manage GPIMS inventory","description":"Configure the GPIMS connection and refresh inventory."},
+    {"slug":"gpims.write","name":"Perform GPIMS inventory actions","description":"Record inventory movements through the configured GPIMS integration."}
   ]
 }
