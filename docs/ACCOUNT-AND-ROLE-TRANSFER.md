@@ -12,7 +12,7 @@ The exporting administrator's account maps to the destination setup administrato
 
 ## Restore
 
-Use a fresh installation with one setup administrator, one setup agency, no operational records and scheduled jobs off. Preview the file before confirming RESTORE. Agency IDs, user IDs and role IDs are remapped. Permissions are matched by their stable names. Missing permissions, incompatible storage, duplicate user emails and conflicting built-in/custom role identities block restore. Install/update needed module storage before retrying.
+Use a fresh installation with one setup administrator, one setup agency, no operational records and scheduled jobs off. Restore before creating any additional accounts. The setup administrator can sign in and enroll a passkey before previewing the backup. The destination passkeys and sign-in attempt records are preserved. Preview the file before confirming RESTORE. Agency IDs, user IDs and role IDs are remapped. Permissions are matched by their stable names. Older backups may contain retired permissions, including ePCR. Restore skips those grants and still requires every active permission. Incompatible storage, duplicate user emails and conflicting built-in/custom role identities block restore.
 
 Accounts cannot be added retrospectively to an older configuration-only file. Re-export from the retained original site with Include users checked. Do not clear the current test site merely to try this update; preserve it and use a separate fresh test installation for acceptance. Restoration into an already configured/populated site remains blocked.
 

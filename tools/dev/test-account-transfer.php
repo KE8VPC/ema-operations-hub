@@ -20,9 +20,31 @@ try{
     $source->prepare("INSERT INTO email_notification_preferences(user_id,category,is_enabled,updated_at) VALUES(?,'incident_created',0,NOW())")->execute([$uid]);
     $backup=ConfigurationBackup::export($source,1,false,true,1);$sealed=ConfigurationBackup::seal($backup,'A long test backup passphrase');check(!str_contains($sealed,$email)&&!str_contains($sealed,$secret),'account material encrypted in file');$backup=ConfigurationBackup::open($sealed,'A long test backup passphrase');check($backup['version']===2,'account format version distinguishes older exports');
     Config::merge(['app'=>['key'=>$targetKey]]);Database::useConnection($target);(new ReflectionProperty(ModuleRegistry::class,'manifests'))->setValue(null,null);
-    $preview=ConfigurationBackup::preview($target,$backup);check(!$preview['errors'],'complete fresh MySQL restore preview');
+    $target->prepare("INSERT INTO passkey_attempts(ip_hash,action_kind,created_at_utc) VALUES(?,'authentication',NOW())")->execute([random_bytes(32)]);
+    $target->prepare('INSERT INTO passkey_users(user_id,user_handle,created_at_utc) VALUES(?,?,NOW())')->execute([$setup['id'],random_bytes(32)]);
+    $target->prepare("INSERT INTO passkey_credentials(user_id,credential_id,public_key,rp_id,label,created_at_utc)
+        VALUES(?,?,'fixture-public-key','example.invalid','Setup passkey',NOW())")->execute([$setup['id'],random_bytes(32)]);
+    $backup['access']['roles'][0]['permissions'][]='epcr.manage';
+    $backup['access']['roles'][0]['permissions'][]='epcr.view';
+    $backup['modules'][]=['id'=>'epcr','enabled'=>true];
+    $preview=ConfigurationBackup::preview($target,$backup);check(!$preview['errors'],'setup passkeys and historic ePCR grants allow a fresh MySQL restore preview');
+    $target->beginTransaction();
+    try {
+        $target->exec("INSERT INTO users(name,email,password_hash,created_at,updated_at)
+            VALUES('Extra destination account','extra-restore-fixture@example.invalid','fixture',NOW(),NOW())");
+        check((bool)array_filter(ConfigurationBackup::preview($target,$backup)['errors'],
+            static fn(string $error):bool=>str_contains($error,'Restore before adding other accounts')), 'Extra destination account still blocks restore');
+    } finally {
+        $target->rollBack();
+    }
     $bad=$backup;$bad['access']['roles'][0]['permissions'][]='missing.fixture.permission';check((bool)ConfigurationBackup::preview($target,$bad)['errors'],'missing permissions block restore');
     ConfigurationBackup::restore($target,$backup,(int)$setup['id'],(int)$setup['organization_id']);
+    check((int)$target->query('SELECT COUNT(*) FROM passkey_attempts')->fetchColumn()===1
+        && (int)$target->query('SELECT COUNT(*) FROM passkey_credentials')->fetchColumn()===1
+        && (int)$target->query('SELECT COUNT(*) FROM passkey_users')->fetchColumn()===1,
+        'Setup administrator passkey and rate-limit history preserved');
+    check((int)$target->query("SELECT COUNT(*) FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id
+        WHERE p.slug IN ('epcr.view','epcr.manage')")->fetchColumn()===0,'Retired permissions are never granted');
     $q=$target->prepare('SELECT * FROM users WHERE email=?');$q->execute([$email]);$user=$q->fetch();check((bool)$user&&password_verify($password,$user['password_hash']),'user and existing password restored');check(TwoFactor::decrypt($user['two_factor_secret'])===$secret,'authenticator portable across different installation keys');
     $q=$target->prepare('SELECT p.slug FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id JOIN roles r ON r.id=rp.role_id JOIN user_roles ur ON ur.role_id=r.id WHERE ur.user_id=? AND r.slug=?');$q->execute([$user['id'],'transfer-'.$tag]);check($q->fetchColumn()==='incidents.view','custom role and named permissions assigned');
     $q=$target->prepare('SELECT unit_identifier,can_update_incidents FROM user_organizations WHERE user_id=?');$q->execute([$user['id']]);$membership=$q->fetch();check($membership['unit_identifier']==='UNIT-'.$tag&&!(bool)$membership['can_update_incidents'],'membership identifiers and restrictions preserved');
