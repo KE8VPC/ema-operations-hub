@@ -1,6 +1,12 @@
-# Update rollout: local development first, release server later
+# Application update rollout and handoff
 
-## Phase 1 — current development installation
+## Current workflow — November 16, 2026
+
+For new setup and publication, follow [Application updates](APPLICATION-UPDATES.md). The ke8vpc.net installation at `/opshub` has tested signed GitHub Preview discovery and a DreamHost cron installation, with verified backups and zero database migrations in the unattended run. Build `2026111602` is installed there. The working cron changes into the application directory and runs under the account that owns the installation. Stable publication, a separate customer host, and recovery on that host remain open.
+
+The clean-install Preview ZIP for build `2026111601` passed native local MySQL installation and bundled module checks. It now has a signed Preview upgrade path to `2026111602`. Local ZIP updates remain available. The earlier static-host plan and rollout observations are retained below as historical notes.
+
+## Phase 1 — original local development rollout
 
 The selected workflow is a signed ZIP placed in `/updates/release.zip`. Browser ZIP uploads are not implemented. Release-server checks and downloads are off by default, even if an older feed URL or enabled job remains saved.
 
@@ -32,7 +38,7 @@ A subsequent read-only comparison confirmed hosted build 2026110408, including t
 
 The operator installed 2026110409, and Chrome subsequently confirmed the completed five-file update with zero database updates, database backup ID 5 and retained site-file backup. Uploaded-package status correctly identified its target build as already installed and offered no prepare button. This closes the hosted installed-ZIP display check, not the newer-ZIP detection, isolated recovery or release-server gates.
 
-## Phase 2 — establish release hosting
+## Phase 2 — original release-host plan
 
 The administrator navigation notifier is packaged as build 2026110503 for the read-only-confirmed hosted baseline 2026110502. It adds a cached, authenticated availability endpoint and an **Update available** badge for newer compatible local packages or saved release-server offers. It replaces the prior remote-only banner, changes no database schema, and never stages or installs an update. Local checks cover signed-package classification, access gates, caching and responsive navbar rendering; hosted positive detection requires a subsequent signed package after installing this notifier. See [UPDATE-NOTIFIER.md](UPDATE-NOTIFIER.md).
 

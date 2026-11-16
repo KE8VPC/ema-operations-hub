@@ -22,6 +22,22 @@ namespace {
     }
     function syntheticBackup(string $dir):array{file_put_contents($dir.'/database-recovery.zip','synthetic database backup');file_put_contents($dir.'/site-before.zip','synthetic site backup');return ['verified'=>true,'database_sha256'=>hash_file('sha256',$dir.'/database-recovery.zip'),'database_bytes'=>filesize($dir.'/database-recovery.zip'),'site_sha256'=>hash_file('sha256',$dir.'/site-before.zip'),'site_bytes'=>filesize($dir.'/site-before.zip')];}
     function engine(string $root,string $work,?Closure $backup=null,?Closure $migration=null,?Closure $health=null):Engine{return new Engine($root,$work,$backup??syntheticBackup(...),$migration??static function(){},$health??static function(){});}
+    function recoveryTool(string $root,string $work,string $id):Closure{
+        global $source,$public;
+        foreach(['tools','config','app/Updates','storage/cache'] as $directory)mkdir($root.'/'.$directory,0700,true);
+        foreach(['Trust','Package','Engine'] as $class)copy($source.'/app/Updates/'.$class.'.php',$root.'/app/Updates/'.$class.'.php');
+        copy($source.'/tools/recover-application-update.php',$root.'/tools/recover-application-update.php');
+        file_put_contents($root.'/config/defaults.php','<?php return [];');
+        file_put_contents($root.'/config/app.php','<?php return '.var_export(['updates'=>['public_key'=>base64_encode($public)]],true).';');
+        return static function(string $action,string $approval)use($root,$work,$id):array{
+            $extensions=DIRECTORY_SEPARATOR==='\\'?['-d','extension=zip','-d','extension=sodium']:[];
+            $process=proc_open([PHP_BINARY,...$extensions,$root.'/tools/recover-application-update.php','--work-dir='.$work,'--run='.$id,$action,'--approval='.$approval],
+                [['pipe','r'],['pipe','w'],['pipe','w']],$pipes,$root);
+            if(!is_resource($process))throw new RuntimeException('Could not start recovery fixture.');
+            fclose($pipes[0]);$stdout=stream_get_contents($pipes[1]);$stderr=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
+            return ['status'=>proc_close($process),'output'=>$stdout.$stderr];
+        };
+    }
     try{
         [$root,$work,$zip,$offer,$manifest,$payload]=fixture(45,true);$envelope=canonical(['payload'=>base64_encode(canonical($offer)),'signature'=>base64_encode(sodium_crypto_sign_detached(canonical($offer),$secret))]);
         check(Trust::feed($envelope,$public,0,time())['build']===2,'Signed offer');fails(fn()=>Trust::feed($envelope,str_repeat('x',32),0,time()),'Wrong signing key');fails(fn()=>Trust::feed($envelope,$public,3,time()),'Replay floor');fails(fn()=>Trust::feed($envelope,$public,0,time()+7200),'Expired offer');fails(fn()=>Trust::json('{"x":1,"x":1}'),'Duplicate JSON keys');
@@ -59,6 +75,44 @@ namespace {
         [$root,$work,$zip,$offer]=fixture();$e=engine($root,$work);$s=$e->stage($zip,$offer,$public,[]);$e->begin($s['id'],7,$public);file_put_contents($work.'/'.$s['id'].'/release.zip','bad');fails(fn()=>$e->step($s['id'],$public),'Staged archive tampering stops update');check(file_get_contents($root.'/app/example.php')==='old','Tampering preserves live code');
         [$root,$work,$zip,$offer]=fixture(0,true);$called=0;$e=engine($root,$work,null,static function()use(&$called){$called++;throw new RuntimeException('Injected migration uncertainty');});$s=$e->stage($zip,$offer,$public,[]);$e->begin($s['id'],7,$public);$e->step($s['id'],$public);$e->step($s['id'],$public);fails(fn()=>$e->step($s['id'],$public),'Migration failure');check($e->state($s['id'])['inflight']!==null&&$e->state($s['id'])['phase']==='recovery_required','Migration journal retained');fails(fn()=>$e->step($s['id'],$public),'No migration blind retry');check($called===1,'Migration executed once');check($e->identity()['build']===1,'Failed update not advertised installed');
         [$root,$work,$zip,$offer]=fixture(0,true);$called=0;$e=engine($root,$work,null,static function()use(&$called){$called++;});$s=$e->stage($zip,$offer,$public,[]);$e->begin($s['id'],7,$public);$e->step($s['id'],$public);$e->step($s['id'],$public);file_put_contents($root.'/database/migrations/999_test.sql','CREATE TABLE modified(id INT);');fails(fn()=>$e->step($s['id'],$public),'Changed live SQL is rejected before execution');check($called===0,'Changed SQL never executes');
+        foreach([false,true] as $includesSql){
+            [$root,$work,$zip,$offer]=fixture(0,$includesSql);
+            $e=engine($root,$work,null,null,static function(){throw new RuntimeException('Synthetic failed login health check');});
+            $s=$e->stage($zip,$offer,$public,[]);$id=$s['id'];$s=$e->begin($id,7,$public);
+            for($step=0;$step<6&&$s['phase']!=='health';$step++)$s=$e->step($id,$public);
+            check($s['phase']==='health','Recovery fixture entered health phase');
+            fails(fn()=>$e->step($id,$public),'Injected health failure');
+            $recover=recoveryTool($root,$work,$id);
+            $marker=$root.'/storage/cache/application-update-maintenance.json';
+            file_put_contents($marker,canonical(['run'=>$id]));
+            file_put_contents($root.'/storage/upload-fixture.txt','operational data');
+            if($includesSql){
+                $result=$recover('--restore-code','RESTORE CODE');
+                check($result['status']!==0&&str_contains($result['output'],'Database changes may have run')&&file_get_contents($root.'/app/example.php')==='new',
+                    'CLI refused independent rollback after a completed migration.');
+                // Even an inconsistent local journal must not make a signed SQL release eligible.
+                $s=$e->state($id);$s['migration_index']=0;$s['migrations']=[];Engine::write($work.'/'.$id.'/state.json',$s);
+                $result=$recover('--restore-code','RESTORE CODE');
+                check($result['status']!==0&&str_contains($result['output'],'containing no migrations'),'CLI rejected SQL in the signed package.');
+                continue;
+            }
+            $result=$recover('--restore-code','WRONG APPROVAL');
+            check($result['status']!==0&&file_get_contents($root.'/app/example.php')==='new','Recovery still requires deliberate approval.');
+            file_put_contents($marker,canonical(['run'=>str_repeat('0',32)]));
+            $result=$recover('--restore-code','RESTORE CODE');
+            check($result['status']!==0&&str_contains($result['output'],'another run')&&file_get_contents($root.'/app/example.php')==='new','Recovery rejects another run’s maintenance marker.');
+            file_put_contents($marker,canonical(['run'=>$id]));
+            $archive=$work.'/'.$id.'/release.zip';file_put_contents($archive,'tampered');
+            $result=$recover('--restore-code','RESTORE CODE');
+            check($result['status']!==0&&str_contains($result['output'],'does not match')&&file_get_contents($root.'/app/example.php')==='new','Recovery refuses an unverified package.');
+            copy($zip,$archive);
+            $result=$recover('--restore-code','RESTORE CODE');
+            check($result['status']===0&&file_get_contents($root.'/app/example.php')==='old'&&is_file($marker),'Code-only health failure recovered prior code while retaining maintenance.');
+            $result=$recover('--finish-code-recovery','CONFIRM RECOVERY');
+            clearstatcache();
+            check($result['status']===0&&!is_file($marker)&&$e->state($id)['phase']==='cancelled'&&$e->identity()['build']===1
+                &&file_get_contents($root.'/storage/upload-fixture.txt')==='operational data','Recovery finalized the old build and preserved operational files.');
+        }
         [$root,$work,$zip,$offer]=fixture();$e=engine($root,$work);$s=$e->stage($zip,$offer,$public,[]);$e->begin($s['id'],7,$public);$s=$e->state($s['id']);$s['migrations'][]='database/migrations/unsigned.sql';Engine::write($work.'/'.$s['id'].'/state.json',$s);fails(fn()=>$e->step($s['id'],$public),'Unsigned migration plan rejected');
         [$root,$work,$zip,$offer,$manifest,$payload]=fixture();$payload['app/example.php']='bad';$offer=makeZip($zip,$manifest,$payload);fails(fn()=>Package::inspect($zip,$public,$offer),'Signed manifest detects altered same-size payload');
         [$root,$work,$zip,$offer,$manifest,$payload]=fixture();$offer=makeZip($zip,$manifest,$payload,['payload/public/extra.txt'=>'unexpected']);fails(fn()=>Package::inspect($zip,$public,$offer),'Unlisted payload');

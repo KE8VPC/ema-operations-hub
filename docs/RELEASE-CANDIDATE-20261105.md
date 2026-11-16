@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 16 Preview and recovery follow-up
+
+- DreamHost cron installed signed Preview build `2026111505` on the ke8vpc.net installation at `/opshub`. The run verified the database and site-file backups, applied zero migrations, and checked the HTTPS sign-in page. The operator subsequently confirmed the passkey help update on build `2026111602`. Stable remains unpublished.
+- The locally validated clean-install Preview ZIP starts at `2026111601`. Its separate signed upgrade path to `2026111602` was discovered and staged against the archive's exact files using the public GitHub feed.
+- A disposable PHP 8.5/MySQL 8.4 install created and verified real encrypted database and site-file backups for a signed code-only update. An intentionally failed health check put the update into recovery. The independent recovery CLI restored the prior files, verified the original build, cleared its maintenance marker, and preserved a MySQL record and uploaded file. This rehearsed code rollback with real backups and an injected health failure. Hosting recovery and restoration of a hosted backup remain open.
+
 ## November 15 local MySQL follow-up
 
 - MySQL 8.4.13 accepted two clean installs staged from commit `ef099f6`, with core modules only at the domain root and all available modules under `/hub`. The installer completed the selected migrations, left scheduled work disabled, and refused to overwrite the populated schema.
