@@ -50,6 +50,14 @@ check(array_keys(Movement::options('asset', ['read','write'])) === ['return'], '
 check(array_keys(Movement::options('asset', ['read','write','read_people'])) === ['checkout','return'], 'Asset options.');
 check(Movement::options('future_type', ['read','write']) === [], 'Unknown future item type.');
 check(Movement::id('999999999999999999999') === null, 'Oversized identifier.');
+$confirmedStock = ['state'=>'confirmed', 'undo_open'=>1, 'operation'=>'use', 'transaction_id'=>17];
+foreach (array_keys(Movement::LABELS) as $operation) {
+    check(Movement::canReviewUndo(array_replace($confirmedStock, ['operation'=>$operation]))
+        === in_array($operation, ['use','restock','adjust'], true), 'GPIMS undo eligibility for ' . $operation);
+}
+foreach ([['state'=>'pending'], ['undo_open'=>0], ['transaction_id'=>null]] as $change) {
+    check(!Movement::canReviewUndo(array_replace($confirmedStock, $change)), 'Ineligible action offered undo.');
+}
 $cases = [
     ['use','consumable',['qty'=>'2.5','ref'=>' INC-1 '],['qty'=>'2.50','ref'=>'INC-1']],
     ['restock','fixed',['qty'=>'2','lot_expiry'=>'2028-02-29'],['qty'=>'2.00','lot_expiry'=>'2028-02-29']],

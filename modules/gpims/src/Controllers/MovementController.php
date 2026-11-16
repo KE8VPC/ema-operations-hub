@@ -58,7 +58,7 @@ final class MovementController
     {
         [$agency, $operator] = $this->access();
         $original = ActionHistory::find($agency, (int)$operator['id'], $this->actionKey('original'));
-        if (!$original || $original['state'] !== 'confirmed' || !$original['undo_open'] || $original['operation'] === 'undo') {
+        if (!$original || !Movement::canReviewUndo($original)) {
             throw new HttpException(404, 'No eligible GPIMS action was found.');
         }
         $item = ['name'=>$original['item_name'], 'type'=>'', 'qty'=>null];
@@ -101,8 +101,8 @@ final class MovementController
                 }
                 if ($review['operation'] === 'undo') {
                     $original = ActionHistory::find($agency, (int)$operator['id'], $review['original']);
-                    if (!$original || !$original['undo_open'] || $original['state'] !== 'confirmed') {
-                        throw new ApiException('GPIMS actions can be undone only within seven days.');
+                    if (!$original || !Movement::canReviewUndo($original)) {
+                        throw new ApiException('Only confirmed stock use, restocks and counts from the past seven days can be reviewed for undo.');
                     }
                 } elseif (!isset(Movement::options($review['type'], $scopes)[$review['operation']])) {
                     throw new ApiException('The GPIMS token no longer permits that action.');

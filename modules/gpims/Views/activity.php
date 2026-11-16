@@ -26,7 +26,7 @@
                                 <input type="hidden" name="key" value="<?=View::e($entry['action_key'])?>">
                                 <button type="submit" name="retry" value="1" class="btn btn-sm btn-outline-primary">Retry same action</button>
                             </form>
-                        <?php elseif ((int)$entry['operator_id'] === $operatorId && $entry['state'] === 'confirmed' && $entry['undo_open'] && $entry['operation'] !== 'undo'): ?>
+                        <?php elseif ((int)$entry['operator_id'] === $operatorId && Movement::canReviewUndo($entry)): ?>
                             <a class="btn btn-sm btn-outline-primary" href="<?=View::e(Url::to('gpims/undo?original=' . $entry['action_key']))?>">Review undo</a>
                         <?php endif; ?>
                     </td>

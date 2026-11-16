@@ -21,7 +21,7 @@ On the inventory page, combine text search with **Item type** and **Status** fil
 | Asset | Check out, return |
 | Returnable | Restock, record count, check out a quantity, return against an open checkout |
 
-**GPIMS activity** shows confirmations, rejections and uncertain outcomes. Use **Retry same action** within 24 hours to reuse its exact request and idempotency key. A pending action blocks another movement on the same item during that window. Check the item in GPIMS when a retry expires. The operator who recorded a confirmed action can request an undo for up to seven days. GPIMS determines whether the transaction is still eligible.
+**GPIMS activity** shows confirmations, rejections and uncertain outcomes. Use **Retry same action** within 24 hours to reuse its exact request and idempotency key. A pending action blocks another movement on the same item during that window. Check the item in GPIMS when a retry expires. The operator who recorded confirmed stock use, a restock or a count can request an undo for up to seven days. GPIMS checks whether another movement or any other condition prevents undo.
 
 The forms submit the reviewed stock revision to GPIMS with each movement. If the revision changed, reopen the item and review the current state. A changed installation, integration, restore generation or backward cursor requires an administrator to verify the connection and refresh inventory. Uncertain requests from a different connection identity stay in local history for review. Checkout names are fetched for the checkout form. The inventory cache and completed action history do not store holder names or request bodies.
 

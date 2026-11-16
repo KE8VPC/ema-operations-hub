@@ -12,6 +12,13 @@ final class Movement
         'checkout'=>'Check out', 'return'=>'Return', 'undo'=>'Undo',
     ];
 
+    public static function canReviewUndo(array $entry): bool
+    {
+        return $entry['state'] === 'confirmed' && $entry['undo_open']
+            && in_array($entry['operation'], ['use', 'restock', 'adjust'], true)
+            && self::id($entry['transaction_id']) !== null;
+    }
+
     public static function options(string $type, array $scopes): array
     {
         $allowed = match ($type) {
