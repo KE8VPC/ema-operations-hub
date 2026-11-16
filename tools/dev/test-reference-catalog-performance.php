@@ -24,8 +24,8 @@ checkReferencePerformance(str_contains($erg,"preg_match('/^(?:UN|NA)?\\s*(\\d{4}
 checkReferencePerformance(!str_contains($erg,"ORDER BY CAST(m.un_na_number AS UNSIGNED),m.material_name LIMIT 250"),'ERG catalog uses index-friendly number ordering');
 checkReferencePerformance(!str_contains($niosh,'SELECT r.*,c.name catalog_name,c.publisher FROM safety_references'),'NIOSH catalog avoids full reference rows');
 checkReferencePerformance(str_contains($niosh,'r.id,r.title,r.edition,r.method_number,r.cas_number,r.analytes,r.source_status'),'NIOSH catalog selects every displayed reference field');
-checkReferencePerformance(str_contains($procedures,'private static ?array $organizations = null'),'Procedures cache the authorized organization list per request');
-checkReferencePerformance(substr_count($procedures,'self::$organizations =')>=2,'Procedures reuse cached organization results');
+checkReferencePerformance(preg_match('/private static \?array \$organizations\s*=\s*null\s*;/', $procedures) === 1,'Procedures cache the authorized organization list per request');
+checkReferencePerformance(preg_match_all('/self::\$organizations\s*=(?!=)/', $procedures)>=2,'Procedures reuse cached organization results');
 foreach($migrations as $migration){
     checkReferencePerformance(str_contains($migration,'information_schema.STATISTICS'),'Performance index is idempotently guarded');
     checkReferencePerformance(!preg_match('/PREPARE[^\r\n]*;[ \t]*(?:EXECUTE|DEALLOCATE)/',$migration),'Migration commands are separated for the application SQL runner');
