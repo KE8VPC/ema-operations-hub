@@ -4,6 +4,8 @@ namespace App\Core;
 
 final class Scheduler
 {
+    public const RELEASE_CHECK_INTERVAL = 900;
+    private const LEGACY_RELEASE_CHECK_INTERVAL = 43200;
     private const MODULE_JOBS=['wind_observation_poll'=>'wind-conditions','utility_outage_poll'=>'utility-outages','cocorahs_daily_poll'=>'cocorahs','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio','gpims_inventory_sync'=>'gpims'];
     public static function visible(string $jobKey):bool
     {
@@ -79,9 +81,21 @@ final class Scheduler
     public static function runDue(string $source = 'pseudo_cron', int $limit = 1): array
     {
         if (!in_array($source, ['pseudo_cron', 'cron'], true)) throw new \InvalidArgumentException('Invalid due-job trigger source.');
+        self::refreshReleaseCheckSchedule($source === 'pseudo_cron');
         $results = [];
         foreach (self::due($limit, $source === 'pseudo_cron') as $jobKey) $results[$jobKey] = self::run((string) $jobKey, $source, null);
         return $results;
+    }
+
+    private static function refreshReleaseCheckSchedule(bool $pseudoOnly): void
+    {
+        if (self::pauseReason('application_update_check') !== null || \App\Updates\Gate::maintenance()) return;
+        // Existing enabled sites inherit the shorter cadence on the next dispatcher run.
+        $sql = "UPDATE scheduled_jobs SET interval_seconds=?, next_run_at=NOW(), updated_at=NOW()
+                WHERE job_key='application_update_check' AND is_enabled=1 AND interval_seconds=?
+                AND (lease_expires_at IS NULL OR lease_expires_at<NOW())";
+        if ($pseudoOnly) $sql .= ' AND allow_pseudo_cron=1';
+        Database::connection()->prepare($sql)->execute([self::RELEASE_CHECK_INTERVAL,self::LEGACY_RELEASE_CHECK_INTERVAL]);
     }
 
     public static function run(string $jobKey, string $source, ?int $userId): array

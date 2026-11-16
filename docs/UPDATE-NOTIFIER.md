@@ -6,7 +6,7 @@ The common application administration bar displays **Update available**, linking
 
 In local mode, upload the signed package as `updates/release.zip`. The notifier verifies its signature and payload, installed base build, version and release floor. Already installed, older, invalid and incompatible packages do not trigger the badge. During an unfinished or recovery-required update run, the badge is hidden; use Application updates to finish or review that run.
 
-In release-server mode, a saved, unexpired compatible offer from the existing release checker can also trigger the badge. The notifier itself does not contact the release server. That check must remain configured and scheduled separately.
+In release-server mode, a saved, unexpired compatible offer from the existing release checker can also trigger the badge. Enable **Check automatically** in **Application updates** and run hosting cron or enable visitor-triggered scheduling. The check is due every 15 minutes by default. An enabled legacy 12-hour schedule adopts the shorter interval on its next eligible dispatcher run. Visitor-triggered checks wait for site activity, and the banner reads the last verified offer.
 
 The browser requests status when the page opens and every minute while it is visible. An unchanged upload's verification result is cached in the administrator's session for at most 60 seconds. File metadata, installed identity, user, signing key or release-floor changes invalidate that cache. A failure to check status hides the badge. Open Application updates for detailed status if the badge is absent unexpectedly. Guest, public and wallboard layouts do not include it.
 
