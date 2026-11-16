@@ -1,7 +1,7 @@
 {
   "id": "utility-outages",
   "name": "Utility Power Outages",
-  "version": "0.2.0-preview",
+  "version": "1.0.0",
   "type": "module",
   "description": "Agency-selected county utility reports, approximate outage locations, separate manual observations and cached dashboard totals. Coverage is explicitly partial.",
   "minimum_core_version": "1.3.55",
