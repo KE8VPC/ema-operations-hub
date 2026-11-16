@@ -57,7 +57,26 @@ final class InventoryController
         Auth::requirePermission('gpims.manage');
         $connection = Connection::display(Connection::agency());
         unset($connection['items']);
-        View::renderModule('gpims', 'settings', compact('connection'));
+        $accessCheck = Session::pullFlash('gpims_access');
+        View::renderModule('gpims', 'settings', compact('connection', 'accessCheck'));
+    }
+
+    public function checkAccess(): void
+    {
+        Auth::requirePermission('gpims.manage');
+        Csrf::verify();
+        try {
+            Session::flash('gpims_access', Connection::checkAccess(Connection::agency()));
+        } catch (ApiException $error) {
+            $message = match ($error->getCode()) {
+                401 => 'GPIMS rejected the saved token. Check whether it is active in GPIMS.',
+                403 => 'GPIMS refused the connection check. Confirm that the token has read access and the API URL uses HTTPS.',
+                429 => 'GPIMS is limiting requests. Wait briefly and check access again.',
+                default => $error->getMessage(),
+            };
+            Session::flash('error', $message);
+        }
+        Url::redirect('admin/gpims');
     }
 
     public function save(): void

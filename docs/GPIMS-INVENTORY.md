@@ -11,7 +11,7 @@ On the inventory page, combine text search with **Item type** and **Status** fil
 ## Inventory actions
 
 1. Apply the GPIMS inventory-actions migration from the signed update. The migration adds the action history and the **Perform GPIMS inventory actions** permission, initially granted to system administrators. Inventory operators also need **View GPIMS inventory**.
-2. Use a GPIMS integration token with `read` and `write`. Include `read_people` if operators need to select GPIMS people for checkout. Save the token in **GPIMS settings** and refresh inventory.
+2. Use a GPIMS integration token with `read` and `write`. Include `read_people` if operators need to select GPIMS people for checkout. Save the token in **GPIMS settings**, select **Verify API access** to check its permissions, and refresh inventory. The access check reads the GPIMS metadata endpoint.
 3. From **GPIMS**, open an item. The form shows its current GPIMS stock and the actions available for that item type. Use the optional incident reference to associate a movement with an existing OpsHub incident number in GPIMS history.
 
 | Item type | Actions |

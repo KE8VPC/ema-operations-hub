@@ -17,6 +17,25 @@
     </div>
 </form>
 <?php if (!empty($connection['base_url'])): ?>
+<section class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5">API access</h2>
+        <?php if (!empty($accessCheck)): ?>
+            <dl class="row mb-2">
+                <dt class="col-sm-6">Read inventory</dt><dd class="col-sm-6"><?=$accessCheck['read'] ? 'Allowed' : 'Unavailable'?></dd>
+                <dt class="col-sm-6">Record inventory actions</dt><dd class="col-sm-6"><?=$accessCheck['write'] ? 'Allowed' : 'Unavailable'?></dd>
+                <dt class="col-sm-6">Look up people for checkout</dt><dd class="col-sm-6"><?=$accessCheck['checkout'] ? 'Allowed' : 'Unavailable'?></dd>
+            </dl>
+            <?php if (!$accessCheck['ready']): ?>
+                <p class="alert alert-warning">Review the connection and refresh inventory before recording actions.</p>
+            <?php endif; ?>
+        <?php endif; ?>
+        <form method="post" action="<?=View::e(Url::to('admin/gpims/check-access'))?>">
+            <?=Csrf::field()?>
+            <button type="submit" class="btn btn-outline-primary">Verify API access</button>
+        </form>
+    </div>
+</section>
 <section class="card">
     <div class="card-body">
         <h2 class="h5">Inventory sync</h2>

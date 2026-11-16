@@ -11,4 +11,5 @@ return [
     ['GET','/admin/gpims',InventoryController::class,'settings','gpims.manage'],
     ['POST','/admin/gpims',InventoryController::class,'save','gpims.manage'],
     ['POST','/admin/gpims/sync',InventoryController::class,'sync','gpims.manage'],
+    ['POST','/admin/gpims/check-access',InventoryController::class,'checkAccess','gpims.manage'],
 ];

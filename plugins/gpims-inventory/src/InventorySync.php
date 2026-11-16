@@ -23,6 +23,7 @@ final class InventorySync
             'identity' => [strtolower($installation), (string)$integration, strtolower($generation)],
             'tx' => self::sequence($meta['safe_tx_seq'] ?? null),
             'change' => self::sequence($meta['safe_change_seq'] ?? null),
+            'scopes' => is_array($meta['scopes'] ?? null) ? array_values(array_filter($meta['scopes'], 'is_string')) : [],
         ];
     }
 

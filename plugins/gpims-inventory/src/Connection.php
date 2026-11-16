@@ -139,19 +139,55 @@ final class Connection
                 throw new ApiException('Refresh and verify the GPIMS connection in settings first.');
             }
             $client = new Client($row['base_url'], SecretBox::decrypt($row['encrypted_token'], self::PURPOSE . ':' . $agency));
-            $raw = $client->get('meta');
-            $meta = InventorySync::metadata(static fn(string $path): array => $raw);
+            $meta = InventorySync::metadata($client->get(...));
             $identity = json_encode($meta['identity'], JSON_THROW_ON_ERROR);
-            $snapshot = json_decode($row['snapshot_json'] ?? 'null', true, 32, JSON_THROW_ON_ERROR);
-            if ($identity !== $row['identity_json'] || !$snapshot || $meta['tx'] < $snapshot['tx'] || $meta['change'] < $snapshot['change']) {
+            if (!self::matchesSnapshot($row, $meta, $identity)) {
                 throw new ApiException('The GPIMS connection changed. Review it and refresh inventory in settings.');
             }
-            $scopes = is_array($raw['scopes'] ?? null) ? $raw['scopes'] : [];
+            $scopes = $meta['scopes'];
             if (!in_array('read', $scopes, true) || !in_array('write', $scopes, true)) {
                 throw new ApiException('Inventory actions require a GPIMS token with read and write access.');
             }
             return $action($client, $identity, $scopes);
         });
+    }
+
+    public static function checkAccess(int $agency): array
+    {
+        if ($agency !== self::agency()) {
+            throw new HttpException(403, 'GPIMS is unavailable for this agency.');
+        }
+        return self::locked($agency, static function () use ($agency): array {
+            $row = self::load($agency);
+            if (!$row) {
+                throw new ApiException('Save a GPIMS connection before checking access.');
+            }
+            try {
+                $token = SecretBox::decrypt($row['encrypted_token'], self::PURPOSE . ':' . $agency);
+            } catch (HttpException) {
+                throw new ApiException('OPSHUB could not read the saved GPIMS token. Save the token again or check System Health.');
+            }
+            $client = new Client($row['base_url'], $token);
+            $meta = InventorySync::metadata($client->get(...));
+            $identity = json_encode($meta['identity'], JSON_THROW_ON_ERROR);
+            $read = in_array('read', $meta['scopes'], true);
+            $write = $read && in_array('write', $meta['scopes'], true);
+            return [
+                'read'=>$read,
+                'write'=>$write,
+                'checkout'=>$write && in_array('read_people', $meta['scopes'], true),
+                'ready'=>self::matchesSnapshot($row, $meta, $identity),
+            ];
+        });
+    }
+
+    private static function matchesSnapshot(array $row, array $meta, string $identity): bool
+    {
+        if ($row['pending_identity'] !== null || $identity !== $row['identity_json']) {
+            return false;
+        }
+        $snapshot = json_decode($row['snapshot_json'] ?? 'null', true, 32, JSON_THROW_ON_ERROR);
+        return isset($snapshot['tx'], $snapshot['change']) && $meta['tx'] >= $snapshot['tx'] && $meta['change'] >= $snapshot['change'];
     }
 
     /** Called under the connection lock. Keep the completed feed cursors and refresh time intact. */
