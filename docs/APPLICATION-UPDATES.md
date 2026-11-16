@@ -76,6 +76,8 @@ python tools/dev/publish-github-release.py --channel preview --refresh --apply -
 
 The refresh selects expired offers and those expiring within three days by default. It verifies the existing signatures and ZIP digests, then signs only a later expiry. It preserves each package, build number, sequence, release note, and upgrade URL. Repeat separately for any published Stable channel. `--within-days` accepts zero through six days. Refresh requires the signing workstation for apply, so check before published offers expire.
 
+If a clean-install archive starts at a build outside the channel's main upgrade path, sign an exact-base package against that archive's source and file inventory. Its target must match the channel's current build. Set its package URL to `https://github.com/KE8VPC/opshub-releases/releases/download/build-TARGET-from-BASE/release.zip`. Preview the bridge with the workstation publisher's `--bridge` option, then repeat with `--apply`. It adds `from-BASE.json` while preserving the channel's current offer. Installations already on the target build have no new update to install.
+
 ### Optional unattended code-only installation
 
 First verify a signed release on the intended installation using **Check for updates**. To opt into unattended installs, set `updates.automatic_code_updates=true` and set `updates.automatic_owner_id` to an active Site Administrator's numeric account ID in the installation's local `config/app.php`. Configure hosting cron to run:

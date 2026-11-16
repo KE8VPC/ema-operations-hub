@@ -70,13 +70,14 @@ class PublicationTests(unittest.TestCase):
         verify.start()
         self.addCleanup(verify.stop)
 
-    def candidate(self, base, build, expires=600):
-        archive = f'fixture ZIP {build}'.encode()
+    def candidate(self, base, build, expires=600, bridge=False):
+        archive = f'fixture ZIP {base}-{build}'.encode()
+        tag = f'build-{build}' + (f'-from-{base}' if bridge else '')
         self.zip.write_bytes(archive)
         self.feed.write_text(json.dumps({'base_build': base, 'build': build, 'sequence': build,
                                         'version': '1.3.57', 'expires': expires, 'manifest_sha256': str(build),
                                         'package_sha256': hashlib.sha256(archive).hexdigest(),
-                                        'package_url': publisher.ASSETS + f'build-{build}/release.zip'}))
+                                        'package_url': publisher.ASSETS + f'{tag}/release.zip'}))
 
     def publish(self, channel='preview', apply=True):
         publisher.publication(self.github, channel, self.feed, self.zip, apply)
@@ -190,6 +191,33 @@ class PublicationTests(unittest.TestCase):
             publisher.verify_public_feed(self.github, 'preview', 'latest.json', b'current')
         self.assertEqual(download.call_count, 2)
         wait.assert_called_once_with(2)
+
+    def test_bridge_adds_clean_install_path_without_advancing_latest(self):
+        self.candidate(10, 13)
+        self.publish()
+        latest = self.github.public_asset('preview', 'latest.json')
+        self.candidate(12, 13, bridge=True)
+        publisher.publish_bridge(self.github, 'preview', self.feed, self.zip, True)
+        self.assertEqual(latest, self.github.public_asset('preview', 'latest.json'))
+        self.assertEqual(self.feed.read_bytes(), self.github.public_asset('preview', 'from-12.json'))
+        changes = list(self.github.changes)
+        publisher.publish_bridge(self.github, 'preview', self.feed, self.zip, True)
+        self.assertEqual(changes, self.github.changes)
+        with patch.object(publisher.time, 'time', return_value=1000), patch.object(publisher, 'refresh_feed', side_effect=self.renew):
+            publisher.refresh_channel(self.github, 'preview', 0, 'fixture-key', True)
+        self.assertEqual(2000, json.loads(self.github.public_asset('preview', 'from-12.json'))['expires'])
+
+    def test_bridge_rejects_wrong_target_and_existing_main_base(self):
+        self.candidate(10, 13)
+        self.publish()
+        changes = list(self.github.changes)
+        self.candidate(12, 14, bridge=True)
+        with self.assertRaisesRegex(RuntimeError, 'current channel build'):
+            publisher.publish_bridge(self.github, 'preview', self.feed, self.zip, True)
+        self.candidate(10, 13, bridge=True)
+        with self.assertRaisesRegex(RuntimeError, 'already serves'):
+            publisher.publish_bridge(self.github, 'preview', self.feed, self.zip, True)
+        self.assertEqual(changes, self.github.changes)
 
     @staticmethod
     def renew(path, key, output):

@@ -177,6 +177,31 @@ def same_package(first, second):
                ('base_build', 'build', 'version', 'sequence', 'manifest_sha256', 'package_sha256', 'package_url'))
 
 
+def package_tag(offer, bridge=False):
+    normal = f"build-{offer['build']}"
+    alternate = f"{normal}-from-{offer['base_build']}"
+    allowed_tags = (normal, alternate) if bridge is None else (alternate if bridge else normal,)
+    for tag in allowed_tags:
+        if offer['package_url'] == ASSETS + tag + '/release.zip':
+            return tag
+    raise RuntimeError('The signed package URL must match its exact GitHub build tag.')
+
+
+def verified_local_bytes(feed_file, archive, offer):
+    feed_bytes = feed_file.read_bytes()
+    archive_bytes = archive.read_bytes()
+    if (hashlib.sha256(archive_bytes).hexdigest() != offer['package_sha256']
+            or verify_feed(feed_file, archive) != offer or feed_file.read_bytes() != feed_bytes):
+        raise RuntimeError('Local release files changed during review.')
+    return feed_bytes, archive_bytes
+
+
+def publish_package(github, tag, offer, archive_bytes):
+    release = github.create(tag, f"OPSHUB {tag}", offer.get('notes', ''), True, True)
+    github.upload(release, 'release.zip', archive_bytes, 'application/zip')
+    github.publish(release)
+
+
 def replace_feed(github, release, name, current, backup_name, data):
     digest = hashlib.sha256(data).hexdigest()
     pending_name = f"candidate-{name.removesuffix('.json')}-{digest[:16]}.json"
@@ -234,9 +259,7 @@ def refresh_channel(github, channel, within_days, key, apply):
             expiries.append(offer['expires'])
             if offer['expires'] > now + within_days * 86400:
                 continue
-            tag = f"build-{offer['build']}"
-            if offer['package_url'] != ASSETS + tag + '/release.zip':
-                raise RuntimeError(f'{name} does not point to its signed GitHub build.')
+            tag = package_tag(offer, bridge=None)
             package = github.release(tag)
             if not package or package['draft']:
                 raise RuntimeError(f'{name} refers to an unpublished ZIP.')
@@ -269,9 +292,7 @@ def refresh_channel(github, channel, within_days, key, apply):
 def publication(github, channel, feed_file, archive, apply):
     offer = verify_feed(feed_file, archive)
     build, base = offer['build'], offer['base_build']
-    tag = 'build-' + str(build)
-    if offer['package_url'] != ASSETS + tag + '/release.zip':
-        raise RuntimeError('The signed package URL must match the exact GitHub build tag.')
+    tag = package_tag(offer)
     repository = github.request('')
     if repository['private'] or repository['full_name'] != REPO:
         raise RuntimeError('The public distribution repository could not be verified.')
@@ -306,14 +327,9 @@ def publication(github, channel, feed_file, archive, apply):
     print(f'{channel.title()}: {action} {base} -> {build} in {REPO}.')
     if not apply or action == 'already published':
         return
-    feed_bytes = feed_file.read_bytes()
-    archive_bytes = archive.read_bytes()
-    if hashlib.sha256(archive_bytes).hexdigest() != offer['package_sha256'] or verify_feed(feed_file, archive) != offer or feed_file.read_bytes() != feed_bytes:
-        raise RuntimeError('Local release files changed during review.')
+    feed_bytes, archive_bytes = verified_local_bytes(feed_file, archive, offer)
     if not release:
-        release = github.create(tag, f'OPSHUB build {build}', offer.get('notes', ''), True, True)
-        github.upload(release, 'release.zip', archive_bytes, 'application/zip')
-        github.publish(release)
+        publish_package(github, tag, offer, archive_bytes)
     if not selected:
         selected = github.create(channel, f'OPSHUB {channel.title()} channel', '', True, channel == 'preview')
         github.upload(selected, 'latest.json', feed_bytes, 'application/json')
@@ -327,13 +343,63 @@ def publication(github, channel, feed_file, archive, apply):
     print('Public signed update feed verified.')
 
 
+def publish_bridge(github, channel, feed_file, archive, apply):
+    offer = verify_feed(feed_file, archive)
+    tag = package_tag(offer, bridge=True)
+    repo = github.request('')
+    if repo['private'] or repo['full_name'] != REPO:
+        raise RuntimeError('The public distribution repository could not be verified.')
+    release = github.release(channel)
+    if not release or release['draft']:
+        raise RuntimeError('Publish the channel before adding a bridge.')
+    assets = github.assets(release)
+    latest = assets.get('latest.json')
+    if not latest:
+        raise RuntimeError('The channel is missing latest.json.')
+    current = read_offer(github, channel, 'latest.json', latest)
+    if (offer['build'], offer['version'], offer['sequence']) != (current['build'], current['version'], current['sequence']):
+        raise RuntimeError('A bridge must end at the current channel build and sequence.')
+    if offer['base_build'] == current['base_build']:
+        raise RuntimeError('The main update already serves this base build.')
+    name = f"from-{offer['base_build']}.json"
+    package = github.release(tag)
+    if package:
+        if package['draft']:
+            raise RuntimeError('This bridge package already exists as a draft.')
+        require_digest(github.assets(package).get('release.zip'), offer['package_sha256'])
+    if channel == 'stable':
+        preview = github.release('preview')
+        preview_assets = github.assets(preview) if preview else {}
+        if not package or name not in preview_assets or not same_package(read_offer(github, 'preview', name, preview_assets[name]), offer):
+            raise RuntimeError('Stable requires the same bridge to be published on Preview.')
+    if name in assets:
+        if not package or not same_package(read_offer(github, channel, name, assets[name]), offer):
+            raise RuntimeError('This base build already has a different upgrade route.')
+        print(f'{channel.title()}: {name} is already published.')
+        return
+    print(f"{channel.title()}: add {name} ({offer['base_build']} -> {offer['build']}).")
+    if not apply:
+        return
+    feed_bytes, archive_bytes = verified_local_bytes(feed_file, archive, offer)
+    if not package:
+        publish_package(github, tag, offer, archive_bytes)
+    current_assets = github.assets(release)
+    if current_assets.get('latest.json', {}).get('id') != latest['id'] or name in current_assets:
+        raise RuntimeError('The channel changed while preparing the bridge.')
+    github.upload(release, name, feed_bytes, 'application/json')
+    verify_public_feed(github, channel, name, feed_bytes)
+    print('Public signed bridge verified.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('release_directory', nargs='?', type=pathlib.Path, help='Folder containing stable.json and release.zip')
     parser.add_argument('--channel', required=True, choices=('preview', 'stable'))
     parser.add_argument('--apply', action='store_true', help='Publish after verification. Omit for a read-only preview.')
     parser.add_argument('--ca-file', help='Trusted CA bundle when Python cannot use the system certificate chain.')
-    parser.add_argument('--refresh', action='store_true', help='Renew the current channel and older upgrade offers near expiry.')
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument('--refresh', action='store_true', help='Renew the current channel and older upgrade offers near expiry.')
+    operation.add_argument('--bridge', action='store_true', help='Add an alternate base build without advancing the channel.')
     parser.add_argument('--within-days', type=int, default=3, choices=range(0, 7))
     parser.add_argument('--key', type=pathlib.Path, help='Local signing key for --refresh --apply.')
     args = parser.parse_args()
@@ -346,7 +412,8 @@ def main():
     if not args.release_directory or args.key:
         parser.error('Supply a release directory. --key is only for --refresh.')
     folder = args.release_directory.resolve()
-    publication(GitHub(credential(), args.ca_file), args.channel, folder / 'stable.json', folder / 'release.zip', args.apply)
+    publish = publish_bridge if args.bridge else publication
+    publish(GitHub(credential(), args.ca_file), args.channel, folder / 'stable.json', folder / 'release.zip', args.apply)
 
 
 if __name__ == '__main__':
