@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 require $argv[1].'/app/bootstrap.php';
-use App\Core\{Auth,Config,Csrf,Database,HttpException,ModuleMigrator,ModuleRegistry,Session};
+use App\Core\{Auth,Config,Csrf,Database,HttpException,ModuleRegistry,Session};
 use Modules\RiverGauges\ManualCsv;
 use Modules\RiverGauges\Controllers\ManualCsvController;
 set_exception_handler(static function(Throwable $e):void{fwrite(STDERR,(string)$e);exit(1);});
 if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only');
-$pdo=Database::connection();$admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);ModuleMigrator::apply(ModuleRegistry::get('river-gauges'),1);ModuleRegistry::activate('river-gauges',1);ModuleRegistry::boot();
+$pdo=Database::connection();$admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);ModuleRegistry::boot();ModuleRegistry::requireActive('river-gauges');ModuleRegistry::boot();
 $count=0;$check=static function(bool $ok,string $message)use(&$count):void{if(!$ok)throw new RuntimeException($message);$count++;};$reject=static function(callable $fn)use($check):void{try{$fn();$check(false,'Expected rejection');}catch(HttpException $e){$check($e->status===422,'Expected validation error');}};
 $csv=ManualCsv::read("Notes,Feet,Time,Person,Inches\n\"Historical <script>, note\",4,2020-01-02 14:30,Pat,7\nSecond,5,2020-01-03 15:30,Lee,0\n",',',true,'UTF-8');
 $input=['column_date'=>'2','column_value'=>'1','column_inches'=>'4','column_observer'=>'3','column_notes'=>'0','mode'=>'combined','format'=>'Y-m-d H:i','fixed_unit'=>'ft'];$map=ManualCsv::mapping($input,5);$review=ManualCsv::preview($csv,$map);

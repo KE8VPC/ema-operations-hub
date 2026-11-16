@@ -1,7 +1,7 @@
 {
   "id": "river-gauges",
   "name": "Weather - River Gauges",
-  "version": "0.1.0-alpha",
+  "version": "1.0.0",
   "type": "module",
   "description": "Agency USGS and manual water readings, local alert actions, historical CSV imports, and fixed snapshots for incidents and situation reports.",
   "minimum_core_version": "1.3.55",

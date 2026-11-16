@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 require $argv[1].'/app/bootstrap.php';
-use App\Core\{Auth,Config,Database,HttpException,ModuleMigrator,ModuleRegistry,Session};
+use App\Core\{Auth,Config,Database,HttpException,ModuleRegistry,Session};
 set_exception_handler(static function(Throwable $e):void{fwrite(STDERR,(string)$e);exit(1);});
 if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only');
-$pdo=Database::connection();$admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);ModuleMigrator::apply(ModuleRegistry::get('river-gauges'),1);ModuleRegistry::activate('river-gauges',1);ModuleRegistry::boot();$n=0;$check=static function(bool $ok)use(&$n):void{if(!$ok)throw new RuntimeException('Check '.($n+1).' failed');$n++;};
+$pdo=Database::connection();$admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);ModuleRegistry::boot();ModuleRegistry::requireActive('river-gauges');$n=0;$check=static function(bool $ok)use(&$n):void{if(!$ok)throw new RuntimeException('Check '.($n+1).' failed');$n++;};
 $pdo->prepare('INSERT INTO river_gauge_stations(organization_id,name,usgs_id,reference_description,created_at) VALUES(?,?,?,?,NOW())')->execute([$admin['organization_id'],'Ingest fixture','USGS-04193500','Fixture zero']);$id=(int)$pdo->lastInsertId();$station=$pdo->query('SELECT * FROM river_gauge_stations WHERE id='.$id)->fetch();
 $properties=['monitoring_location_id'=>'USGS-04193500','parameter_code'=>'00065','value'=>'0','time'=>'2020-01-01T12:00:00Z','time_series_id'=>'test-stage','unit_of_measure'=>'ft','approval_status'=>'Provisional'];$feature=['properties'=>$properties];
 try{

@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 require $argv[1].'/app/bootstrap.php';
-use App\Core\{Auth,Config,Database,HttpException,ModuleMigrator,ModuleRegistry,Session,View};
+use App\Core\{Auth,Config,Database,HttpException,ModuleRegistry,Session,View};
 use Modules\RiverGauges\{Snapshots};
 set_exception_handler(static function(Throwable $e):void{fwrite(STDERR,(string)$e);exit(1);});
 if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only');
-$pdo=Database::connection();$admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);ModuleMigrator::apply(ModuleRegistry::get('river-gauges'),1);ModuleRegistry::activate('river-gauges',1);ModuleRegistry::activate('eoc-coordination',1);ModuleRegistry::boot();$n=0;$check=static function(bool $ok,string $message)use(&$n):void{if(!$ok)throw new RuntimeException($message);$n++;};
+$pdo=Database::connection();$admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);ModuleRegistry::boot();ModuleRegistry::requireActive('river-gauges');ModuleRegistry::activate('eoc-coordination',1);ModuleRegistry::boot();$n=0;$check=static function(bool $ok,string $message)use(&$n):void{if(!$ok)throw new RuntimeException($message);$n++;};
 $pdo->prepare('INSERT INTO river_gauge_stations(organization_id,name,reference_description,created_at) VALUES(?,?,?,NOW())')->execute([$admin['organization_id'],'Snapshot fixture <script>','Bridge zero']);$station=(int)$pdo->lastInsertId();$snapshotId=0;$reportIds=[];
 $cleanup=static function()use($pdo,$station,&$reportIds):void{$pdo->prepare('DELETE FROM river_gauge_snapshots WHERE station_id=?')->execute([$station]);$pdo->prepare('DELETE FROM river_gauge_stations WHERE id=?')->execute([$station]);foreach($reportIds as $id){$pdo->prepare("DELETE FROM event_outbox WHERE entity_type='situation_report' AND entity_id=?")->execute([$id]);$pdo->prepare('DELETE FROM situation_reports WHERE id=?')->execute([$id]);}};
 try{

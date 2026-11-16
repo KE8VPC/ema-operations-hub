@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 require $argv[1].'/app/bootstrap.php';
-use App\Core\{Auth,Config,Csrf,Session,Database,EmailManager,HttpException,ModuleMigrator,ModuleRegistry,Settings};
+use App\Core\{Auth,Config,Csrf,Session,Database,EmailManager,HttpException,ModuleRegistry,Settings};
 use Modules\RiverGauges\{AlertActions,ReadingIngest,ExternalRecipients};
 set_exception_handler(static function(Throwable $e):void{fwrite(STDERR,(string)$e);exit(1);});
 if(Config::get('db.host')!=='127.0.0.1'||Config::get('db.port')!=33317||!str_starts_with(Config::get('db.name'),'ema_smoke_'))throw new RuntimeException('Disposable local database only');
 $pdo=Database::connection();$admin=$pdo->query('SELECT * FROM users WHERE id=1')->fetch();(new ReflectionProperty(Auth::class,'user'))->setValue(null,$admin);
-ModuleMigrator::apply(ModuleRegistry::get('river-gauges'),1);ModuleRegistry::activate('river-gauges',1);ModuleRegistry::boot();
+ModuleRegistry::boot();ModuleRegistry::requireActive('river-gauges');
 $count=0;$check=static function(bool $ok,string $message)use(&$count):void{if(!$ok)throw new RuntimeException($message);$count++;};
 $oldEmail=Settings::get('email.enabled','0');$stations=[];$users=[];$incidents=[];$eventIds=[];$role=0;$organization=0;$suffix=bin2hex(random_bytes(4));
 try{
@@ -54,9 +54,9 @@ try{
  (new ReadingIngest())->save($s,[$feature],$now-3600,$now+60);$check((int)$pdo->query('SELECT COUNT(*) FROM river_gauge_alert_events WHERE station_id='.$usgs)->fetchColumn()===0,'History import is quiet');
  // Fresh latest import does evaluate, without requiring a new reading row.
  (new ReadingIngest())->save($s,[$feature]);$check((int)$pdo->query('SELECT COUNT(*) FROM river_gauge_alert_events WHERE station_id='.$usgs)->fetchColumn()===1,'Latest import triggers status-only event');
- $_GET=['station_id'=>$station];ob_start();(new Modules\RiverGauges\Controllers\GaugeController())->detail();$html=ob_get_clean();$check(str_contains($html,'Recent alert events')&&str_contains($html,'Open incident')&&str_contains($html,'Email subscribers'),'Gauge history and action editor render');
- $pdo->prepare("UPDATE modules SET is_enabled=0 WHERE module_id='river-gauges'")->execute();(new ReflectionProperty(ModuleRegistry::class,'manifests'))->setValue(null,null);ModuleRegistry::boot();try{AlertActions::process($station);$check(false,'Inactive module allowed actions');}catch(HttpException $e){$check($e->status===409,'Inactive module blocks actions');}
- $pdo->prepare("UPDATE modules SET is_enabled=1 WHERE module_id='river-gauges'")->execute();(new ReflectionProperty(ModuleRegistry::class,'manifests'))->setValue(null,null);ModuleRegistry::boot();
+ $_GET=['station_id'=>$station];ob_start();(new Modules\RiverGauges\Controllers\GaugeController())->configure();$html=ob_get_clean();$check(str_contains($html,'Email subscribers'),'Action editor renders in gauge settings');ob_start();(new Modules\RiverGauges\Controllers\GaugeController())->detail();$html=ob_get_clean();$check(str_contains($html,'Recent alert events')&&str_contains($html,'Open incident'),'Gauge history and incident links render on the readings page');
+ Settings::set('weather.sections.river-gauges.enabled','0',1);(new ReflectionProperty(ModuleRegistry::class,'manifests'))->setValue(null,null);ModuleRegistry::boot();try{AlertActions::process($station);$check(false,'Inactive module allowed actions');}catch(HttpException $e){$check($e->status===409,'Inactive module blocks actions');}
+ Settings::set('weather.sections.river-gauges.enabled','1',1);(new ReflectionProperty(ModuleRegistry::class,'manifests'))->setValue(null,null);ModuleRegistry::boot();
  echo $count.' gauge crossing, recovery, duplicate, notification scope, permission, historical import and view checks passed.';
 }finally{
  foreach($stations as $id){$pdo->prepare('DELETE FROM river_gauge_snapshots WHERE station_id=?')->execute([$id]);$q=$pdo->query('SELECT id,incident_id FROM river_gauge_alert_events WHERE station_id='.(int)$id);foreach($q->fetchAll() as $event){$pdo->prepare("DELETE FROM email_queue WHERE dedupe_key LIKE ?")->execute(['river-alert-'.$event['id'].'-%']);if($event['incident_id'])$incidents[]=(int)$event['incident_id'];$eventIds[]=(int)$event['id'];}$pdo->prepare("DELETE FROM event_outbox WHERE entity_type='river_gauge' AND entity_id=?")->execute([$id]);$pdo->prepare('DELETE FROM river_gauge_stations WHERE id=?')->execute([$id]);}
