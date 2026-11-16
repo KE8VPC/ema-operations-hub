@@ -5,6 +5,21 @@
 <p>Gauge height uses the gauge's measurement reference; it is not necessarily water depth. Local monitoring thresholds and any enabled notification or incident actions are configured below. Provider readings do not declare an emergency.</p>
 <p><a href="<?=Url::to('river-gauges')?>">Back to river gauges</a></p>
 <?php if(Auth::isSystemAdmin()&&Auth::can('river_gauges.configure')): ?>
+<?php if(($configuredAgency??0)>0): ?>
+<section class="card card-body mb-3">
+    <h2 class="h4">ToltHawk reference</h2>
+    <form method="post" action="<?=View::e(Url::to('river-gauges/settings'))?>">
+        <?=Csrf::field()?>
+        <input type="hidden" name="source" value="tolthawk">
+        <label class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="enabled" value="1" <?=$showToltHawk?'checked':''?>>
+            <span class="form-check-label">Show Auglaize County Camera 1 in River gauges</span>
+        </label>
+        <p class="form-text">Displays an archival reading and camera image from April 30, 2024.</p>
+        <button class="btn btn-outline-primary">Save ToltHawk display</button>
+    </form>
+</section>
+<?php endif; ?>
 <details class="card card-body mb-3"><summary>USGS connection and automatic checks</summary><form method="post" action="<?=Url::to('river-gauges/settings')?>" class="mt-3"><?=Csrf::field()?>
 <label class="form-label" for="usgs-key">USGS API key</label><input class="form-control" id="usgs-key" type="password" name="api_key" autocomplete="new-password"><p class="form-text"><?=$hasKey?'A protected key is saved. Leave blank to keep it.':'No key saved. Anonymous access is available at lower limits.'?> <a href="https://api.waterdata.usgs.gov/signup/" target="_blank" rel="noopener">Get a USGS key</a></p>
 <label class="d-block mb-2"><input type="checkbox" name="clear_key" value="1"> Remove saved key</label>

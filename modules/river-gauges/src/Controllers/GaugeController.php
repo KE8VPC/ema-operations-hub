@@ -1,10 +1,12 @@
 <?php
 declare(strict_types=1);
 namespace Modules\RiverGauges\Controllers;
-use App\Core\{AgencyScope,Audit,Auth,Config,Csrf,Database,HttpException,ModuleRegistry,Request,Scheduler,SecretBox,Session,Settings,Url,View};
+use App\Core\{AgencyScope,Audit,Auth,Config,Csrf,Database,HttpException,ModuleRegistry,Request,Scheduler,SecretBox,Session,Settings,SingleAgencyMode,Url,View};
 use Modules\RiverGauges\UsgsClient;
 final class GaugeController
 {
+ private const TOLTHAWK_SETTING='river_gauges.tolthawk_auglaize_camera.';
+
  public function __construct(){ModuleRegistry::requireActive('river-gauges');}
  private function scope(string $mode='view'):array
  {
@@ -16,6 +18,18 @@ final class GaugeController
  }
  public function index():void{$this->display(false);}
  public function detail():void{$this->display(true);}
+ private function saveToltHawk():never
+ {
+  Auth::requirePermission('river_gauges.configure');
+  Csrf::verify();
+  $agency=SingleAgencyMode::organizationId();
+  if($agency<1||!Auth::isSystemAdmin())throw new HttpException(403,'ToltHawk settings require administrator access to the configured agency.');
+  $enabled=Request::input('enabled')==='1';
+  Settings::set(self::TOLTHAWK_SETTING.$agency,$enabled?'1':'0',(int)Auth::user()['id']);
+  Audit::log('river_gauge.tolthawk_reference_saved','organization',$agency,['enabled'=>$enabled]);
+  Session::flash('success',$enabled?'ToltHawk reference shown in River gauges.':'ToltHawk reference hidden from River gauges.');
+  Url::redirect('admin/river-gauges');
+ }
  public function settingsIndex():void
  {
   [$where,$params]=$this->scope('update');$q=Database::connection()->prepare('SELECT s.id,s.name,s.usgs_id,s.reference_description,o.id organization_id,o.name agency_name FROM river_gauge_stations s JOIN organizations o ON o.id=s.organization_id WHERE '.$where.' ORDER BY o.name,s.name LIMIT 250');$q->execute($params);$stations=$q->fetchAll();View::renderModule('river-gauges','settings-index',compact('stations'));
@@ -28,7 +42,10 @@ final class GaugeController
  {
   if(!Auth::can('river_gauges.manage')&&!(Auth::isSystemAdmin()&&Auth::can('river_gauges.configure')))throw new HttpException(403,'River gauge management permission is required.');
   $ids=AgencyScope::organizationIds(null,'update');$pdo=Database::connection();$organizations=Auth::isSystemAdmin()?\App\Core\SingleAgencyMode::organizations():($ids?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 AND id IN ('.implode(',',array_map('intval',$ids)).') ORDER BY name')->fetchAll():[]);
-  $job=$pdo->query("SELECT * FROM scheduled_jobs WHERE job_key='river_gauge_poll'")->fetch();$hasKey=Settings::get('river_gauges.api_key','')!=='';View::renderModule('river-gauges','admin',compact('organizations','job','hasKey','discovery'));
+  $job=$pdo->query("SELECT * FROM scheduled_jobs WHERE job_key='river_gauge_poll'")->fetch();$hasKey=Settings::get('river_gauges.api_key','')!=='';
+  $configuredAgency=SingleAgencyMode::organizationId();
+  $showToltHawk=$configuredAgency>0&&Settings::get(self::TOLTHAWK_SETTING.$configuredAgency)==='1';
+  View::renderModule('river-gauges','admin',compact('organizations','job','hasKey','discovery','configuredAgency','showToltHawk'));
  }
  public function discover():void
  {
@@ -41,7 +58,12 @@ final class GaugeController
   $gaugeStatusBatch=\Modules\RiverGauges\AlertStatus::forStations(array_column($stations,'id'));
   foreach($stations as $station){$readings[$station['id']]=$gaugeStatusBatch['readings'][(int)$station['id']];$alertRules[$station['id']]=$gaugeStatusBatch['rules'][(int)$station['id']];$alertStatuses[$station['id']]=\Modules\RiverGauges\AlertStatus::evaluate($station,$readings[$station['id']],$alertRules[$station['id']]);if(!$single)continue;$gaugeSnapshots=\Modules\RiverGauges\Snapshots::choices((int)$station['id']);$q=$pdo->prepare('SELECT * FROM river_gauge_alert_events WHERE station_id=? ORDER BY id DESC LIMIT 20');$q->execute([$station['id']]);$alertHistory[$station['id']]=$q->fetchAll();$q=$pdo->prepare('SELECT r.* FROM river_gauge_readings r WHERE station_id=? AND observed_at BETWEEN ? AND ? ORDER BY observed_at DESC,id DESC LIMIT 1001');$q->execute([$station['id'],$start,$end]);$history=$q->fetchAll();$graphLimited[$station['id']]=count($history)>1000;$graphs[$station['id']]=\Modules\RiverGauges\ReadingGraph::groups(array_slice($history,0,1000));}
   $ids=AgencyScope::organizationIds(null,'update');$organizations=Auth::isSystemAdmin()?\App\Core\SingleAgencyMode::organizations():($ids?$pdo->query('SELECT id,name FROM organizations WHERE is_active=1 AND id IN ('.implode(',',array_map('intval',$ids)).') ORDER BY name')->fetchAll():[]);
-  $job=$pdo->query("SELECT * FROM scheduled_jobs WHERE job_key='river_gauge_poll'")->fetch();$hasKey=Settings::get('river_gauges.api_key','')!=='';View::renderModule('river-gauges',$single?'detail':'index',compact('snapshotIncidents','gaugeSnapshots','incidentOptions','alertHistory','alertRules','alertStatuses','stations','readings','organizations','job','hasKey','hours','graphStart','graphEnd','graphs','graphLimited','historyDate'));
+  $job=$pdo->query("SELECT * FROM scheduled_jobs WHERE job_key='river_gauge_poll'")->fetch();$hasKey=Settings::get('river_gauges.api_key','')!=='';
+  $configuredAgency=SingleAgencyMode::organizationId();
+  $showToltHawk=!$single&&$configuredAgency>0
+   &&(Auth::isSystemAdmin()||in_array($configuredAgency,AgencyScope::organizationIds(null,'view'),true))
+   &&Settings::get(self::TOLTHAWK_SETTING.$configuredAgency)==='1';
+  View::renderModule('river-gauges',$single?'detail':'index',compact('snapshotIncidents','gaugeSnapshots','incidentOptions','alertHistory','alertRules','alertStatuses','stations','readings','organizations','job','hasKey','hours','graphStart','graphEnd','graphs','graphLimited','historyDate','showToltHawk'));
  }
  public function history():void
  {
@@ -110,6 +132,7 @@ final class GaugeController
  }
  public function settings():void
  {
+  if(Request::input('source')==='tolthawk')$this->saveToltHawk();
   Csrf::verify();if(!Auth::isSystemAdmin())throw new HttpException(403,'Provider settings require Site Administrator access.');$key=trim((string)Request::input('api_key'));if($key!==''&&!preg_match('/^[A-Za-z0-9_-]{20,100}$/',$key))throw new HttpException(422,'Enter a valid api.data.gov key.');if($key!=='')Settings::set('river_gauges.api_key',SecretBox::encrypt($key,'usgs-api-key'),(int)Auth::user()['id']);if(Request::input('clear_key')==='1')Settings::set('river_gauges.api_key','',(int)Auth::user()['id']);
   $enabled=Request::input('enabled')==='1';if(\App\Core\SingleAgencyMode::enabled()){Scheduler::syncSingleAgencyMonitoring('river_gauge_poll',$enabled,\App\Core\SingleAgencyMode::organizationId(),Request::input('pseudo')==='1');}else Database::connection()->prepare("UPDATE scheduled_jobs SET is_enabled=?,allow_pseudo_cron=?,next_run_at=IF(?,NOW(),NULL),updated_at=NOW() WHERE job_key='river_gauge_poll'")->execute([(int)$enabled,(int)(Request::input('pseudo')==='1'),(int)$enabled]);Audit::log('river_gauge.settings','settings',null,['polling'=>$enabled]);Session::flash('success','USGS settings saved.');Url::redirect('admin/river-gauges');
  }
