@@ -90,7 +90,8 @@ final class InventoryController
             throw new HttpException(422, 'Enter a GPIMS API URL and token.');
         }
         try {
-            Connection::save($agency, trim($base), trim($token), Request::input('automatic_sync') === '1');
+            Connection::save($agency, trim($base), trim($token), Request::input('automatic_sync') === '1',
+                Request::input('allow_pseudo_cron') === '1');
             Audit::log('gpims.connection_saved', 'organization', $agency);
             Session::flash('success', 'GPIMS settings saved.');
         } catch (ApiException $error) {

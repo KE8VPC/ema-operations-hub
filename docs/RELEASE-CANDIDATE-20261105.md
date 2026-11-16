@@ -2,6 +2,11 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 16 module acceptance on the ke8vpc.net installation
+
+- Build 2026111609 rendered the Weather overview, CoCoRaHS, Wind, Radar, Weather snapshots, River gauges, HazMat and local EPA lookup, Document Library and its four sections, Utility Power Outages and snapshots, Maps and Imports, Damage Assessments, EOC and Reports. This was signed-in administrator page acceptance. Module administration showed zero pending migrations and zero recorded module failures. Active911, NERIS, Pager Audio and agency API sharing preparation were disabled on this installation.
+- Hosted job history showed successful CoCoRaHS, NWS alerts and wind, USGS, utility outages and OHGO runs. GPIMS had an enabled sync job with visitor triggering off and no recorded run. Its hosted manual action returned HTTP 422 because the registered job was absent from a separate list of manually runnable jobs. The follow-up uses the same registered job list for the action and its button and adds opt-in visitor triggering in GPIMS settings. Automatic GPIMS execution still needs hosting cron or an administrator's visitor-triggering choice.
+
 ## November 16 Preview and recovery follow-up
 
 - DreamHost cron installed signed Preview build `2026111505` on the ke8vpc.net installation at `/opshub`. The run verified the database and site-file backups, applied zero migrations, and checked the HTTPS sign-in page. The operator subsequently confirmed the passkey help update on build `2026111602`. Stable remains unpublished.

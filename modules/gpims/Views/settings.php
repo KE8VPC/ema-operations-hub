@@ -13,6 +13,11 @@
             <input id="gpims-automatic" type="checkbox" name="automatic_sync" value="1" class="form-check-input" <?=!empty($connection['automatic_sync']) ? 'checked' : ''?>>
             <label for="gpims-automatic" class="form-check-label">Sync every 10 minutes using scheduled tasks</label>
         </div>
+        <div class="form-check mb-3">
+            <input id="gpims-visitor" type="checkbox" name="allow_pseudo_cron" value="1" class="form-check-input" <?=!empty($connection['allow_pseudo_cron']) ? 'checked' : ''?>>
+            <label for="gpims-visitor" class="form-check-label">Allow visitor-triggered inventory sync</label>
+            <div class="form-text">For sites without hosting cron. Requires automatic GPIMS sync and visitor triggering in Scheduled Jobs.</div>
+        </div>
         <button class="btn btn-primary" type="submit">Save connection</button>
     </div>
 </form>

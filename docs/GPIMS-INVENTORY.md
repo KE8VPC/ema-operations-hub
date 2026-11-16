@@ -4,7 +4,7 @@ GPIMS remains the inventory source for the configured OPSHUB agency. The `gpims-
 
 On an isolated installation, apply the connector migration through Module Management, enable the connector, then enable GPIMS. Open **Settings & Administration** and look for **GPIMS inventory**. Enter the public HTTPS GPIMS v1 API URL and a token scoped to `read`. Save and select **Refresh inventory**. The token is encrypted using the installation key and never appears in the inventory or the connection form.
 
-Automatic sync starts disabled. Its setting enables the ten-minute scheduled job. This job uses the server's existing cron configuration. It does not run as part of a visitor's request. The inventory page reads the last completed refresh locally. Failed refreshes retain the saved inventory and display its last refresh time.
+Automatic sync starts disabled. Its setting enables the ten-minute scheduled job. Hosting cron can run the [unified scheduled-job dispatcher](UNIFIED-SCHEDULED-JOBS.md). Sites without hosting cron can opt into visitor-triggered GPIMS sync when visitor triggering is enabled in Scheduled Jobs. An administrator can also use **Scheduled jobs → GPIMS inventory sync → Run now** to run the enabled job and see its result. The inventory page reads the last completed refresh locally. Failed refreshes retain the saved inventory and display its last refresh time.
 
 On the inventory page, combine text search with **Item type** and **Status** filters. The options come from the saved inventory, and the filters remain applied as you page through results. GPIMS v1.5 fixed items appear as **Fixed inventory** with their saved quantity and location.
 

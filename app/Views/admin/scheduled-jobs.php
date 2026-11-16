@@ -26,10 +26,12 @@
             <td><?=View::e($jobEnabled?($job['next_run_at']?:'Due now'):'Not scheduled (paused)')?></td>
             <td><?php if($pauseReason):?><span class="badge text-bg-secondary"><?=$job['job_key']==='application_update_check'?'Paused - release-server checks off':'Paused - module disabled or unavailable'?></span><div class="small text-secondary mt-1"><?=$job['job_key']==='application_update_check'?'Enable release-server mode before scheduling release checks.':'No scheduled checks will run until the module is enabled and available.'?></div><?php if($job['last_result']):?><details class="small mt-2"><summary>Previous run result</summary><div><?=View::e($job['last_result'])?></div></details><?php endif;?><?php else:?><?=View::e($job['last_result']?:'No runs recorded')?><?php endif;?></td>
             <td>
+                <?php if($settingsPath!==null): ?>
                 <form method="post" action="<?=Url::to('admin/scheduled-jobs/run')?>">
                     <?=Csrf::field()?><input type="hidden" name="job_key" value="<?=View::e($job['job_key'])?>">
                     <button class="btn btn-sm btn-outline-primary" <?=$jobEnabled?'':'disabled aria-disabled="true"'?>>Run now</button>
                 </form>
+                <?php endif; ?>
                 <?php if($directSettings&&$pauseReason===null): ?>
                     <form method="post" action="<?=Url::to('admin/scheduled-jobs/job')?>" class="border rounded p-2 mt-2" onsubmit="return confirm('Save GIS scheduled-job settings?');">
                         <?=Csrf::field()?><input type="hidden" name="job_key" value="gis_snapshot_step">

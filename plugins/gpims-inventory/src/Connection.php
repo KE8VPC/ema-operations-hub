@@ -25,8 +25,9 @@ final class Connection
     {
         SingleAgencyMode::requireOrganization($agency);
         $q = Database::connection()->prepare(
-            'SELECT base_url, snapshot_json, last_synced_at, last_error, automatic_sync, pending_identity
-             FROM gpims_inventory_connections WHERE organization_id=?'
+            "SELECT base_url, snapshot_json, last_synced_at, last_error, automatic_sync, pending_identity,
+                    (SELECT allow_pseudo_cron FROM scheduled_jobs WHERE job_key='gpims_inventory_sync') AS allow_pseudo_cron
+             FROM gpims_inventory_connections WHERE organization_id=?"
         );
         $q->execute([$agency]);
         $row = $q->fetch() ?: [];
@@ -39,11 +40,11 @@ final class Connection
         return $row;
     }
 
-    public static function save(int $agency, string $base, string $token, bool $automatic): void
+    public static function save(int $agency, string $base, string $token, bool $automatic, bool $visitor = false): void
     {
         SingleAgencyMode::requireOrganization($agency);
         $base = Client::baseUrl($base);
-        self::locked($agency, static function () use ($agency, $base, $token, $automatic): void {
+        self::locked($agency, static function () use ($agency, $base, $token, $automatic, $visitor): void {
             $pdo = Database::connection();
             $old = self::load($agency);
             if ($token === '' && (!$old || $old['base_url'] !== $base)) {
@@ -65,9 +66,9 @@ final class Connection
                     $pdo->prepare('INSERT INTO gpims_inventory_connections(organization_id,base_url,encrypted_token,automatic_sync) VALUES(?,?,?,?)')
                         ->execute([$agency, $base, $encrypted, (int)$automatic]);
                 }
-                $pdo->prepare('UPDATE scheduled_jobs SET is_enabled=?, allow_pseudo_cron=0,
+                $pdo->prepare('UPDATE scheduled_jobs SET is_enabled=?, allow_pseudo_cron=?,
                     next_run_at=IF(?=1,COALESCE(next_run_at,NOW()),NULL),updated_at=NOW() WHERE job_key=?')
-                    ->execute([(int)$automatic, (int)$automatic, self::JOB]);
+                    ->execute([(int)$automatic, (int)($automatic && $visitor), (int)$automatic, self::JOB]);
                 $pdo->commit();
             } catch (\Throwable $error) {
                 $pdo->rollBack();
