@@ -58,7 +58,7 @@ final class CoCoRaHSImporter
   $old=libxml_use_internal_errors(true);
   try{$xml=simplexml_load_string($body,\SimpleXMLElement::class,LIBXML_NONET);if($xml===false||$xml->getName()!=='Cocorahs'||!isset($xml->DailyPrecipReports))throw new \RuntimeException('CoCoRaHS returned an unexpected XML report.');
    $rows=[];foreach($xml->DailyPrecipReports->DailyPrecipReport as $report){
-    if(count($rows)>=10000)throw new \RuntimeException('CoCoRaHS returned too many observations for this preview.');
+    if(count($rows)>=10000)throw new \RuntimeException('CoCoRaHS returned too many observations for one import.');
     $p=[];foreach($report->children() as $key=>$value){$text=trim((string)$value);if(strlen($text)>10000)throw new \RuntimeException('CoCoRaHS report field exceeded limits.');$p[$key]=$text;}
     $station=$p['StationNumber']??'';if(!preg_match('/^[A-Z0-9-]{1,40}$/',$station)||!str_starts_with($station,$state.'-'.$county.'-'))throw new \RuntimeException('CoCoRaHS returned a station outside the configured region.');
     $time=\DateTimeImmutable::createFromFormat('!Y-m-d h:i A',($p['ObservationDate']??'').' '.($p['ObservationTime']??''),new \DateTimeZone('UTC'));
@@ -86,7 +86,7 @@ final class CoCoRaHSImporter
  {
   $url=self::sourceUrl($state,$county,new \DateTimeImmutable('today'));
   $body='';$ch=curl_init($url);if($ch===false)throw new \RuntimeException('Unable to start the CoCoRaHS request.');
-  curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>min(3,$timeout),CURLOPT_TIMEOUT=>$timeout,CURLOPT_HTTPHEADER=>['Accept: application/xml','User-Agent: OPSHUB-CoCoRaHS-Preview/1.0'],CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$body):int{if(strlen($body)+strlen($chunk)>4*1024*1024)return 0;$body.=$chunk;return strlen($chunk);}]);
+  curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>min(3,$timeout),CURLOPT_TIMEOUT=>$timeout,CURLOPT_HTTPHEADER=>['Accept: application/xml','User-Agent: OPSHUB-CoCoRaHS/1.0'],CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$body):int{if(strlen($body)+strlen($chunk)>4*1024*1024)return 0;$body.=$chunk;return strlen($chunk);}]);
   if(curl_exec($ch)===false)throw new \RuntimeException('CoCoRaHS request failed or exceeded the 4 MiB limit.');
   if((int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE)!==200)throw new \RuntimeException('CoCoRaHS returned HTTP '.(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE).'.');
   return self::parse($body,$state,$county);

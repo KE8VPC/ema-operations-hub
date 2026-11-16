@@ -1,4 +1,4 @@
-# GPIMS inventory preview
+# GPIMS inventory
 
 GPIMS remains the inventory source for the configured OPSHUB agency. The `gpims-inventory` plugin manages the server-to-server connection and synchronization. The optional GPIMS module has a **GPIMS** link in the main menu.
 
@@ -25,7 +25,7 @@ On the inventory page, combine text search with **Item type** and **Status** fil
 
 The forms submit the reviewed stock revision to GPIMS with each movement. If the revision changed, reopen the item and review the current state. A changed installation, integration, restore generation or backward cursor requires an administrator to verify the connection and refresh inventory. Uncertain requests from a different connection identity stay in local history for review. Checkout names are fetched for the checkout form. The inventory cache and completed action history do not store holder names or request bodies.
 
-The preview follows v1.4 sync behavior as implemented by GPIMS 6d and accepts the additive fixed item type from v1.5. The first sync, nightly reconcile, manual refresh, and expired item cursor rebuild the cache. Normal scheduled runs pick up changes from both feeds. The complete cache and cursor position are published together. Limits are 5,000 items, 4 MiB of cached data, 80 requests, and about 45 seconds per run. Tune these limits only after measuring provider behavior on a representative inventory.
+The connector follows v1.4 sync behavior as implemented by GPIMS 6d and accepts the additive fixed item type from v1.5. The first sync, nightly reconcile, manual refresh, and expired item cursor rebuild the cache. Normal scheduled runs pick up changes from both feeds. The complete cache and cursor position are published together. Limits are 5,000 items, 4 MiB of cached data, 80 requests, and about 45 seconds per run.
 
 The active API manages stock movements and asset checkout/return. Item creation, catalog editing, people administration and independent inventory settings remain in GPIMS. A signed release containing the actions migration requires administrator review and will not apply through code-only automatic updates.
 
@@ -34,5 +34,7 @@ Local verification used MySQL 8.4.13 on a disposable installation. The all-modul
 The OPSHUB request payloads also passed 37 checks against a separate disposable GPIMS 6e database and the actual GPIMS API running on localhost. The checks covered all movement types, read-only scope enforcement, checkout-holder redaction, stale-stock rejections, one transaction per idempotency key and preservation of the incident reference on undo.
 
 On November 16, 2026, hosted verification on the ke8vpc.net installation (build 2026111609) confirmed the direct GPIMS menu link, successful HTTPS access checks for read, write and checkout scopes, the stock use, restock, physical count, asset checkout and return forms, and the activity page. Live inventory transactions still need operational acceptance.
+
+On build 2026111611, the hosted **Scheduled jobs → GPIMS inventory sync → Run now** action completed successfully for 116 items and wrote a successful job record. The 1.0.0 release covers these verified flows and the transaction behavior tested on disposable GPIMS inventory.
 
 In a separate browser run with disposable OPSHUB and GPIMS databases, the OPSHUB forms submitted stock use, undo, checkout and return to the GPIMS 6e API over localhost. Both databases recorded exactly four confirmed transactions after a duplicate form submission, undo restored the initial quantity and incident reference, and the return restored the asset to available. The fixture used a loopback-only transport in place of the production HTTPS client.

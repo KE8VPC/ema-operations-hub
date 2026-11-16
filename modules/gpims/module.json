@@ -1,7 +1,8 @@
 {
   "id": "gpims",
   "name": "GPIMS",
-  "version": "0.1.0-preview",
+  "version": "1.0.0",
+  "description": "Search saved GPIMS inventory, record stock movements, and manage checkout and returns with GPIMS activity history.",
   "type": "module",
   "minimum_core_version": "1.3.57",
   "namespace": "Modules\\Gpims\\",

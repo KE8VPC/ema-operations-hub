@@ -108,7 +108,7 @@ final class Connection
                 $result = InventorySync::read($get, $meta, $previous, $full);
                 $snapshot = json_encode($result, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
                 if (strlen($snapshot) > 4194304) {
-                    throw new ApiException('The GPIMS inventory exceeds the preview cache size.');
+                    throw new ApiException('The GPIMS inventory exceeds the 4 MiB cache limit.');
                 }
                 // One row publishes the inventory, cursors, connection identity and timestamp together.
                 $q = $pdo->prepare('UPDATE gpims_inventory_connections SET identity_json=?,snapshot_json=?,

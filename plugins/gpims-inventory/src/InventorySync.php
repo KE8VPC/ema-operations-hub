@@ -52,7 +52,7 @@ final class InventorySync
             foreach (self::rows($get, 'items', 'after_id', 'id', 0) as $id => $row) {
                 $items[$id] = self::item($row);
                 if (count($items) > self::MAX_ITEMS) {
-                    throw new ApiException('The GPIMS inventory exceeds the preview limit of 5,000 items.');
+                    throw new ApiException('The GPIMS inventory exceeds the limit of 5,000 items.');
                 }
             }
         }
@@ -94,7 +94,7 @@ final class InventorySync
         }
         self::assertContinuation($end, self::metadata($get));
         if (count($items) > self::MAX_ITEMS) {
-            throw new ApiException('The GPIMS inventory exceeds the preview limit of 5,000 items.');
+            throw new ApiException('The GPIMS inventory exceeds the limit of 5,000 items.');
         }
         return ['items'=>$items, 'tx'=>$end['tx'], 'change'=>$end['change'], 'full'=>$full];
     }

@@ -16,7 +16,7 @@
             $settingsPath=\App\Core\Scheduler::settingsPath($job['job_key']);
             $directSettings=$job['job_key']==='gis_snapshot_step';
         ?><tr>
-            <td><strong><?=View::e($job['display_name'])?></strong>
+            <td><strong><?=View::e($job['job_key']==='cocorahs_daily_poll'?'CoCoRaHS daily observations':$job['display_name'])?></strong>
                 <span class="badge text-bg-<?=$jobEnabled?'success':'secondary'?>"><?=$jobEnabled?'Enabled':'Paused'?></span>
                 <br><code><?=View::e($job['job_key'])?></code><?php if($pauseReason):?><div class="small text-secondary"><?=View::e($pauseReason)?></div><?php endif;?>
                 <div class="small text-secondary">Visitor triggering: <?=$job['allow_pseudo_cron']?'Allowed':'Off'?></div>

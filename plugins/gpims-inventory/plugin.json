@@ -1,7 +1,8 @@
 {
   "id": "gpims-inventory",
   "name": "GPIMS Inventory Connector",
-  "version": "0.1.0-preview",
+  "version": "1.0.0",
+  "description": "Connects to GPIMS for inventory synchronization and permission-checked stock movements.",
   "type": "plugin",
   "minimum_core_version": "1.3.57",
   "namespace": "Plugins\\GpimsInventory\\",

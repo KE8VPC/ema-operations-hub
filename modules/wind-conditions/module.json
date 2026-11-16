@@ -1,5 +1,5 @@
 {
- "id":"wind-conditions","name":"Weather - Wind and conditions","version":"0.1.0-preview",
+ "id":"wind-conditions","name":"Weather - Wind and conditions","version":"1.0.0",
  "type":"module","component_of":"weather","dependencies":["weather"],"minimum_core_version":"1.3.55",
  "namespace":"Modules\\WindConditions\\",
  "description":"Selected NWS station observations, downwind station maps, separate forecasts and fixed Weather snapshots. No chemical dispersion calculations.",
