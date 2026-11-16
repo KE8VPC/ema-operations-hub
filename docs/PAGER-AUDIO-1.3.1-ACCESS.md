@@ -1,5 +1,9 @@
 # Pager Audio 1.3.1-beta — accepted agency isolation
 
+## Standalone follow-up
+
+In current single-agency installations, the queue and playback use the configured agency. Local staff can access the agency's audio through their installation account, including accounts without legacy membership rows. System administrators can also review unassigned recordings without an incident link. Audio owned by a legacy foreign agency stays out of the queue, direct playback and incident attachments. This update leaves saved recordings and incident links in storage.
+
 ## Confirmed source paths
 
 The prior list used AgencyScope::organizationIds with a legacy primary-organization fallback. Direct playback and record management also admitted incident-sharing access. Incident-linked recording lists returned all recordings on an accessible incident. These violate the requested active-member-agency restriction.

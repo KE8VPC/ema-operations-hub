@@ -15,6 +15,7 @@ use App\Core\OperationalNotifications;
 use App\Core\Request;
 use App\Core\Scheduler;
 use App\Core\Session;
+use App\Core\SingleAgencyMode;
 use App\Core\Url;
 use App\Core\View;
 use Plugins\PagerAudio\PagerRetention;
@@ -364,7 +365,9 @@ final class PagerAudioController
         $incident = $stmt->fetch();
         if (!$incident || $incident['is_restricted'] && !AgencyScope::canViewRestricted((int) $incident['organization_id'])) throw new HttpException(404, 'Incident not found.');
         [$scope,$args] = AudioAccess::sql();
-        $stmt = Database::connection()->prepare('SELECT CASE WHEN ('.$scope.') THEN 1 ELSE 0 END audio_owned,p.id,p.file_name,p.agency_key,p.source_paged_at,p.source_timezone,p.paged_at,p.detected_at,p.status,p.decision_reason,p.resolved_at,p.created_at,o.name organization_name,r.display_name rule_name FROM pager_audio_files p LEFT JOIN organizations o ON o.id=p.organization_id LEFT JOIN pager_mp3_rules r ON r.id=p.pager_rule_id WHERE p.incident_id=:incident_id ORDER BY COALESCE(p.paged_at,p.detected_at) ASC,p.id ASC');
+        $ownership = SingleAgencyMode::enabled() ? '1' : 'CASE WHEN ('.$scope.') THEN 1 ELSE 0 END';
+        $boundary = SingleAgencyMode::enabled() ? ' AND ('.$scope.')' : '';
+        $stmt = Database::connection()->prepare('SELECT '.$ownership.' AS audio_owned,p.id,p.file_name,p.agency_key,p.source_paged_at,p.source_timezone,p.paged_at,p.detected_at,p.status,p.decision_reason,p.resolved_at,p.created_at,o.name organization_name,r.display_name rule_name FROM pager_audio_files p LEFT JOIN organizations o ON o.id=p.organization_id LEFT JOIN pager_mp3_rules r ON r.id=p.pager_rule_id WHERE p.incident_id=:incident_id'.$boundary.' ORDER BY COALESCE(p.paged_at,p.detected_at) ASC,p.id ASC');
         $stmt->execute([':incident_id'=>$incidentId]+$args);
         $recordings = $stmt->fetchAll();
         if (!Auth::isSystemAdmin()) foreach ($recordings as &$recording) $recording['decision_reason']=null;
