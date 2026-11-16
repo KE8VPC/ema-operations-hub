@@ -503,6 +503,31 @@
     "organization_id",
     "station_id"
   ],
+  "river_gauge_stations": [
+    "id",
+    "organization_id",
+    "name",
+    "usgs_id",
+    "latitude",
+    "longitude",
+    "reference_description",
+    "is_enabled",
+    "created_at"
+  ],
+  "river_gauge_alert_rules": [
+    "id",
+    "station_id",
+    "name",
+    "severity",
+    "direction",
+    "parameter_code",
+    "series_id",
+    "unit",
+    "threshold_value",
+    "stale_minutes",
+    "is_enabled",
+    "updated_at"
+  ],
   "participating_agencies": [
     "id",
     "owner_organization_id",

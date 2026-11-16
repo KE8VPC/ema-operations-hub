@@ -16,6 +16,8 @@ Use a fresh installation with one setup administrator, one setup agency, no oper
 
 Accounts cannot be added retrospectively to an older configuration-only file. Re-export from the retained original site with Include users checked. Do not clear the current test site merely to try this update; preserve it and use a separate fresh test installation for acceptance. Restoration into an already configured/populated site remains blocked.
 
+New configuration backups include river gauge stations and alert thresholds. To bring gauges over after restoring an older backup, open **Settings & Administration → River gauge alert levels → Transfer river gauge settings** on both installations. Download from the source and import on the destination. The transfer adds missing gauges and their thresholds. It skips existing USGS IDs and local gauges with a matching name and measurement reference. It does not copy reading history, snapshots, credentials, notification recipients, or automatic incident actions. A gauge-only import assigns destination IDs. Recheck any dashboard tiles that select specific gauges.
+
 Account exports use payload version 2 so an older restore tool rejects rather than silently ignores the account section. Existing configuration-only version 1 exports remain readable by this update. The UI explicitly states when accounts are absent. Polling, scanning and outbound delivery remain off after restore.
 
 ## Verification

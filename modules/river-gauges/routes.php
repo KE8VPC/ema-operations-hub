@@ -1,6 +1,10 @@
 <?php
 use Modules\RiverGauges\Controllers\GaugeController;
+use Modules\RiverGauges\Controllers\SettingsTransferController;
 return [
+ ['GET','/admin/river-gauges/transfer',SettingsTransferController::class,'index','river_gauges.manage'],
+ ['POST','/admin/river-gauges/transfer/download',SettingsTransferController::class,'download','river_gauges.manage'],
+ ['POST','/admin/river-gauges/transfer/import',SettingsTransferController::class,'import','river_gauges.manage'],
  ['POST','/river-gauges/snapshot/delete',\Modules\RiverGauges\Controllers\SnapshotController::class,'delete','river_gauges.manage'],
  ['POST','/river-gauges/snapshot/save',\Modules\RiverGauges\Controllers\SnapshotController::class,'save','river_gauges.manage'],
  ['GET','/river-gauges/snapshot',\Modules\RiverGauges\Controllers\SnapshotController::class,'view','river_gauges.view'],
