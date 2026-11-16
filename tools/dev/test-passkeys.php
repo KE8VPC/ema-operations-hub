@@ -53,6 +53,15 @@ checkPasskey(count(Passkeys::listing(1))===1,'Expired/replayed registration wrot
 
 Session::forget('user_id');Session::forget('passkey_verified');Auth::refresh();
 $login = Passkeys::authenticationOptions();
+$unregistered = new SyntheticPasskey();
+try {
+    Passkeys::authenticate($unregistered->get($login,$userHandle));
+    throw new RuntimeException('A key known only to the browser was accepted.');
+} catch (HttpException $error) {
+    checkPasskey($error->status===403 && str_contains($error->getMessage(),'Account Security') && Auth::realUser()===null,
+        'A browser-only key should offer account recovery guidance without granting access.');
+}
+$login = Passkeys::authenticationOptions();
 rejectPasskey(fn()=>Passkeys::authenticate($first->get($login,random_bytes(32))),'Foreign user handle',403);
 $login = Passkeys::authenticationOptions(); Passkeys::authenticate($first->get($login,$userHandle,1));
 checkPasskey((int)Auth::realUser()['id']===1 && SessionRegistry::valid(1) && Passkeys::verifiedFor(Auth::realUser()),'Passwordless authentication did not create registered authority');
@@ -96,7 +105,8 @@ rejectPasskey(fn()=>Auth::attempt('fixture-1@example.invalid',PASSKEY_FIXTURE_PA
 checkPasskey(Session::get('user_id')===null,'Schema-read failure retained login authority');
 rejectPasskey(fn()=>Passkeys::revokeAll(1),'Unknown credential schema permitted recovery reset',503);
 foreach(['passkey_users','passkey_credentials','passkey_attempts'] as $table){
-    checkPasskey(in_array($table,(new ReflectionClass(\App\Core\BackupVault::class))->getConstant('PRIVATE_TABLES'),true)&&in_array($table,(new ReflectionClass(\App\Core\ConfigurationBackup::class))->getConstant('OPERATIONAL'),true),'Private credential table permitted in portable exports: '.$table);
+    checkPasskey(in_array($table,(new ReflectionClass(\App\Core\BackupVault::class))->getConstant('PRIVATE_TABLES'),true)
+        &&!array_key_exists($table,\App\Core\ConfigurationBackup::schema()),'Private credential table permitted in portable exports: '.$table);
 }
 $pdo->failSchema=false;$pdo->exec('CREATE TABLE app_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT)');
 $export=\App\Core\ConfigurationBackup::export($pdo,1,false);

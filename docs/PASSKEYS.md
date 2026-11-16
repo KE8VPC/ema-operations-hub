@@ -31,6 +31,8 @@ Passkeys are scoped to a hostname, not an application folder. Untrusted applicat
 
 The new credential, handle and attempt tables are excluded from portable configuration and agency-scoped data exports. They are retained in encrypted full-site backups for recovery on the original hostname. Optional agency sharing does not exchange passkeys or member login credentials.
 
+After a fresh installation or configuration restore, a browser can still offer a passkey saved for the same hostname. Check **Account Security → Passkeys and security keys** after using another configured sign-in method. If the key is absent, register a new one on the current installation and verify it before removing any older browser entry.
+
 ## Verification and operating limits
 
 Challenges are session-bound, single-use at verification and expire after three minutes. Assertions require exact origin, RP hash, account handle, signature, user presence and user verification. Account eligibility, registration state, pending-login binding and secure session registration are checked before granting authority. Revoked keys cannot authenticate. Known keys cannot silently become password-only accounts when part of the passkey schema is unavailable.

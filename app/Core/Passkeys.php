@@ -206,7 +206,9 @@ final class Passkeys
         $handle = PasskeyProtocol::decode($credential['response']['userHandle'] ?? null, 64);
         $pdo = Database::connection();
         $query = $pdo->prepare('SELECT user_id FROM passkey_credentials WHERE credential_id=? AND revoked_at_utc IS NULL'); $query->execute([$credentialId]); $userId = (int)$query->fetchColumn();
-        if (!$userId || (!empty($state['user_id']) && (int)$state['user_id'] !== $userId)) throw new HttpException(403, 'The passkey was not accepted for this account.');
+        if (!$userId || (!empty($state['user_id']) && (int)$state['user_id'] !== $userId)) {
+            throw new HttpException(403, 'Choose a passkey registered for this account on this installation. If you can sign in another way, review your passkeys in Account Security.');
+        }
         $pdo->beginTransaction(); $sessionChanged = false;
         try {
             // Match administrator recovery's lock order: user, then credential.
