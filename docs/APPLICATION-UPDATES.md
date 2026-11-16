@@ -54,6 +54,19 @@ For a static release server, place stable.json at the configured HTTPS address a
 3. Attach the signed feed to the `preview` or `stable` channel release as `latest.json`. Keep each earlier exact-base hop as `from-BASE_BUILD.json` on that channel release. An installation starting below the base of the latest package requests its own next hop. Retain the referenced immutable ZIPs and refresh the signed feed assets before their expiry, including the earlier hops still needed by installations. Publish each channel feed after its ZIPs are available.
 4. GitHub assets may redirect once to GitHub’s release asset host. Both connections use HTTPS and a pinned public DNS answer. OPSHUB checks the feed signature, package digest, embedded manifest signature and local file baseline.
 
+### Publishing from the workstation
+
+Build the ZIP and signed feed with `tools/dev/publish-application-release.php`. Use the exact package URL `https://github.com/KE8VPC/opshub-releases/releases/download/build-BUILD/release.zip`. Then use the GitHub publisher on the resulting output directory:
+
+```powershell
+python tools/dev/publish-github-release.py outputs/release-BUILD --channel preview
+python tools/dev/publish-github-release.py outputs/release-BUILD --channel preview --apply
+```
+
+The first command is read-only. The second uploads verified release artifacts, preserves the preceding upgrade hop, and verifies the public channel feed. The publisher uses Git Credential Manager or `GH_TOKEN` for release write access. It reads the bundled public verification key. The signing key is only required when building or refreshing signed release files. If the workstation requires a separate trusted CA bundle, pass its path with `--ca-file`.
+
+After validating the release on Preview, repeat with `--channel stable`, first in preview mode and then with `--apply`. Stable promotion verifies that Preview already contains the same signed package, and a populated channel must advance from its published build. For initial Stable enrollment, start installations from the base build of the first promoted package. When an existing channel asset is missing, a build already exists as an unfinished draft, or verification reports an unexpected digest, inspect the release in GitHub before retrying. The publisher can refresh the active feed using the same package and a later signed expiry. Older `from-BASE_BUILD.json` feeds still need to be refreshed separately before their expiry.
+
 ### Optional unattended code-only installation
 
 First verify a signed release on the intended installation using **Check for updates**. To opt into unattended installs, set `updates.automatic_code_updates=true` and set `updates.automatic_owner_id` to an active Site Administrator's numeric account ID in the installation's local `config/app.php`. Configure hosting cron to run:

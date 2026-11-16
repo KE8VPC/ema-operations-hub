@@ -1,0 +1,253 @@
+"""Publish an already signed OPSHUB release from the trusted workstation."""
+import argparse
+import hashlib
+import json
+import os
+import pathlib
+import ssl
+import subprocess
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+REPO = 'KE8VPC/opshub-releases'
+API = 'https://api.github.com/repos/' + REPO
+ASSETS = 'https://github.com/' + REPO + '/releases/download/'
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+VERIFY_PHP = r"""
+require 'app/Updates/Trust.php';
+require 'app/Updates/Package.php';
+$defaults = require 'config/defaults.php';
+$key = base64_decode($defaults['updates']['public_key'], true);
+$raw = file_get_contents($argv[1]);
+if (strlen($raw)>1048576) throw new RuntimeException('Feed is too large.');
+if (isset($argv[2])) {
+    $offer = App\Updates\Trust::feed($raw,$key,0,time());
+    App\Updates\Package::inspect($argv[2],$key,$offer);
+} else {
+    $envelope = App\Updates\Trust::json($raw);
+    $offer = App\Updates\Trust::signed(base64_decode($envelope['payload'],true),base64_decode($envelope['signature'],true),$key);
+    App\Updates\Trust::offer($offer,0,min(time(),$offer['expires']));
+}
+echo json_encode($offer,JSON_THROW_ON_ERROR);
+"""
+
+
+def verify_feed(path, archive=None):
+    extensions = ['-d', 'extension=zip', '-d', 'extension=sodium'] if os.name == 'nt' else []
+    args = ['php', *extensions, '-r', VERIFY_PHP, str(path)]
+    if archive is not None:
+        args.append(str(archive))
+    result = subprocess.check_output(args, cwd=ROOT)
+    return json.loads(result)
+
+
+def credential():
+    token = os.environ.get('GH_TOKEN')
+    if token:
+        return token
+    try:
+        result = subprocess.run(
+            ['git', 'credential', 'fill'], input='protocol=https\nhost=github.com\n\n',
+            env={**os.environ, 'GIT_TERMINAL_PROMPT': '0', 'GCM_INTERACTIVE': 'Never'},
+            text=True, capture_output=True, check=True,
+        )
+        fields = dict(line.split('=', 1) for line in result.stdout.splitlines() if '=' in line)
+        return fields['password']
+    except (subprocess.CalledProcessError, KeyError):
+        raise RuntimeError('Sign in to Git Credential Manager or provide a release publishing token in GH_TOKEN.') from None
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        return None
+
+
+class PublicAssetRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        target = urllib.parse.urlsplit(new_url)
+        if (request.host != 'github.com' or code != 302 or
+                target.scheme != 'https' or target.netloc != 'release-assets.githubusercontent.com'):
+            return None
+        return super().redirect_request(request, response, code, message, headers, new_url)
+
+
+class GitHub:
+    def __init__(self, token, ca_file):
+        self.tls = ssl.create_default_context(cafile=ca_file)
+        self.api = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=self.tls))
+        self.public = urllib.request.build_opener(PublicAssetRedirect(), urllib.request.HTTPSHandler(context=self.tls))
+        self.headers = {'User-Agent': 'OPSHUB-Release-Publisher', 'Accept': 'application/vnd.github+json',
+                        'Authorization': 'Bearer ' + token}
+
+    def request(self, path, body=None, method='GET', content_type='application/json', missing=False):
+        url = API + path if path.startswith('/') or not path else path
+        if url != API and not url.startswith((API + '/', 'https://uploads.github.com/repos/' + REPO + '/releases/')):
+            raise RuntimeError('Unexpected GitHub publishing endpoint.')
+        if isinstance(body, dict):
+            body = json.dumps(body).encode()
+        req = urllib.request.Request(url, data=body, method=method,
+                                     headers={**self.headers, 'Content-Type': content_type})
+        try:
+            with self.api.open(req, timeout=60) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if missing and error.code == 404:
+                return None
+            raise RuntimeError(f'GitHub {method} failed (HTTP {error.code}).') from None
+
+    def release(self, tag):
+        return self.request('/releases/tags/' + tag, missing=True)
+
+    def assets(self, release):
+        # GitHub may paginate a long-lived channel containing many older upgrade hops.
+        result = {}
+        for page in range(1, 11):
+            assets = self.request(f"/releases/{release['id']}/assets?per_page=100&page={page}")
+            result.update((asset['name'], asset) for asset in assets)
+            if len(assets) < 100:
+                return result
+        raise RuntimeError('The channel contains too many assets.')
+
+    def public_asset(self, tag, name):
+        # Public reads carry no GitHub credentials across the asset redirect.
+        with self.public.open(ASSETS + f'{tag}/{name}', timeout=30) as response:
+            data = response.read(1048577)
+        if len(data) > 1048576:
+            raise RuntimeError('Remote feed is too large.')
+        return data
+
+    def create(self, tag, name, notes, draft, prerelease):
+        return self.request('/releases', {'tag_name': tag, 'name': name, 'body': notes,
+                                         'draft': draft, 'prerelease': prerelease, 'make_latest': 'false'}, 'POST')
+
+    def upload(self, release, name, data, content_type):
+        url = release['upload_url'].split('{', 1)[0] + '?name=' + name
+        asset = self.request(url, data, 'POST', content_type)
+        require_digest(asset, hashlib.sha256(data).hexdigest())
+        return asset
+
+    def publish(self, release):
+        return self.request(f"/releases/{release['id']}", {'draft': False, 'make_latest': 'false'}, 'PATCH')
+
+    def rename(self, asset, name):
+        return self.request(f"/releases/assets/{asset['id']}", {'name': name}, 'PATCH')
+
+
+def require_digest(asset, expected):
+    if not asset or asset.get('state') != 'uploaded' or asset.get('digest') != 'sha256:' + expected:
+        raise RuntimeError('A GitHub release asset is missing or has an unexpected digest.')
+
+
+def read_offer(github, channel, name, asset):
+    raw = github.public_asset(channel, name)
+    require_digest(asset, hashlib.sha256(raw).hexdigest())
+    with tempfile.TemporaryDirectory(prefix='opshub-feed-') as tmp:
+        path = pathlib.Path(tmp) / name
+        path.write_bytes(raw)
+        return verify_feed(path)
+
+
+def same_package(first, second):
+    return all(first[field] == second[field] for field in
+               ('base_build', 'build', 'version', 'sequence', 'manifest_sha256', 'package_sha256', 'package_url'))
+
+
+def publication(github, channel, feed_file, archive, apply):
+    offer = verify_feed(feed_file, archive)
+    build, base = offer['build'], offer['base_build']
+    tag = 'build-' + str(build)
+    if offer['package_url'] != ASSETS + tag + '/release.zip':
+        raise RuntimeError('The signed package URL must match the exact GitHub build tag.')
+    repository = github.request('')
+    if repository['private'] or repository['full_name'] != REPO:
+        raise RuntimeError('The public distribution repository could not be verified.')
+    release = github.release(tag)
+    if release:
+        if release['draft']:
+            raise RuntimeError('This build already exists as a draft. Inspect it before publishing.')
+        require_digest(github.assets(release).get('release.zip'), offer['package_sha256'])
+    if channel == 'stable':
+        preview = github.release('preview')
+        preview_assets = github.assets(preview) if preview else {}
+        name = f'from-{base}.json' if f'from-{base}.json' in preview_assets else 'latest.json'
+        if not release or name not in preview_assets or not same_package(read_offer(github, 'preview', name, preview_assets[name]), offer):
+            raise RuntimeError('Stable promotion requires the same package to be published on Preview first.')
+    selected = github.release(channel)
+    assets = github.assets(selected) if selected else {}
+    if selected and selected['draft']:
+        raise RuntimeError('This channel already exists as a draft. Inspect it before publishing.')
+    latest = assets.get('latest.json')
+    if selected and not latest:
+        raise RuntimeError('The existing channel has no latest.json. Inspect its assets before publishing.')
+    if latest:
+        current = read_offer(github, channel, 'latest.json', latest)
+        if same_package(current, offer):
+            action = 'refresh' if offer['expires'] > current['expires'] else 'already published'
+        elif current['build'] != base or offer['sequence'] <= current['sequence']:
+            raise RuntimeError('The candidate must start at the current channel build and advance its sequence.')
+        else:
+            action = 'advance'
+    else:
+        action = 'initialize'
+    print(f'{channel.title()}: {action} {base} -> {build} in {REPO}.')
+    if not apply or action == 'already published':
+        return
+    feed_bytes = feed_file.read_bytes()
+    archive_bytes = archive.read_bytes()
+    if hashlib.sha256(archive_bytes).hexdigest() != offer['package_sha256'] or verify_feed(feed_file, archive) != offer or feed_file.read_bytes() != feed_bytes:
+        raise RuntimeError('Local release files changed during review.')
+    if not release:
+        release = github.create(tag, f'OPSHUB build {build}', offer.get('notes', ''), True, True)
+        github.upload(release, 'release.zip', archive_bytes, 'application/zip')
+        github.publish(release)
+    if not selected:
+        selected = github.create(channel, f'OPSHUB {channel.title()} channel', '', True, channel == 'preview')
+        github.upload(selected, 'latest.json', feed_bytes, 'application/json')
+        github.publish(selected)
+    else:
+        suffix = hashlib.sha256(feed_bytes).hexdigest()[:16]
+        pending_name = f'candidate-{build}-{suffix}.json'
+        previous_name = f"from-{current['base_build']}.json" if action == 'advance' else f"previous-{build}-{current['expires']}.json"
+        if previous_name in assets:
+            raise RuntimeError('Release history already uses the prior asset name.')
+        if pending_name in assets:
+            pending = assets[pending_name]
+            require_digest(pending, hashlib.sha256(feed_bytes).hexdigest())
+        else:
+            pending = github.upload(selected, pending_name, feed_bytes, 'application/json')
+        if github.assets(selected).get('latest.json', {}).get('id') != latest['id']:
+            raise RuntimeError('The channel changed while preparing this release.')
+        previous = github.rename(latest, previous_name)
+        try:
+            github.rename(pending, 'latest.json')
+        except RuntimeError:
+            if 'latest.json' not in github.assets(selected):
+                github.rename(previous, 'latest.json')
+            raise
+    published = github.release(channel)
+    require_digest(github.assets(published).get('latest.json'), hashlib.sha256(feed_bytes).hexdigest())
+    if hashlib.sha256(github.public_asset(channel, 'latest.json')).hexdigest() != hashlib.sha256(feed_bytes).hexdigest():
+        raise RuntimeError('The public feed is still serving different bytes. Recheck before retrying publication.')
+    print('Public signed update feed verified.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('release_directory', type=pathlib.Path, help='Folder containing stable.json and release.zip')
+    parser.add_argument('--channel', required=True, choices=('preview', 'stable'))
+    parser.add_argument('--apply', action='store_true', help='Publish after verification. Omit for a read-only preview.')
+    parser.add_argument('--ca-file', help='Trusted CA bundle when Python cannot use the system certificate chain.')
+    args = parser.parse_args()
+    folder = args.release_directory.resolve()
+    publication(GitHub(credential(), args.ca_file), args.channel, folder / 'stable.json', folder / 'release.zip', args.apply)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
+        raise SystemExit(str(error)) from None

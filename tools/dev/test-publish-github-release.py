@@ -1,0 +1,152 @@
+"""Offline release publication checks against an in-memory GitHub fixture."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+spec = importlib.util.spec_from_file_location('publisher', Path(__file__).with_name('publish-github-release.py'))
+publisher = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(publisher)
+
+
+class GithubFixture:
+    def __init__(self):
+        self.releases = {}
+        self.changes = []
+
+    def request(self, path):
+        assert path == ''
+        return {'private': False, 'full_name': publisher.REPO}
+
+    def release(self, tag):
+        return self.releases.get(tag)
+
+    def assets(self, release):
+        return dict(release['assets'])
+
+    def public_asset(self, tag, name):
+        return self.releases[tag]['assets'][name]['data']
+
+    def create(self, tag, name, notes, draft, prerelease):
+        assert tag not in self.releases
+        release = {'tag': tag, 'draft': draft, 'assets': {}}
+        self.releases[tag] = release
+        self.changes.append(('create', tag))
+        return release
+
+    def upload(self, release, name, data, content_type):
+        assert name not in release['assets']
+        asset = {'id': object(), 'release': release, 'name': name, 'data': data, 'state': 'uploaded',
+                 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}
+        release['assets'][name] = asset
+        self.changes.append(('upload', name))
+        return asset
+
+    def publish(self, release):
+        release['draft'] = False
+
+    def rename(self, asset, name):
+        release = asset['release']
+        assert name not in release['assets']
+        del release['assets'][asset['name']]
+        release['assets'][name] = asset
+        asset['name'] = name
+        self.changes.append(('rename', name))
+        return asset
+
+
+class PublicationTests(unittest.TestCase):
+    def setUp(self):
+        self.workspace = tempfile.TemporaryDirectory()
+        self.addCleanup(self.workspace.cleanup)
+        self.feed = Path(self.workspace.name) / 'stable.json'
+        self.zip = Path(self.workspace.name) / 'release.zip'
+        self.github = GithubFixture()
+        verify = patch.object(publisher, 'verify_feed', side_effect=lambda path, archive=None: json.loads(path.read_bytes()))
+        verify.start()
+        self.addCleanup(verify.stop)
+
+    def candidate(self, base, build, expires=600):
+        archive = f'fixture ZIP {build}'.encode()
+        self.zip.write_bytes(archive)
+        self.feed.write_text(json.dumps({'base_build': base, 'build': build, 'sequence': build,
+                                        'version': '1.3.57', 'expires': expires, 'manifest_sha256': str(build),
+                                        'package_sha256': hashlib.sha256(archive).hexdigest(),
+                                        'package_url': publisher.ASSETS + f'build-{build}/release.zip'}))
+
+    def publish(self, channel='preview', apply=True):
+        publisher.publication(self.github, channel, self.feed, self.zip, apply)
+
+    def test_read_only_and_idempotent_preview(self):
+        self.candidate(10, 11)
+        self.publish(apply=False)
+        self.assertFalse(self.github.changes)
+        self.publish()
+        changes = list(self.github.changes)
+        self.publish()
+        self.assertEqual(changes, self.github.changes)
+
+    def test_preserves_previous_upgrade_hop(self):
+        self.candidate(10, 11)
+        self.publish()
+        old_bytes = self.github.public_asset('preview', 'latest.json')
+        self.candidate(11, 12)
+        self.publish()
+        self.assertEqual(old_bytes, self.github.public_asset('preview', 'from-10.json'))
+        self.assertEqual(self.feed.read_bytes(), self.github.public_asset('preview', 'latest.json'))
+
+    def test_requires_continuous_builds(self):
+        self.candidate(10, 11)
+        self.publish()
+        changes = list(self.github.changes)
+        self.candidate(12, 13)
+        with self.assertRaisesRegex(RuntimeError, 'current channel build'):
+            self.publish()
+        self.assertEqual(changes, self.github.changes)
+
+    def test_stable_promotion_reuses_preview_package(self):
+        self.candidate(10, 11)
+        with self.assertRaisesRegex(RuntimeError, 'published on Preview'):
+            self.publish('stable')
+        self.publish()
+        self.publish('stable')
+        self.assertEqual(self.github.public_asset('preview', 'latest.json'),
+                         self.github.public_asset('stable', 'latest.json'))
+        self.assertEqual([('upload', 'release.zip')], [x for x in self.github.changes if x[1] == 'release.zip'])
+
+    def test_refresh_keeps_archive(self):
+        self.candidate(10, 11)
+        self.publish()
+        self.candidate(10, 11, expires=900)
+        self.publish()
+        latest = json.loads(self.github.public_asset('preview', 'latest.json'))
+        self.assertEqual(latest['expires'], 900)
+        self.assertEqual([('upload', 'release.zip')], [x for x in self.github.changes if x[1] == 'release.zip'])
+
+    def test_failed_swap_restores_live_feed_and_retry_reuses_staged_asset(self):
+        self.candidate(10, 11)
+        self.publish()
+        original = self.github.public_asset('preview', 'latest.json')
+        self.candidate(11, 12)
+        rename = self.github.rename
+
+        def interrupt(asset, name):
+            if name == 'latest.json' and asset['name'].startswith('candidate-'):
+                raise RuntimeError('Simulated interrupted promotion.')
+            return rename(asset, name)
+
+        with patch.object(self.github, 'rename', side_effect=interrupt):
+            with self.assertRaisesRegex(RuntimeError, 'interrupted promotion'):
+                self.publish()
+        self.assertEqual(original, self.github.public_asset('preview', 'latest.json'))
+        self.publish()
+        self.assertEqual(original, self.github.public_asset('preview', 'from-10.json'))
+        self.assertEqual(self.feed.read_bytes(), self.github.public_asset('preview', 'latest.json'))
+
+
+if __name__ == '__main__':
+    unittest.main()
