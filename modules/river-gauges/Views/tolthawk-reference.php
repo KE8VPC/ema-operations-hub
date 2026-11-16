@@ -17,7 +17,7 @@ $source = 'https://sensors.tolthawk.com/Home/Index?regionId=60&locationId=614&ch
                     <dt>Last reported level</dt>
                     <dd>15.31 ft · Falling</dd>
                     <dt>Reading recorded</dt>
-                    <dd><time datetime="2024-04-30T13:47:17Z"><?=View::e($formatReferenceDate('2024-04-30T13:47:17Z'))?></time></dd>
+                    <dd><time datetime="2024-04-30T18:47:17Z"><?=View::e($formatReferenceDate('2024-04-30T18:47:17Z'))?></time></dd>
                 </dl>
                 <a href="<?=View::e($source)?>" target="_blank" rel="noopener noreferrer">Open ToltHawk source</a>
             </div>
