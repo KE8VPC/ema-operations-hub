@@ -5,8 +5,13 @@ use App\Core\{Audit,Config,Database,Migrations,ModuleMigrator,ModuleRegistry};
 
 final class Service
 {
+    public const DISTRIBUTION_REPOSITORY='KE8VPC/opshub-releases';
+
     public static function setting(string $key):string
     {
+        if(in_array($key,['github_repository','github_channel'],true)&&($channel=self::selectedChannel())!==''){
+            return $key==='github_repository'?self::DISTRIBUTION_REPOSITORY:$channel;
+        }
         $value=Config::get('updates.'.$key,'');
         if(is_string($value)&&trim($value)!=='')return $value;
         if(in_array($key,['work_dir','public_root'],true)&&class_exists(\App\Core\Settings::class)){
@@ -18,7 +23,33 @@ final class Service
     public static function mode():string
     {
         $mode=Config::get('updates.mode','local');
+        if($mode==='local'&&self::selectedChannel()!=='')return 'server';
         return is_string($mode)&&in_array($mode,['local','server'],true)?$mode:'disabled';
+    }
+    public static function sourceEditable():bool
+    {
+        return Config::get('updates.mode','local')==='local'&&self::setting('feed_url')===''&&Config::get('updates.github_repository','')==='';
+    }
+    public static function selectedChannel():string
+    {
+        if(!self::sourceEditable()||!class_exists(\App\Core\Settings::class))return '';
+        $channel=\App\Core\Settings::get('application_updates.github_channel','');
+        return in_array($channel,['stable','preview'],true)?$channel:'';
+    }
+    public static function selectChannel(string $channel,int $userId):void
+    {
+        if(!in_array($channel,['','stable','preview'],true)||!self::sourceEditable()||!self::configured()||Gate::maintenance())throw new \RuntimeException('Release source settings are unavailable.');
+        $lock=self::lock();
+        try{
+            $active=self::active();
+            if($active&&!in_array($active['phase'],['complete','cancelled'],true))throw new \RuntimeException('Finish or cancel the current update before changing release channels.');
+            \App\Core\ApplicationUpdateQueue::assertNoPending();
+            if(self::selectedChannel()===$channel)return;
+            $offer=self::directory().'/offer.json';
+            if(is_file($offer)&&!unlink($offer))throw new \RuntimeException('The prior cached release could not be cleared.');
+            \App\Core\Settings::set('application_updates.github_channel',$channel,$userId);
+            Audit::log('application_update.release_source_changed','application_update',null,['channel'=>$channel?:'local']);
+        }finally{flock($lock,LOCK_UN);fclose($lock);}
     }
     public static function configured():bool
     {
@@ -28,7 +59,11 @@ final class Service
     }
     public static function remoteEnabled():bool
     {
-        return self::configured()&&self::mode()==='server'&&self::setting('feed_url')!=='';
+        return self::configured()&&self::mode()==='server'&&(self::setting('github_repository')!==''||self::setting('feed_url')!=='');
+    }
+    public static function automaticEnabled():bool
+    {
+        return self::remoteEnabled()&&self::setting('github_repository')!==''&&Config::get('updates.automatic_code_updates')===true;
     }
     public static function directory():string
     {
@@ -68,8 +103,27 @@ final class Service
     {
         if(!self::remoteEnabled())throw new \RuntimeException('Release-server checks are off. Local development uses the signed /updates/release.zip package.');
         if(Gate::maintenance())throw new \RuntimeException('Update checking is paused during installation.');$lock=self::lock();$file=self::directory().'/feed-'.bin2hex(random_bytes(8));
-        try{$url=(string)Config::get('updates.feed_url');$parts=Trust::url($url);Trust::download($url,$file,1048576,$parts['host']);$floorFile=self::directory().'/offer.json';
-            $offer=Trust::feed((string)file_get_contents($file),self::key(),self::floor(),time());if(strtolower(parse_url($offer['package_url'],PHP_URL_HOST))!==strtolower($parts['host']))throw new \RuntimeException('Release package host mismatch.');$offer['checked_at']=time();Engine::write($floorFile,$offer);Engine::write(self::directory().'/highest.json',['sequence'=>$offer['sequence']]);return $offer;
+        try{
+            $repo=self::setting('github_repository');$floor=self::floor();$key=self::key();
+            if($repo!==''){
+                $channel=self::setting('github_channel')?:'stable';
+                Trust::downloadGitHub(GitHubReleases::feed($repo,$channel),$file,1048576,$repo);
+                $offer=Trust::feed((string)file_get_contents($file),$key,$floor,time());
+                $build=self::engine()->identity()['build'];
+                if($offer['build']>$build&&$offer['base_build']!==$build){
+                    $latestBuild=$offer['build'];unlink($file);
+                    Trust::downloadGitHub(GitHubReleases::feed($repo,$channel,$build),$file,1048576,$repo);
+                    $offer=Trust::feed((string)file_get_contents($file),$key,$floor,time());
+                    if($offer['base_build']!==$build||$offer['build']>$latestBuild)throw new \RuntimeException('No compatible next release on this channel.');
+                }
+                GitHubReleases::requireAsset($offer['package_url'],$repo);
+            }else{
+                $url=self::setting('feed_url');$parts=Trust::url($url);
+                Trust::download($url,$file,1048576,$parts['host']);
+                $offer=Trust::feed((string)file_get_contents($file),$key,$floor,time());
+                if(strtolower(parse_url($offer['package_url'],PHP_URL_HOST))!==strtolower($parts['host']))throw new \RuntimeException('Release package host mismatch.');
+            }
+            $offer['checked_at']=time();Engine::write(self::directory().'/offer.json',$offer);Engine::write(self::directory().'/highest.json',['sequence'=>$offer['sequence']]);return $offer;
         }finally{if(is_file($file))unlink($file);flock($lock,LOCK_UN);fclose($lock);}
     }
     public static function offer():?array{$file=self::directory().'/offer.json';return is_file($file)?Trust::json((string)file_get_contents($file)):null;}
@@ -82,19 +136,28 @@ final class Service
         if(version_compare(PHP_VERSION,'8.2','<')||PHP_INT_SIZE<8||!extension_loaded('curl')||!extension_loaded('sodium')||!extension_loaded('openssl')||!class_exists(\ZipArchive::class)||!\ZipArchive::isEncryptionMethodSupported(\ZipArchive::EM_AES_256))throw new \RuntimeException('Application updates require 64-bit PHP 8.2+, cURL, OpenSSL, Sodium and ZIP with AES-256.');
         if(Gate::maintenance())throw new \RuntimeException('An installation is already in progress.');
     }
-    private static function prepare(string $download,array $offer):array
+    private static function prepare(string $download,array $offer,bool $automatic=false):array
     {
         $active=self::active();if($active&&!in_array($active['phase'],['complete','cancelled'],true))throw new \RuntimeException('Finish or cancel the current update first.');
         if(Migrations::pending())throw new \RuntimeException('Apply existing Core database updates before preparing a release.');$modules=array_keys(ModuleRegistry::enabled());foreach($modules as $id)if(ModuleMigrator::pending(ModuleRegistry::get($id)))throw new \RuntimeException('Apply existing module database updates first.');
-        $manifest=Package::inspect($download,self::key(),$offer);self::preflightModules($manifest,$download,$modules);$version=(string)Database::connection()->query('SELECT VERSION()')->fetchColumn();if(stripos($version,'mariadb')!==false||version_compare(preg_replace('/[^0-9.].*$/','',$version),$manifest['min_mysql'],'<'))throw new \RuntimeException('This updater release requires a compatible MySQL server.');
+        $manifest=Package::inspect($download,self::key(),$offer);
+        if($automatic)self::requireCodeOnly($manifest);
+        self::preflightModules($manifest,$download,$modules);$version=(string)Database::connection()->query('SELECT VERSION()')->fetchColumn();if(stripos($version,'mariadb')!==false||version_compare(preg_replace('/[^0-9.].*$/','',$version),$manifest['min_mysql'],'<'))throw new \RuntimeException('This updater release requires a compatible MySQL server.');
         \App\Core\BackupVault::inventory(Database::connection());
-        $state=self::engine()->stage($download,$offer,self::key(),self::moduleOrder($modules));Engine::write(self::directory().'/active.json',['id'=>$state['id']]);Engine::write(self::directory().'/highest.json',['sequence'=>max(self::floor(),$offer['sequence'])]);Audit::log('application_update.staged','application_update',null,['run'=>$state['id'],'build'=>$offer['build']]);return $state;
+        $state=self::engine()->stage($download,$offer,self::key(),self::moduleOrder($modules),$automatic);Engine::write(self::directory().'/active.json',['id'=>$state['id']]);Engine::write(self::directory().'/highest.json',['sequence'=>max(self::floor(),$offer['sequence'])]);Audit::log('application_update.staged','application_update',null,['run'=>$state['id'],'build'=>$offer['build']]);return $state;
     }
-    public static function stage():array
+    public static function stage(bool $automatic=false):array
     {
         if(!self::remoteEnabled())throw new \RuntimeException('Release-server downloads are off. Inspect the locally uploaded signed release.zip instead.');
         self::requirements();$lock=self::lock();$download=self::directory().'/download-'.bin2hex(random_bytes(8));
-        try{$offer=self::offer();if(!$offer||$offer['expires']<time())throw new \RuntimeException('Check for a fresh release offer first.');$parts=Trust::url((string)Config::get('updates.feed_url'));Trust::download($offer['package_url'],$download,$offer['package_bytes'],$parts['host']);return self::prepare($download,$offer);}
+        try{
+            if($automatic&&!self::automaticEnabled())throw new \RuntimeException('Automatic code updates are off.');
+            $offer=self::offer();if(!$offer||$offer['expires']<time())throw new \RuntimeException('Check for a fresh release offer first.');
+            $repo=self::setting('github_repository');
+            if($repo!=='')Trust::downloadGitHub($offer['package_url'],$download,$offer['package_bytes'],$repo);
+            else Trust::download($offer['package_url'],$download,$offer['package_bytes'],Trust::url(self::setting('feed_url'))['host']);
+            return self::prepare($download,$offer,$automatic);
+        }
         finally{if(is_file($download))unlink($download);flock($lock,LOCK_UN);fclose($lock);}
     }
     public static function stageLocal():array
@@ -118,15 +181,23 @@ final class Service
     {
         $done=[];while($ids){$progress=false;foreach($ids as $key=>$id){$module=ModuleRegistry::get($id);$needs=array_intersect(array_merge($module['dependencies']??[],isset($module['component_of'])?[$module['component_of']]:[]),$ids);if($needs)continue;$done[]=$id;unset($ids[$key]);$progress=true;}if(!$progress)throw new \RuntimeException('Module dependency cycle.');}return $done;
     }
-    public static function action(string $action,string $id,int $owner):array
+    private static function requireCodeOnly(array $manifest):void
+    {
+        if($manifest['version']!==Migrations::APP_VERSION)throw new \RuntimeException('Application version changes require administrator review.');
+        foreach($manifest['files'] as $file)if(str_ends_with(strtolower($file['path']),'.sql'))throw new \RuntimeException('Releases containing SQL require administrator review.');
+    }
+    public static function action(string $action,string $id,int $owner,bool $automatic=false):array
     {
         $lock=self::lock();$gate=null;
         try{$active=self::active();if(!$active||$active['id']!==$id)throw new \RuntimeException('Update run changed. Refresh the preview.');if($action==='step'&&!in_array($active['phase'],['backup','copy','migrate','health'],true))throw new \RuntimeException('This run has no automatic next step.');
             if($action==='begin'&&$active['phase']!=='staged')throw new \RuntimeException('This run is not awaiting installation approval.');
             if($action==='begin'&&$active['offer']['sequence']<self::floor())throw new \RuntimeException('A newer release has already been observed. Cancel this preview and check again.');
-            if(in_array($action,['begin','step'],true))Gate::set(true,$id);
+            if($automatic){
+                if(!self::automaticEnabled()||empty($active['automatic'])||($action==='step'&&$active['owner']!==$owner))throw new \RuntimeException('The automatic worker cannot take over this run.');
+                self::requireCodeOnly($active['manifest']);
+            }
             $gate=Gate::exclusive();$engine=self::engine();
-            if($action==='begin'){$state=$engine->begin($id,$owner,self::key());Gate::set(true,$id);}
+            if($action==='begin'){$state=$engine->begin($id,$owner,self::key());Gate::set(true,$id);if($automatic)Audit::log('application_update.automatic_started','application_update',null,['run'=>$id,'owner'=>$owner,'build'=>$state['offer']['build']]);}
             elseif($action==='step'){Gate::set(true,$id);$state=$engine->step($id,self::key());if($state['phase']==='complete'){Gate::set(false);Audit::log('application_update.completed','application_update',null,['run'=>$id,'build'=>$state['offer']['build']]);}}
             elseif($action==='cancel'){$state=$engine->cancel($id);if(Gate::maintenance())Gate::set(false);}
             else throw new \RuntimeException('Unknown update action.');return $state;

@@ -1,6 +1,6 @@
 # Signed application updates
 
-The current development workflow uses a publisher-signed ZIP uploaded into the installation's `/updates` folder. A separately enabled release-server mode can check a static HTTPS feed later. Both install only an administrator-approved signed package. Finding or uploading a release never installs it automatically. Each installation remains independent; no agency/member/incident data or hosting credentials are sent to the release service. Normal source-host access logs can still record requesting IP addresses.
+OPSHUB can check public GitHub Releases, a static HTTPS release feed, or signed ZIPs in its own `/updates` folder. The scheduled check informs the site administrator. Operators can additionally configure a hosting cron job to install eligible signed code-only GitHub releases. Each installation remains independent. The release service receives ordinary HTTPS requests for public assets and no agency records, credentials or signing keys.
 
 ## First installation of the updater
 
@@ -45,7 +45,24 @@ Existing pending core/module migrations must be applied before preparing a relea
 
 ## Release-server layout
 
-Create a static HTTPS directory at ke8vpc.net/hub/updates. Place stable.json directly inside it and immutable packages under releases/BUILD_ID/release.zip. No PHP script or database is required on the release server. Serve stable.json with short/no caching and upload the package before replacing the feed. Keep private keys, backups, staging journals and agency configuration off this public server. No directory or file was uploaded there during this build. GitHub Releases is an alternative for public assets, but this v1 transport deliberately refuses redirects; GitHub asset redirects/private repository authentication would need a separate adapter before selecting that source.
+For a static release server, place stable.json at the configured HTTPS address and keep numbered ZIPs at immutable URLs on that same host. Publish a ZIP before replacing the feed. Static feeds and the local login health check refuse redirects.
+
+### GitHub Releases
+
+1. On a site with private update storage prepared, select **GitHub · Preview** or **GitHub · Stable** under **System → Updates → Application release updates**. Save the source, use **Check for updates**, and enable **Check automatically** if desired. The built-in source is `KE8VPC/opshub-releases`. Operators with a locally managed source can set `updates.mode='server'`, `updates.github_repository='OWNER/NAME'` and `updates.github_channel='stable'` in `config/app.php`. A configured host override disables the browser source selector.
+2. Publish a verified signed ZIP as `release.zip` under a unique `build-BUILD` tag in the public release repository. Use that tag's exact GitHub asset URL when signing the feed. Use existing publisher tooling on the trusted workstation. The private development repository and signing key stay private.
+3. Attach the signed feed to the `preview` or `stable` channel release as `latest.json`. Keep each earlier exact-base hop as `from-BASE_BUILD.json` on that channel release. An installation starting below the base of the latest package requests its own next hop. Retain the referenced immutable ZIPs and refresh the signed feed assets before their expiry, including the earlier hops still needed by installations. Publish each channel feed after its ZIPs are available.
+4. GitHub assets may redirect once to GitHub’s release asset host. Both connections use HTTPS and a pinned public DNS answer. OPSHUB checks the feed signature, package digest, embedded manifest signature and local file baseline.
+
+### Optional unattended code-only installation
+
+First verify a signed release on the intended installation using **Check for updates**. To opt into unattended installs, set `updates.automatic_code_updates=true` and set `updates.automatic_owner_id` to an active Site Administrator's numeric account ID in the installation's local `config/app.php`. Configure hosting cron to run:
+
+```sh
+/path/to/php /absolute/path/to/opshub/tools/run-application-update.php --automatic
+```
+
+Use the hosting account that owns the installation and an off-peak schedule. The worker uses the selected GitHub channel and applies one exact-base package per invocation. It requires verified database and site backups, checks the HTTPS login page before recording the new build, and stops on conflicts or recovery errors. Packages containing SQL or changing the application version require the browser approval flow. A manually staged or approved update stays under the administrator's control. Check the job output and the Application updates page if the worker stops. Use `automatic_code_updates=false` to stop automatic installation while retaining update notices.
 
 ## Uploading a ZIP into the same installation
 

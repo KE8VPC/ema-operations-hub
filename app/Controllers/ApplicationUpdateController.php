@@ -24,7 +24,8 @@ final class ApplicationUpdateController
             try{$uploaded=\App\Core\UploadedUpdateStatus::describe(ROOT_PATH,$identity,Service::key(),Service::floor());}
             catch(\Throwable){$uploaded=['state'=>'unavailable'];}
         }
-        View::render('admin/application-updates',compact('configured','mode','remoteEnabled','offer','run','error','identity','automatic','canContinue','setupPlan','setupError','uploaded','queue','catalog','queueCanContinue','queueRuns'),\App\Updates\Gate::maintenance()?'updater':'app');
+        $sourceEditable=Service::sourceEditable();$channel=Service::selectedChannel();$automaticCodeUpdates=Service::automaticEnabled();
+        View::render('admin/application-updates',compact('configured','mode','remoteEnabled','offer','run','error','identity','automatic','canContinue','setupPlan','setupError','uploaded','queue','catalog','queueCanContinue','queueRuns','sourceEditable','channel','automaticCodeUpdates'),\App\Updates\Gate::maintenance()?'updater':'app');
     }
     public function notice():void
     {
@@ -42,10 +43,17 @@ final class ApplicationUpdateController
         catch(\Throwable $error){Session::flash('error',$error->getMessage());}
         Url::redirect('admin/application-updates');
     }
+    public function source():void
+    {
+        $user=$this->admin();Csrf::verify();
+        try{Service::selectChannel((string)Request::input('channel',''),(int)$user['id']);Session::flash('success','Release source saved.');}
+        catch(\Throwable $e){Session::flash('error',$e->getMessage());}
+        Url::redirect('admin/application-updates');
+    }
     public function check():void{$this->admin();Csrf::verify();try{Service::check();Session::flash('success','Release check completed.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}
     public function schedule():void
     {
-        $this->admin();Csrf::verify();if(\App\Updates\Gate::maintenance())throw new HttpException(409,'Release-check settings are paused during installation.');if(!Service::remoteEnabled())throw new HttpException(409,'Release-server mode is not configured. Local development uses uploaded signed packages.');$enabled=Request::input('enabled')==='1';Database::connection()->prepare("UPDATE scheduled_jobs SET is_enabled=?,allow_pseudo_cron=1,next_run_at=IF(?=1,NOW(),NULL) WHERE job_key='application_update_check'")->execute([(int)$enabled,(int)$enabled]);Session::flash('success','Automatic release-check preference saved. Updates still require approval.');Url::redirect('admin/application-updates');
+        $this->admin();Csrf::verify();if(\App\Updates\Gate::maintenance())throw new HttpException(409,'Release-check settings are paused during installation.');if(!Service::remoteEnabled())throw new HttpException(409,'Release-server mode is not configured. Local development uses uploaded signed packages.');$enabled=Request::input('enabled')==='1';Database::connection()->prepare("UPDATE scheduled_jobs SET is_enabled=?,allow_pseudo_cron=1,next_run_at=IF(?=1,NOW(),NULL) WHERE job_key='application_update_check'")->execute([(int)$enabled,(int)$enabled]);Session::flash('success','Automatic release-check preference saved.');Url::redirect('admin/application-updates');
     }
     public function stage():void{$this->admin();Csrf::verify();\App\Core\ApplicationUpdateQueue::assertNoPending();try{Service::stage();Session::flash('success','Release downloaded, verified and ready for review.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}
     public function stageLocal():void{$this->admin();Csrf::verify();\App\Core\ApplicationUpdateQueue::assertNoPending();try{Service::stageLocal();Session::flash('success','Uploaded release verified and ready for review.');}catch(\Throwable $e){Session::flash('error',$e->getMessage());}Url::redirect('admin/application-updates');}

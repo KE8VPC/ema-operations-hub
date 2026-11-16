@@ -15,6 +15,12 @@
 <?php else:?>
 <?php if(!empty($queue))require __DIR__.'/application-update-queue.php'; ?>
 <?php if(!$pendingRun):?>
+<?php if(!empty($sourceEditable)):?>
+<form method="post" action="<?=Url::to('admin/application-updates/source')?>" class="d-flex flex-wrap align-items-end gap-2 mb-3"><?=Csrf::field()?>
+<div><label for="update-channel" class="form-label">Release source</label><select id="update-channel" class="form-select" name="channel">
+<option value="">Local ZIP only</option><option value="stable" <?=($channel??'')==='stable'?'selected':''?>>GitHub · Stable</option><option value="preview" <?=($channel??'')==='preview'?'selected':''?>>GitHub · Preview</option>
+</select></div><button class="btn btn-outline-primary">Save release source</button></form>
+<?php endif;?>
 <?php if($remoteEnabled):?>
 <div class="d-flex flex-wrap gap-2 mb-3"><form method="post" action="<?=Url::to('admin/application-updates/check')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Check for updates</button></form><form method="post" action="<?=Url::to('admin/application-updates/schedule')?>"><?=Csrf::field()?><label><input type="checkbox" name="enabled" value="1" <?=$automatic?'checked':''?>> Check automatically</label> <button class="btn btn-outline-primary">Save check preference</button></form></div>
 <?php else:?><p class="alert alert-info"><?=$mode==='local'?'Local development is active. Release-server checks and downloads are off.':'A release-server address is not configured. Local signed packages remain available.'?></p><?php endif;?>
@@ -34,7 +40,7 @@
 <?php else:?><p role="status">Uploaded-package status is unavailable. You can inspect a signed package manually.</p><?php endif;?>
 <p>The original single-package method still accepts <code>/updates/release.zip</code>. Use numbered filenames and the queue above to keep multiple releases together. Ordinary clean-install or file-transfer ZIPs are not accepted.</p>
 <?php if(in_array($uploadState,['available','unavailable'],true)):?><form method="post" action="<?=Url::to('admin/application-updates/local')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Inspect and prepare update</button></form><?php endif;?></section>
-<p class="small text-secondary">Both update sources require a publisher signature, compatible baseline, administrator approval and verified backups. Automatic checks only notify you.</p>
+<p class="small text-secondary">Every update requires a publisher signature, a compatible build and verified backups. <?=!empty($automaticCodeUpdates)?'The hosting scheduler can install eligible code-only updates. Database updates require your approval.':'Automatic checks notify the site administrator. Installation requires approval.'?></p>
 <?php if($remoteEnabled&&$offer):?>
 <section class="card card-body mb-3"><h2 class="h4">Release <?=View::e($offer['version'])?> · Build <?=(int)$offer['build']?></h2><p><?=View::e((string)($offer['notes']??''))?></p>
 <?php if(($offer['expires']??0)<time()):?><p>The cached release offer expired. Check for updates again.</p><?php elseif($offer['build']<=$identity['build']):?><p>You have this build or a newer one.</p><?php elseif($offer['base_build']!==$identity['build']):?><p>This release requires an intermediate build. Contact the release operator.</p><?php elseif(!$run||in_array($run['phase'],['complete','cancelled'],true)):?><form method="post" action="<?=Url::to('admin/application-updates/stage')?>"><?=Csrf::field()?><button class="btn btn-primary">Download and verify</button></form><?php endif;?></section>

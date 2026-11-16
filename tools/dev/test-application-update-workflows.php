@@ -29,6 +29,15 @@ namespace {
         Config::$values['updates.mode']='local';Config::$values['updates.work_dir']='';Config::$values['updates.public_root']='';
         $check(!Service::configured(),'Unset storage needs one-time setup');
         Settings::$values=['application_updates.work_dir'=>$temp.'/private','application_updates.public_root'=>ROOT_PATH];$check(Service::configured()&&Service::directory()===realpath($temp.'/private'),'Prepared host-local paths work without editing config/app.php');
+        Settings::$values['application_updates.github_channel']='preview';
+        $check(Service::remoteEnabled()&&Service::setting('github_repository')===Service::DISTRIBUTION_REPOSITORY&&Service::setting('github_channel')==='preview','An opted-in site uses the domain-independent Preview channel.');
+        $check(!Service::automaticEnabled(),'Release notifications do not opt in to unattended installation.');
+        Config::$values['updates.automatic_code_updates']=true;
+        $check(Service::automaticEnabled(),'Unattended updates require an explicit host configuration value.');
+        Config::$values['updates.mode']='server';Config::$values['updates.feed_url']='https://updates.example.org/stable.json';
+        $check(!Service::sourceEditable()&&!Service::automaticEnabled(),'An explicit static provider overrides a saved browser source and cannot install unattended.');
+        Config::$values['updates.mode']='local';Config::$values['updates.feed_url']='';
+        unset(Settings::$values['application_updates.github_channel'],Config::$values['updates.automatic_code_updates']);
         Config::$values['updates.work_dir']=ROOT_PATH;$reject(Service::directory(...));Config::$values['updates.work_dir']='';
         $plan=Setup::plan(ROOT_PATH);$check(!file_exists($plan['bucket'])&&!file_exists($plan['work_dir']),'Preview creates no folders');
         $check(str_starts_with(str_replace('\\','/',$plan['work_dir']),str_replace('\\','/',$temp).'/.opshub-updates/'),'Proposed storage is outside the website');

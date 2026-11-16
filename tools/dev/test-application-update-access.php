@@ -32,12 +32,12 @@ namespace App\Updates {
 }
 namespace {
     require dirname(__DIR__,2).'/app/Controllers/ApplicationUpdateController.php';$count=0;
-    foreach(['index','notice','setup','check','schedule','stage','stageLocal','begin','step','cancel','queueStage','queueBegin','queueStep','queueCancel'] as $method)foreach(['anonymous','nonadmin','preview','support'] as $case){
+    foreach(['index','notice','setup','source','check','schedule','stage','stageLocal','begin','step','cancel','queueStage','queueBegin','queueStep','queueCancel'] as $method)foreach(['anonymous','nonadmin','preview','support'] as $case){
         App\Core\Auth::$login=$case!=='anonymous';App\Core\Auth::$admin=$case!=='nonadmin';App\Core\AgencyPreview::$active=$case==='preview';App\Core\AgencyWorkspace::$active=$case==='support';
         try{(new App\Controllers\ApplicationUpdateController())->$method();throw new RuntimeException('Access was granted');}catch(App\Core\HttpException $e){if(!in_array($e->status,[401,403],true))throw $e;$count++;}
     }
     App\Core\Auth::$login=App\Core\Auth::$admin=true;App\Core\AgencyPreview::$active=App\Core\AgencyWorkspace::$active=false;
-    foreach(['setup','check','schedule','stage','stageLocal','begin','step','cancel','queueStage','queueBegin','queueStep','queueCancel'] as $method)try{(new App\Controllers\ApplicationUpdateController())->$method();throw new RuntimeException('Missing CSRF accepted');}catch(App\Core\HttpException $e){if($e->status!==419)throw $e;$count++;}
+    foreach(['setup','source','check','schedule','stage','stageLocal','begin','step','cancel','queueStage','queueBegin','queueStep','queueCancel'] as $method)try{(new App\Controllers\ApplicationUpdateController())->$method();throw new RuntimeException('Missing CSRF accepted');}catch(App\Core\HttpException $e){if($e->status!==419)throw $e;$count++;}
     App\Core\Csrf::$valid=true;try{(new App\Controllers\ApplicationUpdateController())->step();throw new RuntimeException('Missing run approval accepted');}catch(App\Core\HttpException $e){if($e->status!==403)throw $e;$count++;}
     $controller=new App\Controllers\ApplicationUpdateController();
     try{$controller->queueStep();throw new RuntimeException('Unapproved queue advanced');}catch(App\Core\HttpException $e){if($e->status!==403)throw $e;$count++;}

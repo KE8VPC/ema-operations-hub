@@ -140,6 +140,7 @@ final class App
             'POST /admin/application-updates/queue/step' => [\App\Controllers\ApplicationUpdateController::class,'queueStep'],
             'POST /admin/application-updates/queue/cancel' => [\App\Controllers\ApplicationUpdateController::class,'queueCancel'],
             'POST /admin/application-updates/setup' => [\App\Controllers\ApplicationUpdateController::class,'setup'],
+            'POST /admin/application-updates/source' => [\App\Controllers\ApplicationUpdateController::class,'source'],
             'POST /admin/application-updates/check' => [\App\Controllers\ApplicationUpdateController::class,'check'],
             'POST /admin/application-updates/schedule' => [\App\Controllers\ApplicationUpdateController::class,'schedule'],
             'POST /admin/application-updates/local' => [\App\Controllers\ApplicationUpdateController::class,'stageLocal'],

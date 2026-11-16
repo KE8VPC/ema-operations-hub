@@ -44,12 +44,32 @@ final class Trust
     public static function download(string $url,string $path,int $limit,string $allowedHost):void
     {
         $p=self::url($url);if(strtolower($p['host'])!==strtolower($allowedHost))throw new \RuntimeException('Update package must use the configured release host.');
-        $answers=dns_get_record($p['host'],DNS_A|DNS_AAAA);$addresses=[];
+        self::transfer($url,$p['host'],$path,$limit,false);
+    }
+
+    /** Only GitHub Release downloads may make one cross-host hop. */
+    public static function downloadGitHub(string $url,string $path,int $limit,string $repository):void
+    {
+        GitHubReleases::requireAsset($url,$repository);
+        $redirect=self::transfer($url,'github.com',$path,$limit,true);
+        if($redirect!==null){
+            $host=GitHubReleases::redirectHost($redirect);
+            self::transfer($redirect,$host,$path,$limit,false);
+        }
+    }
+
+    private static function transfer(string $url,string $host,string $path,int $limit,bool $redirectAllowed):?string
+    {
+        $answers=dns_get_record($host,DNS_A|DNS_AAAA);$addresses=[];
         foreach($answers?:[] as $answer){$ip=$answer['ip']??$answer['ipv6']??null;if($ip!==null){if(!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE))throw new \RuntimeException('Release host resolves to a nonpublic address.');$addresses[]=$ip;}}
         if(!$addresses)throw new \RuntimeException('Release host has no public address.');
         $ip=$addresses[0];$target=str_contains($ip,':')?'['.$ip.']':$ip;$file=fopen($path,'xb');if(!$file)throw new \RuntimeException('Download target exists or is unavailable.');chmod($path,0600);$bytes=0;$ok=false;$curl=curl_init($url);
-        try{curl_setopt_array($curl,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_PROXY=>'',CURLOPT_RESOLVE=>[$p['host'].':443:'.$target],CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>120,CURLOPT_USERAGENT=>'OPSHUB-Updater/1',CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk)use($file,$limit,&$bytes):int{$bytes+=strlen($chunk);return $bytes>$limit?0:(fwrite($file,$chunk)?:0);}]);
-            if(curl_exec($curl)===false||curl_getinfo($curl,CURLINFO_RESPONSE_CODE)!==200)throw new \RuntimeException('Release download failed or exceeded its limit.');$ok=true;
+        try{curl_setopt_array($curl,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_PROXY=>'',CURLOPT_RESOLVE=>[$host.':443:'.$target],CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>120,CURLOPT_USERAGENT=>'OPSHUB-Updater/1',CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk)use($file,$limit,&$bytes):int{$bytes+=strlen($chunk);return $bytes>$limit?0:(fwrite($file,$chunk)?:0);}]);
+            if(curl_exec($curl)===false)throw new \RuntimeException('Release download failed or exceeded its limit.');
+            $status=curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
+            if($redirectAllowed&&$status===302)return (string)curl_getinfo($curl,CURLINFO_REDIRECT_URL);
+            if($status!==200)throw new \RuntimeException('Release download failed (HTTP '.$status.').');
+            $ok=true;return null;
         }finally{fclose($file);if(!$ok&&is_file($path))unlink($path);}
     }
 }

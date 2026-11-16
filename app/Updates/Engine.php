@@ -18,7 +18,7 @@ final class Engine
         if(file_put_contents($temp,$raw,LOCK_EX)!==strlen($raw))throw new \RuntimeException('Update journal write failed.');chmod($temp,0600);if(!rename($temp,$file))throw new \RuntimeException('Update journal commit failed.');
     }
     private function save(array $state):array{self::write($this->runPath($state['id']).'/state.json',$state);return $state;}
-    public function stage(string $archive,array $offer,string $key,array $modules):array
+    public function stage(string $archive,array $offer,string $key,array $modules,bool $automatic=false):array
     {
         $identity=$this->identity();if(($identity['build']??null)!==$offer['base_build'])throw new \RuntimeException('This release does not start from the installed build.');
         $manifest=Package::inspect($archive,$key,$offer);if(version_compare($manifest['version'],$identity['version'],'<'))throw new \RuntimeException('Application version downgrades require a manual recovery workflow.');if(version_compare(PHP_VERSION,$manifest['min_php'],'<'))throw new \RuntimeException('This release requires a newer PHP version.');
@@ -28,7 +28,7 @@ final class Engine
         if(!copy($archive,$dir.'/release.zip'))throw new \RuntimeException('Could not stage release.');chmod($dir.'/release.zip',0600);
         $migrations=[];foreach($manifest['files'] as $file){$path=$file['path'];if(preg_match('#^database/migrations/[^/]+\.sql$#D',$path))$migrations[]=$path;elseif(preg_match('#^(?:modules|plugins)/([a-z0-9-]+)/migrations/[^/]+\.sql$#D',$path,$match)&&in_array($match[1],$modules,true))$migrations[]=$path;}
         usort($migrations,static function($a,$b)use($modules):int{$rank=static function($p)use($modules):int{if(str_starts_with($p,'database/'))return -1;preg_match('#^(?:modules|plugins)/([^/]+)/#',$p,$m);return (int)array_search($m[1],$modules,true);};return $rank($a)<=>$rank($b)?:strcmp($a,$b);});
-        $state=['id'=>$id,'phase'=>'staged','offer'=>$offer,'manifest'=>$manifest,'modules'=>$modules,'migrations'=>$migrations,'migration_index'=>0,'inflight'=>null,'copy_index'=>0,'owner'=>null,'backups'=>null,'error'=>null,'created'=>time()];
+        $state=['id'=>$id,'phase'=>'staged','offer'=>$offer,'manifest'=>$manifest,'modules'=>$modules,'migrations'=>$migrations,'migration_index'=>0,'inflight'=>null,'copy_index'=>0,'owner'=>null,'backups'=>null,'error'=>null,'created'=>time(),'automatic'=>$automatic];
         return $this->save($state);
     }
     public function begin(string $id,int $owner,string $key):array
