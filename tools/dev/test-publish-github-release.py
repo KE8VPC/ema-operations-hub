@@ -184,6 +184,13 @@ class PublicationTests(unittest.TestCase):
                 publisher.refresh_channel(self.github, 'preview', 0, 'fixture-key', True)
         self.assertEqual(changes, self.github.changes)
 
+    def test_public_feed_verification_retries_cached_bytes(self):
+        with patch.object(self.github, 'public_asset', side_effect=[b'older', b'current']) as download, \
+                patch.object(publisher.time, 'sleep') as wait:
+            publisher.verify_public_feed(self.github, 'preview', 'latest.json', b'current')
+        self.assertEqual(download.call_count, 2)
+        wait.assert_called_once_with(2)
+
     @staticmethod
     def renew(path, key, output):
         updated = json.loads(path.read_bytes())

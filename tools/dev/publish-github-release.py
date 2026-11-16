@@ -145,6 +145,20 @@ def require_digest(asset, expected):
         raise RuntimeError('A GitHub release asset is missing or has an unexpected digest.')
 
 
+def verify_public_feed(github, channel, name, data):
+    # The immutable asset digest can be current before GitHub's public tag URL catches up.
+    for attempt in range(6):
+        try:
+            if github.public_asset(channel, name) == data:
+                return
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+        if attempt < 5:
+            time.sleep(2)
+    raise RuntimeError(f'GitHub accepted {name}, but its public URL has not caught up. Recheck before retrying publication.')
+
+
 def read_offer(github, channel, name, asset, directory=None):
     raw = github.public_asset(channel, name)
     require_digest(asset, hashlib.sha256(raw).hexdigest())
@@ -247,8 +261,7 @@ def refresh_channel(github, channel, within_days, key, apply):
         for name, offer, data in replacements:
             prior_name = f"previous-{name.removesuffix('.json')}-{offer['expires']}.json"
             replace_feed(github, release, name, assets[name], prior_name, data)
-            if github.public_asset(channel, name) != data:
-                raise RuntimeError(f'The public feed is still serving different bytes for {name}.')
+            verify_public_feed(github, channel, name, data)
         if selected:
             print(f'Verified {len(selected)} renewed public feeds.')
 
@@ -310,8 +323,7 @@ def publication(github, channel, feed_file, archive, apply):
         replace_feed(github, selected, 'latest.json', latest, previous_name, feed_bytes)
     published = github.release(channel)
     require_digest(github.assets(published).get('latest.json'), hashlib.sha256(feed_bytes).hexdigest())
-    if hashlib.sha256(github.public_asset(channel, 'latest.json')).hexdigest() != hashlib.sha256(feed_bytes).hexdigest():
-        raise RuntimeError('The public feed is still serving different bytes. Recheck before retrying publication.')
+    verify_public_feed(github, channel, 'latest.json', feed_bytes)
     print('Public signed update feed verified.')
 
 
