@@ -4,7 +4,7 @@ namespace App\Core;
 
 final class Scheduler
 {
-    private const MODULE_JOBS=['wind_observation_poll'=>'wind-conditions','utility_outage_poll'=>'utility-outages','cocorahs_daily_poll'=>'cocorahs','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio'];
+    private const MODULE_JOBS=['wind_observation_poll'=>'wind-conditions','utility_outage_poll'=>'utility-outages','cocorahs_daily_poll'=>'cocorahs','river_gauge_poll'=>'river-gauges','gis_snapshot_step'=>'operational-map','ohgo_traffic_poll'=>'operational-map','weather_alert_poll'=>'weather-alerts','active911_alert_poll'=>'active911-cad','pager_audio_scan'=>'pager-audio','pager_audio_purge'=>'pager-audio','pager_audio_reconcile'=>'pager-audio','gpims_inventory_sync'=>'gpims'];
     public static function visible(string $jobKey):bool
     {
         $module = self::MODULE_JOBS[$jobKey] ?? null;
@@ -26,6 +26,7 @@ final class Scheduler
             'email_queue_delivery'=>'admin/email',
             'core_weekly_backup'=>'admin/backups',
             'application_update_check'=>'admin/application-updates',
+            'gpims_inventory_sync'=>'admin/gpims',
             default=>null,
         };
     }
@@ -54,6 +55,9 @@ final class Scheduler
     public static function pauseReason(string $jobKey): ?string
     {
         if($jobKey==='application_update_check'&&(!class_exists(\App\Updates\Service::class)||!\App\Updates\Service::remoteEnabled()))return 'Release-server checks are off; use the local signed update package workflow.';
+        if ($jobKey === 'gpims_inventory_sync' && (!self::visible($jobKey) || SingleAgencyMode::organizationId() <= 0)) {
+            return 'GPIMS is unavailable for the configured agency. Scheduled checks are paused.';
+        }
         $id=self::MODULE_JOBS[$jobKey]??null;
         if($id===null)return null;
         $module=ModuleRegistry::get($id);
@@ -124,6 +128,7 @@ final class Scheduler
     private static function execute(string $jobKey): array
     {
         ModuleRegistry::boot();
+        if ($jobKey === 'gpims_inventory_sync') return \Plugins\GpimsInventory\Connection::poll();
         if ($jobKey === 'cocorahs_daily_poll') return (new \Modules\CoCoRaHS\CoCoRaHSImporter())->poll();
         if ($jobKey === 'wind_observation_poll') return (new \Modules\WindConditions\Store())->poll();
         if ($jobKey === 'utility_outage_poll') return (new \Modules\UtilityOutages\Store())->poll();

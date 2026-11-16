@@ -1,0 +1,9 @@
+{
+  "id": "gpims-inventory",
+  "name": "GPIMS Inventory Connector",
+  "version": "0.1.0-preview",
+  "type": "plugin",
+  "minimum_core_version": "1.3.57",
+  "namespace": "Plugins\\GpimsInventory\\",
+  "dependencies": []
+}

@@ -1,0 +1,13 @@
+{
+  "id": "gpims",
+  "name": "GPIMS",
+  "version": "0.1.0-preview",
+  "type": "module",
+  "minimum_core_version": "1.3.57",
+  "namespace": "Modules\\Gpims\\",
+  "dependencies": ["gpims-inventory"],
+  "permissions": [
+    {"slug":"gpims.view","name":"View GPIMS inventory","description":"View the configured agency's saved GPIMS inventory."},
+    {"slug":"gpims.manage","name":"Manage GPIMS inventory","description":"Configure the GPIMS connection and refresh inventory."}
+  ]
+}
