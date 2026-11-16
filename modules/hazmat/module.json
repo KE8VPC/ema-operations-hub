@@ -1,7 +1,7 @@
 {
   "id": "hazmat",
   "name": "HazMat",
-  "version": "0.3.0-preview",
+  "version": "1.0.0",
   "type": "module",
   "description": "Local chemical reference lookup, EPA List of Lists and fixed incident/SITREP/EOC evidence, online identity resources and reviewed MARPLOT file exchange.",
   "minimum_core_version": "1.3.55",

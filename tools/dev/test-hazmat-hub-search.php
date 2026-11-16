@@ -21,6 +21,7 @@ namespace {
  Database::$pdo=$pdo;
  try{
  $pdo->exec("CREATE TABLE organizations(id INTEGER PRIMARY KEY,name TEXT,is_active INT); INSERT INTO organizations VALUES(1,'Agency A',1),(2,'Agency B',1),(3,'Hidden agency',1);
+ CREATE TABLE app_settings(setting_key VARCHAR(100),setting_value VARCHAR(100));INSERT INTO app_settings VALUES('installation.agency_id','1');
  CREATE TABLE user_organizations(user_id INT,organization_id INT,is_active INT,can_view_incidents INT,can_view_restricted INT); INSERT INTO user_organizations VALUES(1,1,1,1,0),(1,2,1,1,0);
  CREATE TABLE incidents(id INT,organization_id INT,name TEXT,incident_number TEXT,is_restricted INT,voided_at TEXT,opened_at TEXT);
  INSERT INTO incidents VALUES(1,1,'Needle own','A1',0,NULL,'2026-10-15'),(2,2,'Needle shared','B1',0,NULL,'2026-10-15'),(3,3,'Needle hidden','C1',0,NULL,'2026-10-15'),(4,1,'Needle restricted','A2',1,NULL,'2026-10-15'),(5,1,'Needle void','A3',0,'2026-10-15','2026-10-15'),(6,3,'Needle revoked','C2',0,NULL,'2026-10-15'),(7,3,'Needle expired','C3',0,NULL,'2026-10-15');
@@ -40,7 +41,7 @@ namespace {
  // More than the reader's 250-row display limit: search must still find older matches.
  for($i=10;$i<310;$i++)$insert->execute([$i,1,'Unrelated title','','','','','organization','approved',null]);
  Auth::$denied=['procedures.restricted','incidents.view_restricted'];
- $groups=HubSearch::search('Needle');$check(array_column($groups['incidents'],'id')===[2,1],'Own and shared incidents, no hidden/restricted/void/revoked/expired');
+ $groups=HubSearch::search('Needle');$check(array_column($groups['incidents'],'id')===[1],'Only configured agency incidents, excluding restricted and void records');
  $beforeSearch=(int)$pdo->query('SELECT COUNT(*) FROM incidents')->fetchColumn();
  foreach(["' OR 1=1 --",'" UNION SELECT 1 --',"'; DELETE FROM incidents; --",'%_'] as $literal){
   $check(HubSearch::search($literal,0,'incidents')['incidents']===[],'SQL-shaped and wildcard search input remains literal');
@@ -49,18 +50,18 @@ namespace {
  $check(array_column($groups['documents'],'id')===[1],'Approved metadata searched beyond 250 documents');$check($groups['documents'][0]['title']==='Approved policy','Approved title, not draft');
  $check(HubSearch::search('DraftOnlyLeak',0,'documents')['documents']===[],'Draft body cannot leak');
  $check(count($groups['eoc'])===1&&count($groups['erg'])===1&&count($groups['safety'])===1,'EOC scoped and enabled reference catalogs');
- $filtered=HubSearch::search('Needle',2);$check(count($filtered['incidents'])===1&&$filtered['documents']===[]&&!isset($filtered['erg']),'Agency narrows shared records and excludes globals');
+ $filtered=HubSearch::search('Needle',2);$check($filtered['incidents']===[]&&$filtered['documents']===[]&&!isset($filtered['erg']),'Legacy agency filter cannot reveal records or global references');
  $check(HubSearch::search('Needle',3,'incidents')['incidents']===[],'Forged agency ID cannot expand access');
  $check(HubSearch::search("' OR 1=1 --",0,'incidents')['incidents']===[],'SQL syntax treated as literal query');
  $check(count(HubSearch::search('UN1234',0,'erg')['erg'])===1,'UN number lookup');
  $check(count(HubSearch::search('111',0,'erg')['erg'])===1,'ERG guide lookup');
- $check(array_column(HubSearch::agencies(),'id')===[1,2],'Agency selector does not expose hidden agency');
+ $check(array_column(HubSearch::agencies(),'id')===[1],'Agency selector includes only the configured agency');
  ModuleRegistry::$off=['incidents','safety-references'];$check(!isset(HubSearch::search('Needle')['incidents'])&&!isset(HubSearch::types()['safety']),'Disabled sources absent from query and picker');ModuleRegistry::$off=[];
  Auth::$denied[]='eoc.view';$check(!isset(HubSearch::search('Needle')['eoc']),'Permission denied source not searched');
  Auth::$org=2;App\Core\AgencyScope::resetCaches();(new ReflectionProperty(Modules\AgencyProcedures\Procedures::class,'organizations'))->setValue(null,null);
- $check(array_column(HubSearch::search('Needle',0,'incidents')['incidents'],'id')===[2],'Secondary agency workspace limits search');$check(count(HubSearch::search('Needle',0,'documents')['documents'])===1,'Secondary agency documents available');
+ $check(array_column(HubSearch::search('Needle',0,'incidents')['incidents'],'id')===[1],'Legacy primary agency cannot switch search away from configured agency');$check(array_column(HubSearch::search('Needle',0,'documents')['documents'],'id')===[1],'Documents remain in the configured agency');
  Auth::$org=1;Auth::$admin=true;App\Core\AgencyScope::resetCaches();(new ReflectionProperty(Modules\AgencyProcedures\Procedures::class,'organizations'))->setValue(null,null);Auth::$denied=[];
- $check(count(HubSearch::search('Needle',0,'incidents')['incidents'])===6,'Site administrator scope retains restrictions policy and omits void');
+ $check(count(HubSearch::search('Needle',0,'incidents')['incidents'])===2,'Administrator sees only configured agency records and omits void records');
  $reject(fn()=>HubSearch::search('Needle',-1),'Negative agency rejected');$reject(fn()=>HubSearch::search('Needle',0,'unknown'),'Unknown source rejected');
  Auth::$logged=false;$reject(fn()=>HubSearch::search('Needle'),'Login required');Auth::$logged=true;
  Request::$data=['q'=>['bad']];$reject(fn()=>(new App\Controllers\SearchController())->index(),'Array query rejected');
