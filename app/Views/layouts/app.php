@@ -99,7 +99,7 @@ $totalUpdateCount=$coreUpdateCount+$moduleUpdateCount;
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link <?=$pathActive(['/dashboard'])?'active':''?>" <?=$pathActive(['/dashboard'])?'aria-current="page"':''?> href="<?=Url::to('dashboard')?>">Home</a></li>
                 <?php foreach(\App\Core\PrimaryNavigation::groups($moduleNavigation) as $groupName=>$items):$groupActive=$pathActive(array_map(static fn(array $item):string=>'/'.trim($item['url'],'/'),$items));?>
-                <?php if($groupName==='Reports'&&count($items)===1):$item=$items[0];?>
+                <?php if(in_array($groupName,['Reports','GPIMS'],true)&&count($items)===1):$item=$items[0];?>
                 <li class="nav-item"><a class="nav-link <?=$groupActive?'active':''?>" <?=$groupActive?'aria-current="page"':''?> href="<?=View::e(Url::to($item['url']))?>"><?=View::e($item['label'])?></a></li>
                 <?php else:?>
                 <li class="nav-item dropdown"><a class="nav-link dropdown-toggle <?=$groupActive?'active':''?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><?=View::e($groupName)?></a><ul class="dropdown-menu">

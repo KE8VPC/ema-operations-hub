@@ -22,6 +22,7 @@ final class PrimaryNavigation
     'operational-map','situational-awareness','weather','weather-alerts','river-gauges','cocorahs','wind-conditions','utility-outages'=>'Maps & Monitoring',
     'agency-procedures','safety-references','emergency-response-guidebook','hazmat'=>'Personnel & Resources',
     'reports-analytics'=>'Reports',
+    'gpims'=>'GPIMS',
     default=>'Modules',
    };
    $add($group,(string)$item['label'],$url);
