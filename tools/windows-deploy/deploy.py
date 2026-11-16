@@ -10,6 +10,7 @@ def allowed(name):
     p = pathlib.PurePosixPath(name)
     return (bool(p.parts) and not p.is_absolute() and '..' not in p.parts and
             p.parts[0] in {'app', 'config', 'modules', 'plugins', 'public', 'themes', 'index.php', 'robots.txt', 'site.webmanifest'} and
+            p.parts[:2] not in {('modules', 'epcr'), ('modules', 'developer-example')} and
             not any(x.startswith('.') for x in p.parts) and name != 'config/app.php' and
             p.suffix.lower() not in {'.sql', '.sqlite', '.sqlite3', '.db', '.dump', '.bak', '.zip', '.gz', '.log'})
 
@@ -35,6 +36,10 @@ def validate_schema(root, status):
         for path in (root / parent).glob('*/migrations/*.sql'):
             expected[(path.parent.parent.name, path.name)] = path
     recorded = {(row['module_id'], row['migration']): row['checksum'] for row in status['module_migrations']}
+    # Clean installs omit ePCR. Upgraded installs may retain this entry and its original file.
+    retired = ('epcr', '001_epcr_drafts.sql')
+    if retired not in recorded:
+        expected.pop(retired, None)
     if set(expected) != set(recorded):
         raise RuntimeError('Module migration ledger differs; use a reviewed manual release')
     hosted_files = status.get('module_migration_files', {})

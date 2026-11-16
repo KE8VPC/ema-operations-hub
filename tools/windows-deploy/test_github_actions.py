@@ -51,6 +51,24 @@ class GitHubTests(unittest.TestCase):
             status['module_migrations'][0]['checksum']='0'*64
             with self.assertRaisesRegex(RuntimeError,'checksum'):deploy.validate_schema(root,status)
 
+    def test_retired_epcr_schema_on_fresh_and_upgraded_sites(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp)
+            migration=root/'modules/epcr/migrations/001_epcr_drafts.sql'
+            migration.parent.mkdir(parents=True)
+            migration.write_bytes(b'SELECT 1;\n')
+            status={'core_migrations':[],'module_migrations':[],'module_migration_files':{}}
+            deploy.validate_schema(root,status)
+            checksum=hashlib.sha256(migration.read_bytes()).hexdigest()
+            status['module_migrations']=[{'module_id':'epcr','migration':migration.name,'checksum':checksum}]
+            status['module_migration_files']['epcr/'+migration.name]={'checksum':checksum,'lf_checksum':checksum}
+            deploy.validate_schema(root,status)
+            status['module_migration_files'].clear()
+            with self.assertRaisesRegex(RuntimeError,'checksum'):deploy.validate_schema(root,status)
+            for name in ('modules/epcr/routes.php','modules/developer-example/routes.php'):
+                self.assertFalse(deploy.allowed(name))
+                self.assertFalse(remote.allowed(name))
+
     def test_key_policy_and_apply_arguments(self):
         env=self.environment()
         env['RUNNER_TEMP']=tempfile.gettempdir()
