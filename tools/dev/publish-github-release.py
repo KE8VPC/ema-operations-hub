@@ -1,12 +1,15 @@
 """Publish an already signed OPSHUB release from the trusted workstation."""
 import argparse
+import datetime
 import hashlib
 import json
 import os
 import pathlib
+import re
 import ssl
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -142,9 +145,13 @@ def require_digest(asset, expected):
         raise RuntimeError('A GitHub release asset is missing or has an unexpected digest.')
 
 
-def read_offer(github, channel, name, asset):
+def read_offer(github, channel, name, asset, directory=None):
     raw = github.public_asset(channel, name)
     require_digest(asset, hashlib.sha256(raw).hexdigest())
+    if directory is not None:
+        path = directory / name
+        path.write_bytes(raw)
+        return verify_feed(path)
     with tempfile.TemporaryDirectory(prefix='opshub-feed-') as tmp:
         path = pathlib.Path(tmp) / name
         path.write_bytes(raw)
@@ -154,6 +161,96 @@ def read_offer(github, channel, name, asset):
 def same_package(first, second):
     return all(first[field] == second[field] for field in
                ('base_build', 'build', 'version', 'sequence', 'manifest_sha256', 'package_sha256', 'package_url'))
+
+
+def replace_feed(github, release, name, current, backup_name, data):
+    digest = hashlib.sha256(data).hexdigest()
+    pending_name = f"candidate-{name.removesuffix('.json')}-{digest[:16]}.json"
+    assets = github.assets(release)
+    if assets.get(name, {}).get('id') != current['id']:
+        raise RuntimeError(f'{name} changed while preparing its replacement.')
+    if backup_name in assets:
+        raise RuntimeError('Release history already uses the prior asset name.')
+    if pending_name in assets:
+        pending = assets[pending_name]
+        require_digest(pending, digest)
+    else:
+        pending = github.upload(release, pending_name, data, 'application/json')
+    if github.assets(release).get(name, {}).get('id') != current['id']:
+        raise RuntimeError(f'{name} changed while preparing its replacement.')
+    previous = github.rename(current, backup_name)
+    try:
+        github.rename(pending, name)
+    except RuntimeError:
+        if name not in github.assets(release):
+            github.rename(previous, name)
+        raise
+    require_digest(github.assets(release).get(name), digest)
+
+
+def refresh_feed(path, key, directory):
+    args = ['-d', 'extension=sodium'] if os.name == 'nt' else []
+    subprocess.run(['php', *args, 'tools/dev/publish-application-release.php', '--refresh-feed=' + str(path),
+                    '--key=' + str(key), '--output=' + str(directory)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    return directory / 'stable.json'
+
+
+def refresh_channel(github, channel, within_days, key, apply):
+    repo = github.request('')
+    if repo['private'] or repo['full_name'] != REPO:
+        raise RuntimeError('The public distribution repository could not be verified.')
+    release = github.release(channel)
+    if not release or release['draft']:
+        raise RuntimeError('Publish this channel before refreshing it.')
+    assets = github.assets(release)
+    if 'latest.json' not in assets:
+        raise RuntimeError('The channel is missing latest.json.')
+    names = [name for name in assets if name == 'latest.json' or re.fullmatch(r'from-[1-9][0-9]*\.json', name)]
+    if len(names) > 100:
+        raise RuntimeError('Refresh supports up to 100 active upgrade hops per channel.')
+    now = int(time.time())
+    selected = []
+    expiries = []
+    with tempfile.TemporaryDirectory(prefix='opshub-channel-refresh-') as tmp:
+        directory = pathlib.Path(tmp)
+        for name in sorted(names, key=lambda name: (name == 'latest.json', name)):
+            offer = read_offer(github, channel, name, assets[name], directory)
+            if name not in ('latest.json', f"from-{offer['base_build']}.json"):
+                raise RuntimeError(f'{name} does not match its signed base build.')
+            expiries.append(offer['expires'])
+            if offer['expires'] > now + within_days * 86400:
+                continue
+            tag = f"build-{offer['build']}"
+            if offer['package_url'] != ASSETS + tag + '/release.zip':
+                raise RuntimeError(f'{name} does not point to its signed GitHub build.')
+            package = github.release(tag)
+            if not package or package['draft']:
+                raise RuntimeError(f'{name} refers to an unpublished ZIP.')
+            require_digest(github.assets(package).get('release.zip'), offer['package_sha256'])
+            selected.append((name, offer))
+            print(f"{channel.title()}: renew {name} ({offer['base_build']} -> {offer['build']}).")
+        if not selected:
+            next_expiry = datetime.datetime.fromtimestamp(min(expiries), datetime.timezone.utc)
+            print(f'{channel.title()}: no signed feeds need renewal. Earliest expiry: {next_expiry:%Y-%m-%d %H:%M} UTC.')
+        if not apply:
+            return
+        # Sign and verify every candidate before changing the GitHub channel.
+        replacements = []
+        for index, (name, offer) in enumerate(selected):
+            refreshed = refresh_feed(directory / name, key, directory / f'signed-{index}')
+            candidate = verify_feed(refreshed)
+            if ({k: v for k, v in candidate.items() if k != 'expires'} !=
+                    {k: v for k, v in offer.items() if k != 'expires'} or
+                    not offer['expires'] < candidate['expires'] <= now + 1209600):
+                raise RuntimeError(f'The renewed feed changes unrelated fields or has an invalid expiry: {name}.')
+            replacements.append((name, offer, refreshed.read_bytes()))
+        for name, offer, data in replacements:
+            prior_name = f"previous-{name.removesuffix('.json')}-{offer['expires']}.json"
+            replace_feed(github, release, name, assets[name], prior_name, data)
+            if github.public_asset(channel, name) != data:
+                raise RuntimeError(f'The public feed is still serving different bytes for {name}.')
+        if selected:
+            print(f'Verified {len(selected)} renewed public feeds.')
 
 
 def publication(github, channel, feed_file, archive, apply):
@@ -209,25 +306,8 @@ def publication(github, channel, feed_file, archive, apply):
         github.upload(selected, 'latest.json', feed_bytes, 'application/json')
         github.publish(selected)
     else:
-        suffix = hashlib.sha256(feed_bytes).hexdigest()[:16]
-        pending_name = f'candidate-{build}-{suffix}.json'
         previous_name = f"from-{current['base_build']}.json" if action == 'advance' else f"previous-{build}-{current['expires']}.json"
-        if previous_name in assets:
-            raise RuntimeError('Release history already uses the prior asset name.')
-        if pending_name in assets:
-            pending = assets[pending_name]
-            require_digest(pending, hashlib.sha256(feed_bytes).hexdigest())
-        else:
-            pending = github.upload(selected, pending_name, feed_bytes, 'application/json')
-        if github.assets(selected).get('latest.json', {}).get('id') != latest['id']:
-            raise RuntimeError('The channel changed while preparing this release.')
-        previous = github.rename(latest, previous_name)
-        try:
-            github.rename(pending, 'latest.json')
-        except RuntimeError:
-            if 'latest.json' not in github.assets(selected):
-                github.rename(previous, 'latest.json')
-            raise
+        replace_feed(github, selected, 'latest.json', latest, previous_name, feed_bytes)
     published = github.release(channel)
     require_digest(github.assets(published).get('latest.json'), hashlib.sha256(feed_bytes).hexdigest())
     if hashlib.sha256(github.public_asset(channel, 'latest.json')).hexdigest() != hashlib.sha256(feed_bytes).hexdigest():
@@ -237,11 +317,22 @@ def publication(github, channel, feed_file, archive, apply):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('release_directory', type=pathlib.Path, help='Folder containing stable.json and release.zip')
+    parser.add_argument('release_directory', nargs='?', type=pathlib.Path, help='Folder containing stable.json and release.zip')
     parser.add_argument('--channel', required=True, choices=('preview', 'stable'))
     parser.add_argument('--apply', action='store_true', help='Publish after verification. Omit for a read-only preview.')
     parser.add_argument('--ca-file', help='Trusted CA bundle when Python cannot use the system certificate chain.')
+    parser.add_argument('--refresh', action='store_true', help='Renew the current channel and older upgrade offers near expiry.')
+    parser.add_argument('--within-days', type=int, default=3, choices=range(0, 7))
+    parser.add_argument('--key', type=pathlib.Path, help='Local signing key for --refresh --apply.')
     args = parser.parse_args()
+    if args.refresh:
+        if args.release_directory or args.apply and not args.key:
+            parser.error('Use --refresh without a release directory and supply --key for --apply.')
+        refresh_channel(GitHub(credential(), args.ca_file), args.channel, args.within_days,
+                        args.key.resolve() if args.key else None, args.apply)
+        return
+    if not args.release_directory or args.key:
+        parser.error('Supply a release directory. --key is only for --refresh.')
     folder = args.release_directory.resolve()
     publication(GitHub(credential(), args.ca_file), args.channel, folder / 'stable.json', folder / 'release.zip', args.apply)
 

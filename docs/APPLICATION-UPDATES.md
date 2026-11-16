@@ -65,7 +65,16 @@ python tools/dev/publish-github-release.py outputs/release-BUILD --channel previ
 
 The first command is read-only. The second uploads verified release artifacts, preserves the preceding upgrade hop, and verifies the public channel feed. The publisher uses Git Credential Manager or `GH_TOKEN` for release write access. It reads the bundled public verification key. The signing key is only required when building or refreshing signed release files. If the workstation requires a separate trusted CA bundle, pass its path with `--ca-file`.
 
-After validating the release on Preview, repeat with `--channel stable`, first in preview mode and then with `--apply`. Stable promotion verifies that Preview already contains the same signed package, and a populated channel must advance from its published build. For initial Stable enrollment, start installations from the base build of the first promoted package. When an existing channel asset is missing, a build already exists as an unfinished draft, or verification reports an unexpected digest, inspect the release in GitHub before retrying. The publisher can refresh the active feed using the same package and a later signed expiry. Older `from-BASE_BUILD.json` feeds still need to be refreshed separately before their expiry.
+After validating the release on Preview, repeat with `--channel stable`, first in preview mode and then with `--apply`. Stable promotion verifies that Preview already contains the same signed package, and a populated channel must advance from its published build. For initial Stable enrollment, start installations from the base build of the first promoted package. When an existing channel asset is missing, a build already exists as an unfinished draft, or verification reports an unexpected digest, inspect the release in GitHub before retrying.
+
+Use the workstation to check and renew the current offer and earlier upgrade hops:
+
+```powershell
+python tools/dev/publish-github-release.py --channel preview --refresh
+python tools/dev/publish-github-release.py --channel preview --refresh --apply --key C:/private/opshub-release.key
+```
+
+The refresh selects expired offers and those expiring within three days by default. It verifies the existing signatures and ZIP digests, then signs only a later expiry. It preserves each package, build number, sequence, release note, and upgrade URL. Repeat separately for any published Stable channel. `--within-days` accepts zero through six days. Refresh requires the signing workstation for apply, so check before published offers expire.
 
 ### Optional unattended code-only installation
 

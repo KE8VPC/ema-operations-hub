@@ -147,6 +147,52 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(original, self.github.public_asset('preview', 'from-10.json'))
         self.assertEqual(self.feed.read_bytes(), self.github.public_asset('preview', 'latest.json'))
 
+    def test_renewal_preserves_latest_and_older_hops(self):
+        self.candidate(10, 11)
+        self.publish()
+        self.candidate(11, 12, expires=700)
+        self.publish()
+        changes = list(self.github.changes)
+        with patch.object(publisher.time, 'time', return_value=1000):
+            publisher.refresh_channel(self.github, 'preview', 0, None, False)
+            self.assertEqual(changes, self.github.changes)
+            with patch.object(publisher, 'refresh_feed', side_effect=self.renew):
+                publisher.refresh_channel(self.github, 'preview', 0, 'fixture-key', True)
+        for name, build in [('from-10.json', 11), ('latest.json', 12)]:
+            offer = json.loads(self.github.public_asset('preview', name))
+            self.assertEqual(offer['build'], build)
+            self.assertEqual(offer['expires'], 2000)
+        self.assertEqual(2, sum(change == ('upload', 'release.zip') for change in self.github.changes))
+
+    def test_renewal_verifies_every_candidate_before_publishing(self):
+        self.candidate(10, 11)
+        self.publish()
+        self.candidate(11, 12)
+        self.publish()
+        changes = list(self.github.changes)
+
+        def bad_second(path, key, output):
+            renewed = self.renew(path, key, output)
+            if path.name == 'latest.json':
+                data = json.loads(renewed.read_bytes())
+                data['sequence'] += 1
+                renewed.write_text(json.dumps(data))
+            return renewed
+
+        with patch.object(publisher.time, 'time', return_value=1000), patch.object(publisher, 'refresh_feed', side_effect=bad_second):
+            with self.assertRaisesRegex(RuntimeError, 'changes unrelated fields'):
+                publisher.refresh_channel(self.github, 'preview', 0, 'fixture-key', True)
+        self.assertEqual(changes, self.github.changes)
+
+    @staticmethod
+    def renew(path, key, output):
+        updated = json.loads(path.read_bytes())
+        updated['expires'] = 2000
+        output.mkdir()
+        feed = output / 'stable.json'
+        feed.write_text(json.dumps(updated))
+        return feed
+
 
 if __name__ == '__main__':
     unittest.main()

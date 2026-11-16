@@ -17,6 +17,13 @@ namespace {
         Config::$values=['updates.public_key'=>base64_encode(str_repeat('x',32)),'updates.work_dir'=>$temp.'/private','updates.public_root'=>ROOT_PATH];
         $check(Service::mode()==='local'&&Service::configured(),'Local mode is default and needs no feed');$check(!Service::remoteEnabled(),'Local mode has no release-server access');
         $check(Service::directory()===realpath($temp.'/private'),'Local storage validates independently');
+        $originalCwd=getcwd();chdir($temp);
+        try{
+            $_SERVER['DOCUMENT_ROOT']='';
+            $check(Service::directory()===realpath($temp.'/private'),'An empty CLI document root does not make the working directory public.');
+            $_SERVER['DOCUMENT_ROOT']=$temp;
+            $reject(Service::directory(...));
+        }finally{chdir($originalCwd);$_SERVER['DOCUMENT_ROOT']=ROOT_PATH;}
         $reject(Service::check(...));$reject(Service::stage(...));$check(Scheduler::pauseReason('application_update_check')!==null,'Local mode pauses release-check job');
         $check(Scheduler::run('application_update_check','manual',1)['status']==='skipped','Manual job cannot trigger local-mode network calls');
         Database::$pdo=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);Database::$pdo->sqliteCreateFunction('NOW',static fn()=>'2026-11-04 12:00:00');

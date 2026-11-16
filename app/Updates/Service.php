@@ -75,7 +75,10 @@ final class Service
         if(!$dir||!is_dir($dir)||is_link($input)||!is_writable($dir))throw new \RuntimeException('Configure an existing writable private update folder outside the public website.');
         $normal=static fn($p)=>strtolower(str_replace('\\','/',rtrim($p,'/\\'))).'/';$real=$normal($dir);
         if($publicRoot===''||!realpath($publicRoot))throw new \RuntimeException('Configure the actual public document root for update checks.');
-        foreach([realpath(ROOT_PATH),realpath($publicRoot),realpath($_SERVER['DOCUMENT_ROOT']??ROOT_PATH)] as $web)if($web&&str_starts_with($real,$normal($web)))throw new \RuntimeException('Update staging must be outside the public website.');
+        // CLI can supply an empty DOCUMENT_ROOT, which realpath treats as the working directory.
+        $documentRoot=$_SERVER['DOCUMENT_ROOT']??'';
+        $requestRoot=$documentRoot!==''?realpath($documentRoot):false;
+        foreach([realpath(ROOT_PATH),realpath($publicRoot),$requestRoot] as $web)if($web&&str_starts_with($real,$normal($web)))throw new \RuntimeException('Update staging must be outside the public website.');
         $cursor=$input;while($cursor!==dirname($cursor)){if(is_link($cursor))throw new \RuntimeException('Private update path contains a symbolic link.');$cursor=dirname($cursor);}
         if(DIRECTORY_SEPARATOR!=='\\'&&(fileperms($dir)&0077)!==0)throw new \RuntimeException('Private update folder must have permissions 0700.');return $dir;
     }
