@@ -59,7 +59,7 @@ For a static release server, place stable.json at the configured HTTPS address a
 First verify a signed release on the intended installation using **Check for updates**. To opt into unattended installs, set `updates.automatic_code_updates=true` and set `updates.automatic_owner_id` to an active Site Administrator's numeric account ID in the installation's local `config/app.php`. Configure hosting cron to run:
 
 ```sh
-/path/to/php /absolute/path/to/opshub/tools/run-application-update.php --automatic
+cd /absolute/path/to/opshub && /path/to/php tools/run-application-update.php --automatic
 ```
 
 Use the hosting account that owns the installation and an off-peak schedule. The worker uses the selected GitHub channel and applies one exact-base package per invocation. It requires verified database and site backups, checks the HTTPS login page before recording the new build, and stops on conflicts or recovery errors. Packages containing SQL or changing the application version require the browser approval flow. A manually staged or approved update stays under the administrator's control. Check the job output and the Application updates page if the worker stops. Use `automatic_code_updates=false` to stop automatic installation while retaining update notices.
