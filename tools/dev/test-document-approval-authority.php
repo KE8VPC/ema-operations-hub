@@ -21,7 +21,7 @@ namespace Modules\AgencyProcedures {
  }
 }
 namespace {
-$root=dirname(__DIR__,2);define('ROOT_PATH',$root);require $root.'/modules/agency-procedures/src/DocumentChangePolicy.php';require $root.'/modules/agency-procedures/src/Controllers/ProcedureController.php';require $root.'/modules/agency-procedures/src/DocumentFiles.php';
+$root=dirname(__DIR__,2);define('ROOT_PATH',$root);require $root.'/modules/agency-procedures/src/DocumentChangePolicy.php';require $root.'/modules/agency-procedures/src/Controllers/ProcedureController.php';require $root.'/modules/agency-procedures/src/DocumentFiles.php';require $root.'/modules/agency-procedures/src/AcknowledgmentReport.php';
 use App\Core\{Auth,Csrf,Database,Request,Audit,HttpException,Redirect};use Modules\AgencyProcedures\Procedures;
 class FixturePdo extends Pdo\Sqlite {public function prepare(string $query,array $options=[]):PDOStatement|false{return parent::prepare(str_replace(' FOR UPDATE','',$query),$options);}}
 $p=new FixturePdo('sqlite::memory:');$p->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE,PDO::FETCH_ASSOC);$p->createFunction('NOW',fn()=>'2026-10-07 12:00:00');Database::$pdo=$p;

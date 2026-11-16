@@ -49,5 +49,35 @@ namespace {
  check(Settings::$values['appearance.site.theme']==='contrast'&&Settings::$values['appearance.agency.2.theme']==='contrast','Solo appearance saves one effective style for public and agency pages');
  check(Settings::$values['appearance.site.brand_name']==='Unified Hub','Solo appearance saves installation name');
  try{$controller->agency();throw new RuntimeException('Missing solo canonical redirect');}catch(Redirect $e){check($e->getMessage()==='admin/appearance','Solo root uses one appearance page');}
+ $css = "@media (max-width: 768px) { .card { border-radius: 4px; } }\n.navbar { background: #1c3858; }";
+ Request::$input=['custom_css'=>$css,'enabled'=>'1'];Auth::$admin=false;
+ denied(fn()=>$controller->saveCustomCss(),403);
+ $controller->agency();check(View::$data['customCss']===null,'Agency appearance does not show custom CSS');
+ Auth::$admin=true;App\Core\Csrf::$valid=false;
+ denied(fn()=>$controller->saveCustomCss(),419);
+ App\Core\Csrf::$valid=true;
+ try{$controller->saveCustomCss();}catch(Redirect $e){check($e->getMessage()==='admin/appearance#custom-css','Return to the CSS editor');}
+ check(Appearance::activeCustomCss()===$css,'Site Administrator can enable CSS');
+ $controller->site();check(View::$data['customCss']===['css'=>$css,'enabled'=>true],'Editor shows saved CSS');
+ foreach ([
+     '@import "https://example.invalid/site.css";',
+     '.card { background: u/**/rl(https://example.invalid/image); }',
+     '.card { background: -webkit-image-set("https://example.invalid/image" 1x); }',
+     '@font-face { src: local("Some font"); }',
+     '.card { background: u\\72l(https://example.invalid/image); }',
+     str_repeat(' ',Appearance::CUSTOM_CSS_MAX_BYTES+1),
+ ] as $invalidCss) {
+     Request::$input=['custom_css'=>$invalidCss,'enabled'=>'1'];
+     try{$controller->saveCustomCss();}catch(Redirect){}
+     check(Appearance::activeCustomCss()===$css,'Invalid submission preserves saved CSS');
+ }
+ Request::$input=['custom_css'=>$css];
+ try{$controller->saveCustomCss();}catch(Redirect){}
+ check(Appearance::activeCustomCss()===''&&Appearance::customCssSettings()['css']===$css,'Disable preserves the draft');
+ Request::$input=['custom_css'=>'','enabled'=>'1'];
+ try{$controller->saveCustomCss();}catch(Redirect){}
+ check(Appearance::customCssSettings()===['css'=>'','enabled'=>false],'Clearing CSS also disables it');
+ Settings::$values[Appearance::CUSTOM_CSS_KEY]=json_encode(['css'=>'@import "https://example.invalid/";','enabled'=>true]);
+ check(Appearance::activeCustomCss()==='','Invalid restored CSS is ignored');
  echo "$count appearance scope, inheritance and validation checks passed.\n";
 }

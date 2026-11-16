@@ -16,4 +16,21 @@ $singleAppearance=$singleAppearance??false;$id=(int)($organization['id']??0);$si
 <div class="col-md-8"><label class="form-label" for="appearance-logo"><?=$id?'Agency logo':'Site logo'?></label><input class="form-control" type="file" id="appearance-logo" name="logo" accept="image/png,image/jpeg,image/webp"><div class="form-text">PNG, JPEG or WebP; up to 2 MB. <?=$id?'This is the same agency logo used by existing reports and branding.':'Shown when an agency does not have its own logo.'?> Choose a new file to replace it, or use Hide logo to stop showing it in navigation.</div></div><div class="col-md-4"><?php if($logoUrl):?><img class="appearance-preview-logo" src="<?=View::e($logoUrl)?>" alt="Current <?=$id?'agency':'site'?> logo"><?php else:?><p class="text-secondary mt-4">No logo uploaded.</p><?php endif;?></div></div></div>
 <div class="d-flex flex-wrap align-items-center gap-3 mb-4"><button class="btn btn-primary" type="submit">Save appearance</button><span class="small text-secondary">Previewing does not save or change anyone else's settings.</span></div>
 </form>
+<?php if (isset($customCss)): ?>
+<section class="card mb-4" id="custom-css" aria-labelledby="custom-css-heading">
+    <form class="card-body" method="post" action="<?=View::e(Url::to('admin/appearance/custom-css'))?>">
+        <?=Csrf::field()?>
+        <h2 class="h5" id="custom-css-heading">Custom CSS</h2>
+        <label class="form-label" for="appearance-custom-css">Stylesheet</label>
+        <textarea class="form-control font-monospace" name="custom_css" id="appearance-custom-css" rows="8"
+                  maxlength="<?=Appearance::CUSTOM_CSS_MAX_BYTES?>" spellcheck="false" aria-describedby="custom-css-help"><?=View::e($customCss['css'])?></textarea>
+        <div class="form-text" id="custom-css-help">Applies to signed-in screens after saving. This editor always uses the built-in styles so you can turn custom styling off. Use up to 16,000 bytes of CSS.</div>
+        <div class="form-check my-3">
+            <input class="form-check-input" type="checkbox" name="enabled" value="1" id="custom-css-enabled" <?=$customCss['enabled'] ? 'checked' : ''?>>
+            <label class="form-check-label" for="custom-css-enabled">Enable custom CSS</label>
+        </div>
+        <button class="btn btn-outline-primary" type="submit">Save custom CSS</button>
+    </form>
+</section>
+<?php endif; ?>
 <section aria-labelledby="appearance-preview-heading"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h2 class="h5 mb-0" id="appearance-preview-heading">Preview with sample content</h2><div class="d-flex flex-wrap gap-2" role="group" aria-label="Preview screen size"><button class="btn btn-sm btn-primary" type="button" data-preview-width="auto" aria-pressed="true">Available width</button><button class="btn btn-sm btn-outline-primary" type="button" data-preview-width="1100" aria-pressed="false">Desktop</button><button class="btn btn-sm btn-outline-primary" type="button" data-preview-width="768" aria-pressed="false">Tablet</button><button class="btn btn-sm btn-outline-primary" type="button" data-preview-width="390" aria-pressed="false">Phone</button></div></div><p class="small text-secondary">Use the preview menus to check navigation. Sample content contains no operational records. Logo uploads and the site name appear after saving.</p><div class="appearance-preview-scroll"><iframe class="appearance-preview-frame" data-appearance-preview data-preview-url="<?=View::e($previewUrl)?>" src="<?=View::e($previewUrl.(str_contains($previewUrl,'?')?'&':'?').'theme='.rawurlencode($effective['theme']).'&layout='.rawurlencode($effective['layout']))?>" title="Theme and navigation preview" loading="lazy"></iframe></div></section>

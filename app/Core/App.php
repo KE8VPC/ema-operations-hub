@@ -88,6 +88,8 @@ final class App
             'GET /account/email' => [EmailController::class,'account'], 'POST /account/email/preferences' => [EmailController::class,'savePreferences'], 'POST /account/email/verify' => [EmailController::class,'sendVerification'],
             'GET /admin/appearance' => [\App\Controllers\AppearanceController::class,'site'], 'POST /admin/appearance' => [\App\Controllers\AppearanceController::class,'saveSite'],
             'GET /admin/appearance/preview' => [\App\Controllers\AppearanceController::class,'previewSite'],
+            'POST /admin/appearance/custom-css' => [\App\Controllers\AppearanceController::class,'saveCustomCss'],
+            'GET /appearance/custom-style' => [\App\Controllers\AppearanceController::class,'customStylesheet'],
             'GET /agency-admin/google' => [\App\Controllers\AgencyGoogleController::class,'index'],
             'POST /agency-admin/google/save' => [\App\Controllers\AgencyGoogleController::class,'save'],
             'POST /agency-admin/google/connect' => [\App\Controllers\AgencyGoogleController::class,'connect'],

@@ -21,6 +21,12 @@ OPSHUB requires PHP 8.1 or newer, MySQL 8 or a compatible MariaDB release, Apach
 6. Complete two-factor enrollment and save the recovery codes offline.
 7. Sign in, open **System → System health**, and confirm database, storage, base-path, and module checks pass.
 
+## Custom styling
+
+A Site Administrator can open **Settings & Administration → Themes and branding → Custom CSS**. Paste the stylesheet, check **Enable custom CSS**, and select **Save custom CSS**. The installation stores the stylesheet in its database, so routine file updates preserve it. The stylesheet loads on signed-in application screens. Login, public pages, printed reports, and the Appearance editor use the built-in styling.
+
+Use ordinary CSS rules such as `.app-shell .card { border-radius: .75rem; }`. The editor supports up to 16,000 bytes and common rules such as `@media`. Resource URLs, imports, and CSS escape sequences are unsupported. To switch back to the built-in styling, clear **Enable custom CSS** and save. The editor keeps the disabled stylesheet for later use.
+
 ## Scheduled tasks
 
 The Pager Audio scanner can be invoked from the application directory with:

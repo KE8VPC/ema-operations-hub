@@ -3,6 +3,8 @@ declare(strict_types=1);
 namespace App\Core;
 final class Appearance
 {
+    public const CUSTOM_CSS_KEY = 'appearance.site.custom_css';
+    public const CUSTOM_CSS_MAX_BYTES = 16000;
     public const THEMES=[
         'crimson'=>['name'=>'Crimson','description'=>'Deep red navigation, burgundy actions and a light gray workspace.','nav'=>'#881337','accent'=>'#9f1239','canvas'=>'#f8f6f7'],
         'midnight'=>['name'=>'Midnight','description'=>'Dark charcoal workspace, light text and clear blue actions.','nav'=>'#101827','accent'=>'#2563eb','canvas'=>'#111827'],
@@ -13,6 +15,35 @@ final class Appearance
         'contrast'=>['name'=>'High Contrast','description'=>'Near-black navigation, strong borders and clear blue actions.','nav'=>'#111827','accent'=>'#174ea6','canvas'=>'#ffffff'],
     ];
     public const LAYOUTS=['sidebar'=>'Left navigation','top'=>'Top navigation'];
+
+    public static function customCssSettings(): array
+    {
+        $stored = json_decode((string)Settings::get(self::CUSTOM_CSS_KEY, ''), true);
+        return [
+            'css' => is_string($stored['css'] ?? null) ? $stored['css'] : '',
+            'enabled' => ($stored['enabled'] ?? false) === true,
+        ];
+    }
+
+    public static function customCssValid(string $css): bool
+    {
+        if (strlen($css) > self::CUSTOM_CSS_MAX_BYTES || preg_match('//u', $css) !== 1
+            || preg_match('/[\x00-\x08\x0B\x0E-\x1F\x7F]/', $css) || str_contains($css, '\\')) {
+            return false;
+        }
+        // Ignore comments before checking resource-loading constructs.
+        $source = preg_replace('~/\*.*?(?:\*/|\z)~s', '', $css);
+        return $source !== null
+            && !preg_match('/@(?!(?:media|supports|container|layer|keyframes)\b)/i', $source)
+            && !preg_match('/(?:url|src|image|image-set)\s*\(/i', $source);
+    }
+
+    public static function activeCustomCss(): string
+    {
+        $settings = self::customCssSettings();
+        return $settings['enabled'] && self::customCssValid($settings['css']) ? trim($settings['css']) : '';
+    }
+
     public static function site():array
     {
         $theme=(string)Settings::get('appearance.site.theme','classic');$layout=(string)Settings::get('appearance.site.layout','sidebar');

@@ -22,7 +22,8 @@ final class AppearanceController
         $values=['theme'=>Settings::get($prefix.'theme',$id?'inherit':'classic'),'layout'=>Settings::get($prefix.'layout',$id?'inherit':'sidebar'),'show_logo'=>Settings::get($prefix.'show_logo',$id?'inherit':'1'),'brand_name'=>\App\Core\SiteIdentity::legacyLabel((string)Settings::get('appearance.site.brand_name',Config::get('app.name','OPSHUB')))];
         $singleAppearance=\App\Core\SingleAgencyMode::enabled()&&Auth::isSystemAdmin();$effective=Appearance::resolve($id);if($singleAppearance){foreach(['theme','layout'] as $key)if($values[$key]==='inherit')$values[$key]=$effective[$key];if($values['show_logo']==='inherit')$values['show_logo']=Settings::get('appearance.site.show_logo','1');}$themes=Appearance::THEMES;$layouts=Appearance::LAYOUTS;$organizations=$site?Database::connection()->query('SELECT id,name FROM organizations WHERE is_active=1'.(\App\Core\SingleAgencyMode::enabled()?' AND id='.(int)\App\Core\SingleAgencyMode::organizationId():'').' ORDER BY name')->fetchAll():[];
         $action=$site?'admin/appearance':'agency-admin/appearance';$logoUrl=$id?(!empty($organization['logo_file'])?Url::to('organization-logo?id='.$id.'&v='.rawurlencode((string)$organization['logo_updated_at'])):null):(Settings::get('appearance.site.logo_file','')!==''?Url::to('appearance/logo?v='.rawurlencode((string)Settings::get('appearance.site.logo_file',''))):null);
-        View::render('admin/appearance',compact('site','organization','values','effective','themes','layouts','organizations','action','logoUrl','singleAppearance'));
+        $customCss = $site ? Appearance::customCssSettings() : null;
+        View::render('admin/appearance',compact('site','organization','values','effective','themes','layouts','organizations','action','logoUrl','singleAppearance','customCss'));
     }
     public function saveSite():void{$this->save(true);}
     public function saveAgency():void{$this->save(false);}
@@ -44,6 +45,36 @@ final class AppearanceController
     }
     public function previewSite():void{$this->preview(true);}
     public function previewAgency():void{$this->preview(false);}
+
+    public function saveCustomCss(): void
+    {
+        Auth::requireLogin();
+        if (!Auth::isSystemAdmin()) {
+            throw new HttpException(403, 'Only a Site Administrator can change custom CSS.');
+        }
+        Csrf::verify();
+        $css = Request::input('custom_css');
+        if (!is_string($css) || !Appearance::customCssValid($css)) {
+            Session::flash('error', 'Enter up to 16,000 bytes of CSS. Resource URLs, imports, and CSS escape sequences are unsupported.');
+            Url::redirect('admin/appearance#custom-css');
+        }
+        $enabled = trim($css) !== '' && Request::input('enabled') === '1';
+        Settings::set(Appearance::CUSTOM_CSS_KEY, json_encode(['css'=>$css,'enabled'=>$enabled], JSON_THROW_ON_ERROR), (int)Auth::user()['id']);
+        Audit::log('appearance.custom_css_saved', 'settings', null, ['enabled'=>$enabled,'bytes'=>strlen($css)]);
+        Session::flash('success', $enabled ? 'Custom CSS saved and enabled.' : 'Custom CSS saved with styling disabled.');
+        Url::redirect('admin/appearance#custom-css');
+    }
+
+    public function customStylesheet(): void
+    {
+        Auth::requireLogin();
+        header('Content-Type: text/css; charset=UTF-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store');
+        header('Expires: Thu, 01 Jan 1970 00:00:00 GMT');
+        echo Appearance::activeCustomCss();
+    }
+
     private function preview(bool $site):void
     {
         $organization=$this->scope($site);$effective=Appearance::resolve((int)($organization['id']??0));$theme=(string)Request::input('theme',$effective['theme']);$layout=(string)Request::input('layout',$effective['layout']);

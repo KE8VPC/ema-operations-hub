@@ -20,6 +20,7 @@ return [
  ['POST','/procedures/acknowledge',Modules\AgencyProcedures\Controllers\ReaderController::class,'acknowledge','procedures.acknowledge'],
  ['GET','/procedures/manage',Modules\AgencyProcedures\Controllers\ProcedureController::class,'legacyIndex','procedures.view'],
  ['GET','/admin/document-library',Modules\AgencyProcedures\Controllers\ProcedureController::class,'index','procedures.view'],
+ ['GET','/admin/document-library/acknowledgments',Modules\AgencyProcedures\Controllers\AcknowledgmentController::class,'index','procedures.manage'],
  ['POST','/procedures/manage/save',Modules\AgencyProcedures\Controllers\ProcedureController::class,'save','procedures.manage'],
  ['POST','/procedures/manage/agreement',Modules\AgencyProcedures\Controllers\ProcedureController::class,'saveAgreement','procedures.manage'],
  ['POST','/procedures/manage/workflow',Modules\AgencyProcedures\Controllers\ProcedureController::class,'workflow','procedures.view'],

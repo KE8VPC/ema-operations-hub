@@ -34,7 +34,27 @@ final class ReaderController
  }
  public function acknowledge():void
  {
-  Auth::requirePermission('procedures.acknowledge');Csrf::verify();$document=Procedures::document((int)Request::input('document_id'));if(!in_array($document['status'],['published','approved'],true))throw new HttpException(409,'Only a current published or approved revision can be acknowledged.');$pdo=Database::connection();$pdo->prepare('INSERT IGNORE INTO document_library_acknowledgments(document_id,revision_number,user_id,acknowledged_at) VALUES(?,?,?,NOW())')->execute([$document['id'],$document['revision'],Auth::user()['id']]);Audit::log('document.acknowledged','help_local_procedure',(int)$document['id'],['revision'=>(int)$document['revision']]);Session::flash('success','Document revision acknowledged.');Url::redirect('procedures/view?id='.$document['id']);
+  Auth::requirePermission('procedures.view');
+  Auth::requirePermission('procedures.acknowledge');
+  Csrf::verify();
+  $id = filter_var(Request::input('document_id'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+  if (!$id) throw new HttpException(404, 'Document not found.');
+  $document = Procedures::document($id);
+  $revision = filter_var(Request::input('revision'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+  if ($revision !== (int)$document['revision']) {
+      throw new HttpException(409, 'The current revision changed. Reopen the document and read it before acknowledging.');
+  }
+  if (Request::input('read_confirmed') !== '1') {
+      throw new HttpException(422, 'Confirm that you have read this revision before acknowledging.');
+  }
+  $insert = Database::connection()->prepare('INSERT IGNORE INTO document_library_acknowledgments
+      (document_id,revision_number,user_id,acknowledged_at) VALUES(?,?,?,NOW())');
+  $insert->execute([$id, $revision, Auth::user()['id']]);
+  if ($insert->rowCount() === 1) {
+      Audit::log('document.acknowledged', 'help_local_procedure', $id, ['revision'=>$revision]);
+  }
+  Session::flash('success', 'Document revision acknowledged.');
+  Url::redirect('procedures/view?id='.$id);
  }
  private function input(string $key,int $limit):string{$value=Request::input($key,'');return is_string($value)?mb_substr(trim($value),0,$limit):'';}
 }
