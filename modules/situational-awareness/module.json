@@ -1,7 +1,7 @@
 {
   "id": "situational-awareness",
   "name": "Situational Awareness Dashboard",
-  "version": "0.11.0-alpha",
+  "version": "1.0.0",
   "type": "module",
   "description": "Permission-aware operational dashboards, internal Weather and operational metrics, and a full-screen EOC wallboard for this installation.",
   "minimum_core_version": "1.3.27",

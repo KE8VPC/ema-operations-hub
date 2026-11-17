@@ -53,7 +53,13 @@ final class DashboardRepository
  }
  public static function tiles(int $dashboardId,bool $enabledOnly=false):array
  {
-  $sql='SELECT * FROM situational_dashboard_tiles WHERE dashboard_id=?'.($enabledOnly?' AND is_enabled=1':'').' ORDER BY position_number,id';$s=Database::connection()->prepare($sql);$s->execute([$dashboardId]);$tiles=self::withSources($s->fetchAll(),$enabledOnly);
+  $sql='SELECT * FROM situational_dashboard_tiles WHERE dashboard_id=?'.($enabledOnly?' AND is_enabled=1':'');
+  $args=[$dashboardId];
+  if($enabledOnly&&\App\Core\SingleAgencyMode::enabled()){
+   $sql.=' AND (organization_id IS NULL OR organization_id=0 OR organization_id=?)';
+   $args[]=\App\Core\SingleAgencyMode::organizationId();
+  }
+  $sql.=' ORDER BY position_number,id';$s=Database::connection()->prepare($sql);$s->execute($args);$tiles=self::withSources($s->fetchAll(),$enabledOnly);
   foreach($tiles as &$tile){if($tile['tile_type']==='weather_alerts')$tile['internal_data']=self::weatherData();elseif($tile['tile_type']==='call_volume')$tile['internal_data']=OperationalMetrics::callVolume(!empty($tile['organization_id'])?(int)$tile['organization_id']:null);elseif($tile['tile_type']==='road_closures')$tile['internal_data']=OperationalMetrics::roadClosures(!empty($tile['organization_id'])?(int)$tile['organization_id']:null);elseif($tile['tile_type']==='agency_activity')$tile['internal_data']=OperationalMetrics::agencyActivity((string)$tile['metric_period'],(int)$tile['ranking_limit']);elseif($tile['tile_type']==='active_users')$tile['internal_data']=OperationalMetrics::activeUsers(!empty($tile['organization_id'])?(int)$tile['organization_id']:null,(int)$tile['active_minutes']);}unset($tile);return $tiles;
  }
  private static function weatherData():array{try{$module=\App\Core\ModuleRegistry::get('weather-alerts');if(!$module||!$module['enabled']||!class_exists(\Modules\WeatherAlerts\DashboardAlertFeed::class))return ['state'=>'unavailable','message'=>'Weather and Alerts is not active.','count'=>0,'highest_severity'=>'Unknown','alerts'=>[],'can_open'=>false];return \Modules\WeatherAlerts\DashboardAlertFeed::current();}catch(\Throwable $error){\App\Core\ErrorHandler::log($error,'situational-weather-tile');return ['state'=>'unavailable','message'=>'Weather alert information could not be loaded.','count'=>0,'highest_severity'=>'Unknown','alerts'=>[],'can_open'=>false];}}

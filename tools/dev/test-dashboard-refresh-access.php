@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
+ final class SingleAgencyMode {public static bool $single=false;public static function enabled():bool{return self::$single;}public static function organizationId():int{return 1;}public static function allowsOrganization(int $id):bool{return !self::$single||$id===1;}}
  final class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
  final class Auth {public static bool $site=false;public static bool $allowed=true;public static function isSystemAdmin():bool{return self::$site;}public static function can(string $p):bool{return self::$allowed;}}
  final class AgencyScope {public static array $ids=[1];public static function organizationIds(?int $id=null,string $cap='view'):array{return self::$ids;}}
@@ -38,6 +39,13 @@ namespace {
   $pdo->reads=0;$all=DashboardRepository::tiles(1,true);$batchReads=$pdo->reads;$check($batchReads===2,'Full dashboard source hydration uses two reads');$check(count($all)===8&&count($all[0]['sources'])===2,'Batched tile/source ownership preserved');$check(OperationalMetrics::$calls===4,'Full dashboard still computes expected metrics');
   $pdo->reads=0;$check(DashboardRepository::tiles(888,true)===[]&&$pdo->reads===1,'Empty dashboard avoids source query');
   $adminTiles=DashboardRepository::tiles(1,false);$check(count($adminTiles[0]['sources'])===4,'Administrative hydration retains disabled and blocked sources');
+  \App\Core\SingleAgencyMode::$single=true;
+  $pdo->exec('UPDATE situational_dashboard_tiles SET organization_id=2 WHERE id IN (100,101)');
+  OperationalMetrics::$calls=0;
+  $singleAgencyTiles=DashboardRepository::tiles(1,true);
+  $check(!array_intersect([100,101],array_column($singleAgencyTiles,'id')),'Initial dashboard hides legacy-agency external and metric tiles');
+  $check(OperationalMetrics::$calls===3,'Initial dashboard does not compute metrics for excluded agency tiles');
+  $check(count(DashboardRepository::tiles(1,false))===8,'Legacy tile records remain available to administration');
   echo "$n dashboard access and query-count checks passed. Eight-tile source hydration: 2 reads; single RSS: $singleReads reads, zero unrelated metric calls. No provider requests.\n";
  } finally {$admin->exec('DROP DATABASE `'.$db.'`');}
 }
