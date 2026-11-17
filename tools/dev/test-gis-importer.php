@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
- class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
+ class Config {public static function get(string $key,mixed $default=null):mixed{return $default;}}
+ class AgencyModules {public static bool $active=true;public static function anyAgency(string $id):bool{return self::$active;}}
  class Settings {public static function get(string $key,mixed $default=null):mixed{return $default;}}
  class Audit {public static array $events=[];public static function log(...$args):void{self::$events[]=$args;}}
  class ErrorHandler {public static function log(...$args):void{}}
@@ -9,6 +10,8 @@ namespace App\Core {
  class Auth {public static bool $allowed=true;public static function requirePermission(string $permission):void{if(!self::$allowed)throw new HttpException(403,'Denied');}}
 }
 namespace {
+ require dirname(__DIR__,2).'/app/Core/Clock.php';
+ require dirname(__DIR__,2).'/app/Core/Database.php';
  use Modules\OperationalMap\{GisProtocol,GisImporter};
  $root=dirname(__DIR__,2);foreach(['GisCatalog','GisProtocol','GisImporter','GisOverlay'] as $file)require $root.'/modules/operational-map/src/'.$file.'.php';
  $count=0;function check(bool $ok,string $label):void{global $count;if(!$ok)throw new \RuntimeException($label);++$count;echo "PASS $label\n";}
@@ -29,24 +32,27 @@ namespace {
  reject(fn()=>GisProtocol::batch(['type'=>'FeatureCollection','features'=>[$feature(1)]],[1,2],'OBJECTID'),'Missing batch does not advance cursor');
  $bad=$feature(1);$bad['geometry']['coordinates']=[500,40];reject(fn()=>GisProtocol::batch(['type'=>'FeatureCollection','features'=>[$bad]],[1],'OBJECTID'),'Reject non-WGS84 coordinates');
  $pdo=new \PDO('mysql:host=127.0.0.1;port=33317;charset=utf8mb4','root','',[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,\PDO::ATTR_DEFAULT_FETCH_MODE=>\PDO::FETCH_ASSOC,\PDO::ATTR_EMULATE_PREPARES=>false]);
- $db='ema_gis_fixture_'.bin2hex(random_bytes(6));$pdo->exec('CREATE DATABASE `'.$db.'`');$pdo->exec('USE `'.$db.'`');\App\Core\Database::$pdo=$pdo;
+ $db='ema_gis_fixture_'.bin2hex(random_bytes(6));$pdo->exec('CREATE DATABASE `'.$db.'`');$pdo->exec('USE `'.$db.'`');\App\Core\Database::useConnection($pdo);
  try{
   $pdo->exec('CREATE TABLE scheduled_jobs(job_key VARCHAR(100) PRIMARY KEY,display_name VARCHAR(190),interval_seconds INT,is_enabled INT,allow_pseudo_cron INT,next_run_at DATETIME,updated_at DATETIME)');
   $pdo->exec('CREATE TABLE changelog_releases(version VARCHAR(40) PRIMARY KEY,title TEXT,summary TEXT,status VARCHAR(30),release_date DATE,additions TEXT,improvements TEXT,fixes TEXT,security_notes TEXT,is_public INT,is_pinned INT,created_at DATETIME,updated_at DATETIME)');
   $sql=file_get_contents($root.'/modules/operational-map/migrations/004_progressive_gis_snapshots.sql');
-  for($i=0;$i<2;$i++)foreach(array_filter(array_map('trim',explode(';',$sql))) as $statement)$pdo->exec($statement);
+  for($i=0;$i<2;$i++)\App\Core\Database::executeScript($pdo,$sql);
   $overlaySql=file_get_contents($root.'/modules/operational-map/migrations/005_gis_overlay_changelog.sql');
-  for($i=0;$i<2;$i++)foreach(array_filter(array_map('trim',explode(';',$overlaySql))) as $statement)$pdo->exec($statement);
+  for($i=0;$i<2;$i++)\App\Core\Database::executeScript($pdo,$overlaySql);
   $viewportSql=file_get_contents($root.'/modules/operational-map/migrations/008_viewport_gis_index.sql');
-  for($i=0;$i<2;$i++)foreach(array_filter(array_map('trim',explode(';',$viewportSql))) as $statement)$pdo->exec($statement);
+  for($i=0;$i<2;$i++)\App\Core\Database::executeScript($pdo,$viewportSql);
   check((int)$pdo->query('SELECT COUNT(*) FROM changelog_releases')->fetchColumn()===3,'Viewport changelog migration reruns without duplicates');
   check((int)$pdo->query('SELECT is_enabled+allow_pseudo_cron FROM scheduled_jobs')->fetchColumn()===0,'Idempotent migration and disabled job default');
   $pdo->exec("ALTER TABLE gis_snapshot_sources ADD COLUMN display_name VARCHAR(190) NOT NULL DEFAULT '', ADD COLUMN service_url VARCHAR(1000) NOT NULL DEFAULT ''");
+  $pdo->exec('CREATE TABLE users(id BIGINT UNSIGNED PRIMARY KEY)');
+  foreach(['039_gis_snapshot_label_mapping.sql','040_gis_snapshot_feature_label_overrides.sql'] as $migration)for($i=0;$i<2;$i++)\App\Core\Database::executeScript($pdo,file_get_contents($root.'/modules/operational-map/migrations/'.$migration));
   $pdo->exec("INSERT INTO gis_snapshot_sources(catalog_key,display_name,service_url,schedule,enabled,rights_confirmed_by,rights_confirmed_at,rights_note) VALUES('roads','Synthetic roads','https://gis.auglaizecounty.org/arcgis/rest/services/ArcGISOnline/Roads/MapServer/1','manual',1,1,NOW(),'Synthetic fixture permission')");
   $run=GisImporter::locked(fn($p)=>GisImporter::start($p,1));
   reject(fn()=>GisImporter::locked(fn($p)=>GisImporter::start($p,1)),'Duplicate active run rejected');
   $worker=new GisImporter($transport);
   $advance=static function()use($pdo,$worker){$pdo->exec('UPDATE gis_snapshot_sources SET last_request_at=NULL');$pdo->exec('UPDATE gis_snapshot_runs SET next_attempt_at=NULL');return $worker->tick();};
+  \App\Core\AgencyModules::$active=false;$before=$requests;check($worker->tick()['waiting']===1&&$requests===$before,'Disabled module performs no provider request');\App\Core\AgencyModules::$active=true;
   $advance();$before=$requests;$worker->tick();check($requests===$before,'Manual repeated trigger obeys persisted throttle');
   $advance();$mode='fail';$advance();check((int)$pdo->query('SELECT attempts FROM gis_snapshot_runs')->fetchColumn()===1,'Failure saved with retry budget');
   $before=$requests;$worker->tick();check($requests===$before,'Backoff/throttle avoids immediate provider retry');

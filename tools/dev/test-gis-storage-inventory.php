@@ -2,7 +2,9 @@
 declare(strict_types=1);
 require dirname(__DIR__,2).'/modules/operational-map/src/GisStorageInventory.php';
 use Modules\OperationalMap\GisStorageInventory;
-$p=new PDO('mysql:host=127.0.0.1;port=33317;dbname=ema_smoke_final_all_88ebdb60b8','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$p=new PDO('mysql:host=127.0.0.1;port=33317;charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$fixtureSchema='ema_gis_acceptance_'.bin2hex(random_bytes(6));$p->exec('CREATE DATABASE `'.$fixtureSchema.'`');$p->exec('USE `'.$fixtureSchema.'`');
+try{
 $p->exec('CREATE TEMPORARY TABLE gis_snapshot_sources(id INT PRIMARY KEY,display_name VARCHAR(30),active_run_id INT,previous_run_id INT)');
 $p->exec('CREATE TEMPORARY TABLE gis_snapshot_runs(id INT PRIMARY KEY,source_id INT,state VARCHAR(25),stored_bytes INT,created_at DATETIME,completed_at DATETIME)');
 $p->exec('CREATE TEMPORARY TABLE gis_snapshot_features(run_id INT,object_id INT)');
@@ -17,3 +19,5 @@ $p->beginTransaction();GisStorageInventory::assertCandidate($p,3);$p->rollBack()
 foreach([1,2,4,5,6,7,999] as $id){$blocked=false;$p->beginTransaction();try{GisStorageInventory::assertCandidate($p,$id);}catch(RuntimeException){$blocked=true;}finally{$p->rollBack();}check($blocked);}
 $p->exec('UPDATE gis_snapshot_sources SET active_run_id=3');$blocked=false;$p->beginTransaction();try{GisStorageInventory::assertCandidate($p,3);}catch(RuntimeException){$blocked=true;}finally{$p->rollBack();}check($blocked);
 check((int)$p->query('SELECT COUNT(*) FROM gis_snapshot_runs')->fetchColumn()===7);echo "$n GIS inventory and stale cleanup checks passed; temporary tables only.\n";
+
+}finally{$p->exec('DROP DATABASE `'.$fixtureSchema.'`');}

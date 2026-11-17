@@ -9,7 +9,9 @@ final class Audit {public static bool $fail=false;public static function log(...
 namespace {
 require dirname(__DIR__,2).'/modules/operational-map/src/GisImporter.php';
 use Modules\OperationalMap\GisImporter;
-$pdo=new PDO('mysql:host=127.0.0.1;port=33317;dbname=ema_smoke_installfix_all2','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$pdo=new PDO('mysql:host=127.0.0.1;port=33317;charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$fixtureSchema='ema_gis_acceptance_'.bin2hex(random_bytes(6));$pdo->exec('CREATE DATABASE `'.$fixtureSchema.'`');$pdo->exec('USE `'.$fixtureSchema.'`');
+try{
 $pdo->exec('CREATE TEMPORARY TABLE gis_snapshot_sources(id INT PRIMARY KEY,active_run_id INT NULL,previous_run_id INT NULL,enabled INT,next_due_at DATETIME NULL)');
 $pdo->exec('CREATE TEMPORARY TABLE gis_snapshot_runs(id INT PRIMARY KEY,source_id INT,state VARCHAR(20),stored_bytes INT)');
 $pdo->exec('CREATE TEMPORARY TABLE gis_snapshot_features(run_id INT,object_id INT)');
@@ -26,5 +28,7 @@ $result=GisImporter::removeProtectedRun($pdo,10,10,9,'incorrect layer');$row=$pd
 $reset();GisImporter::removeProtectedRun($pdo,9,10,9,'bad rollback copy');$row=$pdo->query('SELECT * FROM gis_snapshot_sources WHERE id=1')->fetch();$assert((int)$row['active_run_id']===10&&$row['previous_run_id']===null);$assert((int)$row['enabled']===1);
 $reset();$pdo->exec('UPDATE gis_snapshot_sources SET previous_run_id=10 WHERE id=1');GisImporter::removeProtectedRun($pdo,10,10,10,'duplicate pointers');$row=$pdo->query('SELECT * FROM gis_snapshot_sources WHERE id=1')->fetch();$assert($row['active_run_id']===null&&$row['previous_run_id']===null);
 echo "GIS recovery: $checks checks passed (disabled/admin guards, stale pointers, reason, rollback, active withdrawal, previous deletion, unrelated source).\n";
+
+}finally{$pdo->exec('DROP DATABASE `'.$fixtureSchema.'`');}
 }
 

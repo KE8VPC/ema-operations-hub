@@ -1,5 +1,13 @@
 # OPSHUB — condensed progress and roadmap
 
+## Current component checkpoint - November 17, 2026
+
+The signed Preview release sequence now covers supported component releases for Help, Reports, Document Library, EOC, Situation Dashboard, Weather, CoCoRaHS, Wind, Rivers, Utility Outages, HazMat, GPIMS and its connector. Build 2026111707 adds Damage Assessment 2.5.0 and Operational Mapping 1.34.4, with stale online assessment edit/review protection and print refinements. See the current [acceptance record](RELEASE-CANDIDATE-20261105.md) for the exact local, hosted, mocked-provider and device boundaries. These component releases do not promote the overall distribution to Stable.
+
+The remaining prerelease components are Active911 call intake, NERIS reporting and optional agency-sharing preparation. Active911 needs enabled, authorized provider workflow acceptance; NERIS needs the separately planned official provider/onboarding/submission work. Cross-install sharing remains disabled pending its separate implementation and acceptance pass, as requested. Previously deferred physical-device/photo/Google-provider checks remain distinct from local tests. The DreamHost dispatcher is configured every ten minutes, its allowed minimum; internal job intervals remain independent and visitor-triggered scheduling can fill gaps.
+
+The dated checkpoints below retain historical context and are superseded by this current acceptance record where status differs.
+
 ## Customer-release focus — November 5, 2026
 
 The current short list is in [RELEASE-CANDIDATE-20261105.md](RELEASE-CANDIDATE-20261105.md). Installed build 2026110510 was confirmed by a fresh read-only file comparison. The supplied real Google-exported PDF confirms agency branding, tables and three saved charts; the next patch addresses its remaining pagination defects. A fresh hosted export and the previously deferred feature/recovery checks remain distinct from local validation. This pass does not reopen a full security audit or add future API/lightning/mPING work to the release scope.

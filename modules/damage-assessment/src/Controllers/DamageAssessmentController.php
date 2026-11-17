@@ -243,6 +243,7 @@ final class DamageAssessmentController
                 if ($existing['deleted_at'] !== null) {
                     throw new HttpException(409, 'Restore this assessment before editing it.');
                 }
+                $this->requireCurrentVersion($existing);
                 if (!in_array((string) $existing['status'], ['draft', 'submitted'], true)) {
                     $data[0] = (string) $existing['status'];
                 }
@@ -311,24 +312,25 @@ final class DamageAssessmentController
         if ($status === 'needs_correction' && mb_strlen($notes) < 5) {
             throw new HttpException(422, 'Correction requests require explanatory review notes.');
         }
-        $stmt = Database::connection()->prepare('SELECT incident_id, deleted_at, severity FROM damage_assessments WHERE id=?');
-        $stmt->execute([$id]);
-        $assessment = $stmt->fetch();
-        if (!$assessment || $assessment['deleted_at'] !== null || !AgencyScope::incidentCan((int) $assessment['incident_id'], 'manager')) {
-            throw new HttpException(404, 'Assessment not found.');
-        }
-        $severityValues = ['undetermined', 'affected', 'minor', 'major', 'destroyed', 'inaccessible'];
-        $verifiedSeverity = null;
-        if ($status === 'verified') {
-            $verifiedSeverity = (string) Request::input('verified_severity', $assessment['severity']);
-            if (!in_array($verifiedSeverity, $severityValues, true)) {
-                throw new HttpException(422, 'Select a valid verified severity.');
-            }
-        }
         $pdo = Database::connection();
         $userId = (int) Auth::user()['id'];
         $pdo->beginTransaction();
         try {
+            $stmt = $pdo->prepare('SELECT incident_id, deleted_at, severity, record_version FROM damage_assessments WHERE id=? FOR UPDATE');
+            $stmt->execute([$id]);
+            $assessment = $stmt->fetch();
+            if (!$assessment || $assessment['deleted_at'] !== null || !AgencyScope::incidentCan((int) $assessment['incident_id'], 'manager')) {
+                throw new HttpException(404, 'Assessment not found.');
+            }
+            $this->requireCurrentVersion($assessment);
+            $severityValues = ['undetermined', 'affected', 'minor', 'major', 'destroyed', 'inaccessible'];
+            $verifiedSeverity = null;
+            if ($status === 'verified') {
+                $verifiedSeverity = (string) Request::input('verified_severity', $assessment['severity']);
+                if (!in_array($verifiedSeverity, $severityValues, true)) {
+                    throw new HttpException(422, 'Select a valid verified severity.');
+                }
+            }
             $pdo->prepare(
                 'UPDATE damage_assessments SET status=?, verified_severity=?, reviewed_at=NOW(), reviewed_by=?,
                     review_notes=?, record_version=record_version+1, updated_by=?, updated_at=NOW()
@@ -589,6 +591,14 @@ final class DamageAssessmentController
             throw new HttpException(404, 'Photo not found.');
         }
         return $photo;
+    }
+
+    private function requireCurrentVersion(array $assessment): void
+    {
+        $version = filter_var(Request::input('record_version'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        if ($version === false || $version !== (int) $assessment['record_version']) {
+            throw new HttpException(409, 'This assessment changed or the form is out of date. Reopen it and review the latest information before saving.');
+        }
     }
 
     private function data(): array

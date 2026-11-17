@@ -69,7 +69,7 @@ $assessmentName = $editing
 <form class="card shadow-sm mb-4" method="post" enctype="multipart/form-data" action="<?= Url::to('damage-assessments/save') ?>">
     <div class="card-body">
         <?= Csrf::field() ?>
-        <?php if ($editing): ?><input type="hidden" name="id" value="<?= (int) $assessmentData['id'] ?>"><?php endif; ?>
+        <?php if ($editing): ?><input type="hidden" name="id" value="<?= (int) $assessmentData['id'] ?>"><input type="hidden" name="record_version" value="<?= (int) $assessmentData['record_version'] ?>"><?php endif; ?>
         <input type="hidden" name="incident_id" value="<?= (int) $incident['id'] ?>">
         <input type="hidden" name="location_source" value="<?= View::e($assessmentData['location_source']??'manual') ?>"><input type="hidden" name="location_captured_at" value="<?= View::e($assessmentData['location_captured_at']??'') ?>">
         <fieldset <?= $deleted ? 'disabled' : '' ?>>
@@ -152,7 +152,7 @@ $assessmentName = $editing
 <?php if ($editing && !$deleted && Auth::can('damage_assessment.review')): ?>
     <form class="card shadow-sm mb-4" method="post" action="<?= Url::to('damage-assessments/review') ?>">
         <div class="card-body">
-            <?= Csrf::field() ?><input type="hidden" name="id" value="<?= (int) $assessmentData['id'] ?>">
+            <?= Csrf::field() ?><input type="hidden" name="id" value="<?= (int) $assessmentData['id'] ?>"><input type="hidden" name="record_version" value="<?= (int) $assessmentData['record_version'] ?>">
             <h2 class="h5">Review decision</h2>
             <p class="small text-secondary">Initial severity: <strong><?= View::e(ucfirst($assessmentData['severity'])) ?></strong><?php if ($assessmentData['verified_severity']): ?> · Current verified severity: <strong><?= View::e(ucfirst($assessmentData['verified_severity'])) ?></strong><?php endif; ?></p>
             <div class="row g-3">
