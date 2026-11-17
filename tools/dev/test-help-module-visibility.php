@@ -4,7 +4,7 @@ namespace App\Core { final class Auth {public static array $denied=[];public sta
 namespace {
 require dirname(__DIR__,2).'/modules/help-center/src/GuideVisibility.php';
 use Modules\HelpCenter\GuideVisibility;use App\Core\Auth;
-$guides=array_merge(require dirname(__DIR__,2).'/modules/help-center/guides.php',require dirname(__DIR__,2).'/modules/help-center/integration-guides.php');
+$guides=array_merge(require dirname(__DIR__,2).'/modules/help-center/guides.php',require dirname(__DIR__,2).'/modules/help-center/integration-guides.php',require dirname(__DIR__,2).'/modules/help-center/single-agency-guides.php');
 $core=array_values(array_filter($guides,static fn($guide)=>GuideVisibility::available($guide,['help-center'=>[]])));
 function check(bool $ok,string $label):void{if(!$ok)throw new \RuntimeException($label);echo "PASS $label\n";}
 check(!GuideVisibility::available(['permission'=>'river_gauges.view'],['help-center'=>[]]),'river guides hidden when river module disabled');
@@ -16,4 +16,8 @@ foreach($core as $guide)check(!preg_match('/^(river_gauges|epcr|neris_reports|eo
 check(GuideVisibility::available(['permission'=>'neris_reports.view'],['neris-reporting'=>[]]),'enabled module topic restored');Auth::$denied=['neris_reports.view'];check(!GuideVisibility::available(['permission'=>'neris_reports.view'],['neris-reporting'=>[]]),'enabled module still requires permission');
 $reference=['permission'=>'','modules_any'=>['safety-references'=>'safety_references.view','emergency-response-guidebook'=>'erg.view']];check(GuideVisibility::available($reference,['emergency-response-guidebook'=>[]]),'reference topic allowed for enabled ERG');Auth::$denied=['erg.view'];check(!GuideVisibility::available($reference,['emergency-response-guidebook'=>[]]),'reference topic respects permission');
 check(count(array_filter($core,static fn($guide)=>($guide['section']??'operations')==='integration'))>0,'core integration guides preserved');
+$gpims=current(array_filter($guides,static fn($guide)=>$guide['title']==='GPIMS inventory, usage and checkout'));
+Auth::$denied=[];check(!GuideVisibility::available($gpims,['help-center'=>[]]),'GPIMS guide hidden when its module is disabled');
+check(GuideVisibility::available($gpims,['gpims'=>[]]),'GPIMS guide shown for an enabled module and authorized reader');
+Auth::$denied=['gpims.view'];check(!GuideVisibility::available($gpims,['gpims'=>[]]),'GPIMS guide requires inventory viewing permission');
 }

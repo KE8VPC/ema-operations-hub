@@ -57,11 +57,13 @@ final class UnitActivityReport
 
     private static function narrativeRestriction(string $alias):array
     {
-        if(Auth::isSystemAdmin())return ['1=1',[]];
-        if(!Auth::can('incidents.view_restricted'))return ["$alias.is_restricted=0",[]];
+        $scope=\App\Core\SingleAgencyMode::enabled()?"$alias.organization_id=?":'1=1';
+        $args=\App\Core\SingleAgencyMode::enabled()?[\App\Core\SingleAgencyMode::organizationId()]:[];
+        if(Auth::isSystemAdmin())return [$scope,$args];
+        if(!Auth::can('incidents.view_restricted'))return ["($scope) AND $alias.is_restricted=0",$args];
         $ids=AgencyScope::organizationIds(null,'restricted');
-        if(!$ids)return ["$alias.is_restricted=0",[]];
-        return ["($alias.is_restricted=0 OR $alias.organization_id IN (".implode(',',array_fill(0,count($ids),'?')).'))',$ids];
+        if(!$ids)return ["($scope) AND $alias.is_restricted=0",$args];
+        return ["($scope) AND ($alias.is_restricted=0 OR $alias.organization_id IN (".implode(',',array_fill(0,count($ids),'?')).'))',[...$args,...$ids]];
     }
 
     private static function organizations():array

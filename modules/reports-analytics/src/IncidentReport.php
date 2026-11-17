@@ -39,6 +39,10 @@ final class IncidentReport
         [$scope,$scopeArgs]=AgencyScope::incidentSql('i');
         [$restriction,$restrictionArgs]=AgencyScope::restrictionSql('i');
         [$narrativeRestriction,$narrativeArgs]=AgencyScope::restrictionSql('nr');
+        if (\App\Core\SingleAgencyMode::enabled()) {
+            $narrativeRestriction='('.$narrativeRestriction.') AND nr.organization_id=?';
+            $narrativeArgs[]=\App\Core\SingleAgencyMode::organizationId();
+        }
         if(!Auth::can('incident_narratives.view')){$narrativeRestriction='1=0';$narrativeArgs=[];}
         $where=["i.voided_at IS NULL",$scope,$restriction,'i.opened_at>=?','i.opened_at<?'];
         $args=[...$scopeArgs,...$restrictionArgs,$filters['start'].' 00:00:00',(new \DateTimeImmutable($filters['end']))->modify('+1 day')->format('Y-m-d').' 00:00:00'];

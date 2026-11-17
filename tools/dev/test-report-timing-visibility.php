@@ -6,6 +6,7 @@ namespace App\Core {
         public static bool $admin=false;public static bool $restricted=false;public static bool $narratives=true;
         public static function user():array{return ['id'=>7,'organization_id'=>1];}
         public static function isSystemAdmin():bool{return self::$admin;}
+        public static function requirePermission(string $permission):void{if(!self::can($permission))throw new HttpException(403,'Denied');}
         public static function can(string $permission):bool{return match($permission){'incidents.view_restricted'=>self::$restricted,'incident_narratives.view'=>self::$narratives,'reports.run_system'=>false,default=>true};}
     }
     final class AgencyWorkspace {public static function ready():bool{return true;}public static function id():int{return 1;}public static function support():bool{return false;}}
@@ -13,16 +14,36 @@ namespace App\Core {
 }
 namespace {
     $root=dirname(__DIR__,2);
+    spl_autoload_register(static function(string $class)use($root):void{
+        if(str_starts_with($class,'App\\Core\\')){
+            $path=$root.'/app/Core/'.substr($class,9).'.php';
+            if(is_file($path))require_once $path;
+        }
+    });
     require $root.'/app/Core/HttpException.php';
     require $root.'/app/Core/AgencyScope.php';
     require $root.'/modules/reports-analytics/src/IncidentReport.php';
+    require $root.'/modules/reports-analytics/src/UnitActivityReport.php';
     use App\Core\{Auth,Database};
     use Modules\ReportsAnalytics\IncidentReport;
-    $sqlite=class_exists('Pdo\\Sqlite')?'Pdo\\Sqlite':PDO::class;
-    $pdo=new $sqlite('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);Database::$pdo=$pdo;
-    if(method_exists($pdo,'createFunction'))$pdo->createFunction('NOW',static fn()=>'2026-10-16 12:00:00');
-    else $pdo->sqliteCreateFunction('NOW',static fn()=>'2026-10-16 12:00:00');
+    $mysql=in_array('--mysql',$argv,true);
+    $admin=null;$database=null;
+    $options=[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false];
+    if($mysql){
+        $admin=new PDO('mysql:host=127.0.0.1;port=33317;charset=utf8mb4','root','',$options);
+        $database='ema_smoke_report_scope_'.bin2hex(random_bytes(6));
+        $admin->exec('CREATE DATABASE `'.$database.'`');
+        $pdo=new PDO('mysql:host=127.0.0.1;port=33317;dbname='.$database.';charset=utf8mb4','root','',$options);
+    }else{
+        $sqlite=class_exists('Pdo\\Sqlite')?'Pdo\\Sqlite':PDO::class;
+        $pdo=new $sqlite('sqlite::memory:',null,null,$options);
+        if(method_exists($pdo,'createFunction'))$pdo->createFunction('NOW',static fn()=>'2026-10-16 12:00:00');
+        else $pdo->sqliteCreateFunction('NOW',static fn()=>'2026-10-16 12:00:00');
+    }
+    Database::$pdo=$pdo;
+    try{
     $pdo->exec("CREATE TABLE incident_shares(incident_id INT,organization_id INT,revoked_at TEXT,expires_at TEXT);
+      CREATE TABLE app_settings(setting_key TEXT,setting_value TEXT);INSERT INTO app_settings VALUES('installation.agency_id','1');
       CREATE TABLE user_organizations(user_id INT,organization_id INT,is_active INT,can_view_incidents INT,can_view_restricted INT);
       INSERT INTO user_organizations VALUES(7,1,1,1,0);
       CREATE TABLE organizations(id INT,name TEXT,is_active INT,logo_file TEXT,report_header_text TEXT,report_footer_text TEXT,non_emergency_phone TEXT,contact_email TEXT,website TEXT,physical_address TEXT);
@@ -38,6 +59,8 @@ namespace {
       (1,1,1,'submitted',0,'2026-10-16 12:10:00','2026-10-16 12:20:00','2026-10-16 13:00:00'),
       (2,1,2,'submitted',1,'2026-10-16 12:01:00','2026-10-16 12:02:00','2026-10-16 15:00:00'),
       (3,1,1,'draft',0,'2026-10-16 12:00:01','2026-10-16 12:00:02','2026-10-16 18:00:00');");
+    $pdo->exec("ALTER TABLE incident_narratives ADD unit_name TEXT;UPDATE incident_narratives SET unit_name='Local unit' WHERE organization_id=1;
+      INSERT INTO incident_narratives VALUES(4,1,2,'submitted',0,'2026-10-16 12:00:05','2026-10-16 12:00:10','2026-10-16 19:00:00','Legacy unit');");
     $filters=['start'=>'2026-10-16','end'=>'2026-10-16','organization_id'=>0,'type_id'=>0,'status_id'=>0,'priority_id'=>0,'chart_style'=>'bar'];
     $count=0;$check=static function(bool $ok,string $label)use(&$count):void{if(!$ok)throw new RuntimeException($label);$count++;};
     $row=static fn()=>IncidentReport::run($filters)['rows'][0];
@@ -48,6 +71,10 @@ namespace {
     $r=$row();
     if(in_array('--observe-baseline',$argv,true)){echo json_encode(array_intersect_key($r,array_flip(['first_response_at','first_arrival_at','last_clear_at','response_seconds']))),"\n";exit;}
     $assertTimes($r,'2026-10-16 12:10:00','2026-10-16 12:20:00','2026-10-16 13:00:00');
+    $unitFilters=['start'=>'2026-10-16','end'=>'2026-10-16','organization_id'=>0,'chart_style'=>'bar'];
+    $unitReport=\Modules\ReportsAnalytics\UnitActivityReport::run($unitFilters);
+    $check(array_column($unitReport['rows'],'organization_id')===[1],'Unit activity excludes unrestricted legacy agency narratives');
+    try{\Modules\ReportsAnalytics\UnitActivityReport::run(array_replace($unitFilters,['organization_id'=>2]));$check(false,'Legacy unit filter accepted');}catch(\App\Core\HttpException $e){$check($e->status===403,'Legacy unit filter cannot expand reporting scope');}
     $check($r['response_seconds']===600,'Derived metric excludes inaccessible times');
     Auth::$narratives=false;
     $r=$row();$check($r['first_response_at']===null&&$r['first_arrival_at']===null&&$r['last_clear_at']===null,'Report-only reader receives no narrative timestamps');
@@ -64,9 +91,11 @@ namespace {
     $assertTimes($row(),'2026-10-16 12:01:00','2026-10-16 12:02:00','2026-10-16 15:00:00');
     Auth::$admin=true;
     $assertTimes($row(),'2026-10-16 12:01:00','2026-10-16 12:02:00','2026-10-16 15:00:00');
+    $check(array_values(array_unique(array_column(\Modules\ReportsAnalytics\UnitActivityReport::run($unitFilters)['rows'],'organization_id')))===[1],'Administrator unit report also excludes legacy agencies');
     $pdo->exec("DELETE FROM incident_narratives WHERE status<>'draft'");
     $r=$row();$check($r['first_response_at']===null&&$r['first_arrival_at']===null&&$r['last_clear_at']===null,'No eligible readings remain null');
     $check($r['response_seconds']===null,'Missing timings are not zero');
     $check(count(IncidentReport::run($filters)['rows'])===1,'Incident with no eligible timing remains in volume');
-    echo "$count incident report timing visibility checks passed (SQLite, mocked identity).\n";
+    echo "$count incident and unit report scope/timing checks passed (".($mysql?'MySQL':'SQLite').", mocked identity).\n";
+    }finally{if($admin&&$database)$admin->exec('DROP DATABASE `'.$database.'`');}
 }

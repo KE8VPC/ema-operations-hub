@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 Help and reporting release
+
+- Help and How-To Center 1.0.0 adds current signed GitHub release checks, numbered update queues, hosting-account scheduling guidance and GPIMS inventory movement instructions. Its existing controller/integration suite passed 27 checks for the starter extension, search, escaping, enabled-module filtering and printable content. Browser checks covered integration guides and print output. The new GPIMS guide follows module and view permissions.
+- Reports and Analytics 1.0.0 covers the incident-volume and unit-activity reports, with their existing print and CSV output. Both now scope contributing narrative rows to the configured agency, including for administrators. The regression fixture reproduced an unrestricted legacy-agency narrative affecting local timing before the correction. The updated fixture passed 25 checks on MySQL 8.4 and separately on SQLite. CSV exporter checks passed 350 cases across reporting and related modules.
+- The current hosted browser returned the module-unavailable page for Help and Reports. This pass verified these changes locally and retains earlier hosted reporting evidence in the roadmap. Scheduled report delivery, additional report types, physical printing and independent-user hosted acceptance remain separate work. No operational records or database schema changed.
+
 ## November 16 module acceptance on the ke8vpc.net installation
 
 - River Gauges 1.0.0 covers configured agency monitoring, manual history and reporting. The disposable all-module MySQL installation passed 132 ingest, stale-data and threshold, action and notification-queue, snapshot, and CSV checks. Earlier hosted checks showed successful USGS polling. The optional ToltHawk card still displays an archived reference only. Real alert email delivery was outside these fixture checks.
