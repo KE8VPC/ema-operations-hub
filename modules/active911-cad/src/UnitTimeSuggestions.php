@@ -6,7 +6,7 @@ final class UnitTimeSuggestions
 {
     public static function forIncident(\PDO $pdo,int $incident,int $agency):array
     {
-        if(!UnitAgencyDirectory::ready($pdo))return [];
+        if($agency!==\App\Core\SingleAgencyMode::organizationId()||!UnitAgencyDirectory::ready($pdo))return [];
         [$scope,$args]=EventScope::sql('e');
         $q=$pdo->prepare('SELECT e.id,e.details,e.dispatched_at,e.payload_hash,s.connection_id FROM cad_incident_links l JOIN cad_events e ON e.id=l.cad_event_id JOIN cad_event_sources s ON s.cad_event_id=e.id WHERE l.incident_id=? AND l.unlinked_at IS NULL AND '.$scope.' ORDER BY e.id,s.id');$q->execute([$incident,...$args]);$result=[];
         foreach($q->fetchAll(\PDO::FETCH_ASSOC) as $event){

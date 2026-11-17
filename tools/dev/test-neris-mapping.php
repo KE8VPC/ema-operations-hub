@@ -3,7 +3,7 @@ require __DIR__.'/test-neris-foundation.php';
 require_once ROOT_PATH.'/app/Core/NerisSchemaCheck.php';
 require ROOT_PATH.'/app/Core/NerisPayloadMapping.php';
 require ROOT_PATH.'/app/Controllers/NerisMappingController.php';
-$pdo->exec('ALTER TABLE neris_reports ADD COLUMN additional_details_json TEXT');
+
 $pdo->exec('CREATE TABLE neris_report_packages(id INTEGER PRIMARY KEY,neris_report_id INTEGER,content_sha256 TEXT,payload_sha256 TEXT,package_json TEXT,local_status TEXT,created_by INTEGER,created_at TEXT)');
 use App\Core\{NerisPayloadMapping,NerisIncidentTypes,Request,Auth,Database};
 $code=array_key_first(NerisIncidentTypes::catalog());

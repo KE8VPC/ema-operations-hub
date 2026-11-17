@@ -2,6 +2,13 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 connector and field acceptance follow-up
+
+- Build 2026111705 fixes a mismatch between the NERIS readiness checklist and snapshot validation. Additional reporting details must now be reviewed before a new local completeness snapshot can be created. Existing snapshots are retained. The real controller regression verifies an incomplete state and unchanged snapshot count when that review is missing, followed by a successful new snapshot after review.
+- Active911 unit-time suggestions now reject a requested agency other than the configured installation agency. Parser and linked-call tests also exercise foreign-owned events and unresolved events from local versus foreign source connections. Retired dispatch participation entry points are checked for HTTP 410 rejection, no new access grants and preservation of legacy rows.
+- Forty-eight PHP acceptance scripts passed across Active911, mapping and NERIS. NERIS action selection passed an isolated Chrome form/controller round trip; response UI passed desktop, tablet and phone widths, and the additional-details/preparation pages passed phone checks with bundled Bootstrap. Native MySQL field-device checks passed 32 cases, offline browser isolation passed 33, and CAD administration boundaries passed 35. These use disposable or synthetic local data and do not establish live provider acceptance.
+- Chrome opened the live ke8vpc.net/opshub installation signed out. Protected hosted workflows remain pending. No additional module is graduated by this follow-up: NERIS provider submission is still unavailable, and the broader application remains Preview. There are no schema changes in this update.
+
 ## November 17 EOC and Situation Dashboard release
 
 - Situation Dashboard 1.0.0 filters legacy-agency tiles before initial source loading and metric calculations, matching its existing refresh boundary. Administrative records are retained. Native MySQL access/query checks passed 66 cases, the tile read-boundary suite passed 27, administrator-boundary checks passed 26, source transport fixtures passed 35, and nine preference checks covered presentation and retry-safe migration application. The isolated Chrome display suite passed 78 cases with synthetic dashboard data.

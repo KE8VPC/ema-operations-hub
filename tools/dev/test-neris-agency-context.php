@@ -8,6 +8,7 @@ namespace App\Core {
         public static function can(string $permission):bool{return self::$edit;}
         public static function user():array{return ['id'=>7,'organization_id'=>2];}
     }
+    final class SingleAgencyMode {public static bool $enabled=false;public static function enabled():bool{return self::$enabled;}public static function organizationId():int{return 1;}}
     final class AgencyWorkspace {public static bool $ready=true;public static function ready():bool{return self::$ready;}}
     final class AgencyPreview {public static function active():bool{return false;}}
     final class ModuleRegistry {public static bool $enabled=true;public static function requireActive(string $id):void{if(!self::$enabled)throw new HttpException(409,'Disabled');}}
@@ -66,5 +67,6 @@ namespace {
     $pdo->exec('UPDATE user_organizations SET can_update_incidents=1,can_view_incidents=0');denied(2,false,404);
     Auth::$site=true;allowed(0,true,1);allowed(2,true,2);denied(3,false,404);
     $pdo->exec('INSERT INTO incident_organizations VALUES(12,3)');allowed(3,true,3);
+    \App\Core\SingleAgencyMode::$enabled=true;allowed(0,true,1);denied(2,false,404);denied(3,true,404);
     echo "$checks NERIS agency-context checks passed.\n";
 }
