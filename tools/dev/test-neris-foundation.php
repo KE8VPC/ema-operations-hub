@@ -29,7 +29,26 @@ $pdo->exec("CREATE TABLE reporting_system_entities(id INTEGER PRIMARY KEY AUTOIN
 CREATE TABLE neris_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,incident_id INTEGER,organization_id INTEGER,unit_entries_migrated_at TEXT,ownership_confirmed_at TEXT,reporting_entity_id INTEGER,reportability TEXT,workflow_status TEXT,schema_version TEXT,external_incident_id TEXT,source_system TEXT,source_event_id TEXT,incident_type_code TEXT,incident_types_json TEXT,incident_types_catalog_version TEXT,dispatch_details_json TEXT,response_details_json TEXT,location_details_json TEXT,fire_details_json TEXT, protection_details_json TEXT,medical_details_json TEXT,hazsit_details_json TEXT,base_details_json TEXT,casualty_details_json TEXT,exposure_details_json TEXT,hazards_details_json TEXT,location_use_details_json TEXT,additional_details_json TEXT,aid_type_code TEXT,location_use_code TEXT,dispatch_at TEXT,arrival_at TEXT,controlled_at TEXT,cleared_at TEXT,actions_tactics_text TEXT,casualty_summary TEXT,created_by INTEGER,updated_by INTEGER,created_at TEXT,updated_at TEXT,validation_errors TEXT,validated_at TEXT,validated_by INTEGER,approved_at TEXT,approved_by INTEGER,UNIQUE(incident_id,organization_id));CREATE TABLE neris_unit_responses(id INTEGER PRIMARY KEY AUTOINCREMENT,neris_report_id INTEGER,local_unit_key TEXT,neris_unit_key TEXT,data_json TEXT,med_transport_json TEXT,revision INTEGER DEFAULT 1,created_by INTEGER,updated_by INTEGER,created_at TEXT,updated_at TEXT,UNIQUE(neris_report_id,local_unit_key),UNIQUE(neris_report_id,neris_unit_key));
 CREATE TABLE neris_report_reviews(id INTEGER PRIMARY KEY AUTOINCREMENT,neris_report_id INTEGER,snapshot_id INTEGER,action TEXT,content_sha256 TEXT,notes TEXT,created_by INTEGER,created_at TEXT);CREATE TABLE neris_report_snapshots(id INTEGER PRIMARY KEY,neris_report_id INTEGER,snapshot_number INTEGER,schema_version TEXT,payload_json TEXT,payload_sha256 TEXT,is_schema_verified INTEGER,created_by INTEGER,created_at TEXT);");
 $pdo->exec("INSERT INTO organizations VALUES(1,'Fixture Fire','Fire Department',1,'OH','00001',NULL),(2,'Other Fire','Fire Department',1,'OH','00002',NULL);INSERT INTO incident_types VALUES(1,'EMS request');INSERT INTO incidents VALUES(1,1,1,'TEST-1','Fixture incident',0,NULL,'Example street',NULL,NULL,NULL,'2026-10-07 12:00:00');INSERT INTO users VALUES(1,'Fixture admin');INSERT INTO user_organizations(user_id,organization_id,is_active,can_manage_users) VALUES(1,1,1,1);INSERT INTO reporting_system_entities(organization_id,reporting_system,external_entity_id,reporting_enabled,enrollment_status,integration_status) VALUES(1,'neris','FD00000001',1,'enrolled','not_configured'),(2,'neris','FD00000002',1,'enrolled','not_configured');");
-$checks=0;function check($ok,$message){global $checks;if(!$ok)throw new RuntimeException($message);$checks++;}function denied($call,$status){try{$call();}catch(App\Core\HttpException $e){check($e->status===$status,$e->getMessage());return;}throw new RuntimeException('Expected denial');}function saved($call){try{$call();}catch(Redirected){return;}throw new RuntimeException('Expected redirect');}
+$checks=0;function check($ok,$message){global $checks;if(!$ok)throw new RuntimeException($message);$checks++;}// Helpers model a reopened main form; pass false to retain a stale/missing version.
+function freshDraftForm():void
+{
+    if(!isset(App\Core\Request::$values['agency_response_present']))return;
+    $q=App\Core\Database::connection()->prepare('SELECT * FROM neris_reports WHERE incident_id=? AND organization_id=?');
+    $q->execute([App\Core\Request::$values['incident_id']??0,App\Core\Request::$values['organization_id']??1]);
+    App\Core\Request::$values['draft_version']=Modules\NerisReporting\Core\NerisDraftVersion::fingerprint($q->fetch()?:null);
+}
+function denied($call,$status,bool $fresh=true)
+{
+    if($fresh)freshDraftForm();
+    try{$call();}catch(App\Core\HttpException $e){check($e->status===$status,$e->getMessage());return;}
+    throw new RuntimeException('Expected denial');
+}
+function saved($call,bool $fresh=true)
+{
+    if($fresh)freshDraftForm();
+    try{$call();}catch(Redirected){return;}
+    throw new RuntimeException('Expected redirect');
+}
 $types=App\Core\NerisIncidentTypes::catalog();check(count($types)===140,'Catalog count');check(count(array_filter($types,fn($r)=>$r['status']==='current'))===139,'Current count');
 $lift='PUBSERV||CITIZEN_ASSIST||LIFT_ASSIST';$breath='MEDICAL||ILLNESS||BREATHING_PROBLEMS';$smoke='HAZSIT||INVESTIGATION||SMOKE_INVESTIGATION';
 $controller=new App\Controllers\NerisReportController();$input=['incident_id'=>1,'organization_id'=>1,'agency_response_present'=>'1','reporting_entity_id'=>1,'reportability'=>'reportable','schema_version'=>'unverified-current','neris_types_present'=>'1','neris_types'=>[$lift,$breath,$smoke],'neris_primary'=>'1','dispatch_at'=>'2026-10-07T12:00','response_details_present'=>'1','response_timezone'=>'America/New_York','units'=>[['reported_unit_id'=>'Fixture unit','dispatch'=>'2026-10-07T12:00']],'action_status'=>'taken','response_actions'=>['PROVIDE_SERVICES||ASSIST_UNINJURED_PERSON'],'aid_status'=>'none','dispatch_details_present'=>'1','dispatch_timezone'=>'America/New_York','call_received_at'=>'2026-10-07T11:57','call_answered_at'=>'2026-10-07T11:58','call_created_at'=>'2026-10-07T11:59'];App\Core\Request::$values=$input;

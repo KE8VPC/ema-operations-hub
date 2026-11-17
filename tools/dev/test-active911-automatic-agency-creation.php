@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Core {
 class Database {public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
-class AgencyModules {public static function allows(string $module,int $agency):bool{return true;}}
+class AgencyModules {public static function allows(string $module,int $agency):bool{return $agency===1;}}
 class ModuleRegistry {public static function enabled():array{return ['incidents'=>true];}}
 class Audit {public static function log(...$args):void{}}
 class EventBus {public static function publish(...$args):void{}}
@@ -34,14 +34,11 @@ foreach([
 $p->exec("INSERT INTO organizations VALUES(1,'A',1,1),(2,'B',1,0),(3,'C',1,1);INSERT INTO cad_provider_connections VALUES(1,1,1);INSERT INTO incident_statuses VALUES(1,'open',1,1);INSERT INTO cad_events(id,provider_profile_id,review_state) VALUES(1,1,'pending'),(2,1,'pending'),(3,1,'pending')");
 $importer=new \Modules\Active911Cad\Active911Importer();$create=new ReflectionMethod($importer,'createDevelopmentIncident');$event=['dispatched_at'=>'2026-10-11 14:02:17','details'=>'Synthetic test','latitude'=>40.5,'longitude'=>-84.3];$n=0;
 function check(bool $ok):void{global $n;if(!$ok)throw new RuntimeException('Automatic agency creation failed');$n++;}
-$create->invoke($importer,1,1,1,$event,1,[2]);check((int)$p->query('SELECT COUNT(*) FROM incidents')->fetchColumn()===1);check($p->query('SELECT access_level FROM incident_shares WHERE organization_id=2')->fetchColumn()==='participate');
+$create->invoke($importer,1,1,1,$event,1,[2]);check((int)$p->query('SELECT COUNT(*) FROM incidents')->fetchColumn()===1);check((int)$p->query('SELECT COUNT(*) FROM incident_shares')->fetchColumn()===0);
 $create->invoke($importer,1,1,1,$event,1,[2]);check((int)$p->query('SELECT COUNT(*) FROM incidents')->fetchColumn()===1);check(OperationalNotifications::$count===1);
-try{$create->invoke($importer,2,2,1,$event,1,[]);throw new Exception('Expected agency consent rejection');}catch(RuntimeException $e){check(str_contains($e->getMessage(),'has not enabled shared dispatch'));}
+foreach([[2,2],[3,3]] as [$alert,$agency])$create->invoke($importer,$alert,$agency,1,$event,1,[]);
 check((int)$p->query('SELECT COUNT(*) FROM incidents')->fetchColumn()===1);
-$p->exec('UPDATE organizations SET allow_shared_dispatch_incident_creation=1 WHERE id=2');
-foreach([[3,3],[2,2]] as [$alert,$agency])$create->invoke($importer,$alert,$agency,1,$event,1,[]);
-check((int)$p->query('SELECT COUNT(*) FROM incidents')->fetchColumn()===3);
-check(array_map('intval',$p->query('SELECT organization_id FROM incidents ORDER BY organization_id')->fetchAll(PDO::FETCH_COLUMN))===[1,2,3]);
-check((int)$p->query('SELECT COUNT(DISTINCT cad_event_id) FROM cad_incident_links')->fetchColumn()===3);check(OperationalNotifications::$count===3);
-echo "$n automatic creation/share/duplicate/consent checks passed; temporary tables and notification stubs only.\n";
+$p->exec('UPDATE organizations SET allow_shared_dispatch_incident_creation=1 WHERE id=2');$create->invoke($importer,2,2,1,$event,1,[]);check((int)$p->query('SELECT COUNT(*) FROM incidents')->fetchColumn()===1);
+check(array_map('intval',$p->query('SELECT organization_id FROM incidents')->fetchAll(PDO::FETCH_COLUMN))===[1]);check((int)$p->query('SELECT COUNT(*) FROM cad_incident_links')->fetchColumn()===1);check(OperationalNotifications::$count===1);
+echo "$n configured-agency automatic creation, duplicate, retired-share and legacy-consent checks passed; temporary tables and notification stubs only.\n";
 }

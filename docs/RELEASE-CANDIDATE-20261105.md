@@ -2,6 +2,13 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 NERIS main-form and Active911 follow-up
+
+- Build 2026111708 closes stale main-form writes in NERIS. The summary, classification, reviewed dispatch and agency response fields now carry a content version bound to their report, incident and organization. Save compares it under the report lock and commits atomically. A stale/missing/malformed version returns HTTP 409; first-create collisions and MySQL lock conflicts also return a retryable conflict. Earlier snapshots and independent detail fields are retained. Existing forms must be reopened after updating.
+- Thirty-three native MySQL controller/concurrency checks passed, including three simultaneous two-process new-report races with exactly one successful write and one conflict each. Twenty-four additional SQLite version checks cover stale facts, workflow state, unrelated detail preservation and immutable prior snapshots. Fifteen actual-controller HTML browser checks passed at desktop/tablet/phone widths, plus the existing action-picker/browser/controller round trip. Forty-nine primary PHP acceptance scripts passed across NERIS, Active911 and map foundations.
+- Expanded Active911 native checks passed 14 token-lock/encryption/backoff cases, eight reviewed coordinate/access cases, six unit-source/revision cases, nine routing/history cases and nine configured-agency creation/idempotency/retired-sharing cases. These use fictional transport and disposable MySQL data; provider service acceptance is not claimed. Older fixtures were updated to current single-agency expectations and independent temporary databases, without changing the provider connection or module state on the host.
+- NERIS and Active911 retain Alpha status until the required provider acceptance and, for NERIS, separately planned submission lifecycle work. Agency-sharing exchange stays deliberately disabled. No database migration, provider credential, production data change, new permission or external transmission is included. The overall distribution remains Preview.
+
 ## November 17 Damage Assessment and Mapping component release
 
 - Build 2026111707 graduates Damage Assessment 2.5.0 and Operational Mapping 1.34.4 from Alpha for their documented supported workflows. The application distribution remains Preview. Active911, NERIS and the deliberately disabled agency-sharing preparation retain their prerelease boundaries; no provider submission or cross-install exchange is enabled.

@@ -17,3 +17,9 @@ Save operations reset local validation. Re-run validation and request review aga
 Snapshot validation and review operations now serialize on the agency report and incident while reading and writing, and snapshot creation is transactional. No external approval or submitted status is set. All snapshots remain schema_verified=false and submittable=false.
 
 Install Core migration 093 after extracting the update into the site root. Core 083–092 must already be installed. Full hosted verification remains deferred.
+
+## Main-form stale edit protection - November 17, 2026
+
+Build 2026111708 also versions the main summary/classification/dispatch/agency-response form. Its saved-field fingerprint is checked while the report is locked in the database transaction. A stale or pre-update form returns HTTP 409; reopen it before saving. Simultaneous new-report forms cannot overwrite the first created draft. Existing detail pages keep their independent version checks, and main-form saves preserve their data. Validation-state changes also invalidate an older main form. This adds no schema field or migration and does not change the local review policy, official schema verification flags, provider transmission or submission status.
+
+The native test uses a separately staged all-module local MySQL 8.4 installation and three two-process races. No live provider request, hosted reporting-identity change or operational record is part of that test.
