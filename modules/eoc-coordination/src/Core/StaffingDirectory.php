@@ -11,7 +11,7 @@ final class StaffingDirectory
     {
         if (SingleAgencyMode::enabled()) {
             $id = SingleAgencyMode::organizationId();
-            return $id > 0 ? [$id] : [];
+            return $id > 0 && (Auth::isSystemAdmin() || in_array($id, AgencyScope::organizationIds(), true)) ? [$id] : [];
         }
         return Auth::isSystemAdmin() ? null : AgencyScope::organizationIds();
     }

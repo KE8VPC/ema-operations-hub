@@ -29,8 +29,9 @@ namespace {
         try{StaffingDirectory::accountName($org,$id);throw new RuntimeException('Unrelated/inactive account resolved');}catch(HttpException $e){$check($e->status===422,'Submitted account lookup enforces same scope');}
     }
     AgencyScope::$ids=[];$check(StaffingDirectory::users()===[],'Empty scope reveals no accounts');
-    AgencyScope::$ids=[2];$check(array_column(StaffingDirectory::users(),'organization_id')===[2,2],'Workspace change scopes directory');
-    Auth::$admin=true;$check(count(StaffingDirectory::users())===4,'Multi-agency site administrator keeps directory access');
+    try{StaffingDirectory::accountName(1,1);throw new RuntimeException('Empty scope resolved an account');}catch(HttpException $e){$check($e->status===422,'Account name lookup also requires current agency access');}
+    AgencyScope::$ids=[2];$check(StaffingDirectory::users()===[],'Legacy agency scope cannot expose accounts from this installation');
+    Auth::$admin=true;$check(count(StaffingDirectory::users())===2,'Administrator directory contains only configured-agency members');
     Settings::$mode='single_agency';$rows=StaffingDirectory::users();$check(array_unique(array_column($rows,'organization_id'))===[1],'Single agency constrains administrator directory');
     try{StaffingDirectory::accountName(2,2);throw new RuntimeException('Solo account lookup escaped');}catch(HttpException $e){$check($e->status===422,'Single agency lookup rejects legacy agency');}
     Settings::$mode='';Auth::$admin=false;AgencyScope::$ids=[1];$staffingUsers=StaffingDirectory::users();

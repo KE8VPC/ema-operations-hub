@@ -8,6 +8,8 @@ $guides=array_merge(require dirname(__DIR__,2).'/modules/help-center/guides.php'
 $core=array_values(array_filter($guides,static fn($guide)=>GuideVisibility::available($guide,['help-center'=>[]])));
 function check(bool $ok,string $label):void{if(!$ok)throw new \RuntimeException($label);echo "PASS $label\n";}
 check(!GuideVisibility::available(['permission'=>'river_gauges.view'],['help-center'=>[]]),'river guides hidden when river module disabled');
+check(!GuideVisibility::available(['permission'=>'cocorahs.view'],['help-center'=>[]]),'CoCoRaHS guides hidden when precipitation monitoring is disabled');
+check(GuideVisibility::available(['permission'=>'cocorahs.view'],['cocorahs'=>[]]),'CoCoRaHS guides shown when precipitation monitoring is enabled');
 check(!GuideVisibility::available(['permission'=>'epcr.view'],['help-center'=>[]]),'ePCR guides hidden when ePCR module disabled');
 check(GuideVisibility::available(['permission'=>'river_gauges.view'],['river-gauges'=>[]]),'river guides restored with module');
 check(count($core)>0&&count($core)<count($guides),'disabled module guides removed while core help remains');
