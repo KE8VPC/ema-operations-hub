@@ -4,6 +4,7 @@ namespace App\Core {
 class Database{public static \PDO $pdo;public static function connection():\PDO{return self::$pdo;}}
 class Auth{public static bool $allowed=true;public static function requirePermission(string $p):void{if(!self::$allowed)throw new HttpException(403,'Denied');}public static function user():array{return ['id'=>1];}public static function isSystemAdmin():bool{return true;}}
 class AgencyScope{public static bool $own=true;public static function ownsOrganization(int $id,string $mode):bool{return self::$own;}public static function canViewRestricted(int $id):bool{return true;}}
+class SingleAgencyMode{public static function enabled():bool{return true;}public static function organizationId():int{return 1;}}
 class Request{public static array $values=[];public static function input(string $key,mixed $default=null):mixed{return self::$values[$key]??$default;}}
 class Csrf{public static function verify():void{}}
 class Audit{public static function log(...$args):void{}}
@@ -28,7 +29,7 @@ final class SitrepFixtureDatabase extends \Pdo\Sqlite {
  }
 }
 use App\Core\{Database,Request,SitrepDetails,HttpException,Auth,AgencyScope,Redirect};
-require __DIR__.'/../../app/Core/HttpException.php';require __DIR__.'/../../app/Core/SitrepDetails.php';require __DIR__.'/../../app/Controllers/SitrepController.php';
+require __DIR__.'/../../app/Core/HttpException.php';require __DIR__.'/../../app/Core/SitrepDetails.php';require __DIR__.'/../../app/Core/HazmatEvidence.php';require __DIR__.'/../../app/Controllers/SitrepController.php';
 $count=0;function check(bool $v,string $label):void{global $count;if(!$v)throw new RuntimeException($label);$count++;}
 function rejects(callable $f,int $status=422):void{try{$f();}catch(HttpException $e){check($e->status===$status,'Expected denial');return;}throw new RuntimeException('Expected failure');}
 $details=SitrepDetails::validate(['prepared_name'=>'Test Preparer','prepared_title'=>'Duty officer','prepared_agency'=>'Agency A','declaration_status'=>'yes','declaration_date'=>'2026-10-07','power_customers'=>['status'=>'estimated','value'=>'120','source'=>'Utility','as_of'=>'2026-10-07T10:00'],'fatalities'=>['status'=>'confirmed','value'=>'0'],'next_priorities'=>'Restore power']);
@@ -39,11 +40,11 @@ foreach(['-1','1.5','1000000000','abc',''] as $v)rejects(fn()=>SitrepDetails::va
 rejects(fn()=>SitrepDetails::validate(['fatalities'=>['status'=>'unknown','value'=>'0']]));rejects(fn()=>SitrepDetails::validate(['fatalities'=>['status'=>'estimated','value'=>'1','as_of'=>'bad']]));rejects(fn()=>SitrepDetails::validate(['prepared_name'=>['bad']]));
 Database::$pdo=new SitrepFixtureDatabase('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);$pdo=Database::$pdo;$pdo->createFunction('NOW',fn()=>date('Y-m-d H:i:s'));$pdo->createFunction('IF',fn($condition,$yes,$no)=>$condition?$yes:$no);
 $pdo->exec('CREATE TABLE situation_reports(id INTEGER PRIMARY KEY,organization_id INTEGER,report_number TEXT,title TEXT,activation_id INTEGER,operational_period_id INTEGER,primary_incident_id INTEGER,record_classification TEXT,distribution_classification TEXT,period_start TEXT,period_end TEXT,executive_summary TEXT,current_situation TEXT,impacts TEXT,actions_completed TEXT,planned_actions TEXT,resource_status TEXT,unmet_needs TEXT,weather_summary TEXT,map_reference TEXT,distribution_notes TEXT,reporting_details_json TEXT,created_by INTEGER,updated_by INTEGER,created_at TEXT,updated_at TEXT,revision_number INTEGER DEFAULT 1,workflow_status TEXT DEFAULT "draft",submitted_by INTEGER,submitted_at TEXT,approved_by INTEGER,approved_at TEXT);CREATE TABLE organizations(id INTEGER,name TEXT,logo_file TEXT,report_header_text TEXT,report_footer_text TEXT,non_emergency_phone TEXT,contact_email TEXT,website TEXT);CREATE TABLE eoc_activations(id INTEGER,activation_number TEXT,name TEXT);CREATE TABLE operational_periods(id INTEGER,period_number INTEGER);CREATE TABLE incidents(id INTEGER,incident_number TEXT,name TEXT);CREATE TABLE users(id INTEGER,name TEXT);CREATE TABLE situation_report_revisions(situation_report_id INTEGER,revision_number INTEGER,snapshot_json TEXT,snapshot_sha256 TEXT,change_reason TEXT,changed_by INTEGER,created_at TEXT);INSERT INTO organizations(id,name) VALUES(1,"Agency A");INSERT INTO users VALUES(1,"Creator");');
-Request::$values=['organization_id'=>1,'title'=>'Test SITREP','period_start'=>'2026-10-07T08:00','period_end'=>'2026-10-07T20:00','details'=>$details];
+Request::$values=['organization_id'=>2,'title'=>'Test SITREP','period_start'=>'2026-10-07T08:00','period_end'=>'2026-10-07T20:00','details'=>$details];
 $controller=new \App\Controllers\SitrepController();
 // Request data uses strings even after a previous decode; validator accepts typed counts too.
 try{$controller->store();}catch(Redirect $r){}
-$saved=$pdo->query('SELECT * FROM situation_reports')->fetch();check((bool)$saved,'Actual create');check(SitrepDetails::decode($saved['reporting_details_json'])['power_customers']['value']===120,'Stored structured count');
+$saved=$pdo->query('SELECT * FROM situation_reports')->fetch();check((bool)$saved,'Actual create');check((int)$saved['organization_id']===1,'Posted legacy agency cannot change report ownership');check(SitrepDetails::decode($saved['reporting_details_json'])['power_customers']['value']===120,'Stored structured count');
 Request::$values['id']=$saved['id'];Request::$values['change_reason']='Corrected utility count';Request::$values['details']['power_customers']['value']=100;
 try{$controller->update();}catch(Redirect $r){}
 $saved=$pdo->query('SELECT * FROM situation_reports')->fetch();check($saved['revision_number']===2,'Actual update revision');check(SitrepDetails::decode($saved['reporting_details_json'])['power_customers']['value']===100,'Updated count');$snapshot=$pdo->query('SELECT * FROM situation_report_revisions')->fetch();check(json_decode($snapshot['snapshot_json'],true)['reporting_details_json']!==$saved['reporting_details_json'],'Prior facts retained');check(hash('sha256',$snapshot['snapshot_json'])===$snapshot['snapshot_sha256'],'Snapshot hash');

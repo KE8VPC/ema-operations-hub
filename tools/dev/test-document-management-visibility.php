@@ -5,6 +5,8 @@ namespace App\Core {
  final class Auth {public static bool $restricted=false;public static function isSystemAdmin():bool{return false;}public static function can(string $p):bool{return $p!=='procedures.restricted'||self::$restricted;}public static function user():array{return ['id'=>7,'organization_id'=>1];}}
  final class AgencyWorkspace {public static function ready():bool{return true;}}
  final class AgencyPreview {public static function active():bool{return false;}}
+ final class SingleAgencyMode {public static function enabled():bool{return true;}public static function organizationId():int{return 1;}}
+ final class AgencyScope {public static function organizationIds():array{return [1];}}
 }
 namespace Modules\AgencyProcedures {final class DocumentChangePolicy {public static function owner(int $id):bool{return $id===1;}public static function canReviewDocument(int $id,int $owner):bool{return false;}}}
 namespace {

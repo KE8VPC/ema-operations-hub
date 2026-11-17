@@ -1,7 +1,7 @@
 {
   "id": "agency-procedures",
   "name": "Agency Document Library",
-  "version": "0.6.1-alpha",
+  "version": "1.0.0",
   "description": "Agency document library for policies, procedures, plans, forms, and agreements, with protected attachments, document previews, revision history, and independent local approval with administrator override for changes to approved documents.",
   "type": "module",
   "minimum_core_version": "1.3.33",
