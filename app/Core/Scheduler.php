@@ -179,7 +179,22 @@ final class Scheduler
             try { return (new \Modules\Active911Cad\Active911Importer())->poll(); }
             finally { flock($lock, LOCK_UN); fclose($lock); }
         }
-        if ($jobKey === 'application_update_check') { $offer=\App\Updates\Service::check();return ['message'=>'Release check completed. Latest build: '.$offer['build'].'. Installation requires administrator approval.','scanned'=>1,'errors'=>0]; }
+        if ($jobKey === 'application_update_check') {
+            // Older signed-updater installations treat an empty CLI document root
+            // as the current directory. Cron commonly starts in the hosting home.
+            // Keep their private-storage check in the installation directory while
+            // retaining the configured and request document-root protections.
+            $workingDirectory = getcwd();
+            if ($workingDirectory === false || !chdir(ROOT_PATH)) {
+                throw new \RuntimeException('The application directory is unavailable for release checking.');
+            }
+            try {
+                $offer = \App\Updates\Service::check();
+                return ['message'=>'Release check completed. Next compatible build: '.$offer['build'].'. Installation requires administrator approval.','scanned'=>1,'errors'=>0];
+            } finally {
+                if (!chdir($workingDirectory)) throw new \RuntimeException('The scheduler working directory could not be restored.');
+            }
+        }
         if ($jobKey === 'core_weekly_backup') return BackupVault::tick();
         if ($jobKey === 'email_queue_delivery') return EmailManager::deliver(5);
         if (!in_array($jobKey, ['pager_audio_scan', 'pager_audio_purge', 'pager_audio_reconcile'], true)) throw new \RuntimeException('The scheduled job is not registered in this application version.');

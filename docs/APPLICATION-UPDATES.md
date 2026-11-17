@@ -2,6 +2,12 @@
 
 OPSHUB can check public GitHub Releases, a static HTTPS release feed, or signed ZIPs in its own `/updates` folder. The scheduled check informs the site administrator. Operators can additionally configure a hosting cron job to install eligible signed code-only GitHub releases. Each installation remains independent. The release service receives ordinary HTTPS requests for public assets and no agency records, credentials or signing keys.
 
+## Scheduled release checks and notifications
+
+With automatic checking enabled, the dispatcher checks for signed offers every fifteen minutes. The administrator badge polls the saved result every minute while the page is visible; it does not contact GitHub itself. A failed scheduled check therefore needs investigation even when the manual Check for updates button works. Review the release-check row in Scheduled jobs and its protected `storage/logs/scheduler-application_update_check-YYYY-MM-DD.log` file.
+
+The November 15 clean-install updater can interpret an empty CLI document root as cron's current directory. When cron starts in the hosting home, that causes a false rejection of otherwise private update storage. Build 2026111706 runs scheduled release checks from the installation directory and restores the previous directory on success or failure. It retains the configured public-root and actual request-root checks and requires no change to the hosting cron command. The immutable v1 updater files are not replaced. A next compatible build is the next incremental upgrade hop; it may be earlier than the latest published build.
+
 ## First installation of the updater
 
 Upload the bootstrap update package preserving paths, including app/Updates, app/release.json, app/bootstrap.php, the controller/view/assets, recovery CLI tools and config/defaults.php. Preserve config/app.php, storage, all existing .htaccess files and server-only files. Apply **Core migration 115** through System > Updates. It adds a paused 12-hour release-check job; no operational tables or records are removed. The installed application version remains 1.3.57; build **2026110401** identifies this bootstrap baseline. This is separate from a changelog milestone.

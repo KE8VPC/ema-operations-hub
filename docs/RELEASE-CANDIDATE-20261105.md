@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 automatic release-check compatibility correction
+
+- Signed-in Chrome confirmed automatic release checking enabled at a fifteen-minute interval. Real cron execution was present, but release checks repeatedly failed while other scheduled jobs succeeded. Running the same release-check job through the web administration page succeeded and offered the next compatible build 2026111701 to installed build 2026111618. No application update was installed during this diagnostic.
+- The retained November 15 clean-install ZIP reproduced a false private-storage rejection when CLI starts in the hosting home with an empty DOCUMENT_ROOT. Its immutable updater lacks the newer clean-install correction. Build 2026111706 normalizes the directory only around the scheduler's release check and restores the original directory even if checking fails. Public-root checks and signature verification remain intact. The user-supplied host log confirms the same private-storage exception at Service.php:78 during real cron runs. A future cron success after installation remains hosted acceptance.
+- Eight scheduler-context checks, 39 update workflow/private-storage checks, three pseudo-cron isolation checks, 28 notifier checks, 23 desktop/tablet/phone notifier browser checks, and nine module-policy checks passed locally. No schema migration or hosting configuration change is required.
+
 ## November 17 connector and field acceptance follow-up
 
 - Build 2026111705 fixes a mismatch between the NERIS readiness checklist and snapshot validation. Additional reporting details must now be reviewed before a new local completeness snapshot can be created. Existing snapshots are retained. The real controller regression verifies an incomplete state and unchanged snapshot count when that review is missing, followed by a successful new snapshot after review.
