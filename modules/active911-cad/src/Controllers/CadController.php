@@ -14,11 +14,41 @@ final class CadController
  }
  public function link():void
  {
-  Csrf::verify();$event=$this->event((int)Request::input('event_id'));$incidentId=(int)Request::input('incident_id');if(!$incidentId||!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'Select an incident you are authorized to update.');$pdo=Database::connection();$pdo->beginTransaction();try{$pdo->prepare("INSERT INTO cad_incident_links(cad_event_id,incident_id,link_type,linked_by,linked_at) VALUES(?,?,'primary',?,NOW()) ON DUPLICATE KEY UPDATE unlinked_by=NULL,unlinked_at=NULL,unlink_reason=NULL,linked_by=VALUES(linked_by),linked_at=NOW()")->execute([$event['id'],$incidentId,(int)Auth::user()['id']]);$note=trim((string)Request::input('note'));$pdo->prepare("UPDATE cad_events SET review_state='linked',reviewed_by=?,reviewed_at=NOW(),review_note=? WHERE id=?")->execute([(int)Auth::user()['id'],$note?:null,$event['id']]);$this->action((int)$event['id'],$incidentId,'linked',$note);$pdo->commit();}catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}Audit::log('active911.event_linked','incident',$incidentId,['cad_event_id'=>(int)$event['id']]);Session::flash('success','CAD event linked to the incident. No incident fields were overwritten.');Url::redirect('cad-intake/view?id='.$event['id']);
+  Csrf::verify();
+  $event=$this->event((int)Request::input('event_id'));
+  $incidentId=(int)Request::input('incident_id');
+  if(!$incidentId||!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'Select an incident you are authorized to update.');
+  $note=trim((string)Request::input('note'));
+  $this->reviewTransaction(function(\PDO $pdo)use($event,$incidentId,$note):void{
+   $this->lockEvent($pdo,(int)$event['id']);
+   $pdo->prepare("INSERT INTO cad_incident_links(cad_event_id,incident_id,link_type,linked_by,linked_at) VALUES(?,?,'primary',?,NOW()) ON DUPLICATE KEY UPDATE unlinked_by=NULL,unlinked_at=NULL,unlink_reason=NULL,linked_by=VALUES(linked_by),linked_at=NOW()")->execute([$event['id'],$incidentId,(int)Auth::user()['id']]);
+   $pdo->prepare("UPDATE cad_events SET review_state='linked',reviewed_by=?,reviewed_at=NOW(),review_note=? WHERE id=?")->execute([(int)Auth::user()['id'],$note?:null,$event['id']]);
+   $this->action((int)$event['id'],$incidentId,'linked',$note);
+  });
+  Audit::log('active911.event_linked','incident',$incidentId,['cad_event_id'=>(int)$event['id']]);
+  Session::flash('success','CAD event linked to the incident. No incident fields were overwritten.');
+  Url::redirect('cad-intake/view?id='.$event['id']);
  }
  public function unlink():void
  {
-  Csrf::verify();$event=$this->event((int)Request::input('event_id'));$incidentId=(int)Request::input('incident_id');$reason=trim((string)Request::input('reason'));if(!$incidentId||!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'You cannot unlink this incident.');if(mb_strlen($reason)<5||mb_strlen($reason)>500)throw new HttpException(422,'Enter an unlink reason between 5 and 500 characters.');$pdo=Database::connection();$q=$pdo->prepare('UPDATE cad_incident_links SET unlinked_by=?,unlinked_at=NOW(),unlink_reason=? WHERE cad_event_id=? AND incident_id=? AND unlinked_at IS NULL');$q->execute([(int)Auth::user()['id'],$reason,$event['id'],$incidentId]);if(!$q->rowCount())throw new HttpException(409,'That active link no longer exists.');$q=$pdo->prepare('SELECT COUNT(*) FROM cad_incident_links WHERE cad_event_id=? AND unlinked_at IS NULL');$q->execute([$event['id']]);if(!(int)$q->fetchColumn())$pdo->prepare("UPDATE cad_events SET review_state='pending' WHERE id=?")->execute([$event['id']]);$this->action((int)$event['id'],$incidentId,'unlinked',$reason);Audit::log('active911.event_unlinked','incident',$incidentId,['cad_event_id'=>(int)$event['id'],'reason'=>$reason]);Session::flash('success','CAD event unlinked and retained in its audit history.');Url::redirect('cad-intake/view?id='.$event['id']);
+  Csrf::verify();
+  $event=$this->event((int)Request::input('event_id'));
+  $incidentId=(int)Request::input('incident_id');
+  $reason=trim((string)Request::input('reason'));
+  if(!$incidentId||!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'You cannot unlink this incident.');
+  if(mb_strlen($reason)<5||mb_strlen($reason)>500)throw new HttpException(422,'Enter an unlink reason between 5 and 500 characters.');
+  $this->reviewTransaction(function(\PDO $pdo)use($event,$incidentId,$reason):void{
+   $this->lockEvent($pdo,(int)$event['id']);
+   $q=$pdo->prepare('UPDATE cad_incident_links SET unlinked_by=?,unlinked_at=NOW(),unlink_reason=? WHERE cad_event_id=? AND incident_id=? AND unlinked_at IS NULL');
+   $q->execute([(int)Auth::user()['id'],$reason,$event['id'],$incidentId]);
+   if(!$q->rowCount())throw new HttpException(409,'That active link no longer exists.');
+   $q=$pdo->prepare('SELECT COUNT(*) FROM cad_incident_links WHERE cad_event_id=? AND unlinked_at IS NULL');$q->execute([$event['id']]);
+   if(!(int)$q->fetchColumn())$pdo->prepare("UPDATE cad_events SET review_state='pending' WHERE id=?")->execute([$event['id']]);
+   $this->action((int)$event['id'],$incidentId,'unlinked',$reason);
+  });
+  Audit::log('active911.event_unlinked','incident',$incidentId,['cad_event_id'=>(int)$event['id'],'reason'=>$reason]);
+  Session::flash('success','CAD event unlinked and retained in its audit history.');
+  Url::redirect('cad-intake/view?id='.$event['id']);
  }
  public function createIncident():void
  {
@@ -53,13 +83,59 @@ final class CadController
  }
  public function applyUpdate():void
  {
-  Csrf::verify();Auth::requirePermission('incident_activity.create');$event=$this->event((int)Request::input('event_id'));$incidentId=(int)Request::input('incident_id');if(!$incidentId||!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'You cannot add an update to that incident.');$pdo=Database::connection();$q=$pdo->prepare('SELECT 1 FROM cad_incident_links WHERE cad_event_id=? AND incident_id=? AND unlinked_at IS NULL');$q->execute([$event['id'],$incidentId]);if(!$q->fetchColumn())throw new HttpException(409,'The CAD event is not actively linked to that incident.');$label=$event['lifecycle_state']==='cancelled'?'CAD cancellation received':'CAD update reviewed';$content=$label.': '.trim(implode(' | ',array_filter([(string)$event['event_type'],(string)$event['details'],$event['unit_text']?'Units: '.$event['unit_text']:null])));$pdo->prepare('INSERT INTO incident_activity(incident_id,activity_type,content,is_significant,is_pinned,created_by,created_at) VALUES(?,?,?,?,?,?,NOW())')->execute([$incidentId,$event['lifecycle_state']==='cancelled'?'Significant Event':'Operational Note',$content,$event['lifecycle_state']==='cancelled'?1:0,0,(int)Auth::user()['id']]);$this->action((int)$event['id'],$incidentId,'update_appended',$label);Audit::log('active911.update_appended','incident',$incidentId,['cad_event_id'=>(int)$event['id'],'lifecycle_state'=>$event['lifecycle_state']]);Session::flash('success','Reviewed CAD information appended to the incident timeline. Existing incident fields were not overwritten.');Url::redirect('incidents/view?id='.$incidentId);
+  Csrf::verify();Auth::requirePermission('incident_activity.create');
+  $event=$this->event((int)Request::input('event_id'));
+  $incidentId=(int)Request::input('incident_id');
+  if(!$incidentId||!AgencyScope::incidentCan($incidentId,'collaborate'))throw new HttpException(403,'You cannot add an update to that incident.');
+  $event=$this->reviewTransaction(function(\PDO $pdo)use($event,$incidentId):array{
+   $event=$this->lockEvent($pdo,(int)$event['id']);
+   $q=$pdo->prepare('SELECT 1 FROM cad_incident_links WHERE cad_event_id=? AND incident_id=? AND unlinked_at IS NULL');$q->execute([$event['id'],$incidentId]);
+   if(!$q->fetchColumn())throw new HttpException(409,'The CAD event is not actively linked to that incident.');
+   $label=$event['lifecycle_state']==='cancelled'?'CAD cancellation received':'CAD update reviewed';
+   $content=$label.': '.trim(implode(' | ',array_filter([(string)$event['event_type'],(string)$event['details'],$event['unit_text']?'Units: '.$event['unit_text']:null])));
+   $pdo->prepare('INSERT INTO incident_activity(incident_id,activity_type,content,is_significant,is_pinned,created_by,created_at) VALUES(?,?,?,?,?,?,NOW())')->execute([$incidentId,$event['lifecycle_state']==='cancelled'?'Significant Event':'Operational Note',$content,$event['lifecycle_state']==='cancelled'?1:0,0,(int)Auth::user()['id']]);
+   $this->action((int)$event['id'],$incidentId,'update_appended',$label);
+   return $event;
+  });
+  Audit::log('active911.update_appended','incident',$incidentId,['cad_event_id'=>(int)$event['id'],'lifecycle_state'=>$event['lifecycle_state']]);
+  Session::flash('success','Reviewed CAD information appended to the incident timeline. Existing incident fields were not overwritten.');
+  Url::redirect('incidents/view?id='.$incidentId);
  }
  public function reprocess():void
  {
   Auth::requirePermission('active911.manage');Csrf::verify();$event=$this->event((int)Request::input('event_id'));$pdo=Database::connection();$source=$pdo->prepare('SELECT connection_id FROM cad_event_sources WHERE cad_event_id=? ORDER BY id DESC LIMIT 1');$source->execute([(int)$event['id']]);$connection=(int)$source->fetchColumn();if(!$connection)throw new HttpException(422,'This saved call has no Active911 connection to reprocess against.');try{$result=(new \Modules\Active911Cad\CadIngest())->fixture((string)$event['raw_payload'],'active911',(int)Auth::user()['id'],$connection,['pagegroup'=>$this->pagegroup((string)$event['details'])]);}catch(\Throwable $e){throw new HttpException(422,'This saved call cannot be reprocessed: '.$e->getMessage());}Audit::log('active911.event_reprocessed','cad_event',(int)$event['id'],['parse_status'=>$result['parsed']['parse_status'],'connection_id'=>$connection,'shared_participants'=>$result['decision']['participant_organization_ids']??[]]);Session::flash('success','Saved call reprocessed with the current routing rule. No provider request was made.');Url::redirect('cad-intake/view?id='.$event['id']);
- } public function dismiss():void{Csrf::verify();$event=$this->event((int)Request::input('event_id'));$reason=trim((string)Request::input('reason'));if(mb_strlen($reason)<5||mb_strlen($reason)>1000)throw new HttpException(422,'Enter a dismissal reason between 5 and 1,000 characters.');Database::connection()->prepare("UPDATE cad_events SET review_state='dismissed',reviewed_by=?,reviewed_at=NOW(),review_note=? WHERE id=?")->execute([(int)Auth::user()['id'],$reason,$event['id']]);$this->action((int)$event['id'],null,'dismissed',$reason);Audit::log('active911.event_dismissed','cad_event',(int)$event['id'],['reason'=>$reason]);Session::flash('success','CAD event dismissed from the pending queue.');Url::redirect('cad-intake');}
+ } public function dismiss():void
+ {
+  Csrf::verify();$event=$this->event((int)Request::input('event_id'));
+  $reason=trim((string)Request::input('reason'));
+  if(mb_strlen($reason)<5||mb_strlen($reason)>1000)throw new HttpException(422,'Enter a dismissal reason between 5 and 1,000 characters.');
+  $this->reviewTransaction(function(\PDO $pdo)use($event,$reason):void{
+   $this->lockEvent($pdo,(int)$event['id']);
+   $pdo->prepare("UPDATE cad_events SET review_state='dismissed',reviewed_by=?,reviewed_at=NOW(),review_note=? WHERE id=?")->execute([(int)Auth::user()['id'],$reason,$event['id']]);
+   $this->action((int)$event['id'],null,'dismissed',$reason);
+  });
+  Audit::log('active911.event_dismissed','cad_event',(int)$event['id'],['reason'=>$reason]);
+  Session::flash('success','CAD event dismissed from the pending queue.');
+  Url::redirect('cad-intake');
+ }
  public function incidentLinks():void{$incidentId=(int)Request::input('incident_id');if(!$incidentId||!AgencyScope::incidentCan($incidentId,'view'))throw new HttpException(404,'Incident not found.');$q=Database::connection()->prepare('SELECT e.*,l.linked_at FROM cad_incident_links l JOIN cad_events e ON e.id=l.cad_event_id WHERE l.incident_id=? AND l.unlinked_at IS NULL ORDER BY COALESCE(e.dispatched_at,e.first_seen_at) DESC');$q->execute([$incidentId]);$events=$q->fetchAll();View::renderModulePartial('active911-cad','incident-links',compact('events'));}
+ // Match incident creation's event-first lock order for reviewed link changes.
+ private function lockEvent(\PDO $pdo,int $id):array
+ {
+  $lock=$pdo->prepare('SELECT id FROM cad_events WHERE id=? FOR UPDATE');$lock->execute([$id]);
+  if(!$lock->fetchColumn())throw new HttpException(404,'CAD event not found.');
+  return $this->event($id);
+ }
+ private function reviewTransaction(callable $action):mixed
+ {
+  $pdo=Database::connection();$pdo->beginTransaction();
+  try{$result=$action($pdo);$pdo->commit();return $result;}
+  catch(\Throwable $error){
+   if($pdo->inTransaction())$pdo->rollBack();
+   if($error instanceof \PDOException&&in_array((int)($error->errorInfo[1]??0),[1205,1213],true))throw new HttpException(409,'Another request changed this call. Reopen it before trying again.');
+   throw $error;
+  }
+ }
  private function event(int $id):array{[$scope,$args]=EventScope::sql('e');$q=Database::connection()->prepare("SELECT e.*,o.name organization_name,p.display_name provider_name,c.connection_name,c.adapter_mode FROM cad_events e LEFT JOIN organizations o ON o.id=e.organization_id JOIN cad_provider_profiles p ON p.id=e.provider_profile_id LEFT JOIN cad_event_sources es ON es.cad_event_id=e.id LEFT JOIN cad_provider_connections c ON c.id=es.connection_id WHERE e.id=? AND $scope");$q->execute([$id,...$args]);$event=$q->fetch();if(!$event)throw new HttpException(404,'CAD event not found.');return $event;}
  private function pagegroup(string $details):?string{if(preg_match('/(?:^|[\r\n])\s*WS\s*:\s*([^\r\n]+)/i',$details,$match)){return mb_substr(trim($match[1]),0,190)?:null;}return null;}
  private function mappedValue(int $profile,string $kind,string $external):int{$q=Database::connection()->prepare('SELECT COALESCE(incident_type_id,incident_priority_id) FROM cad_value_mappings WHERE provider_profile_id=? AND mapping_kind=? AND LOWER(external_value)=LOWER(?) AND is_active=1');$q->execute([$profile,$kind,$external]);return (int)$q->fetchColumn();}

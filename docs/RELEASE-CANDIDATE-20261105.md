@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 Active911 reviewed-action consistency
+
+- Build 2026111709 makes manual call linking, unlinking, reviewed timeline updates and dismissal transactional with their `cad_event_actions` history. A failed history insert now rolls back the corresponding link, call state and timeline writes. Event-first row locking matches manual incident creation; lock timeout/deadlock errors return HTTP 409 so the operator can reopen the call and retry. Existing permissions, configured-agency scope, reasons, redirects and retained historical links are preserved.
+- The original unlink partial-save failure was reproduced before the correction. Forty-six native disposable MySQL checks now pass, including forced history-insert failures for all four actions, a real competing row lock, positive link/relink/unlink/cancellation/dismissal cases, scope, permission and CSRF rejection. Forty-eight existing NERIS/Active911/map PHP regression scripts also pass. Identity/permission adapters and fictional local calls are used; these checks are not live Active911 provider or hosted acceptance.
+- No schema migration, credential change, provider activation, external transmission or status promotion is included. Active911 remains Alpha pending authorized provider workflow acceptance. NERIS and optional agency-sharing boundaries remain unchanged; the distribution remains Preview.
+
 ## November 17 NERIS main-form and Active911 follow-up
 
 - Build 2026111708 closes stale main-form writes in NERIS. The summary, classification, reviewed dispatch and agency response fields now carry a content version bound to their report, incident and organization. Save compares it under the report lock and commits atomically. A stale/missing/malformed version returns HTTP 409; first-create collisions and MySQL lock conflicts also return a retryable conflict. Earlier snapshots and independent detail fields are retained. Existing forms must be reopened after updating.

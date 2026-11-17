@@ -6,6 +6,8 @@ The signed Preview release sequence now covers supported component releases for 
 
 Build 2026111708 adds transactional stale-form protection to the NERIS main reporting draft, including simultaneous first-create handling, with native MySQL and responsive browser acceptance. Expanded Active911 tests cover token concurrency, reviewed coordinates, retained unit sources and single-agency creation. These are local workflow improvements; they do not enable provider transmission or remove the provider acceptance gates.
 
+Build 2026111709 makes reviewed Active911 link changes, timeline appends and dismissals atomic with their review history. Native MySQL fault-injection and lock-conflict acceptance passes 46 checks; existing regression suites pass. This closes a reproduced partial-save failure without activating the provider or changing its Alpha boundary.
+
 The remaining prerelease components are Active911 call intake, NERIS reporting and optional agency-sharing preparation. Active911 needs enabled, authorized provider workflow acceptance; NERIS needs the separately planned official provider/onboarding/submission work. Cross-install sharing remains disabled pending its separate implementation and acceptance pass, as requested. Previously deferred physical-device/photo/Google-provider checks remain distinct from local tests. The DreamHost dispatcher is configured every ten minutes, its allowed minimum; internal job intervals remain independent and visitor-triggered scheduling can fill gaps.
 
 The dated checkpoints below retain historical context and are superseded by this current acceptance record where status differs.
