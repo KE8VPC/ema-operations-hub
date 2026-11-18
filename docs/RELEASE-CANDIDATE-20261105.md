@@ -2,6 +2,14 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 hosted update and core-search acceptance
+
+- Chrome administrator acceptance on `https://ke8vpc.net/opshub/` found installed build 2026111706. The site's existing signed updater downloaded, verified and installed the four compatible packages through 2026111710, retaining verified database recovery archives 27, 28, 29 and 30 plus their full-site backups in private update storage. Each package reported zero database updates and successful file-hash/sign-in health checks. No SSH/file-transfer deployment, migration, provider activation or operational-record edit was performed. The root personal website was outside this work.
+- Live search from the sidebar returned all supported groups. NIOSH query `10` produced 50, 50 and 41 results over three pages, with no overlap between the first two pages. Forward and backward links retained the query/category and `/opshub` path; changing to `chlorine` reset the page and opened the existing Chlorine detail with source-verification status intact. Invalid page zero returned the displayed 422 rejection; a forged foreign-agency filter returned the displayed 403 rejection.
+- Actual hosted search pages retained their query/category and had no horizontal overflow at desktop 1366, tablet 768 and phone 390 pixel widths. The temporary viewport override was reset. Screenshots are retained in ignored `outputs/search-pagination/hosted-*.jpg`; no browser JavaScript errors were recorded in the acceptance tab.
+- System Health confirmed zero pending database updates, aligned configured/detected `/opshub` paths, and enabled Damage Assessment 2.5.0 and Operational Mapping 1.34.4 with Healthy status. Other enabled modules also reported Healthy. Active911, NERIS, agency sharing and Pager Audio remained disabled. The Reports hub, populated Incident Volume page and printable summary opened successfully; this was screen-view acceptance, not native print-preview, physical-print or provider-submission acceptance.
+- These checks used the existing Admin session. Independent least-privilege-account behavior, live Active911/NERIS workflows, physical devices/photos and external provider acceptance remain separate. No new runtime patch or signed update is needed for this acceptance record.
+
 ## November 17 core search continuation
 
 - Build 2026111710 adds Previous/Next navigation beyond the first 50 matches in core search for incidents, approved documents, EOC activations, ERG and NIOSH/safety references. Links retain the search text, category and installation base path; a new query resets the page. Source permissions and visibility are reapplied before each bounded query. The unused agency-selector queries and redundant own-agency labels are removed from this single-agency page.
