@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 core search continuation
+
+- Build 2026111710 adds Previous/Next navigation beyond the first 50 matches in core search for incidents, approved documents, EOC activations, ERG and NIOSH/safety references. Links retain the search text, category and installation base path; a new query resets the page. Source permissions and visibility are reapplied before each bounded query. The unused agency-selector queries and redundant own-agency labels are removed from this single-agency page.
+- Local acceptance passed 106 SQLite checks, 107 native disposable MySQL 8.4 checks and 76 desktop/tablet/phone Chrome checks using actual controller HTML. Five sources each returned all 106 accessible fixture matches across three pages, excluding interleaved hidden matches. Existing document policy, approval and management visibility checks passed. See [scope and limits](HAZMAT-AND-HUB-SEARCH.md#core-search-continuation---november-17-2026). Hosted search acceptance remains separate.
+- No migration, permission change, external request or component-status promotion is included. This closes a core result-navigation/usability gap without changing the existing HazMat first-page defaults. The distribution remains Preview.
+
 ## November 17 Active911 reviewed-action consistency
 
 - Build 2026111709 makes manual call linking, unlinking, reviewed timeline updates and dismissal transactional with their `cad_event_actions` history. A failed history insert now rolls back the corresponding link, call state and timeline writes. Event-first row locking matches manual incident creation; lock timeout/deadlock errors return HTTP 409 so the operator can reopen the call and retry. Existing permissions, configured-agency scope, reasons, redirects and retained historical links are preserved.

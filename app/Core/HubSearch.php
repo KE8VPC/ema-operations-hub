@@ -5,6 +5,9 @@ namespace App\Core;
 /** Read-through search: authorization precedes matching, limiting and rendering. */
 final class HubSearch
 {
+    public const PAGE_SIZE = 50;
+    public const MAX_PAGE = 1000;
+
     public const TYPES = ['incidents'=>'Incidents','documents'=>'Documents and policies','eoc'=>'EOC activations','erg'=>'ERG materials','safety'=>'NIOSH / safety references'];
 
     public static function available(string $module, string $permission): bool
@@ -12,12 +15,14 @@ final class HubSearch
         return isset(ModuleRegistry::available()[$module]) && Auth::can($permission);
     }
 
-    public static function search(string $query, int $agency = 0, string $type = ''): array
+    public static function search(string $query, int $agency = 0, string $type = '', int $page = 1): array
     {
         Auth::requireLogin();
         $query = mb_substr(trim($query), 0, 200);
         if ($agency < 0 || ($type !== '' && !isset(self::TYPES[$type]))) throw new HttpException(422, 'Select a valid search filter.');
+        if ($page < 1 || $page > self::MAX_PAGE || ($page > 1 && $type === '')) throw new HttpException(422, 'Select a record category and a valid search page.');
         if (mb_strlen($query) < 2) return [];
+        $offset = ($page - 1) * self::PAGE_SIZE;
         $groups = [];
         $pdo = Database::connection();
         if (($type === '' || $type === 'incidents') && self::available('incidents','incidents.view')) {
@@ -26,25 +31,25 @@ final class HubSearch
             $sql = "SELECT i.id,i.name title,i.incident_number detail,i.organization_id FROM incidents i WHERE i.voided_at IS NULL AND ($scope) AND ($restricted)";
             $args = [...$args,...$restrictedArgs];
             self::agency($sql,$args,'i.organization_id',$agency);
-            $sql .= ' AND (LOCATE(?,i.name)>0 OR LOCATE(?,i.incident_number)>0) ORDER BY i.opened_at DESC,i.id DESC LIMIT 51';
+            $sql .= ' AND (LOCATE(?,i.name)>0 OR LOCATE(?,i.incident_number)>0) ORDER BY i.opened_at DESC,i.id DESC LIMIT 51 OFFSET '.$offset;
             $groups['incidents'] = self::rows($sql,[...$args,$query,$query],'incidents/view?id=');
         }
         if (($type === '' || $type === 'documents') && self::available('agency-procedures','procedures.view')) {
-            $groups['documents'] = \Modules\AgencyProcedures\Procedures::search($query,$agency);
+            $groups['documents'] = \Modules\AgencyProcedures\Procedures::search($query,$agency,$page);
         }
         if (($type === '' || $type === 'eoc') && self::available('eoc-coordination','eoc.view')) {
             [$scope,$args] = AgencyScope::eocSql('e');
             $sql = "SELECT e.id,e.name title,e.organization_id FROM eoc_activations e WHERE e.voided_at IS NULL AND ($scope)";
             self::agency($sql,$args,'e.organization_id',$agency);
-            $groups['eoc'] = self::rows($sql.' AND LOCATE(?,e.name)>0 ORDER BY e.activated_at DESC,e.id DESC LIMIT 51',[...$args,$query],'eoc/view?id=');
+            $groups['eoc'] = self::rows($sql.' AND LOCATE(?,e.name)>0 ORDER BY e.activated_at DESC,e.id DESC LIMIT 51 OFFSET '.$offset,[...$args,$query],'eoc/view?id=');
         }
         // Published reference catalogs are global; never describe them as agency-owned results.
         if (!$agency && ($type === '' || $type === 'erg') && self::available('emergency-response-guidebook','erg.view')) {
             $number = preg_replace('/^(UN|NA)\s*/i','',$query);
-            $groups['erg'] = self::rows('SELECT m.id,m.material_name title,m.un_na_number detail FROM erg_materials m JOIN erg_editions e ON e.id=m.edition_id WHERE m.is_enabled=1 AND e.is_enabled=1 AND (LOCATE(?,m.material_name)>0 OR m.un_na_number=? OR CAST(m.guide_number AS CHAR)=?) ORDER BY m.un_na_number,m.id LIMIT 51',[$query,$number,$query],'erg/material?id=');
+            $groups['erg'] = self::rows('SELECT m.id,m.material_name title,m.un_na_number detail FROM erg_materials m JOIN erg_editions e ON e.id=m.edition_id WHERE m.is_enabled=1 AND e.is_enabled=1 AND (LOCATE(?,m.material_name)>0 OR m.un_na_number=? OR CAST(m.guide_number AS CHAR)=?) ORDER BY m.un_na_number,m.id LIMIT 51 OFFSET '.$offset,[$query,$number,$query],'erg/material?id=');
         }
         if (!$agency && ($type === '' || $type === 'safety') && self::available('safety-references','safety_references.view')) {
-            $groups['safety'] = self::rows("SELECT r.id,r.title,r.cas_number detail FROM safety_references r JOIN safety_reference_catalogs c ON c.id=r.catalog_id WHERE r.is_enabled=1 AND c.is_enabled=1 AND (LOCATE(?,r.title)>0 OR LOCATE(?,COALESCE(r.cas_number,''))>0 OR LOCATE(?,COALESCE(r.keywords,''))>0 OR LOCATE(?,COALESCE(r.analytes,''))>0) ORDER BY r.title,r.id LIMIT 51",array_fill(0,4,$query),'safety-references/view?id=');
+            $groups['safety'] = self::rows("SELECT r.id,r.title,r.cas_number detail FROM safety_references r JOIN safety_reference_catalogs c ON c.id=r.catalog_id WHERE r.is_enabled=1 AND c.is_enabled=1 AND (LOCATE(?,r.title)>0 OR LOCATE(?,COALESCE(r.cas_number,''))>0 OR LOCATE(?,COALESCE(r.keywords,''))>0 OR LOCATE(?,COALESCE(r.analytes,''))>0) ORDER BY r.title,r.id LIMIT 51 OFFSET ".$offset,array_fill(0,4,$query),'safety-references/view?id=');
         }
         return $groups;
     }

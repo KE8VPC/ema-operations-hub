@@ -16,9 +16,11 @@ final class SearchController
         $agency = (int)$agencyInput;
         if ($agency && $agency !== \App\Core\SingleAgencyMode::organizationId()) throw new HttpException(403,'Search is limited to this installation’s agency.');
         $agency = 0; // AgencyScope fixes operational ownership; reference catalogs remain searchable.
-        $agencies = HubSearch::agencies();
-        $groups = HubSearch::search($query,$agency,$type);
-        View::render('search',compact('query','type','agency','groups','agencies'));
+        $pageInput = Request::input('page','1');
+        if (!is_string($pageInput) || !preg_match('/^[1-9][0-9]{0,3}$/D',$pageInput) || (int)$pageInput > HubSearch::MAX_PAGE) throw new HttpException(422,'Select a valid search page.');
+        $page = (int)$pageInput;
+        $groups = HubSearch::search($query,$agency,$type,$page);
+        View::render('search',compact('query','type','agency','groups','page'));
     }
     private function text(string $key): string
     {

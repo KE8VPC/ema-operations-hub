@@ -24,9 +24,10 @@ final class Procedures
   if($manage&&$type!==''&&isset(self::TYPES[$type])){$sql.=' AND p.document_type=?';$args[]=$type;}if($manage&&$category){$sql.=' AND p.category_id=?';$args[]=$category;}if($manage&&$query!==''){$sql.=' AND (LOCATE(?,p.title)>0 OR LOCATE(?,p.body)>0 OR LOCATE(?,COALESCE(p.summary,\'\'))>0 OR LOCATE(?,COALESCE(p.tags,\'\'))>0 OR LOCATE(?,COALESCE(p.document_code,\'\'))>0)';array_push($args,$query,$query,$query,$query,$query);}$sql.=' ORDER BY o.name,COALESCE(c.sort_order,999),COALESCE(p.document_code,\'\'),p.title,p.id LIMIT 250';$s=Database::connection()->prepare($sql);$s->execute($args);$rows=$s->fetchAll();if(!$manage){foreach($rows as &$row)$row=self::approvedSnapshot($row);unset($row);$canRestricted=Auth::can('procedures.restricted');$rows=array_values(array_filter($rows,static function(array $row)use($query,$type,$category,$canRestricted):bool{if(($row['visibility']??'organization')==='restricted'&&!$canRestricted)return false;if($type!==''&&($row['document_type']??'')!==$type)return false;if($category&&(int)($row['category_id']??0)!==$category)return false;if($query==='')return true;$haystack=implode("\n",[(string)($row['title']??''),(string)($row['body']??''),(string)($row['summary']??''),(string)($row['tags']??''),(string)($row['document_code']??'')]);return mb_stripos($haystack,$query)!==false;}));}return array_map(static fn(array $row):array=>self::withParentTitle($row,$manage),$rows);
  }
 
- public static function search(string $query,int $agency=0):array
+ public static function search(string $query,int $agency=0,int $page=1):array
  {
   Auth::requirePermission('procedures.view');
+  if($page<1||$page>\App\Core\HubSearch::MAX_PAGE)throw new HttpException(422,'Select a valid search page.');
   $ids=array_map('intval',array_column(self::organizations(),'id'));
   if($agency)$ids=array_values(array_intersect($ids,[$agency]));
   if(!$ids)return [];
@@ -39,7 +40,7 @@ final class Procedures
   $sql="SELECT p.id,p.organization_id,$title title,$code detail FROM help_local_procedures p LEFT JOIN document_library_revisions r ON r.document_id=p.id AND r.revision_number=p.approved_revision_number WHERE p.organization_id IN (".implode(',',array_fill(0,count($ids),'?')).") AND (p.status IN ('published','approved') OR (p.status IN ('draft','under_review') AND $has)) AND (p.approved_revision_number IS NULL OR r.document_id IS NOT NULL)";
   if(!Auth::can('procedures.restricted'))$sql.=" AND COALESCE($visibility,'organization')<>'restricted'";
   $fields=[$title,$body,$field('summary'),$field('tags'),$code];
-  $sql.=' AND ('.implode(' OR ',array_map(static fn($f)=>"LOCATE(?,COALESCE($f,''))>0",$fields)).') ORDER BY p.id DESC LIMIT 51';
+  $sql.=' AND ('.implode(' OR ',array_map(static fn($f)=>"LOCATE(?,COALESCE($f,''))>0",$fields)).') ORDER BY p.id DESC LIMIT 51 OFFSET '.(($page-1)*\App\Core\HubSearch::PAGE_SIZE);
   $q=Database::connection()->prepare($sql);$q->execute([...$ids,...array_fill(0,count($fields),$query)]);$rows=$q->fetchAll();foreach($rows as &$row)$row['url']='procedures/view?id='.(int)$row['id'];return $rows;
  }
 

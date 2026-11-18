@@ -95,6 +95,50 @@ namespace {
  Request::$data=['q'=>'NoSuchDocument'];ob_start();$controller->forms();$emptySection=ob_get_clean();$check(str_contains($emptySection,'No accessible forms and templates')&&str_contains($emptySection,'Previously entered documents appear automatically'),'Empty section explains how existing documents appear');Request::$data=[];
  $check(!str_contains($nav,'SOP')&&substr_count($nav,'Policies and procedures')===1,'Combined navigation removes SOP label');
  Request::$data=['q'=>['bad']];$reject(fn()=>$controller->forms(),'Section array input rejected');Request::$data=[];Auth::$denied=['procedures.view'];$reject(fn()=>$controller->forms(),'Section viewing permission required');Auth::$denied=[];
+ // More than two result pages per source, with invisible matches interleaved before limiting.
+ $needle='Paged & <sample>';
+ $insIncident=$pdo->prepare('INSERT INTO incidents VALUES(?,?,?,?,?,?,?)');
+ $insEoc=$pdo->prepare('INSERT INTO eoc_activations VALUES(?,?,?,?,?)');
+ $insDoc=$pdo->prepare('INSERT INTO help_local_procedures(id,organization_id,title,visibility,status) VALUES(?,?,?,?,?)');
+ $insErg=$pdo->prepare('INSERT INTO erg_materials VALUES(?,?,?,?,?,?)');
+ $insSafety=$pdo->prepare('INSERT INTO safety_references VALUES(?,?,?,?,?,?,?)');
+ for($id=1000;$id<1106;$id++){
+  $title=$needle.' '.str_repeat('LongName',12).' '.$id;
+  $insIncident->execute([$id,1,$title,'INC-'.$id,0,null,'2026-11-17']);
+  $insEoc->execute([$id,1,$title,null,'2026-11-17']);
+  $insDoc->execute([$id,1,$title,'organization','approved']);
+  $insErg->execute([$id,1,$title,(string)$id,111,1]);
+  $insSafety->execute([$id,1,$title,'12-34-5','','',1]);
+  $hidden=$id+1000;
+  $insIncident->execute([$hidden,2,$title,'HIDDEN',0,null,'2026-11-18']);
+  $insEoc->execute([$hidden,2,$title,null,'2026-11-18']);
+  $insDoc->execute([$hidden,1,$title,'organization','draft']);
+  $insErg->execute([$hidden,2,$title,(string)$hidden,111,1]);
+  $insSafety->execute([$hidden,1,$title,'12-34-5','','',0]);
+ }
+ foreach(array_keys(HubSearch::TYPES) as $source){
+  $seen=[];
+  foreach([1=>51,2=>51,3=>6,4=>0] as $number=>$expected){
+   $rows=HubSearch::search($needle,0,$source,$number)[$source];
+   $check(count($rows)===$expected,$source.' bounded page '.$number);
+   $seen=[...$seen,...array_column(array_slice($rows,0,50),'id')];
+  }
+  $check(count(array_unique($seen))===106&&min($seen)===1000&&max($seen)===1105,$source.' pages have no missing, duplicate or hidden records');
+ }
+ foreach([['page'=>['2']],['page'=>'0'],['page'=>'-1'],['page'=>'1x'],['page'=>'1.5'],['page'=>'1001'],['page'=>'999999999999999999999'],['page'=>'2','type'=>'']] as $bad){Request::$data=['q'=>$needle,'type'=>'incidents',...$bad];$reject(fn()=>(new App\Controllers\SearchController())->index(),'Malformed or unbounded page rejected');}
+ $reject(fn()=>HubSearch::search($needle,0,'incidents',0),'Direct invalid page rejected');
+ $reject(fn()=>Modules\AgencyProcedures\Procedures::search($needle,0,1001),'Document direct unbounded page rejected');
+ Auth::$denied=['incidents.view'];$check(HubSearch::search($needle,0,'incidents',2)===[],'Later pages recheck source permission');Auth::$denied=[];
+ ModuleRegistry::$off=['eoc-coordination'];$check(HubSearch::search($needle,0,'eoc',2)===[],'Later pages recheck module activation');ModuleRegistry::$off=[];
+ $check(HubSearch::search($needle,2,'documents',2)['documents']===[],'Later document pages cannot reveal foreign records');
+ foreach(['all'=>['type'=>'','page'=>'1'],'middle'=>['type'=>'incidents','page'=>'2'],'last'=>['type'=>'incidents','page'=>'3'],'empty'=>['type'=>'incidents','page'=>'4'],'limit'=>['type'=>'incidents','page'=>'1000']] as $fixture=>$params){
+  Request::$data=['q'=>$needle,...$params];ob_start();(new App\Controllers\SearchController())->index();$pagedHtml=ob_get_clean();
+  $check(!str_contains($pagedHtml,'<sample>')&&str_contains($pagedHtml,'&lt;sample&gt;'),'Paged output is escaped');
+  if($fixture==='middle'){$check(str_contains($pagedHtml,'page=1')&&str_contains($pagedHtml,'page=3')&&str_contains($pagedHtml,'q=Paged%20%26%20%3Csample%3E'),'Previous/next preserve escaped query and category');$check(substr_count($pagedHtml,'class="list-group-item text-break"')===50,'Displayed page is 50 rows, excluding lookahead');}
+  if($fixture==='last')$check(str_contains($pagedHtml,'rel="prev"')&&!str_contains($pagedHtml,'rel="next"'),'Final partial page has previous without next');
+  if($fixture==='empty')$check(str_contains($pagedHtml,'No accessible matches on this page')&&str_contains($pagedHtml,'rel="prev"'),'Out-of-range page keeps backward navigation');
+  if(isset($argv[1])&&$argv[1]!=='--mysql')file_put_contents($argv[1].'/pagination-'.$fixture.'.html',$pagedHtml);
+ }
  if($mysql){$pdo->exec("CREATE TABLE permissions(id INT AUTO_INCREMENT PRIMARY KEY,name VARCHAR(190),slug VARCHAR(190) UNIQUE,description TEXT);CREATE TABLE roles(id INT PRIMARY KEY,slug VARCHAR(100));CREATE TABLE role_permissions(role_id INT,permission_id INT,PRIMARY KEY(role_id,permission_id));INSERT INTO roles VALUES(1,'system-admin'),(2,'agency-admin'),(3,'viewer');");for($pass=0;$pass<2;$pass++)foreach(explode(';',file_get_contents(ROOT_PATH.'/modules/hazmat/migrations/001_hazmat_permissions.sql')) as $sql)if(trim($sql)!=='')$pdo->exec($sql);$check((int)$pdo->query('SELECT COUNT(*) FROM role_permissions')->fetchColumn()===2,'HazMat migration is retry-safe and grants only admin templates');}
  if(isset($argv[1])&&$argv[1]!=='--mysql'){if(!is_dir($argv[1]))mkdir($argv[1],0777,true);file_put_contents($argv[1].'/search.html',$html);file_put_contents($argv[1].'/hazmat.html',$hazmat);file_put_contents($argv[1].'/cameo-report.html',$report);}
  echo "$checks HazMat / hub search checks passed (".($mysql?'MySQL':'SQLite')."). No hosted or provider data changed.\n";
