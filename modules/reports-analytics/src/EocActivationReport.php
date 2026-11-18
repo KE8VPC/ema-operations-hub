@@ -30,8 +30,9 @@ final class EocActivationReport
     {
         self::requireAccess();
         $today = new \DateTimeImmutable('today');
-        $start = self::date(self::text('start'),$today->modify('-29 days'));
-        $end = self::date(self::text('end'),$today);
+        $period = ReportPeriods::selection($today);
+        $start = self::date($period['start']??self::text('start'),$today->modify('-29 days'));
+        $end = self::date($period['end']??self::text('end'),$today);
         if ($start > $end || $start->diff($end)->days >= 366) throw new HttpException(422,'Choose an ordered report period of 366 days or fewer.');
         $status = self::text('status');
         $classification = self::text('classification');

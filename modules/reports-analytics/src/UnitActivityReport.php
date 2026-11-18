@@ -16,8 +16,9 @@ final class UnitActivityReport
     public static function filters():array
     {
         $today=new \DateTimeImmutable('today');
-        $start=self::date((string)Request::input('start',''),$today->modify('-29 days'));
-        $end=self::date((string)Request::input('end',''),$today);
+        $period=ReportPeriods::selection($today);
+        $start=self::date($period['start']??(string)Request::input('start',''),$today->modify('-29 days'));
+        $end=self::date($period['end']??(string)Request::input('end',''),$today);
         if($start>$end)throw new HttpException(422,'The report start date must not be after the end date.');
         if($start->diff($end)->days>=self::MAX_DAYS)throw new HttpException(422,'Choose a report period of 366 days or fewer.');
         $chartStyle=(string)Request::input('chart_style','bar');if(!in_array($chartStyle,['bar','pie','donut','table'],true))$chartStyle='bar';

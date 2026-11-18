@@ -62,6 +62,11 @@ namespace {
  $count=0;$check=static function(bool $ok,string $why)use(&$count):void{if(!$ok)throw new RuntimeException($why);++$count;};
  $reject=static function(callable $fn,int $status)use($check):void{try{$fn();}catch(HttpException $error){$check($error->status===$status,'Expected HTTP '.$status);return;}throw new RuntimeException('Expected rejection '.$status);};
  $filters=Report::filters();$report=Report::run($filters);$rows=array_column($report['rows'],null,'id');
+ foreach(array_keys(\Modules\ReportsAnalytics\ReportPeriods::options()) as $period){
+  Request::$input=['period'=>$period,'start'=>'1900-01-01','end'=>'1900-01-02'];$periodFilters=Report::filters();$actual=array_column(Report::run($periodFilters)['rows'],'id');$expected=[];
+  foreach($records as $record)if(in_array($record[0],[1,2,3,4,5,6,7,14,15,16,17,18],true)&&substr($record[8],0,10)>=$periodFilters['start']&&substr($record[8],0,10)<=$periodFilters['end'])$expected[]=$record[0];
+  sort($actual);sort($expected);$check($actual===$expected,'Preset '.$period.' reaches the scoped damage query');
+ }Request::$input=$base;
  $check($report['summary']===['total'=>10,'verified'=>4,'submitted'=>2,'needs_correction'=>1,'verified_without_severity'=>1],'Exact scoped workflow totals');
  $check(array_column($report['rows'],'id')===[16,18,17,7,6,5,4,3,2,1],'Creation boundaries, deleted/voided/restricted/foreign exclusions and stable ordering');
  $check($report['groups']['initial_severity']['minor']===3&&array_sum($report['groups']['initial_severity'])===10,'Initial severity covers all included records');

@@ -16,9 +16,10 @@ final class IncidentReport
     public static function filters():array
     {
         $today=new \DateTimeImmutable('today');
+        $period=ReportPeriods::selection($today);
         $defaultStart=$today->modify('-29 days');
-        $start=self::date((string)Request::input('start',''),$defaultStart);
-        $end=self::date((string)Request::input('end',''),$today);
+        $start=self::date($period['start']??(string)Request::input('start',''),$defaultStart);
+        $end=self::date($period['end']??(string)Request::input('end',''),$today);
         if($start>$end)throw new HttpException(422,'The report start date must not be after the end date.');
         if($start->diff($end)->days>=self::MAX_DAYS)throw new HttpException(422,'Choose a report period of 366 days or fewer.');
         $chartStyle=(string)Request::input('chart_style','bar');

@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 quick report periods and damage activity hosted acceptance
+
+- Build 2026111714 adds five calendar period shortcuts to all four reporting forms, preserving submitted filters and chart presentation while replacing dates. Manual dates remain supported. Resolved dates carry into print/CSV; permissions, scope, modules and row ceilings are unchanged. Reports and Analytics advances to 1.2.1, with no migration or provider change. See [date behavior and checks](REPORT-QUICK-PERIODS.md).
+- Local calendar/source-filter acceptance passes 106 checks and component form-submission/responsive acceptance passes 84. EOC/Damage source suites also exercise every preset through scoped queries. Existing report/CSV/print checks are retained.
+- Chrome confirmed the preceding 1713 installation with verified recovery archive 33 and full-site backup, Reports 1.2.0 Healthy, zero pending migrations, default/filtered empty views, branded print, configured-agency/date rejection and independent responsive cards. The tested live period has no matching assessments; populated and CSV generation acceptance remain local. No hosted record or provider setting was changed.
+
 ## November 17 damage-assessment activity reporting increment
 
 - Build 2026111713 adds Reports and Analytics 1.2.0's scoped read-only damage-assessment activity register, server-creation dates, current status/type/incident-classification filters, separate initial/current locally verified severity counts, branded print output and CSV. Both source and report print/export permissions apply. Private location, photo, people-count and note fields are not selected. No migration, new permission, provider activation or operational edit is included.

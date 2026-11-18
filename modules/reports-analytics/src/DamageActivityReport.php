@@ -32,8 +32,9 @@ final class DamageActivityReport
     {
         self::requireAccess();
         $today=new \DateTimeImmutable('today');
-        $start=self::date(self::text('start'),$today->modify('-29 days'));
-        $end=self::date(self::text('end'),$today);
+        $period=ReportPeriods::selection($today);
+        $start=self::date($period['start']??self::text('start'),$today->modify('-29 days'));
+        $end=self::date($period['end']??self::text('end'),$today);
         if($start>$end||$start->diff($end)->days>=366)throw new HttpException(422,'Choose an ordered report period of 366 days or fewer.');
         $filters=['start'=>$start->format('Y-m-d'),'end'=>$end->format('Y-m-d')];
         foreach(['status'=>self::STATUSES,'assessment_type'=>self::TYPES,'classification'=>self::CLASSIFICATIONS] as $key=>$allowed){

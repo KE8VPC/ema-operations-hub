@@ -53,6 +53,11 @@ namespace {
  $count=0;$check=static function(bool $ok,string $why)use(&$count):void{if(!$ok)throw new RuntimeException($why);++$count;};
  $reject=static function(callable $action,int $status)use($check):void{try{$action();}catch(HttpException $error){$check($error->status===$status,'Expected HTTP '.$status);return;}throw new RuntimeException('Expected request rejection '.$status);};
  $filters=Report::filters();$report=Report::run($filters);$s=$report['summary'];
+ foreach(array_keys(\Modules\ReportsAnalytics\ReportPeriods::options()) as $period){
+  Request::$input=['period'=>$period,'start'=>'1900-01-01','end'=>'1900-01-02'];$periodFilters=Report::filters();$actual=array_column(Report::run($periodFilters)['rows'],'id');$expected=[];
+  foreach($records as $record)if(in_array($record[0],[1,2,3,4,5,8,9,10,11],true)&&substr($record[7],0,10)>=$periodFilters['start']&&substr($record[7],0,10)<=$periodFilters['end'])$expected[]=$record[0];
+  sort($actual);sort($expected);$check($actual===$expected,'Preset '.$period.' reaches the scoped EOC query');
+ }Request::$input=$base;
  $check($s['total']===7&&$s['active']===1&&$s['monitoring']===1&&$s['deactivated']===4&&$s['other_status']===1,'Scoped status totals preserve unknown statuses');
  $check($s['duration_sample']===2&&$s['duration_excluded']===2&&$s['duration_average']==4500,'Only valid deactivated timestamps contribute to duration');
  $check(array_column($report['rows'],'id')===[9,11,5,4,3,2,1],'Date boundaries, foreign and voided exclusions, deterministic order');
