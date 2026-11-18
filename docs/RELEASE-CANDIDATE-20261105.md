@@ -2,6 +2,11 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 EOC summary-card correction
+
+- Hosted visual review caught a missing column-closing tag in the new EOC report summary. Build 2026111712 corrects the nesting and adds explicit sibling-count, size and responsive-row assertions. The expanded browser suite passes 35 checks; 53 SQLite checks and both populated Letter/A4 stress-report checks pass. Only the report template changes at runtime, alongside release metadata. No schema, permission or calculation change is included.
+- The preceding 1711 signed installation retained verified recovery archive 31 and its full-site backup. Reports 1.1.0 health, filter retention and the branded empty print view passed on the live Admin session. Browser CSV completion could not be captured and download-history inspection was policy-blocked; neither was bypassed or claimed accepted. Corrected-card visual acceptance will be recorded after 1712 installation.
+
 ## November 17 EOC activation reporting increment
 
 - Build 2026111711 adds Reports and Analytics 1.1.0's read-only EOC activation register, date/current-status/classification filters, status totals, recorded deactivated-duration sample/average, configured branding, printable output and formula-safe CSV. Existing EOC/report permissions and module availability apply to direct routes and links. Staffing, private logs, public-status changes and operational edits are outside this report.

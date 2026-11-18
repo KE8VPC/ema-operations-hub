@@ -15,6 +15,10 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
   await page.setViewportSize({width,height:900});await page.goto('https://opshub.test/opshub/reports/eoc');await page.addStyleTag({path:'public/assets/vendor/bootstrap-5.3.8/bootstrap.min.css'});
   check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No page-wide overflow '+width);
   check(await page.locator('tbody tr').count()===52,'Complete populated table');
+  const cards=await page.locator('main > .row > .col-6 > .card').evaluateAll(nodes=>nodes.map(n=>({x:n.getBoundingClientRect().x,y:n.getBoundingClientRect().y,width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height})));
+  check(cards.length===4&&cards.every(c=>c.width>=100&&c.height<200),'Four independent, bounded summary cards');
+  check(new Set(cards.map(c=>Math.round(c.y))).size===(width>=992?1:2),'Summary uses one desktop or two narrow-screen rows');
+
   check(await page.locator('#eoc-start').inputValue()==='2026-11-01','Start filter retained');
   check(await page.locator('b').count()===0,'Imported title is text, not markup');
   for(const name of ['Printable report','Export CSV']){const href=await page.getByRole('link',{name,exact:true}).getAttribute('href');const u=new URL(href,'https://opshub.test');check(u.pathname.startsWith('/opshub/reports/eoc/')&&u.searchParams.get('start')==='2026-11-01'&&u.searchParams.get('end')==='2026-11-30','Base path and filter preserving '+name);}
