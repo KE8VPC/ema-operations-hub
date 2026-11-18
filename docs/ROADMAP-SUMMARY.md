@@ -22,6 +22,8 @@ Chrome accepted the 1713 damage-report installation with verified archive 33/ful
 
 The remaining prerelease components are Active911 call intake, NERIS reporting and optional agency-sharing preparation. Active911 needs enabled, authorized provider workflow acceptance; NERIS needs the separately planned official provider/onboarding/submission work. Cross-install sharing remains disabled pending its separate implementation and acceptance pass, as requested. Previously deferred physical-device/photo/Google-provider checks remain distinct from local tests. The DreamHost dispatcher is configured every ten minutes, its allowed minimum; internal job intervals remain independent and visitor-triggered scheduling can fill gaps.
 
+Chrome then installed 2026111714 with verified database recovery archive 34 and site-file backup. All four quick-period forms passed hosted Admin acceptance, including edited-filter/chart retention, cleared-date replacement, manual dates and concrete output ranges. Desktop/tablet/phone checks passed; Reports 1.2.1 is Healthy with zero pending migrations. Public Preview publication matches the signed feed and ZIP. No operational records or provider settings changed; independent-role, hosted CSV receipt and physical-print acceptance remain separate.
+
 The dated checkpoints below retain historical context and are superseded by this current acceptance record where status differs.
 
 ## Customer-release focus — November 5, 2026
