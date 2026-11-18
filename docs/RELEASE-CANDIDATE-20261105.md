@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 EOC activation reporting increment
+
+- Build 2026111711 adds Reports and Analytics 1.1.0's read-only EOC activation register, date/current-status/classification filters, status totals, recorded deactivated-duration sample/average, configured branding, printable output and formula-safe CSV. Existing EOC/report permissions and module availability apply to direct routes and links. Staffing, private logs, public-status changes and operational edits are outside this report.
+- Fifty-three SQLite and 56 native MySQL checks passed, plus 29 local desktop/tablet/phone and print-generation checks. Both Letter/A4 stress reports retained all 52 fictional rows, repeated headings and bounded text. Related incident timing/scope, optional-module, CSV and incident-print regressions passed. See [scope, date semantics and acceptance limits](EOC-ACTIVATION-REPORT.md).
+- No migration, new permission or provider activation is included. Hosted acceptance follows installation; the application remains Preview. The About reporting wording remains accurate without a capability or third-party notice correction.
+
 ## November 17 hosted update and core-search acceptance
 
 - Chrome administrator acceptance on `https://ke8vpc.net/opshub/` found installed build 2026111706. The site's existing signed updater downloaded, verified and installed the four compatible packages through 2026111710, retaining verified database recovery archives 27, 28, 29 and 30 plus their full-site backups in private update storage. Each package reported zero database updates and successful file-hash/sign-in health checks. No SSH/file-transfer deployment, migration, provider activation or operational-record edit was performed. The root personal website was outside this work.

@@ -467,7 +467,8 @@ return [
       'Reports include only records your account is allowed to see. Counts can differ between users because agency membership, incident sharing, restricted-record access, and submitted-record rules still apply.',
       'Set the date range and available filters before drawing conclusions. Read the displayed sample and excluded or incomplete counts with the results.',
       'Response-time results use available recorded timestamps. Missing, corrected, or out-of-order times can reduce the sample, so do not treat an average as a complete performance record.',
-      'Choose a chart only to help read the data. Tables retain the exact values. Print and CSV export use the current authorized filter scope and must be handled through the agency approved distribution process.'
+      'Choose a chart only to help read the data. Tables retain the exact values. Print and CSV export use the current authorized filter scope and must be handled through the agency approved distribution process.',
+      'With EOC Coordination enabled and EOC viewing permission, Reports also offers an activation register. It selects activations by their start date and shows their current status, not historical status as of the report end. All classifications are included unless filtered. Only deactivated records with valid recorded times contribute to the duration average; active durations are not estimated. Staffing and private logs are outside this report.'
     ]
   ],
   [

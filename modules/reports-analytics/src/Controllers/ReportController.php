@@ -29,6 +29,32 @@ final class ReportController
         foreach($report['rows'] as $row)fputcsv($output,array_map([$this,'csvCell'],[$row['incident_number'],$row['name'],$row['organization_name'],$row['type_name'],$row['status_name'],$row['priority_name'],$row['opened_at'],$row['closed_at'],$row['first_response_at'],$row['first_arrival_at'],$row['last_clear_at'],self::minutes($row['response_seconds']),self::minutes($row['arrival_seconds']),self::minutes($row['scene_seconds']),self::minutes($row['total_seconds']),$row['mutual_aid_count']]),',','"','');
         rewind($output);$csv=stream_get_contents($output);fclose($output);if($csv===false)throw new \RuntimeException('CSV generation failed.');Audit::log('reports.incidents_exported','report',null,['records'=>count($report['rows']),'filters'=>$report['filters'],'bytes'=>strlen($csv)]);header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="incident-report-'.$report['filters']['start'].'-to-'.$report['filters']['end'].'.csv"');header('Content-Length: '.strlen($csv));header('X-Content-Type-Options: nosniff');header('Cache-Control: no-store, private');echo $csv;exit;
     }
+    public function eoc(): void
+    {
+        $report=\Modules\ReportsAnalytics\EocActivationReport::run(\Modules\ReportsAnalytics\EocActivationReport::filters());
+        header('Cache-Control: private, no-store');
+        View::renderModule('reports-analytics','eoc',compact('report'));
+    }
+    public function printEoc(): void
+    {
+        Auth::requirePermission('reports.print');
+        $report=\Modules\ReportsAnalytics\EocActivationReport::run(\Modules\ReportsAnalytics\EocActivationReport::filters());
+        Audit::log('reports.eoc_printed','report',null,['records'=>count($report['rows']),'filters'=>$report['filters']]);
+        header('Cache-Control: private, no-store');
+        View::renderModule('reports-analytics','eoc-print',compact('report'),'print');
+    }
+    public function exportEoc(): never
+    {
+        Auth::requirePermission('reports.export');
+        $report=\Modules\ReportsAnalytics\EocActivationReport::run(\Modules\ReportsAnalytics\EocActivationReport::filters());
+        $output=fopen('php://temp','w+b');if($output===false)throw new \RuntimeException('CSV output is unavailable.');
+        fwrite($output,"\xEF\xBB\xBF");
+        fputcsv($output,['activation_number','name','activation_level','current_status','classification','activated_at','deactivated_at','recorded_duration_minutes','timezone'],',','"','');
+        foreach($report['rows'] as $row)fputcsv($output,array_map([$this,'csvCell'],[$row['activation_number'],$row['name'],$row['activation_level'],$row['status'],$row['record_classification'],$row['activated_at'],$row['deactivated_at'],self::minutes($row['duration_seconds']),$report['timezone']]),',','"','');
+        rewind($output);$csv=stream_get_contents($output);fclose($output);if($csv===false)throw new \RuntimeException('CSV generation failed.');
+        Audit::log('reports.eoc_exported','report',null,['records'=>count($report['rows']),'filters'=>$report['filters'],'bytes'=>strlen($csv)]);
+        header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="eoc-activations-'.$report['filters']['start'].'-to-'.$report['filters']['end'].'.csv"');header('Content-Length: '.strlen($csv));header('X-Content-Type-Options: nosniff');header('Cache-Control: no-store, private');echo $csv;exit;
+    }
     public function csvCell(mixed $value):string{return \App\Core\Csv::cell($value);}
     private static function minutes(?int $seconds):string{return $seconds===null?'':number_format($seconds/60,1,'.','');}
 }
