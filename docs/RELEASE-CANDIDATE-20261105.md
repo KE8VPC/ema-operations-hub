@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 corrected EOC report hosted acceptance
+
+- Chrome confirmed installed build 2026111712 after the signed updater verified database recovery archive 32, full-site backup and file/sign-in checks. Both 1711 and 1712 required zero database updates. Reports and Analytics 1.1.0 source health is Healthy.
+- Hosted screenshot/geometry review now confirms four independent compact summary cards: one desktop row and two tablet/phone rows at 1366/768/390 pixel widths, with no page-wide overflow. Actual heights are 91/88/86 pixels. The viewport was restored and the report left open. The report entry, current-status/classification filters and matching branded empty print view passed.
+- No matching EOC data exists in the tested live period; populated-data and CSV correctness are local fixture acceptance. Hosted CSV download capture timed out and browser policy blocked download-history access; this was not bypassed or counted as accepted. No operational activation or provider setting was changed. See [full scope](EOC-ACTIVATION-REPORT.md).
+
 ## November 17 EOC summary-card correction
 
 - Hosted visual review caught a missing column-closing tag in the new EOC report summary. Build 2026111712 corrects the nesting and adds explicit sibling-count, size and responsive-row assertions. The expanded browser suite passes 35 checks; 53 SQLite checks and both populated Letter/A4 stress-report checks pass. Only the report template changes at runtime, alongside release metadata. No schema, permission or calculation change is included.
