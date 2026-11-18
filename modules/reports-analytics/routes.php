@@ -1,5 +1,8 @@
 <?php
 return [
+ ['GET','/reports/damage',Modules\ReportsAnalytics\Controllers\ReportController::class,'damage','reports.run_organization'],
+ ['GET','/reports/damage/print',Modules\ReportsAnalytics\Controllers\ReportController::class,'printDamage','reports.print'],
+ ['GET','/reports/damage/export',Modules\ReportsAnalytics\Controllers\ReportController::class,'exportDamage','reports.export'],
  ['GET','/reports/eoc',Modules\ReportsAnalytics\Controllers\ReportController::class,'eoc','reports.run_organization'],
  ['GET','/reports/eoc/print',Modules\ReportsAnalytics\Controllers\ReportController::class,'printEoc','reports.print'],
  ['GET','/reports/eoc/export',Modules\ReportsAnalytics\Controllers\ReportController::class,'exportEoc','reports.export'],

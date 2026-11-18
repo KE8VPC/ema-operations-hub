@@ -55,6 +55,29 @@ final class ReportController
         Audit::log('reports.eoc_exported','report',null,['records'=>count($report['rows']),'filters'=>$report['filters'],'bytes'=>strlen($csv)]);
         header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="eoc-activations-'.$report['filters']['start'].'-to-'.$report['filters']['end'].'.csv"');header('Content-Length: '.strlen($csv));header('X-Content-Type-Options: nosniff');header('Cache-Control: no-store, private');echo $csv;exit;
     }
+    public function damage(): void
+    {
+        $report=\Modules\ReportsAnalytics\DamageActivityReport::run(\Modules\ReportsAnalytics\DamageActivityReport::filters());
+        header('Cache-Control: private, no-store');View::renderModule('reports-analytics','damage',compact('report'));
+    }
+    public function printDamage(): void
+    {
+        Auth::requirePermission('reports.print');Auth::requirePermission('damage_assessment.print');
+        $report=\Modules\ReportsAnalytics\DamageActivityReport::run(\Modules\ReportsAnalytics\DamageActivityReport::filters());
+        Audit::log('reports.damage_printed','report',null,['records'=>count($report['rows']),'filters'=>$report['filters']]);
+        header('Cache-Control: private, no-store');View::renderModule('reports-analytics','damage-print',compact('report'),'print');
+    }
+    public function exportDamage(): never
+    {
+        Auth::requirePermission('reports.export');Auth::requirePermission('damage_assessment.export');
+        $report=\Modules\ReportsAnalytics\DamageActivityReport::run(\Modules\ReportsAnalytics\DamageActivityReport::filters());
+        $output=fopen('php://temp','w+b');if($output===false)throw new \RuntimeException('CSV output is unavailable.');fwrite($output,"\xEF\xBB\xBF");
+        fputcsv($output,['assessment_uuid','incident_number','incident_name','incident_classification','created_at','current_status','assessment_type','initial_severity','current_verified_severity','timezone'],',','"','');
+        foreach($report['rows'] as $row)fputcsv($output,array_map([$this,'csvCell'],[$row['assessment_uuid'],$row['incident_number'],$row['incident_name'],$row['record_classification'],$row['created_at'],$row['status'],$row['assessment_type'],$row['severity'],$row['current_verified_severity'],$report['timezone']]),',','"','');
+        rewind($output);$csv=stream_get_contents($output);fclose($output);if($csv===false)throw new \RuntimeException('CSV generation failed.');
+        Audit::log('reports.damage_exported','report',null,['records'=>count($report['rows']),'filters'=>$report['filters'],'bytes'=>strlen($csv)]);
+        header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="damage-activity-'.$report['filters']['start'].'-to-'.$report['filters']['end'].'.csv"');header('Content-Length: '.strlen($csv));header('X-Content-Type-Options: nosniff');header('Cache-Control: no-store, private');echo $csv;exit;
+    }
     public function csvCell(mixed $value):string{return \App\Core\Csv::cell($value);}
     private static function minutes(?int $seconds):string{return $seconds===null?'':number_format($seconds/60,1,'.','');}
 }

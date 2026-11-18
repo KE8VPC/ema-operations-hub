@@ -2,6 +2,12 @@
 
 This is the current release-preparation checkpoint. Earlier dated feature notes remain historical evidence. No changelog milestone has been finalized.
 
+## November 17 damage-assessment activity reporting increment
+
+- Build 2026111713 adds Reports and Analytics 1.2.0's scoped read-only damage-assessment activity register, server-creation dates, current status/type/incident-classification filters, separate initial/current locally verified severity counts, branded print output and CSV. Both source and report print/export permissions apply. Private location, photo, people-count and note fields are not selected. No migration, new permission, provider activation or operational edit is included.
+- Local acceptance passes 64 SQLite and 67 native MySQL checks and 35 desktop/tablet/phone/print checks. All 55 synthetic stress records and full UUIDs survive Letter/A4 output, with repeated headings and no footer-only final page. EOC, incident timing, optional-module, CSV and incident-print regressions are checked separately. See [scope and acceptance boundaries](DAMAGE-ACTIVITY-REPORT.md).
+- The report uses current source state, not a frozen historical snapshot. Missing verified severity is never inferred from initial severity; obsolete review values are not presented as current verification. The application distribution remains Preview. Hosted acceptance follows signed installation.
+
 ## November 17 corrected EOC report hosted acceptance
 
 - Chrome confirmed installed build 2026111712 after the signed updater verified database recovery archive 32, full-site backup and file/sign-in checks. Both 1711 and 1712 required zero database updates. Reports and Analytics 1.1.0 source health is Healthy.

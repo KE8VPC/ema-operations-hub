@@ -1,9 +1,9 @@
 {
   "id": "reports-analytics",
   "name": "Reports and Analytics",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
-  "description": "Permission-aware incident, unit activity and EOC activation reporting with printable and CSV output.",
+  "description": "Permission-aware incident, unit activity, EOC activation and damage-assessment activity reporting with printable and CSV output.",
   "minimum_core_version": "1.3.54",
   "namespace": "Modules\\ReportsAnalytics\\",
   "dependencies": [],
