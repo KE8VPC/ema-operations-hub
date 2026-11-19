@@ -1,5 +1,6 @@
 <?php
 return [
+ ['GET','/eoc/resource-report',Modules\EocCoordination\Controllers\ResourceReportController::class,'report','eoc.print'],
  ['GET','/admin/eoc-recovery',Modules\EocCoordination\Controllers\EocRecoveryController::class,'index','eoc.manage'],
  ['GET','/admin/eoc-recovery/delete',Modules\EocCoordination\Controllers\EocRecoveryController::class,'delete','eoc.manage'],
  ['POST','/admin/eoc-recovery/delete',Modules\EocCoordination\Controllers\EocRecoveryController::class,'delete','eoc.manage'],

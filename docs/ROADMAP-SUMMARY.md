@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## November 19, 2026 — EOC resource-request register
+
+EOC Coordination 1.1.0 adds a printable resource-request register with period/status filters, agency-scoped access, restricted-record filtering, shared branding, and flowing long notes. No schema changes. Local controller and responsive/print checks passed; hosted acceptance remains pending. See [resource report evidence](EOC-RESOURCE-REPORT.md). This does not declare an overall Stable release or changelog milestone.
+
 ## November 19, 2026 — GPIMS hosted writes and activity history
 
 GPIMS 1.1.0 is installed in signed build 2026111903. Activity now has action/result filters and 50-entry pages beyond the former 100-row limit. The live GPIMS 1.0.0 integration passed a synthetic one-unit restock and undo, preserving reference/operator and restoring zero stock. Scheduled history showed repeated successful cron refreshes. Hosted filters/empty results passed; large history and responsive layouts passed locally. Database backup 37 and the full-site backup verified before installation. Exact raw API replay-header acceptance and other live movement types remain separate; see [GPIMS evidence](GPIMS-INVENTORY.md). No overall Stable release or changelog milestone is declared.

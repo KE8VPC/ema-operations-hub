@@ -1,0 +1,15 @@
+.eoc-resource-report-facts { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr); gap: .25rem 1rem; }
+.eoc-resource-report-facts dd { margin-bottom: .25rem; }
+.eoc-resource-report-entry { overflow-wrap: anywhere; }
+.eoc-resource-report-text { white-space: normal; }
+@media screen and (max-width: 575px) {
+    .eoc-resource-report-facts { display: block; }
+    .eoc-resource-report-facts dd { margin-bottom: .65rem; }
+}
+@media print {
+    .eoc-resource-report-entry { break-inside: auto; page-break-inside: auto; }
+    .eoc-resource-report-heading { break-inside: avoid; break-after: avoid; }
+    .eoc-resource-report-facts { display: block; }
+    .eoc-resource-report-facts dt { break-after: avoid; }
+    .eoc-resource-report-text { orphans: 3; widows: 3; }
+}
