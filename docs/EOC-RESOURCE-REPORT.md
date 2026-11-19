@@ -13,3 +13,9 @@ This is a current-record register, not a frozen revision, resource order, or ava
 - Synthetic Letter/A4 text checks retain both long-record end markers and exclude interactive controls. First and continuation Letter pages visually inspected.
 
 These are local synthetic checks, not hosted acceptance or a native MySQL integration test. Evidence is in ignored `outputs/eoc-resource-report/`.
+
+## Release preparation
+
+Source commit `815a1b2` is pushed. Signed build 2026111905 targets installed build 2026111903: seven files, no migrations. Previous-file hashes were verified against both the November 15 build 1502 and November 16 build 1601 clean-install archives with all published overlays through 1903 applied. The clean-install inventory must precede update inventories when supplying `--baseline-manifest`; Git bytes alone can differ from packaged Windows line endings.
+
+The earlier 1904 offer was withdrawn after detecting that baseline mismatch; its immutable artifact was retained for traceability. The prior 1903 channel offer was restored. At this checkpoint, public GitHub feed caching prevented the publisher's digest check from accepting the restored feed, so 1905 publication has not completed. Do not install 1904 or override a changed-file conflict. The live administrator session expired before installation; no production files or database were changed during this increment. Hosted acceptance awaits sign-in and completed channel publication.
