@@ -1,5 +1,17 @@
 # Customer clean-install candidate preparation
 
+## Current candidate — November 19, 2026
+
+- ZIP: `outputs/opshub-clean-install-20261119-build2026111905.zip`
+- Version/build: **1.3.57 / 2026111905**; committed source `6cb7eea`.
+- Inventory: **1,517 files**, **5,980,438 bytes**.
+- SHA-256: `3a31e219e4a508c5ae4c9befbdca37bc871447a62a425abbb2c288d138d88aab`.
+- Independent validation passed **8,506** content, committed-byte, privacy, and identity checks, including syntax validation of **911 PHP files**.
+- Includes the completed component work through the EOC resource-request report and GPIMS activity history. This is the current clean-install candidate; the November 5 receipt below is historical.
+- No installer, database setup, provider request, upload, or deployment was executed for this packaging pass. Fresh-host installation remains required. Active911/NERIS provider acceptance and disabled interagency exchange retain their existing boundaries; this package does not promote the distribution to Stable.
+
+The adjacent `.manifest.json`, `.build.json`, and `.sha256` files record its inventory, source identity, and checksum. Packages remain outside Git. Use only on an empty destination with an empty database; existing sites use signed incremental updates.
+
 The clean-install package is for an empty destination and an empty database. Existing installations continue to use the signed incremental updater. Do not overwrite a running installation with this ZIP.
 
 Build only from a clean committed checkout. The packager now requires the intended release build explicitly:
