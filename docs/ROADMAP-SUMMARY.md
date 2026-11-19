@@ -2,7 +2,7 @@
 
 ## November 19, 2026 — EOC resource-request register
 
-EOC Coordination 1.1.0 adds a printable resource-request register with period/status filters, agency-scoped access, restricted-record filtering, shared branding, and flowing long notes. No schema changes. Local controller and responsive/print checks passed; hosted acceptance remains pending. See [resource report evidence](EOC-RESOURCE-REPORT.md). This does not declare an overall Stable release or changelog milestone.
+EOC Coordination 1.1.0 adds a printable resource-request register with period/status filters, agency-scoped access, restricted-record filtering, shared branding, and flowing long notes. Signed build 2026111905 is installed after verified database backup 38 and full-site backup; no schema changes. Local controller/responsive/print checks and hosted administrator report/filter checks passed with clearly labeled deactivated Test fixtures. Native hosted print preview and restricted-user hosted acceptance remain unverified. See [resource report evidence](EOC-RESOURCE-REPORT.md). This does not declare an overall Stable release or changelog milestone.
 
 ## November 19, 2026 — GPIMS hosted writes and activity history
 

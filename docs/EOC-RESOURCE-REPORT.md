@@ -18,4 +18,12 @@ These are local synthetic checks, not hosted acceptance or a native MySQL integr
 
 Source commit `815a1b2` is pushed. Signed build 2026111905 targets installed build 2026111903: seven files, no migrations. Previous-file hashes were verified against both the November 15 build 1502 and November 16 build 1601 clean-install archives with all published overlays through 1903 applied. The clean-install inventory must precede update inventories when supplying `--baseline-manifest`; Git bytes alone can differ from packaged Windows line endings.
 
-The earlier 1904 offer was withdrawn after detecting that baseline mismatch; its immutable artifact was retained for traceability. The prior 1903 channel offer was restored. At this checkpoint, public GitHub feed caching prevented the publisher's digest check from accepting the restored feed, so 1905 publication has not completed. Do not install 1904 or override a changed-file conflict. The live administrator session expired before installation; no production files or database were changed during this increment. Hosted acceptance awaits sign-in and completed channel publication.
+The earlier 1904 offer was withdrawn after detecting that baseline mismatch; its immutable artifact was retained for traceability. The prior 1903 channel offer was restored before advancing to corrected 1905. A fresh-query publisher read resolved stale GitHub redirects while retaining digest/signature validation (13 publisher tests passed). Do not install 1904 or override a changed-file conflict.
+
+## Hosted acceptance — November 19, 2026
+
+Build 2026111905 installed on `ke8vpc.net/opshub` from 1903 after database backup **38** and the full-site backup verified. Both are retained in private update storage. The updater verified file hashes and the sign-in page; seven files changed and zero migrations ran.
+
+A clearly labeled **Test**, **Deactivated** activation `EOC-2026-0001` was created for acceptance, with one synthetic operational period and two synthetic resource requests (2 cases requested, 1 vehicle marked fulfilled/restricted). No real resources, inventory, orders, or linked incidents were changed. These fixtures remain available for review.
+
+The actual report route and shared branding rendered successfully against the hosted database. All requests returned two entries; period 1 plus fulfilled returned only the restricted synthetic vehicle for the administrator; denied returned zero; activation-wide returned only the requested cases. Browser console showed no errors. Evidence: ignored `outputs/eoc-resource-hosted-1905/`. Restricted-user denial, long-note PDF pagination, and mobile/tablet layouts remain local-test evidence; native hosted print preview was not exercised in this pass.
