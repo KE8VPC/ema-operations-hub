@@ -37,6 +37,38 @@ final class ActionHistory
         return $q->fetchAll();
     }
 
+    public static function page(int $agency, mixed $requestedPage, mixed $state, mixed $operation): array
+    {
+        $state = is_string($state) && in_array($state, ['confirmed', 'pending', 'rejected'], true) ? $state : '';
+        $operation = is_string($operation) && isset(Movement::LABELS[$operation]) ? $operation : '';
+        $where = 'organization_id=?';
+        $parameters = [$agency];
+        foreach (['state'=>$state, 'operation'=>$operation] as $column=>$value) {
+            if ($value !== '') {
+                $where .= ' AND ' . $column . '=?';
+                $parameters[] = $value;
+            }
+        }
+        $pdo = Database::connection();
+        $count = $pdo->prepare('SELECT COUNT(*) FROM gpims_inventory_actions WHERE ' . $where);
+        $count->execute($parameters);
+        $total = (int)$count->fetchColumn();
+        $pages = max(1, (int)ceil($total / 50));
+        $page = min($pages, filter_var($requestedPage, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) ?: 1);
+        $offset = ($page - 1) * 50;
+        $q = $pdo->prepare(
+            'SELECT action_key, operator_id, item_id, item_name, operation, state, transaction_id, result_message, created_at,
+                    created_at > NOW() - INTERVAL 24 HOUR AS retry_open,
+                    created_at > NOW() - INTERVAL 7 DAY AS undo_open
+             FROM gpims_inventory_actions WHERE ' . $where . '
+             ORDER BY created_at DESC, action_key DESC LIMIT 50 OFFSET ' . $offset
+        );
+        $q->execute($parameters);
+        $history = $q->fetchAll();
+        $filters = array_filter(compact('state', 'operation'), static fn(string $value): bool => $value !== '');
+        return compact('history', 'state', 'operation', 'filters', 'page', 'pages', 'total');
+    }
+
     public static function find(int $agency, int $operator, string $key): ?array
     {
         $q = Database::connection()->prepare(

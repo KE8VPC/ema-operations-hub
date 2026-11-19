@@ -23,6 +23,8 @@ On the inventory page, combine text search with **Item type** and **Status** fil
 
 **GPIMS activity** shows confirmations, rejections and uncertain outcomes. Use **Retry same action** within 24 hours to reuse its exact request and idempotency key. A pending action blocks another movement on the same item during that window. Check the item in GPIMS when a retry expires. The operator who recorded confirmed stock use, a restock or a count can request an undo for up to seven days. GPIMS checks whether another movement or any other condition prevents undo.
 
+GPIMS 1.1.0 adds activity paging in groups of 50, with **Action** and **Result** filters. Previous/Next retain the selected filters; submitting a filter starts again at page one. Older entries remain available beyond the original 100-entry limit. Unconfirmed results include expired retries; paging does not extend the retry or undo windows. On narrow screens, the history table scrolls horizontally to keep names readable.
+
 The forms submit the reviewed stock revision to GPIMS with each movement. If the revision changed, reopen the item and review the current state. A changed installation, integration, restore generation or backward cursor requires an administrator to verify the connection and refresh inventory. Uncertain requests from a different connection identity stay in local history for review. Checkout names are fetched for the checkout form. The inventory cache and completed action history do not store holder names or request bodies.
 
 The connector follows v1.4 sync behavior as implemented by GPIMS 6d and accepts the additive fixed item type from v1.5. The first sync, nightly reconcile, manual refresh, and expired item cursor rebuild the cache. Normal scheduled runs pick up changes from both feeds. The complete cache and cursor position are published together. Limits are 5,000 items, 4 MiB of cached data, 80 requests, and about 45 seconds per run.
@@ -38,3 +40,13 @@ On November 16, 2026, hosted verification on the ke8vpc.net installation (build 
 On build 2026111611, the hosted **Scheduled jobs → GPIMS inventory sync → Run now** action completed successfully for 116 items and wrote a successful job record. The 1.0.0 release covers these verified flows and the transaction behavior tested on disposable GPIMS inventory.
 
 In a separate browser run with disposable OPSHUB and GPIMS databases, the OPSHUB forms submitted stock use, undo, checkout and return to the GPIMS 6e API over localhost. Both databases recorded exactly four confirmed transactions after a duplicate form submission, undo restored the initial quantity and incident reference, and the return restored the asset to available. The fixture used a loopback-only transport in place of the production HTTPS client.
+
+### November 19, 2026 acceptance
+
+Claude confirmed GPIMS 1.0.0 retains API contract v1.5. The connector does not parse or compare `app_version`; regression checks cover `6e`, `1.0.0` and an arbitrary future label without changing connection identity or cursor interpretation.
+
+Chrome acceptance on the live ke8vpc.net applications created consumable item 122, **OPSHUB ACCEPTANCE ONLY 2026-11-19**, with zero starting stock. OPSHUB refreshed the new item and submitted one-unit restock #121 using reference `OPSHUB-TEST-20261119`. A double-click on the form resulted in one visible movement and stock of one. OPSHUB undo #122 restored stock to zero. GPIMS's Integrations panel showed both movements, the unchanged reference and operator attribution. The labeled item and history were retained; no operational item was changed. This verifies hosted restock/undo and the observed double-click result, not a captured raw API `Idempotent-Replay` header or a forced lost-response retry. Those exact-request behaviors retain their separate local API acceptance evidence.
+
+The hosted scheduler also showed repeated successful cron-triggered GPIMS refreshes (116 items before the test), including 15:44, 15:55, 16:14 and 16:37 on November 19. This is a sampled run-history check, not extended unattended monitoring. Other live movement types remain outside this hosted pass.
+
+Activity paging passed 24 native MySQL/controller checks with a temporary synthetic table, including 110 matching entries with tied timestamps, foreign-agency exclusion, malformed inputs, permission checks and unchanged follow-up eligibility. Another 33 browser checks cover explicit 1366/768/390 widths, filter submission, retained paging parameters and readable horizontally scrollable tables. No schema change is required.

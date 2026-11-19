@@ -50,8 +50,8 @@ final class MovementController
     public function activity(): void
     {
         [$agency, $operator] = $this->access();
-        $history = ActionHistory::recent($agency);
-        View::renderModule('gpims', 'activity', ['history'=>$history, 'operatorId'=>(int)$operator['id']]);
+        $data = ActionHistory::page($agency, Request::input('page', 1), Request::input('state', ''), Request::input('operation', ''));
+        View::renderModule('gpims', 'activity', $data + ['operatorId'=>(int)$operator['id']]);
     }
 
     public function undo(): void

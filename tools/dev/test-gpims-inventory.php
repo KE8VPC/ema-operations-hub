@@ -52,6 +52,10 @@ foreach (['127.0.0.1','10.0.0.5','169.254.169.254','100.64.0.1','224.0.0.1'] as 
 }
 
 $start = InventorySync::metadata(static fn()=>meta(4, 3));
+foreach (['6e', '1.0.0', 'future-release'] as $appVersion) {
+    check(InventorySync::metadata(static fn()=>meta(4, 3) + ['app_version'=>$appVersion]) === $start,
+        'Provider app_version does not change connection identity or cursor interpretation');
+}
 $calls = [];
 $refresh = static function (string $path, array $query = []) use (&$calls): array {
     $calls[] = [$path, $query];
