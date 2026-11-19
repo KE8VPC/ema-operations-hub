@@ -19,7 +19,8 @@ const {chromium} = require('C:/Users/wapak/.cache/codex-runtimes/codex-primary-r
             return route.fulfill({path:path.join(root,'outputs/neris-main/form.html'),contentType:'text/html; charset=utf-8'});
         });
         for(const width of [1366,768,390]){
-            const page=await context.newPage({viewport:{width,height:900}});
+            const page=await context.newPage();
+            await page.setViewportSize({width,height:900});
             const errors=[];page.on('pageerror',e=>errors.push(e.message));
             await page.goto('https://neris-local.test/opshub/neris-main');
             const form=page.locator('form[action$="/incidents/neris"]');
@@ -29,6 +30,7 @@ const {chromium} = require('C:/Users/wapak/.cache/codex-runtimes/codex-primary-r
             await form.locator('[name="external_incident_id"]').fill('FICTIONAL-UI-PREVIEW');
             check(await form.evaluate(f=>new FormData(f).get('draft_version'))===version,'Editing retains the originally opened version at '+width);
             check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
+            check(await page.evaluate(()=>innerWidth)===width,'Requested viewport applied at '+width);
             check(errors.length===0,'No browser errors at '+width);
             await page.screenshot({path:path.join(root,'outputs/neris-main/form-'+width+'.png'),fullPage:true});
             await page.close();

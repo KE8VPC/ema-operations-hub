@@ -1,8 +1,12 @@
 # OPSHUB — condensed progress and roadmap
 
+## November 19, 2026 — GPIMS hosted writes and activity history
+
+GPIMS 1.1.0 is installed in signed build 2026111903. Activity now has action/result filters and 50-entry pages beyond the former 100-row limit. The live GPIMS 1.0.0 integration passed a synthetic one-unit restock and undo, preserving reference/operator and restoring zero stock. Scheduled history showed repeated successful cron refreshes. Hosted filters/empty results passed; large history and responsive layouts passed locally. Database backup 37 and the full-site backup verified before installation. Exact raw API replay-header acceptance and other live movement types remain separate; see [GPIMS evidence](GPIMS-INVENTORY.md). No overall Stable release or changelog milestone is declared.
+
 ## November 19, 2026 — NERIS local acceptance refresh
 
-The local reporting workflow passed 35 PHP suites, 33 native MySQL concurrency/controller checks, 15 native-rendered responsive checks and five additional browser suites. Two outdated browser fixture routers were repaired to load the actual local action/response scripts and bundled Bootstrap. This refresh changes tests and documentation only. NERIS remains Alpha pending the hosted-role and official-provider gates listed in [NERIS coverage](NERIS-COVERAGE-AUDIT.md); no transmission or provider acceptance is claimed.
+The local reporting workflow passed 35 PHP suites, 33 native MySQL concurrency/controller checks, 18 native-rendered checks with verified viewport widths and five additional browser suites. Two outdated browser fixture routers were repaired to load the actual local action/response scripts and bundled Bootstrap. The native main-form viewport setup was subsequently corrected and rerun; the earlier 15-check run did not itself establish mobile coverage. This refresh changes tests and documentation only. NERIS remains Alpha pending the hosted-role and official-provider gates listed in [NERIS coverage](NERIS-COVERAGE-AUDIT.md); no transmission or provider acceptance is claimed.
 
 ## Current component checkpoint - November 17, 2026
 
