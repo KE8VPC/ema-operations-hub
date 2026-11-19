@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## November 19, 2026 — NERIS local acceptance refresh
+
+The local reporting workflow passed 35 PHP suites, 33 native MySQL concurrency/controller checks, 15 native-rendered responsive checks and five additional browser suites. Two outdated browser fixture routers were repaired to load the actual local action/response scripts and bundled Bootstrap. This refresh changes tests and documentation only. NERIS remains Alpha pending the hosted-role and official-provider gates listed in [NERIS coverage](NERIS-COVERAGE-AUDIT.md); no transmission or provider acceptance is claimed.
+
 ## Current component checkpoint - November 17, 2026
 
 The signed Preview release sequence now covers supported component releases for Help, Reports, Document Library, EOC, Situation Dashboard, Weather, CoCoRaHS, Wind, Rivers, Utility Outages, HazMat, GPIMS and its connector. Build 2026111707 adds Damage Assessment 2.5.0 and Operational Mapping 1.34.4, with stale online assessment edit/review protection and print refinements. See the current [acceptance record](RELEASE-CANDIDATE-20261105.md) for the exact local, hosted, mocked-provider and device boundaries. These component releases do not promote the overall distribution to Stable.
