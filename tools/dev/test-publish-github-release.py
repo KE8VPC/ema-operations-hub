@@ -60,6 +60,29 @@ class GithubFixture:
 
 
 class PublicationTests(unittest.TestCase):
+    def test_public_feed_read_is_fresh_and_unauthenticated(self):
+        import io
+        from unittest.mock import Mock
+        client = object.__new__(publisher.GitHub)
+        client.public = Mock()
+        client.public.open.side_effect = [io.BytesIO(b'first'), io.BytesIO(b'second')]
+        with patch.object(publisher.time, 'time_ns', side_effect=[111, 222]):
+            self.assertEqual(client.public_asset('preview', 'latest.json'), b'first')
+            self.assertEqual(client.public_asset('preview', 'latest.json'), b'second')
+        requests = [call.args[0] for call in client.public.open.call_args_list]
+        self.assertNotEqual(requests[0].full_url, requests[1].full_url)
+        self.assertTrue(all(r.full_url.startswith(publisher.ASSETS+'preview/latest.json?') for r in requests))
+        self.assertTrue(all(r.get_header('Authorization') is None for r in requests))
+        self.assertTrue(all(r.get_header('Cache-control') == 'no-cache' for r in requests))
+
+    def test_stale_or_tampered_offer_still_fails_digest(self):
+        self.candidate(10, 11)
+        self.publish()
+        asset = self.github.assets(self.github.release('preview'))['latest.json']
+        with patch.object(self.github, 'public_asset', return_value=b'old or tampered'):
+            with self.assertRaisesRegex(RuntimeError, 'unexpected digest'):
+                publisher.read_offer(self.github, 'preview', 'latest.json', asset)
+
     def setUp(self):
         self.workspace = tempfile.TemporaryDirectory()
         self.addCleanup(self.workspace.cleanup)

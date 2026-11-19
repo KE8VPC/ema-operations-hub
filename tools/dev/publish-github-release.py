@@ -117,7 +117,11 @@ class GitHub:
 
     def public_asset(self, tag, name):
         # Public reads carry no GitHub credentials across the asset redirect.
-        with self.public.open(ASSETS + f'{tag}/{name}', timeout=30) as response:
+        # Channel asset names are mutable. A fresh URL avoids a cached redirect
+        # to an older asset; callers still verify the API digest and signature.
+        url = ASSETS + f'{tag}/{name}?opshub_check={time.time_ns()}'
+        request = urllib.request.Request(url, headers={'Cache-Control': 'no-cache'})
+        with self.public.open(request, timeout=30) as response:
             data = response.read(1048577)
         if len(data) > 1048576:
             raise RuntimeError('Remote feed is too large.')
