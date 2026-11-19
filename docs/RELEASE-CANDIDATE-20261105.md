@@ -170,3 +170,9 @@ These are the previously deferred checks, not newly discovered defects or a rest
 4. Real-device GPS and offline field workflows.
 
 Remote multi-release discovery, inter-install API sharing, lightning and mPING remain future scope. Record any customer-specific feature deferrals before handoff. Keep these evidence boundaries when preparing release notes or finalizing a milestone.
+
+## November 19 focused acceptance follow-up
+
+Signed build 2026111901 is installed on ke8vpc.net/opshub after verified database archive 35 and full-site backup, with zero database updates. Incident and Unit report labels and simplified single-agency filters passed hosted Admin acceptance and desktop/tablet/phone overflow checks. The public Preview feed and predecessor chain were verified. See REPORT-QUICK-PERIODS.md.
+
+Document Library local regression checks passed: approval authority 20, change policy 50, and management visibility through actual listing queries 14. These do not replace the independent-user hosted approval acceptance gate. Active911, NERIS and cross-install sharing retain their existing provider/implementation gates; no prerelease label was promoted in this pass.
