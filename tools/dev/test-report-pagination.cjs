@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '../..');
 const output = path.join(root, 'outputs/report-pagination');
 (async () => {
  const browser = await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
- const reports=['incident-short','incident-long','sitrep-short','sitrep-long','eoc-long','weather-long','weather-observed','weather-forecast-only','hazmat-long','volume-bar','volume-table','damage-long'];
+ const reports=['incident-short','incident-long','sitrep-short','sitrep-long','sitrep-empty','eoc-long','weather-long','weather-observed','weather-forecast-only','hazmat-long','volume-bar','volume-table','damage-long'];
  const results=[];
  try {
   const context=await browser.newContext();
@@ -54,6 +54,6 @@ const output = path.join(root, 'outputs/report-pagination');
    console.log('Printed fixture',report,format);
   }
   fs.writeFileSync(path.join(output,'browser-results.json'),JSON.stringify(results,null,2));
-  console.log('24 synthetic PDFs generated from actual templates. Inspect PDF pagination separately; these are not hosted/printer acceptance.');
+  console.log(results.length+' synthetic PDFs generated from actual templates. Inspect PDF pagination separately; these are not hosted/printer acceptance.');
  } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

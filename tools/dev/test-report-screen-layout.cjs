@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require('C:/Users/wapak/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const root=path.resolve(__dirname,'../..');
 const output=path.join(root,'outputs/report-pagination');
-const reports=['incident-short','incident-long','sitrep-short','sitrep-long','eoc-long','weather-long','weather-observed','weather-forecast-only','hazmat-long','volume-bar','volume-table','damage-long'];
+const reports=['incident-short','incident-long','sitrep-short','sitrep-long','sitrep-empty','eoc-long','weather-long','weather-observed','weather-forecast-only','hazmat-long','volume-bar','volume-table','damage-long'];
 (async()=>{
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
  let checks=0;const failures=[];

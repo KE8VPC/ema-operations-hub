@@ -1,5 +1,13 @@
 # Report printing follow-up — October 28, 2026
 
+## November 30 — empty SITREP regression coverage
+
+The existing template generator produced an empty SITREP, but the screen and PDF runners omitted it. Both now exercise all thirteen report fixtures. The PDF checker enumerates the expected filenames explicitly, so an unrelated old PDF in the output directory cannot satisfy or disrupt the suite. Missing expected PDFs still fail.
+
+Current-source validation passed 213 screen checks at desktop/tablet/phone widths and 1,228 PDF content, margin, image and pagination checks across 26 Letter/A4 files. The empty SITREP retains all eight narrative labels and their explicit None recorded wording, has no evidence section, and passes the same blank/footer-only page and margin guards. Required metadata and missing-value fields can span multiple pages; no arbitrary one-page limit or removal of unknown information is imposed.
+
+This increment changes development checks only. Generated reports contain synthetic data and intercepted local assets. It does not establish native Chrome print-preview, physical printing, hosted protected-photo export or fresh visual review of every generated page. No runtime patch, schema change or signed application release is required.
+
 ## Findings and fixes
 
 Local Chrome PDF fixtures exposed two correctness defects in the shared print layout. A long unbroken identifier could force a table or narrative outside the printable width, silently clipping participating-agency columns or shrinking the entire report. A large Incident Volume chart group could push its content forward while leaving the section heading alone on a nearly empty page. Visual review also found the negative Bootstrap row margin crowding the Protected photos heading.

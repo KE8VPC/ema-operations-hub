@@ -17,7 +17,13 @@ def check(condition, message):
     checks += 1
 
 
-for file in sorted(output.glob('*.pdf')):
+reports = ['incident-short', 'incident-long', 'sitrep-short', 'sitrep-long',
+           'sitrep-empty', 'eoc-long', 'weather-long', 'weather-observed',
+           'weather-forecast-only', 'hazmat-long', 'volume-bar',
+           'volume-table', 'damage-long']
+expected = [output / f'{report}-{paper}.pdf'
+            for report in reports for paper in ['Letter', 'A4']]
+for file in expected:
     with pdfplumber.open(file) as pdf:
         texts = [page.extract_text() or '' for page in pdf.pages]
         joined = '\n'.join(texts)
@@ -61,6 +67,17 @@ for file in sorted(output.glob('*.pdf')):
                   file.name + ': orphaned chart section heading')
             for n in range(1, 36):
                 check(f'Synthetictype{n}' in compact, file.name + f': category {n} lost')
+        if file.stem.startswith('sitrep-empty'):
+            check(compact.count('Nonerecorded.') == 8,
+                  file.name + ': empty narrative missing-data wording lost')
+            for label in ['Executive summary', 'Current situation',
+                          'Impacts and damage', 'Actions completed',
+                          'Planned actions', 'Resource status',
+                          'Unmet needs', 'Weather summary']:
+                check(label in joined,
+                      file.name + ': empty narrative label lost: ' + label)
+            check('Evidence and attachments' not in joined,
+                  file.name + ': empty report gained an evidence section')
         if file.stem.startswith('sitrep-long'):
             evidence_page = next(i for i, text in enumerate(texts) if 'Evidence and attachments' in text)
             check(texts[evidence_page].startswith('Evidence and attachments'),
@@ -102,6 +119,6 @@ for file in sorted(output.glob('*.pdf')):
             for n in range(1, 6):
                 check(f'Syntheticphoto{n}' in compact, file.name + f': protected photo caption {n} missing')
         results.append({'file': file.name, 'pages': len(pdf.pages)})
-check(len(results) == 24, 'Expected all twelve reports in Letter and A4')
+check(len(results) == len(expected), 'Expected every report in Letter and A4')
 (output / 'pdf-results.json').write_text(json.dumps({'checks': checks, 'reports': results}, indent=2) + '\n')
-print(f'{checks} PDF content, margin, image, section-placement and pagination checks passed across 24 local fixtures.')
+print(f'{checks} PDF content, margin, image, section-placement and pagination checks passed across {len(results)} local fixtures.')
