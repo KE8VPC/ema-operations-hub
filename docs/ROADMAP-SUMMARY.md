@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## November 30 — hosted CSV receipt acceptance
+
+Chrome completed the actual Incident, Unit Activity and Damage Activity CSV downloads for November 1–30. Local CSV parsing verified one Exercise/Monitoring incident and one submitted unit group with matching 2-minute en-route, 3-minute arrival and 1-minute on-scene values (and 4-minute incident total). Damage exported its expected header and zero rows, matching the empty live report. Combined with the earlier populated EOC CSV acceptance, all four current report export routes have hosted download receipts. This does not establish populated damage export, independent-user authorization, physical printing or native print pagination. No source records were edited. Ignored evidence: `outputs/report-export-20261130/`.
+
 ## November 30 — Incident Reporting 1.0.0
 
 Signed build **2026113002** is now published on Preview and Stable and installed on ke8vpc.net/opshub. The updater verified database recovery archive **41** and a full-site backup before copying nine files; zero migrations. Health confirmed the new name/version and preserved Disabled state. The install's source was restored to Stable and its current-build offer verified. This is installation/identity acceptance, not an enabled reporting-role workflow test. Evidence: ignored `outputs/incident-reporting-3002/`. Active911 priority (10), keyword/scope/creation (53) and routing (18) local checks passed again; provider acceptance remains open.
