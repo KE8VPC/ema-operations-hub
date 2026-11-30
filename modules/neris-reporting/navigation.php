@@ -1,2 +1,2 @@
 <?php
-return [['label'=>'NERIS','url'=>'neris-reports','permission'=>'neris_reports.view','order'=>37]];
+return [['label'=>'Incident Reporting','url'=>'neris-reports','permission'=>'neris_reports.view','order'=>37]];

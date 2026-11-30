@@ -1,5 +1,5 @@
 <?php use App\Core\{Url,View}; ?>
-<h1>NERIS</h1><p>Choose an incident to open its agency reporting draft and unit responses. This list follows your incident access permissions. Local preparation does not submit a report to NERIS.</p>
+<h1>Incident Reporting</h1><p>Choose an incident to open its agency reporting draft and unit responses. This list follows your incident access permissions. Reports are prepared and reviewed locally. Official submission is not supported.</p>
 <?php if(\App\Core\Auth::can('agency_admin.manage')):?><p><a class="btn btn-outline-primary" href="<?=Url::to('neris-reports/suggestions')?>">Agency reporting suggestions</a></p><?php endif;?>
 <form method="get" class="d-flex flex-wrap gap-2 mb-3" action="<?=Url::to('neris-reports')?>"><label for="neris-search" class="visually-hidden">Search incidents</label><input id="neris-search" class="form-control w-auto flex-grow-1" name="q" value="<?=View::e($search)?>" placeholder="Incident name, number or address"><button class="btn btn-outline-primary">Search</button></form>
 <p><?=$total?> accessible incident(s) · Page <?=$page?> of <?=$pages?></p>

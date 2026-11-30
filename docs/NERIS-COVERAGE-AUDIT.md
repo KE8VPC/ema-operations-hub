@@ -1,5 +1,9 @@
 # NERIS coverage audit — October 8, 2026
 
+## Current scope — operator decision November 30
+
+The later operator decision supersedes the submission decision below: official reporting will not be used. The existing module is relabeled **Incident Reporting** for local preparation and review. Official submission/authentication/provider enrollment work is removed from the active roadmap. Technical NERIS reference names and existing identifiers remain for compatibility and provenance; packages remain non-submittable. This is a naming/scope change, not a claim of official compliance or a version graduation.
+
 ## November 30 scope decision
 
 The operator selected **official submission when provider access is available**, rather than graduating local-only preparation as the finished module. Retain Alpha status and `submittable=false` until integration authentication, authorized department identity, current provider schema/mapping, submission receipts, uncertain outcomes/reconciliation and independent hosted roles pass acceptance. Foundation (44 checks) and readiness (37 additional checks) passed again locally November 30; SQLite adapters are not provider acceptance.

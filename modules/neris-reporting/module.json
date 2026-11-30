@@ -1,9 +1,9 @@
 {
   "id": "neris-reporting",
-  "name": "NERIS Reporting",
+  "name": "Incident Reporting",
   "version": "0.1.0-alpha",
   "type": "module",
-  "description": "Optional agency and unit incident reporting, official-reference catalogs, local checks, agency review and saved report packages. Disabling preserves all reporting data. Provider submission remains pending.",
+  "description": "Optional agency and unit incident reporting, official-reference catalogs, local checks, agency review and saved report packages. Disabling preserves all reporting data. Local reporting only; official submission is not supported.",
   "minimum_core_version": "1.3.55",
   "namespace": "Modules\\NerisReporting\\",
   "dependencies": [
@@ -12,23 +12,23 @@
   "permissions": [
     {
       "slug": "neris_reports.view",
-      "name": "View NERIS reports",
-      "description": "View NERIS reports for authorized agency incident reports"
+      "name": "View incident reporting drafts",
+      "description": "View incident reporting drafts for authorized agency incident reports"
     },
     {
       "slug": "neris_reports.edit",
-      "name": "Edit NERIS reports",
-      "description": "Edit NERIS reports for authorized agency incident reports"
+      "name": "Edit incident reporting drafts",
+      "description": "Edit incident reporting drafts for authorized agency incident reports"
     },
     {
       "slug": "neris_reports.validate",
-      "name": "Validate NERIS reports",
-      "description": "Validate NERIS reports for authorized agency incident reports"
+      "name": "Validate incident reporting drafts",
+      "description": "Validate incident reporting drafts for authorized agency incident reports"
     },
     {
       "slug": "neris_reports.approve",
-      "name": "Approve NERIS reports",
-      "description": "Approve NERIS reports for authorized agency incident reports"
+      "name": "Approve incident reporting drafts",
+      "description": "Approve incident reporting drafts for authorized agency incident reports"
     }
   ],
   "routes": "routes.php",
