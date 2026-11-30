@@ -2,6 +2,10 @@
 
 The concise current supported scope and remaining acceptance gates are in [Current release status](CURRENT-RELEASE-STATUS.md). Later dated evidence supersedes older pending statements below; documentation-only commits do not require a runtime deployment.
 
+## November 30 — SSH publisher preparation verified
+
+The source release marker is aligned with verified signed/installed build 2026113005, retaining the downgrade/conflict guard. Actual GitHub workflow run [46470988810](https://github.com/KE8VPC/ema-operations-hub/actions/runs/46470988810) passed in explicit Preview mode, including source/safety validation, repository-key SSH authentication, migration matching and canonical login preflight. No deployment or backup was executed. Automatic publication remains disabled until explicitly authorized; this is the remaining activation decision, not an unresolved source/schema/key preparation failure. Stable/Preview distribution remains independent and current at build 3005. Provider/device/print acceptance and disabled interagency exchange retain their separate gates.
+
 ## November 30 — independent document approver acceptance
 
 Follow-up: the test account requested revision of the labeled approved document. Its own pending-request page showed cancellation only, without approve/reject controls. Management remained locked and reader view retained approved revision 1 and its unchanged body/approver. The requester cancelled the synthetic pending request successfully; cancelled history is retained and no replacement revision was created. This verifies hosted UI self-review exclusion, reader stability and requester cancellation. Forged decision-POST rejection remains local regression evidence, not a browser mutation attempted during this pass.
