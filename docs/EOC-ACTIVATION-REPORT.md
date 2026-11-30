@@ -1,5 +1,9 @@
 # EOC activation report
 
+## November 30 hosted populated report acceptance
+
+Chrome completed the November 1–30 CSV download with the labeled Test activation EOC-2026-0001. Local inspection of the downloaded file confirmed its identifier, Unicode name, Exercise level, Deactivated status, Test classification, original timestamp, empty missing deactivation/duration and America/New_York timezone. The populated printable page retained the same facts, date range, branding and explicit unavailable duration. This closes hosted CSV receipt and populated printable screen-view checks, not physical printing or native print pagination. No activation was edited. Screenshot: ignored `outputs/gpims-checkout-20261130/eoc-register.jpg`.
+
 Reports and Analytics 1.1.0 adds a read-only activation register under Reports > EOC activations. EOC Coordination must be enabled and available to the account. The user needs `reports.run_organization` and `eoc.view`; printable output independently requires `reports.print`, and CSV requires `reports.export`. Disabling either module blocks direct report routes. Existing configured-agency and EOC membership scope applies before filtering and limiting records. A retired foreign-agency parameter cannot change reporting ownership.
 
 ## Included scope
