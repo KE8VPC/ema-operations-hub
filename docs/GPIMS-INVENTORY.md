@@ -43,6 +43,12 @@ In a separate browser run with disposable OPSHUB and GPIMS databases, the OPSHUB
 
 ### November 19, 2026 acceptance
 
+### November 30, 2026 hosted asset checkout/return
+
+Created synthetic asset **123**, `OPSHUB CHECKOUT ACCEPTANCE ONLY 2026-11-30`, tag `OPSHUB-TEST-ASSET-20261130`, through the signed-in GPIMS UI. OPSHUB's normal refresh discovered it. The OPSHUB checkout form retrieved authorized GPIMS people; checkout to the operator's existing Mike Beam entry confirmed transaction **123**. GPIMS independently showed checked-out status and the expected holder. Immediate return with outcome Good confirmed transaction **124**; GPIMS returned to available and retained both history entries with reference `OPSHUB-TEST-20261130`, synthetic-only notes and return attribution to Admin. OPSHUB activity showed both confirmations and no browser console errors. No real item was changed. The labeled fixture remains available for review, not deleted or archived.
+
+Screenshots are retained in ignored `outputs/gpims-checkout-20261130/`. This closes hosted single-asset checkout/Good-return acceptance. Quantity-returnable movements, other return outcomes, forced lost-response retries, and independent-role hosted checks remain separate. No schema or runtime changes were needed.
+
 Claude confirmed GPIMS 1.0.0 retains API contract v1.5. The connector does not parse or compare `app_version`; regression checks cover `6e`, `1.0.0` and an arbitrary future label without changing connection identity or cursor interpretation.
 
 Chrome acceptance on the live ke8vpc.net applications created consumable item 122, **OPSHUB ACCEPTANCE ONLY 2026-11-19**, with zero starting stock. OPSHUB refreshed the new item and submitted one-unit restock #121 using reference `OPSHUB-TEST-20261119`. A double-click on the form resulted in one visible movement and stock of one. OPSHUB undo #122 restored stock to zero. GPIMS's Integrations panel showed both movements, the unchanged reference and operator attribution. The labeled item and history were retained; no operational item was changed. This verifies hosted restock/undo and the observed double-click result, not a captured raw API `Idempotent-Replay` header or a forced lost-response retry. Those exact-request behaviors retain their separate local API acceptance evidence.
