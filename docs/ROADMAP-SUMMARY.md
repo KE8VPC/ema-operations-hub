@@ -2,6 +2,10 @@
 
 The concise current supported scope and remaining acceptance gates are in [Current release status](CURRENT-RELEASE-STATUS.md). Later dated evidence supersedes older pending statements below; documentation-only commits do not require a runtime deployment.
 
+## November 30 — external-install workflow selected
+
+The operator selected ordinary independently hosted installation behavior, including for ke8vpc.net/opshub: signed GitHub release checks, notification, download, approval, backups and installation through OPSHUB. SSH access is not a routine deployment or acceptance dependency; its auto-publisher stays disabled and reactivation is no longer a pending release decision. Hosting cron independently discovered build 3006 at 12:40 without manual Check for updates/Run now. Its staging correctly refused a historical before-hash mismatch before copying. Correction work uses a higher build with reviewed exact-base routes; no client hash guard is bypassed. Local published-artifact convergence checks cover the known legacy and clean-install profiles; hosted backup/apply acceptance remains separate.
+
 ## November 30 — SSH publisher preparation verified
 
 The source release marker is aligned with verified signed/installed build 2026113005, retaining the downgrade/conflict guard. Actual GitHub workflow run [46470988810](https://github.com/KE8VPC/ema-operations-hub/actions/runs/46470988810) passed in explicit Preview mode, including source/safety validation, repository-key SSH authentication, migration matching and canonical login preflight. No deployment or backup was executed. Automatic publication remains disabled until explicitly authorized; this is the remaining activation decision, not an unresolved source/schema/key preparation failure. Stable/Preview distribution remains independent and current at build 3005. Provider/device/print acceptance and disabled interagency exchange retain their separate gates.

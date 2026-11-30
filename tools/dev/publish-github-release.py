@@ -372,7 +372,7 @@ def publication(github, channel, feed_file, archive, apply):
     print('Public signed update feed verified.')
 
 
-def publish_bridge(github, channel, feed_file, archive, apply):
+def publish_bridge(github, channel, feed_file, archive, apply, repair=False):
     offer = verify_feed(feed_file, archive)
     tag = package_tag(offer, bridge=True)
     repo = github.request('')
@@ -401,11 +401,17 @@ def publish_bridge(github, channel, feed_file, archive, apply):
         preview_assets = github.assets(preview) if preview else {}
         if not package or name not in preview_assets or not same_package(read_offer(github, 'preview', name, preview_assets[name]), offer):
             raise RuntimeError('Stable requires the same bridge to be published on Preview.')
+    prior_offer = None
     if name in assets:
-        if not package or not same_package(read_offer(github, channel, name, assets[name]), offer):
+        prior_offer = read_offer(github, channel, name, assets[name])
+        if package and same_package(prior_offer, offer):
+            print(f'{channel.title()}: {name} is already published.')
+            return
+        if (not repair or prior_offer['base_build'] != offer['base_build']
+                or prior_offer['build'] >= offer['build'] or prior_offer['sequence'] >= offer['sequence']):
             raise RuntimeError('This base build already has a different upgrade route.')
-        print(f'{channel.title()}: {name} is already published.')
-        return
+    elif repair:
+        raise RuntimeError('A repaired bridge requires an existing older signed route.')
     print(f"{channel.title()}: add {name} ({offer['base_build']} -> {offer['build']}).")
     if not apply:
         return
@@ -413,9 +419,14 @@ def publish_bridge(github, channel, feed_file, archive, apply):
     if not package:
         publish_package(github, tag, offer, archive_bytes)
     current_assets = github.assets(release)
-    if current_assets.get('latest.json', {}).get('id') != latest['id'] or name in current_assets:
+    if (current_assets.get('latest.json', {}).get('id') != latest['id']
+            or (current_assets.get(name, {}).get('id') != assets.get(name, {}).get('id'))):
         raise RuntimeError('The channel changed while preparing the bridge.')
-    github.upload(release, name, feed_bytes, 'application/json')
+    if prior_offer:
+        backup_name = f"superseded-from-{offer['base_build']}-to-{prior_offer['build']}.json"
+        replace_feed(github, release, name, assets[name], backup_name, feed_bytes)
+    else:
+        github.upload(release, name, feed_bytes, 'application/json')
     verify_public_feed(github, channel, name, feed_bytes)
     print('Public signed bridge verified.')
 
@@ -429,6 +440,7 @@ def main():
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument('--refresh', action='store_true', help='Renew the current channel and older upgrade offers near expiry.')
     operation.add_argument('--bridge', action='store_true', help='Add an alternate base build without advancing the channel.')
+    operation.add_argument('--repair-bridge', action='store_true', help='Replace a reviewed older route with a signed bridge to the current build, retaining the old feed.')
     parser.add_argument('--within-days', type=int, default=3, choices=range(0, 7))
     parser.add_argument('--key', type=pathlib.Path, help='Local signing key for --refresh --apply.')
     args = parser.parse_args()
@@ -441,8 +453,11 @@ def main():
     if not args.release_directory or args.key:
         parser.error('Supply a release directory. --key is only for --refresh.')
     folder = args.release_directory.resolve()
-    publish = publish_bridge if args.bridge else publication
-    publish(GitHub(credential(), args.ca_file), args.channel, folder / 'stable.json', folder / 'release.zip', args.apply)
+    github = GitHub(credential(), args.ca_file)
+    if args.bridge or args.repair_bridge:
+        publish_bridge(github,args.channel,folder/'stable.json',folder/'release.zip',args.apply,repair=args.repair_bridge)
+    else:
+        publication(github,args.channel,folder/'stable.json',folder/'release.zip',args.apply)
 
 
 if __name__ == '__main__':

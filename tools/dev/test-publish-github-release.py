@@ -302,6 +302,35 @@ class PublicationTests(unittest.TestCase):
             publisher.refresh_channel(self.github, 'preview', 0, 'fixture-key', True)
         self.assertEqual(2000, json.loads(self.github.public_asset('preview', 'from-12.json'))['expires'])
 
+    def test_repaired_bridge_preserves_older_route_and_latest(self):
+        self.candidate(10,11);self.publish();self.publish('stable')
+        old=self.github.public_asset('preview','latest.json')
+        self.candidate(11,12);self.publish();self.publish('stable')
+        latest=self.github.public_asset('preview','latest.json')
+        self.candidate(10,12,bridge=True)
+        with self.assertRaisesRegex(RuntimeError,'different upgrade route'):
+            publisher.publish_bridge(self.github,'preview',self.feed,self.zip,True)
+        changes=list(self.github.changes)
+        publisher.publish_bridge(self.github,'preview',self.feed,self.zip,False,repair=True)
+        self.assertEqual(changes,self.github.changes)
+        publisher.publish_bridge(self.github,'preview',self.feed,self.zip,True,repair=True)
+        self.assertEqual(old,self.github.public_asset('preview','superseded-from-10-to-11.json'))
+        self.assertEqual(latest,self.github.public_asset('preview','latest.json'))
+        self.assertEqual(self.feed.read_bytes(),self.github.public_asset('preview','from-10.json'))
+        publisher.publish_bridge(self.github,'stable',self.feed,self.zip,True,repair=True)
+        self.assertEqual(old,self.github.public_asset('stable','superseded-from-10-to-11.json'))
+        changes=list(self.github.changes)
+        publisher.publish_bridge(self.github,'stable',self.feed,self.zip,True,repair=True)
+        self.assertEqual(changes,self.github.changes)
+
+    def test_repair_requires_existing_older_route(self):
+        self.candidate(10,13);self.publish()
+        self.candidate(12,13,bridge=True)
+        changes=list(self.github.changes)
+        with self.assertRaisesRegex(RuntimeError,'existing older signed route'):
+            publisher.publish_bridge(self.github,'preview',self.feed,self.zip,True,repair=True)
+        self.assertEqual(changes,self.github.changes)
+
     def test_bridge_rejects_wrong_target_and_existing_main_base(self):
         self.candidate(10, 13)
         self.publish()

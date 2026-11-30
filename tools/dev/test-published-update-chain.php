@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Actual signed artifacts and filesystem engine; backup/HTTP adapters are explicitly synthetic.
-if(PHP_SAPI!=='cli'||$argc<4)throw new RuntimeException('Usage: php test-published-update-chain.php CLEAN.zip RELEASE_DIRECTORY RELEASE_DIRECTORY ...');
+if(PHP_SAPI!=='cli'||$argc<3)throw new RuntimeException('Usage: php test-published-update-chain.php CLEAN.zip RELEASE_DIRECTORY [RELEASE_DIRECTORY ...]');
 $source=dirname(__DIR__,2);
 foreach(['Trust','Package','Engine'] as $class)require $source.'/app/Updates/'.$class.'.php';
 use App\Updates\{Engine,Package,Trust};
@@ -39,4 +39,13 @@ foreach($offers as [$folder,$offer,$manifest]){
  foreach($protected as $path=>$hash)$check(hash_file('sha256',$root.'/'.$path)===$hash,'Protected file preserved');
 }
 $check($backups===count($offers)&&$health===count($offers),'Separate backup and health adapter for every package');
+$sourceZip=$out.'/committed-source.zip';$command=['git','-C',$source,'archive','--format=zip','--output='.$sourceZip,$manifest['source_commit']];
+$process=proc_open($command,[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);fclose($pipes[0]);$stdout=stream_get_contents($pipes[1]);$stderr=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);if(proc_close($process)!==0)throw new RuntimeException('Cannot verify target source: '.$stderr);
+$committed=new ZipArchive();if($committed->open($sourceZip)!==true)throw new RuntimeException('Target archive invalid');
+for($i=0;$i<$committed->numFiles;$i++){
+ $name=$committed->getNameIndex($i);
+ if($name==='app/release.json'||!Package::path($name)||str_ends_with(strtolower($name),'.sql')||preg_match('#^(?:modules/(?:epcr|developer-example)/|public/neris-actions-preview\.html$)#D',$name)||str_ends_with(strtolower($name),'.md')&&!preg_match('/^(?:licen[sc]e|notice|copying)(?:[-.]|$)/i',basename($name)))continue;
+ $check(Package::matches($root.'/'.$name,hash('sha256',$committed->getFromIndex($i))),'Full committed distribution convergence: '.$name);
+}
+$committed->close();
 echo "$checks published-artifact exact-base/filesystem chain checks passed. Backup and HTTP adapters are synthetic; no database, provider, hosting or production apply. Retained isolated fixtures: $out\n";

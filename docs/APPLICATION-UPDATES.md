@@ -80,6 +80,10 @@ The workstation publisher reads mutable channel feeds using a fresh query URL an
 
 The selected operating model as of November 30 is independent customer hosting, including ke8vpc.net/opshub. Release checks, notifications, downloads, installation approval, backups and verification use this GitHub-signed updater workflow; the publisher needs no SSH access to customer installations. The legacy SSH publisher stays disabled and is not a release-readiness activation gate. Commit/push and signed release publication are separate steps.
 
+Release payloads and clean installs must use the same committed Git-archive bytes. Build identity alone cannot distinguish historical line-ending/file baselines. After the build 3007 reconciliation, start future before-hash inventories from its canonical clean-install manifest, then overlay only newer signed releases. Do not overlay the older 1601 stream on that new baseline. Preserve exact hash guards; a customer modification or unknown baseline must stop for review.
+
+For an explicitly reviewed historical profile, the offline builder's `--reconcile-baseline` compares all distributable code against the supplied `--baseline-manifest` inventory, including known absent files represented by a null hash. It refuses incomplete coverage of existing source files. It excludes SQL, protected updater/bootstrap/configuration paths, retired/developer modules and non-distributed documentation/preview files. Target bytes come from the committed Git archive. Review every included path and baseline provenance before signing; this is not an automatic customer-file overwrite or normalization option.
+
 Build the ZIP and signed feed with `tools/dev/publish-application-release.php`. Use the exact package URL `https://github.com/KE8VPC/opshub-releases/releases/download/build-BUILD/release.zip`. Then use the GitHub publisher on the resulting output directory:
 
 ```powershell
@@ -105,6 +109,8 @@ python tools/dev/publish-github-release.py --channel preview --refresh --apply -
 The refresh selects expired offers and those expiring within three days by default. It verifies the existing signatures and ZIP digests, then signs only a later expiry. It preserves each package, build number, sequence, release note, and upgrade URL. Repeat separately for any published Stable channel. `--within-days` accepts zero through six days. Refresh requires the signing workstation for apply, so check before published offers expire.
 
 If a clean-install archive starts at a build outside the channel's main upgrade path, sign an exact-base package against that archive's source and file inventory. Its target must match the channel's current build. Set its package URL to `https://github.com/KE8VPC/opshub-releases/releases/download/build-TARGET-from-BASE/release.zip`. Preview the bridge with the workstation publisher's `--bridge` option, then repeat with `--apply`. It adds `from-BASE.json` while preserving the channel's current offer. Installations already on the target build have no new update to install.
+
+If a previously published route is known to have an incorrect baseline, use a new higher target build and separately signed exact-base bridge. The publisher's explicit `--repair-bridge` operation may replace an older route to that current channel build only after normal Preview/package/signature checks. It retains the old signed feed as `superseded-from-BASE-to-OLDTARGET.json`, preserves the old immutable ZIP and leaves latest.json unchanged. A missing route, non-advancing replacement, concurrent channel change or failed verification stops the operation. Dry runs do not change assets. Never replace an immutable ZIP or weaken client conflict checks to repair a route.
 
 ### Optional unattended code-only installation
 

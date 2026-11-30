@@ -43,15 +43,7 @@ with zipfile.ZipFile(archive) as package, zipfile.ZipFile(io.BytesIO(source)) as
             expected = json.dumps({'build': build['build'], 'version': build['version']}, separators=(',', ':')).encode()
             check(data == expected, 'Release identity does not match selected customer build')
         else:
-            original = committed.read(overrides.get(name, name))
-            if 'source_sha256' in entry:
-                receipt = json.loads(archive.with_name(build['format_compatibility']).read_text())
-                data.decode('utf-8');original.decode('utf-8')
-                check(b'\0' not in data and data.replace(b'\r\n',b'\n') == original.replace(b'\r\n',b'\n')
-                      and hashlib.sha256(original).hexdigest() == entry['source_sha256'] == receipt['source_sha256'][name]
-                      and receipt['target_build'] == build['build'], 'Invalid signed-stream text-format compatibility: '+name)
-            else:
-                check(data == original, 'Committed bytes changed, possibly line endings: ' + name)
+            check(data == committed.read(overrides.get(name, name)), 'Committed bytes changed, possibly line endings: ' + name)
     check('docs/UPDATE-QUEUE.md' in names, 'Queue operating guide missing')
     php_paths = [archive.with_name(archive.stem + '-files') / name for name in names if name.endswith('.php')]
 
