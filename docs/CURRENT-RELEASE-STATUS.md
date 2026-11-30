@@ -1,8 +1,14 @@
 # Current release status — November 30, 2026
 
-Last confirmed installed application: **1.3.57 / 2026113002** on `ke8vpc.net/opshub`. Published Stable and Preview are now **2026113005**; the consolidated 3004 clean install remains available and can apply the subsequent signed filter-validation update. The earlier 3002 runtime comparison (ten application/module files changed since source 815a1b2) matched the then-current committed runtime after CRLF/LF normalization, verified read-only over pinned SSH. That comparison predates the later report-link/timezone changes and does not claim current HEAD is deployed. It is content-equivalence evidence, not exact byte identity or a fresh whole-site comparison.
+Confirmed installed application: **1.3.57 / 2026113005** on `ke8vpc.net/opshub`, verified read-only over pinned SSH on November 30. All eight cumulative file hashes from signed updates 3003–3005, including generated release identity, match exactly. Published Stable and Preview are also **2026113005**. The consolidated 3004 clean install remains available and can apply the subsequent signed filter-validation update. Earlier statements that installation was awaiting an administrator session are superseded by this direct verification; update execution/backup receipts and browser behavior were not established by the SSH comparison.
 
 ## Completed acceptance increments
+
+### Release tooling and live-file reconciliation — November 30
+
+The workstation publisher now synchronizes GitHub's Stable/Latest release labels after signed-feed verification, supports retrying a failed label operation without rewriting ZIPs/feeds, and leaves Preview, bridge and renewal behavior distinct. Seventeen fixture publisher tests, the offline signed-package publisher suite and renewal orchestration checks passed. Existing build 3005 was repaired and its Stable/Latest metadata verified through GitHub; package bytes were unchanged. No new application build is needed for workstation tooling.
+
+The corrected SSH wrapper completed a read-only preflight: migration ledgers and canonical HTTPS login passed. The Windows checkout comparison reported 520 differences; separate read-only hashing found 510 equivalent after CRLF normalization. The remaining ten are generated release identity, documentation and an excluded preview artifact. The cumulative signed update manifests independently matched all eight relevant installed files exactly. These are source/file checks, not current browser acceptance or proof of update backup receipts. The SSH publisher remains disabled. Its remote helper now rejects malformed, regressing or conflicting release identity before backup execution/public-file replacement; 16 offline deployment tests pass, including the actual apply-path refusal with no database/backup subprocess calls. The historical repository bootstrap build must be resolved before direct checkout publication is reactivated.
 
 ### Report filter validation — build 2026113005
 
