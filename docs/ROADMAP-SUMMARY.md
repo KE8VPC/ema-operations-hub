@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## November 30 — independent Operator acceptance
+
+The operator saved a dedicated test account (user 3, OPSHUB Acceptance Test) through the normal admin form with Operator role. A separate actual password sign-in succeeded. Its Home lacks administration settings and labels unauthorized Weather alerts Restricted. Direct user administration and application-updater requests returned 403. The EOC register remained readable, while direct resource print and EOC CSV export returned 403. Activation 1 showed only the internal test resource with **1 tracked**, excluding both the restricted vehicle and its count (the administrator previously saw two). No operational records or role permissions were altered during these checks. Evidence is ignored under `outputs/operator-acceptance-20261130/`. Account creation/ordinary-user denial and restricted EOC list acceptance are now hosted evidence; independent Document Library approval remains untested. No credentials are recorded here.
+
 ## November 30 — hosted CSV receipt acceptance
 
 Chrome completed the actual Incident, Unit Activity and Damage Activity CSV downloads for November 1–30. Local CSV parsing verified one Exercise/Monitoring incident and one submitted unit group with matching 2-minute en-route, 3-minute arrival and 1-minute on-scene values (and 4-minute incident total). Damage exported its expected header and zero rows, matching the empty live report. Combined with the earlier populated EOC CSV acceptance, all four current report export routes have hosted download receipts. This does not establish populated damage export, independent-user authorization, physical printing or native print pagination. No source records were edited. Ignored evidence: `outputs/report-export-20261130/`.
