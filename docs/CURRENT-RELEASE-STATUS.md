@@ -1,8 +1,12 @@
 # Current release status — November 30, 2026
 
-Last confirmed installed application: **1.3.57 / 2026113002** on `ke8vpc.net/opshub`. Published Stable and Preview are now **2026113004**; the consolidated 3004 clean install is published too. The earlier 3002 runtime comparison (ten application/module files changed since source 815a1b2) matched the then-current committed runtime after CRLF/LF normalization, verified read-only over pinned SSH. That comparison predates the later report-link/timezone changes and does not claim current HEAD is deployed. It is content-equivalence evidence, not exact byte identity or a fresh whole-site comparison.
+Last confirmed installed application: **1.3.57 / 2026113002** on `ke8vpc.net/opshub`. Published Stable and Preview are now **2026113005**; the consolidated 3004 clean install remains available and can apply the subsequent signed filter-validation update. The earlier 3002 runtime comparison (ten application/module files changed since source 815a1b2) matched the then-current committed runtime after CRLF/LF normalization, verified read-only over pinned SSH. That comparison predates the later report-link/timezone changes and does not claim current HEAD is deployed. It is content-equivalence evidence, not exact byte identity or a fresh whole-site comparison.
 
 ## Completed acceptance increments
+
+### Report filter validation — build 2026113005
+
+Source `6a3ca5a` corrects Incident/Unit report scalar parsing and date validation. The added regression reproduced the array-to-string warning before the fix. Arrays, malformed/NUL-containing dates, fractional/mixed/negative identifiers and integer overflow now receive controlled 422 responses. Valid zero/leading-zero/numeric IDs and the existing unknown-scalar chart fallback remain. EOC and Damage already had strict validation; new regression cases cover all four report types. Local checks: 182 calendar/filter, 58 EOC query/controller, 69 Damage query/controller, 38 CSV/HTTP, 120 report-link, 84 period browser, 112 chart precedence and 25 Incident/Unit scope/timing checks; PHP lint passed. Signed package contains two report classes plus release identity, with zero migrations. Publication is separate from hosted installation; admin updater access remains pending and the SSH publisher remains disabled.
 
 ### Consolidated clean install — build 2026113004
 
