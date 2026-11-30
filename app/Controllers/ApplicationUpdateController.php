@@ -12,8 +12,8 @@ final class ApplicationUpdateController
     }
     public function index():void
     {
-        $user=$this->admin();$configured=Service::configured();$mode=Service::mode();$remoteEnabled=Service::remoteEnabled();$offer=$run=null;$error=null;$automatic=false;$setupPlan=null;$setupError=null;
-        try{if($configured){if($remoteEnabled)$offer=Service::offer();$run=Service::active();}$q=Database::connection()->query("SELECT is_enabled FROM scheduled_jobs WHERE job_key='application_update_check'");$automatic=$remoteEnabled&&(bool)$q->fetchColumn();}catch(\Throwable $e){$error=$e->getMessage();}
+        $user=$this->admin();$configured=Service::configured();$mode=Service::mode();$remoteEnabled=Service::remoteEnabled();$offer=$run=null;$error=null;$automatic=false;$setupPlan=null;$setupError=null;$checkStatus=null;$checkStatusAvailable=false;
+        try{if($configured){if($remoteEnabled)$offer=Service::offer();$run=Service::active();}$q=Database::connection()->query("SELECT is_enabled,last_completed_at,last_success_at,next_run_at,consecutive_failures,last_result FROM scheduled_jobs WHERE job_key='application_update_check'");$checkStatus=$q->fetch(\PDO::FETCH_ASSOC)?:null;$checkStatusAvailable=true;$automatic=$remoteEnabled&&!empty($checkStatus['is_enabled']);}catch(\Throwable $e){$error=$e->getMessage();}
         if(!$configured){try{if($mode==='disabled')throw new \RuntimeException('Set updates.mode to local or server in the local configuration.');Service::key();if(DIRECTORY_SEPARATOR==='\\')throw new \RuntimeException('Create a private folder with restricted NTFS permissions and configure its paths using the setup guide.');$setupPlan=\App\Updates\Setup::plan((string)($_SERVER['DOCUMENT_ROOT']??''));}catch(\Throwable $e){$setupError=$e->getMessage();}}
         $identity=Trust::json((string)file_get_contents(ROOT_PATH.'/app/release.json'));$grant=Session::get('application_update_grant');$canContinue=$run&&is_array($grant)&&($grant['run']??'')===$run['id']&&($grant['expires']??0)>time()&&($grant['binding']??'')===hash('sha256',$user['id'].'|'.$user['password_hash']);
         $queue=$catalog=null;$queueRuns=[];
@@ -25,7 +25,7 @@ final class ApplicationUpdateController
             catch(\Throwable){$uploaded=['state'=>'unavailable'];}
         }
         $sourceEditable=Service::sourceEditable();$channel=Service::selectedChannel();$automaticCodeUpdates=Service::automaticEnabled();
-        View::render('admin/application-updates',compact('configured','mode','remoteEnabled','offer','run','error','identity','automatic','canContinue','setupPlan','setupError','uploaded','queue','catalog','queueCanContinue','queueRuns','sourceEditable','channel','automaticCodeUpdates'),\App\Updates\Gate::maintenance()?'updater':'app');
+        View::render('admin/application-updates',compact('configured','mode','remoteEnabled','offer','run','error','identity','automatic','canContinue','setupPlan','setupError','uploaded','queue','catalog','queueCanContinue','queueRuns','sourceEditable','channel','automaticCodeUpdates','checkStatus','checkStatusAvailable'),\App\Updates\Gate::maintenance()?'updater':'app');
     }
     public function notice():void
     {

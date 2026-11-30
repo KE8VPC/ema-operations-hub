@@ -42,7 +42,9 @@ If a required check cannot run, report what was not verified and why.
 
 The user explicitly approved GitHub SSH automatic publication on 2026-11-09. While repository variable `OPSHUB_DREAMHOST_AUTO_DEPLOY` is `true`, eligible tested pushes to `origin/main` are authorized to publish through `.github/workflows/deploy-dreamhost.yml`. Account for that live effect before pushing completed changes; never push unrelated or unvalidated work.
 
-Use the documented GitHub SSH workflow for ordinary publication. Preserve its exact-source/main-branch guards, schema checks, host pinning, mandatory database/site backups, login preflight/post-checks and rollback. Do not bypass a failed check or apply migrations through the code-only publisher.
+Current publication choice (2026-11-30): treat `ke8vpc.net/opshub` as an independently hosted customer installation. Ordinary publication uses tested signed GitHub releases and the application's own updater; routine installation and hosted acceptance must not rely on SSH access. Leave the SSH auto-publisher disabled. The earlier conditional SSH authorization does not authorize reactivation under this workflow. Preserve signed-package verification, exact-base upgrade paths, explicit installation approval and mandatory database/site backups. Do not infer that a source push alone distributes or installs an update.
+
+The documented GitHub SSH workflow remains available only for separately authorized maintenance or a future explicit workflow change. Preserve its exact-source/main-branch guards, schema checks, host pinning, mandatory database/site backups, login preflight/post-checks and rollback. Do not bypass a failed check or apply migrations through the code-only publisher.
 
 A request to implement, commit, or push does not independently authorize a manual production deployment outside that standing workflow. For manual maintenance/recovery use the documented Windows workflow, review a fresh dry run, confirm required backups, and obtain explicit production approval. Do not re-enable a disabled publisher or change its destination/authorization without explicit instructions.
 

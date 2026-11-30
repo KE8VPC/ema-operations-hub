@@ -78,6 +78,8 @@ The workstation publisher reads mutable channel feeds using a fresh query URL an
 
 ### Publishing from the workstation
 
+The selected operating model as of November 30 is independent customer hosting, including ke8vpc.net/opshub. Release checks, notifications, downloads, installation approval, backups and verification use this GitHub-signed updater workflow; the publisher needs no SSH access to customer installations. The legacy SSH publisher stays disabled and is not a release-readiness activation gate. Commit/push and signed release publication are separate steps.
+
 Build the ZIP and signed feed with `tools/dev/publish-application-release.php`. Use the exact package URL `https://github.com/KE8VPC/opshub-releases/releases/download/build-BUILD/release.zip`. Then use the GitHub publisher on the resulting output directory:
 
 ```powershell
@@ -86,6 +88,8 @@ python tools/dev/publish-github-release.py outputs/release-BUILD --channel previ
 ```
 
 The first command is read-only. The second uploads verified release artifacts, preserves the preceding upgrade hop, and verifies the public channel feed. The publisher uses Git Credential Manager or `GH_TOKEN` for release write access. It reads the bundled public verification key. The signing key is only required when building or refreshing signed release files. If the workstation requires a separate trusted CA bundle, pass its path with `--ca-file`.
+
+On the installation, **Scheduled release checks** shows the checker's last completion, last success, next due time, consecutive failures and recorded result, with a Scheduled jobs link. This is read-only scheduler state, separate from the manual Check for updates button. Enabled means eligible to run, not proof that the hosting dispatcher is running; a due time does not execute a job by itself. Missing, never-run and unavailable states are distinct. No status panel operation enables a job, contacts GitHub or installs an update.
 
 After validating the release on Preview, repeat with `--channel stable`, first in preview mode and then with `--apply`. Stable promotion verifies that Preview already contains the same signed package, and a populated channel must advance from its published build. For initial Stable enrollment, start installations from the base build of the first promoted package. When an existing channel asset is missing, a build already exists as an unfinished draft, or verification reports an unexpected digest, inspect the release in GitHub before retrying.
 

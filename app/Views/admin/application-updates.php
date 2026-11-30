@@ -23,6 +23,7 @@
 <?php endif;?>
 <?php if($remoteEnabled):?>
 <div class="d-flex flex-wrap gap-2 mb-3"><form method="post" action="<?=Url::to('admin/application-updates/check')?>"><?=Csrf::field()?><button class="btn btn-outline-primary">Check for updates</button></form><form method="post" action="<?=Url::to('admin/application-updates/schedule')?>"><?=Csrf::field()?><label><input type="checkbox" name="enabled" value="1" <?=$automatic?'checked':''?>> Check automatically</label> <button class="btn btn-outline-primary">Save check preference</button></form></div>
+<?php require __DIR__.'/application-update-check-status.php'; ?>
 <?php else:?><p class="alert alert-info"><?=$mode==='local'?'Local development is active. Release-server checks and downloads are off.':'A release-server address is not configured. Local signed packages remain available.'?></p><?php endif;?>
 <?php if(isset($catalog)):?><section class="card card-body mb-3"><h2 class="h4">Local update queue</h2>
 <p>Upload numbered signed ZIPs into <code>/updates</code>, for example <code>opshub-update-2026110506-to-2026110507.zip</code>. Starting and target builds come from the signed package, not its filename. Up to 25 packages / 500 MiB can be checked together.</p>
