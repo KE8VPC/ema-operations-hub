@@ -4,6 +4,10 @@ Stable application: **1.3.57 / 2026113002**, installed on `ke8vpc.net/opshub`. T
 
 ## Completed acceptance increments
 
+### Report-link increment — available, not yet installed
+
+Signed Stable and Preview build **2026113003** is published from source **72759e9**. It adds Copy report link to all four report pages, preserving the displayed fixed filters and providing manual copying when clipboard access fails. The package changes three files including release identity, with zero migrations. Local checks passed: 106 calendar/report-filter checks, 120 clipboard/fallback/responsive checks and 84 quick-period browser checks, plus PHP lint. Hosted installation is pending because Chrome is signed into the restricted acceptance account. Build 2026113002 remains the last confirmed installed version. See REPORT-LINKS.md for behavior and privacy boundaries.
+
 - Signed Stable update installation with database recovery archive 41 and full-site backup; zero migrations.
 - Actual current-ZIP all-module installation on disposable MySQL 8.4.13; selected Weather sections, paused jobs and populated-schema refusal.
 - Independent Operator sign-in; administration, backup, GPIMS and export denials; restricted EOC resource/count exclusion.
