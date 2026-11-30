@@ -1,8 +1,8 @@
 """Windows SSH deployment. No third-party Python packages required."""
 import argparse, base64, datetime, hashlib, json, pathlib, subprocess, sys, tarfile, tempfile
 
-HOST = 'dh_2xwy54@auglaize.co'
-TARGET = '/home/dh_2xwy54/auglaize.co/hub'
+HOST = 'ke8vpc@iad1-shared-b8-35.dreamhost.com'
+TARGET = '/home/ke8vpc/ke8vpc.net/opshub'
 FINGERPRINT = 'SHA256:WS+44fp6yPWzY44zS3Ymp1IO0RgofkBjYE4yo0eOWuY'
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -68,7 +68,7 @@ def main():
             raise RuntimeError('Automation approval must be outside the source checkout')
         policy = json.loads(policy_path.read_text())
         automatic = policy.get('enabled') is True and policy.get('approval') == 'ENABLE OPSHUB PUSH TO LIVE'
-        if not automatic or policy.get('target') != HOST + ':' + TARGET or policy.get('branch') != 'main' or policy.get('health_url') != 'https://www.auglaize.co/hub/login':
+        if not automatic or policy.get('target') != HOST + ':' + TARGET or policy.get('branch') != 'main' or policy.get('health_url') != 'https://ke8vpc.net/opshub/login':
             raise RuntimeError('Push-to-live activation approval missing or target differs')
         if not args.apply:
             raise RuntimeError('Automation policy is only valid with --apply')
@@ -94,7 +94,7 @@ def main():
     if not key.is_file():
         raise RuntimeError('Missing deployment key: ' + str(key))
     # Pin the user-supplied ED25519 fingerprint before trusting a scanned key.
-    scan = subprocess.check_output(['ssh-keyscan', '-T', '10', '-t', 'ed25519', 'auglaize.co'], stderr=subprocess.DEVNULL)
+    scan = subprocess.check_output(['ssh-keyscan', '-T', '10', '-t', 'ed25519', 'iad1-shared-b8-35.dreamhost.com'], stderr=subprocess.DEVNULL)
     with tempfile.TemporaryDirectory(prefix='opshub-deploy-') as tmp:
         tmp = pathlib.Path(tmp)
         known = tmp / 'known_hosts'

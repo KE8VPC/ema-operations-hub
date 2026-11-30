@@ -1,8 +1,8 @@
 """Executed over SSH stdin protocol; never placed in the public site."""
 import datetime, fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, urllib.request
 
-TARGET = pathlib.Path('/home/dh_2xwy54/auglaize.co/hub')
-BASE = pathlib.Path('/home/dh_2xwy54/.opshub-deploy')
+TARGET = pathlib.Path('/home/ke8vpc/ke8vpc.net/opshub')
+BASE = pathlib.Path('/home/ke8vpc/.opshub-deploy')
 
 def allowed(name):
     p = pathlib.PurePosixPath(name)
@@ -69,8 +69,8 @@ def restore_code(stage, changed, before, after):
                 raise RuntimeError('Rollback verification failed: ' + name)
 
 
-def check_health(url='https://www.auglaize.co/hub/login'):
-    if url != 'https://www.auglaize.co/hub/login':
+def check_health(url='https://ke8vpc.net/opshub/login'):
+    if url != 'https://ke8vpc.net/opshub/login':
         raise RuntimeError('Unexpected health URL')
     with urllib.request.urlopen(url, timeout=30) as response:
         body = response.read(2 * 1024 * 1024).lower()
