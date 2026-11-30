@@ -9,6 +9,43 @@ remote = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(remote)
 
 class SafetyTests(unittest.TestCase):
+    def test_apply_refuses_bootstrap_before_backup_or_public_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target=pathlib.Path(tmp)/'hub';base=pathlib.Path(tmp)/'private';stage=base/'run-test'
+            (target/'app').mkdir(parents=True);stage.mkdir(parents=True)
+            current=target/'app/release.json';current.write_text(json.dumps({'build':2026113002,'version':'1.3.57'}))
+            original=current.read_bytes();old=json.dumps({'build':2026110401,'version':'1.3.57'}).encode()
+            with tarfile.open(stage/'payload.tar','w') as archive:
+                member=tarfile.TarInfo('app/release.json');member.size=len(old);archive.addfile(member,io.BytesIO(old))
+            request={'mode':'apply','stage':str(stage),'files':{'app/release.json':remote.hashlib.sha256(old).hexdigest()},'before':{'app/release.json':remote.digest(current)}}
+            with patch.object(remote,'TARGET',target),patch.object(remote,'BASE',base),patch.object(sys,'stdin',io.StringIO(json.dumps(request))),patch.object(remote.subprocess,'run') as execute,patch.object(remote.subprocess,'check_output') as query:
+                with self.assertRaisesRegex(RuntimeError,'Release identity would regress'):
+                    remote.main()
+                execute.assert_not_called();query.assert_not_called()
+            self.assertEqual(current.read_bytes(),original)
+            self.assertFalse((stage/'database.sql').exists());self.assertFalse((stage/'site-before.tar.gz').exists())
+
+    def test_release_identity_guard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target=pathlib.Path(tmp)/'hub';payload=pathlib.Path(tmp)/'payload'
+            (target/'app').mkdir(parents=True);(payload/'app').mkdir(parents=True)
+            current=target/'app/release.json';candidate=payload/'app/release.json'
+            current.write_text(json.dumps({'build':2026113002,'version':'1.3.57'}))
+            original=current.read_bytes()
+            with patch.object(remote,'TARGET',target):
+                for value in [{'build':2026110401,'version':'1.3.57'},{'build':2026113003,'version':'1.3.56'},{'build':2026113002,'version':'1.3.58'}]:
+                    candidate.write_text(json.dumps(value))
+                    with self.subTest(value=value),self.assertRaisesRegex(RuntimeError,'regress or conflict'):
+                        remote.validate_release_identity(payload)
+                for value in [{'build':True,'version':'1.3.57'},{'build':0,'version':'1.3.57'},{'build':2026113003,'version':'invalid'},[]]:
+                    candidate.write_text(json.dumps(value))
+                    with self.subTest(value=value),self.assertRaisesRegex(RuntimeError,'Invalid release identity'):
+                        remote.validate_release_identity(payload)
+                for value in [{'build':2026113002,'version':'1.3.57'},{'build':2026113003,'version':'1.3.57'}]:
+                    candidate.write_text(json.dumps(value));remote.validate_release_identity(payload)
+                candidate.unlink();remote.validate_release_identity(payload)
+            self.assertEqual(current.read_bytes(),original)
+
     def test_protection(self):
         blocked = ['config/app.php', 'storage/a', 'database/migrations/a.sql', '.htaccess', 'public/.htaccess', '../app/x', '/app/x', 'app/a.db', 'app/.env', 'tools/restore-site-backup.php']
         for name in blocked:

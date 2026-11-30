@@ -1,5 +1,5 @@
 """Executed over SSH stdin protocol; never placed in the public site."""
-import datetime, fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, urllib.request
+import datetime, fcntl, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile, urllib.request
 
 TARGET = pathlib.Path('/home/ke8vpc/ke8vpc.net/opshub')
 BASE = pathlib.Path('/home/ke8vpc/.opshub-deploy')
@@ -27,6 +27,29 @@ def safe(name):
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+
+def validate_release_identity(payload):
+    candidate = payload / 'app/release.json'
+    if not candidate.is_file():
+        return
+    current = safe('app/release.json')
+    def identity(path):
+        try:
+            value = json.loads(path.read_bytes())
+            if (not isinstance(value, dict) or type(value.get('build')) is not int
+                    or not 0 < value['build'] <= 9007199254740991
+                    or not isinstance(value.get('version'), str)
+                    or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value['version'])):
+                raise ValueError('Invalid identity')
+            return value['build'], tuple(map(int,value['version'].split('.')))
+        except (ValueError, TypeError, UnicodeError) as error:
+            raise RuntimeError('Invalid release identity: ' + path.name) from error
+    incoming = identity(candidate)
+    if current.is_file():
+        installed = identity(current)
+        if (incoming[0] < installed[0] or incoming[1] < installed[1]
+                or incoming[0] == installed[0] and incoming[1] != installed[1]):
+            raise RuntimeError('Release identity would regress or conflict with the installed build. Use a reviewed release artifact; bootstrap identity cannot overwrite a newer installation.')
 
 def make_public_parents(directory):
     missing = []
@@ -150,6 +173,7 @@ def main():
                     shutil.copyfileobj(src, out)
                 if digest(dest) != req['files'][member.name]:
                     raise RuntimeError('Payload hash mismatch')
+        validate_release_identity(payload)
         php = shutil.which('php')
         dump = shutil.which('mysqldump')
         if not php or not dump:
