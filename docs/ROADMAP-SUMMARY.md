@@ -8,7 +8,7 @@ This section and [Current release status](CURRENT-RELEASE-STATUS.md) define the 
 | --- | --- | --- |
 | Single-agency setup | Implemented; current clean package passed all-module local MySQL setup. | Fresh customer-host onboarding remains separate. |
 | Signed GitHub updates | Stable/Preview 3007 published and installed with verified backups and post-checks. | Customer web workflow; SSH publisher stays disabled. Unknown local edits remain conflicts. |
-| Document Library | Released 1.0.0; independent initial approval and requester cancellation passed hosted checks. | Replacement-revision hosted round trip remains. |
+| Document Library | Released 1.0.0; independent initial approval, requester cancellation and replacement-revision round trip passed hosted checks. | Return/deletion-request permutations remain local evidence; no production document was changed. |
 | Weather, HazMat, Mapping, Utility Outages and dashboards | Release versions implemented; bounded hosted results recorded in feature guides. | Provider continuity and device checks are acceptance, not missing implementation. |
 | GPIMS | Module 1.1.0; connector 1.0.0. Write workflows and selected returns have hosted evidence. | Forced lost-response retry and other return outcomes remain separate provider acceptance. |
 | Reports and printing | Reports 1.2.2; all four CSV routes have hosted receipts. | Native pagination, physical printer and saved-photo export remain deferred. |

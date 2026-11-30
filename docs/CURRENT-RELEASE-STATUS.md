@@ -12,6 +12,12 @@ Confirmed installed application: **1.3.57 / 2026113005** on `ke8vpc.net/opshub`,
 
 ## Completed acceptance increments
 
+### Document replacement revision — November 30
+
+Hosted Chrome acceptance completed on labeled synthetic document `TEST-APPROVAL-20261130` (document 1). Admin requested revision and exercised the existing administrator override to authorize a replacement draft. Authorization created revision 2; saving distinct replacement content created revision 3. Admin submitted revision 3 for review. Before approval, reader view still served the unchanged approved revision 1 with its original approval attribution, while management locked the submitted replacement.
+
+A real separate sign-in as OPSHUB Acceptance Test reviewed the replacement. The operator completed Chrome's native confirmation after extension controls stalled on the dialog. Fresh management state then showed revision 3 Approved, the request Completed, disabled editing controls, and an approval-history entry naming OPSHUB Acceptance Test at 2:20 PM. Reader view served saved replacement content as revision 3 with that approver; revisions 1 and 2 remained in management history. The synthetic body's phrase “replacement revision 2” is test text, not the authoritative revision number: the saved/approved record is revision 3. No real policy, agreement, attachment, permission or provider setting changed. This closes the hosted replacement-revision round trip; it does not establish every return/deletion-request permutation.
+
 ### GitHub SSH Preview acceptance — November 30
 
 Tracked release identity now exactly matches signed/installed 2026113005. Before alignment, the signed ZIP/feed were verified and application-source differences from its manifest source commit were confirmed absent. All 16 deployment safety tests, the offline signed-package publisher suite and ten application regression suites passed. A fresh workstation schema/health/file comparison passed without writes. The actual [GitHub Preview run 46470988810](https://github.com/KE8VPC/ema-operations-hub/actions/runs/46470988810), source `8a0b6e2`, then passed exact checkout, PHP setup, full source/safety validation, the repository SSH key, schema matching and canonical login preflight. Mode was explicitly `preview`, with no deployment approval. No database/site backup or file apply was performed. This resolves the build-identity/preflight preparation blocker; automatic publication remains disabled pending explicit activation authorization.
@@ -49,6 +55,6 @@ Signed Stable and Preview build **2026113004**, source **4f18cdb**, follows 3003
 - Incident Reporting 1.0.0 is local-only; official NERIS submission is removed from scope. Existing host module remains disabled. Local validation is distinct from enabled independent-user hosted reporting.
 - Active911 remains Alpha and disabled pending authorized live provider acceptance or an explicit scope decision. No credentials or provider activation are inferred.
 - Agency sharing is configuration-only by explicit earlier decision; cross-install data exchange remains disabled.
-- Remaining acceptance: customer-host/browser onboarding, native print pagination/physical printing, saved-photo export, real-device GPS/offline operation, forced provider lost-response retry, other GPIMS return outcomes, document replacement-revision round trip and isolated hosted restore/interruption recovery. Earlier user deferrals still apply. Existing local tests do not become hosted/device evidence.
+- Remaining acceptance: customer-host/browser onboarding, native print pagination/physical printing, saved-photo export, real-device GPS/offline operation, forced provider lost-response retry, other GPIMS return outcomes and isolated hosted restore/interruption recovery. Earlier user deferrals still apply. Existing local tests do not become hosted/device evidence.
 
 No new compliance certification, full-audit completion or provider acceptance is claimed. Historical roadmap entries are superseded where the dated records above establish newer evidence.
