@@ -206,6 +206,25 @@ def publish_package(github, tag, offer, archive_bytes):
     github.publish(release)
 
 
+def mark_stable_package(github, tag, offer):
+    # Only call after the exact package has been verified on the Stable channel.
+    release = github.release(tag)
+    if not release or release['draft']:
+        raise RuntimeError('The Stable package is not published.')
+    require_digest(github.assets(release).get('release.zip'), offer['package_sha256'])
+    latest = github.request('/releases/latest', missing=True)
+    if release.get('prerelease') is False and latest and latest.get('tag_name') == tag:
+        return
+    github.request(f"/releases/{release['id']}", {'prerelease': False, 'make_latest': 'true'}, 'PATCH')
+    verified = github.release(tag)
+    latest = github.request('/releases/latest', missing=True)
+    if (not verified or verified['draft'] or verified.get('prerelease') is not False
+            or not latest or latest.get('tag_name') != tag):
+        raise RuntimeError('Stable feed is published, but the GitHub release label was not updated. Retry the same Stable publication.')
+    require_digest(github.assets(verified).get('release.zip'), offer['package_sha256'])
+    print('Verified Stable GitHub release label; package bytes unchanged.')
+
+
 def replace_feed(github, release, name, current, backup_name, data):
     digest = hashlib.sha256(data).hexdigest()
     pending_name = f"candidate-{name.removesuffix('.json')}-{digest[:16]}.json"
@@ -329,7 +348,11 @@ def publication(github, channel, feed_file, archive, apply):
     else:
         action = 'initialize'
     print(f'{channel.title()}: {action} {base} -> {build} in {REPO}.')
-    if not apply or action == 'already published':
+    if not apply:
+        return
+    if action == 'already published':
+        if channel == 'stable':
+            mark_stable_package(github, tag, offer)
         return
     feed_bytes, archive_bytes = verified_local_bytes(feed_file, archive, offer)
     if not release:
@@ -344,6 +367,8 @@ def publication(github, channel, feed_file, archive, apply):
     published = github.release(channel)
     require_digest(github.assets(published).get('latest.json'), hashlib.sha256(feed_bytes).hexdigest())
     verify_public_feed(github, channel, 'latest.json', feed_bytes)
+    if channel == 'stable':
+        mark_stable_package(github, tag, offer)
     print('Public signed update feed verified.')
 
 

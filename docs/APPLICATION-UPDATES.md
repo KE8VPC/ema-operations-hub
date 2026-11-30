@@ -89,6 +89,8 @@ The first command is read-only. The second uploads verified release artifacts, p
 
 After validating the release on Preview, repeat with `--channel stable`, first in preview mode and then with `--apply`. Stable promotion verifies that Preview already contains the same signed package, and a populated channel must advance from its published build. For initial Stable enrollment, start installations from the base build of the first promoted package. When an existing channel asset is missing, a build already exists as an unfinished draft, or verification reports an unexpected digest, inspect the release in GitHub before retrying.
 
+After verifying the public Stable feed, the publisher removes the matching build release's GitHub **Pre-release** label and marks that build as Latest. It rechecks the immutable ZIP digest and verifies the resulting label; it does not rewrite the package or signed feed for this metadata change. A Preview publication never demotes an already Stable build. If the label API step fails after feed publication, retry the same Stable command with `--apply`: it repairs the label without re-uploading the ZIP or replacing an already-current feed. A dry run never changes labels. Channel renewal and alternate-base bridge publication do not change the Latest release marker.
+
 Use the workstation to check and renew the current offer and earlier upgrade hops:
 
 ```powershell

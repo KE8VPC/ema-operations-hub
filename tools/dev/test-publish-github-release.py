@@ -17,8 +17,18 @@ class GithubFixture:
     def __init__(self):
         self.releases = {}
         self.changes = []
+        self.latest = None
 
-    def request(self, path):
+    def request(self, path, body=None, method='GET', missing=False):
+        if path == '/releases/latest' and method == 'GET':
+            return self.releases.get(self.latest)
+        if method == 'PATCH':
+            assert body == {'prerelease': False, 'make_latest': 'true'}
+            release = next(r for r in self.releases.values() if path == '/releases/'+str(r['id']))
+            release['prerelease'] = False
+            self.latest = release['tag']
+            self.changes.append(('stable-label', release['tag']))
+            return release
         assert path == ''
         return {'private': False, 'full_name': publisher.REPO}
 
@@ -33,7 +43,7 @@ class GithubFixture:
 
     def create(self, tag, name, notes, draft, prerelease):
         assert tag not in self.releases
-        release = {'tag': tag, 'draft': draft, 'assets': {}}
+        release = {'id':len(self.releases)+1, 'tag': tag, 'tag_name': tag, 'draft': draft, 'prerelease':prerelease, 'assets': {}}
         self.releases[tag] = release
         self.changes.append(('create', tag))
         return release
@@ -141,6 +151,68 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(self.github.public_asset('preview', 'latest.json'),
                          self.github.public_asset('stable', 'latest.json'))
         self.assertEqual([('upload', 'release.zip')], [x for x in self.github.changes if x[1] == 'release.zip'])
+        self.assertFalse(self.github.release('build-11')['prerelease'])
+
+    def test_stable_label_repair_is_read_only_until_apply_and_idempotent(self):
+        self.candidate(10, 11)
+        self.publish()
+        self.publish('stable')
+        release = self.github.release('build-11')
+        release['prerelease'] = True  # Historical publisher left this label unchanged.
+        changes = list(self.github.changes)
+        feed = self.github.public_asset('stable', 'latest.json')
+        self.publish('stable', apply=False)
+        self.assertEqual(changes, self.github.changes)
+        self.publish('stable')
+        self.assertFalse(release['prerelease'])
+        self.assertEqual(feed, self.github.public_asset('stable', 'latest.json'))
+        self.assertEqual([('stable-label','build-11')], self.github.changes[len(changes):])
+        changes = list(self.github.changes)
+        self.publish('stable')
+        self.publish('preview')
+        self.assertEqual(changes, self.github.changes)
+        self.assertFalse(release['prerelease'])
+
+    def test_failed_public_verification_does_not_promote_label(self):
+        self.candidate(10, 11)
+        self.publish()
+        with patch.object(publisher,'verify_public_feed',side_effect=RuntimeError('public check failed')):
+            with self.assertRaisesRegex(RuntimeError,'public check failed'):
+                self.publish('stable')
+        self.assertTrue(self.github.release('build-11')['prerelease'])
+        self.publish('stable')
+        self.assertFalse(self.github.release('build-11')['prerelease'])
+
+    def test_label_failure_preserves_feed_and_retries_without_reupload(self):
+        self.candidate(10, 11)
+        self.publish()
+        request = self.github.request
+        def fail_label(path, body=None, method='GET', missing=False):
+            if method == 'PATCH':
+                raise RuntimeError('Simulated label API failure')
+            return request(path, body, method, missing=missing)
+        with patch.object(self.github,'request',side_effect=fail_label):
+            with self.assertRaisesRegex(RuntimeError,'label API failure'):
+                self.publish('stable')
+        assets = self.github.assets(self.github.release('stable'))
+        self.assertEqual(self.feed.read_bytes(), self.github.public_asset('stable','latest.json'))
+        self.publish('stable')
+        self.assertEqual(assets, self.github.assets(self.github.release('stable')))
+        self.assertEqual(1, self.github.changes.count(('upload','release.zip')))
+        self.assertFalse(self.github.release('build-11')['prerelease'])
+
+    def test_older_candidate_cannot_change_latest_stable_label(self):
+        self.candidate(10, 11)
+        self.publish()
+        self.publish('stable')
+        self.candidate(11, 12)
+        self.publish()
+        self.publish('stable')
+        self.candidate(10, 11)
+        changes = list(self.github.changes)
+        with self.assertRaisesRegex(RuntimeError,'current channel build'):
+            self.publish('stable')
+        self.assertEqual(changes,self.github.changes)
 
     def test_refresh_keeps_archive(self):
         self.candidate(10, 11)
