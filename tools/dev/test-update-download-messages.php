@@ -1,16 +1,19 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__,2).'/app/Updates/Trust.php';
-use App\Updates\Trust;
-$cases=[
- ['https://github.com/KE8VPC/opshub-releases/releases/download/stable/latest.json',404,'No release feed is published for GitHub · Stable'],
- ['https://github.com/KE8VPC/opshub-releases/releases/download/preview/latest.json',404,'No release feed is published for GitHub · Preview'],
- ['https://github.com/KE8VPC/opshub-releases/releases/download/stable/from-123.json',404,'no compatible upgrade path'],
- ['https://github.com/KE8VPC/opshub-releases/releases/download/build-123/release.zip',404,'release ZIP is unavailable'],
- ['https://example.com/stable/latest.json',404,'Release download failed (HTTP 404)'],
- ['https://github.com/KE8VPC/opshub-releases/releases/download/stable/latest.json',403,'Release download failed (HTTP 403)'],
-];
-foreach($cases as [$url,$status,$message])if(!str_contains(Trust::downloadError($url,$status),$message))throw new RuntimeException('Incorrect download diagnostic');
-$feed=['build'=>2,'base_build'=>1,'expires'=>99,'sequence'=>2,'package_bytes'=>1];
-try{Trust::offer($feed,1,100);throw new RuntimeException('Expired feed accepted');}catch(RuntimeException $e){if(!str_contains($e->getMessage(),'publisher must renew'))throw $e;}
-echo "7 download/expiration diagnostic checks passed; expired feeds remain rejected.\n";
+require dirname(__DIR__,2).'/app/Updates/DownloadDiagnostics.php';
+use App\Updates\DownloadDiagnostics as D;
+$n=0;
+foreach([['stable',false,'GitHub · Stable'],['preview',false,'GitHub · Preview'],['stable',true,'signed bridge']] as [$channel,$bridge,$expected]){
+ $original=new RuntimeException('Release download failed (HTTP 404).');
+ try{D::run(static fn()=>throw $original,$channel,$bridge);throw new LogicException('Failure swallowed');}
+ catch(RuntimeException $e){if(!str_contains($e->getMessage(),$expected)||$e->getPrevious()!==$original)throw $e;$n++;}
+}
+foreach(['Update signature verification failed.','Release download failed (HTTP 403).','Release host resolves to a nonpublic address.'] as $message){
+ $original=new RuntimeException($message);
+ try{D::run(static fn()=>throw $original,'stable');throw new LogicException('Failure swallowed');}
+ catch(RuntimeException $e){if($e!==$original)throw new LogicException('Original failure altered');$n++;}
+}
+if(D::run(static fn()=>['verified'=>true],'stable')!==['verified'=>true])throw new LogicException('Success changed');$n++;
+try{D::run(static fn()=>throw new RuntimeException('Expired, replayed or incompatible update feed.'),'stable');throw new LogicException('Failure swallowed');}
+catch(RuntimeException $e){if(!str_contains($e->getMessage(),'Verification has stopped'))throw $e;$n++;}
+echo "$n diagnostic boundary checks passed. No network or hosted writes.\n";

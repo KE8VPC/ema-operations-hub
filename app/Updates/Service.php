@@ -110,12 +110,12 @@ final class Service
             $repo=self::setting('github_repository');$floor=self::floor();$key=self::key();
             if($repo!==''){
                 $channel=self::setting('github_channel')?:'stable';
-                Trust::downloadGitHub(GitHubReleases::feed($repo,$channel),$file,1048576,$repo);
-                $offer=Trust::feed((string)file_get_contents($file),$key,$floor,time());
+                DownloadDiagnostics::run(static fn()=>Trust::downloadGitHub(GitHubReleases::feed($repo,$channel),$file,1048576,$repo),$channel);
+                $offer=DownloadDiagnostics::run(static fn()=>Trust::feed((string)file_get_contents($file),$key,$floor,time()),$channel);
                 $build=self::engine()->identity()['build'];
                 if($offer['build']>$build&&$offer['base_build']!==$build){
                     $latestBuild=$offer['build'];unlink($file);
-                    Trust::downloadGitHub(GitHubReleases::feed($repo,$channel,$build),$file,1048576,$repo);
+                    DownloadDiagnostics::run(static fn()=>Trust::downloadGitHub(GitHubReleases::feed($repo,$channel,$build),$file,1048576,$repo),$channel,true);
                     $offer=Trust::feed((string)file_get_contents($file),$key,$floor,time());
                     if($offer['base_build']!==$build||$offer['build']>$latestBuild)throw new \RuntimeException('No compatible next release on this channel.');
                 }
