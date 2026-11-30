@@ -38,7 +38,7 @@ Build only from a clean committed checkout. The packager now requires the intend
 pwsh -File tools/dev/build-clean-install.ps1 -ReleaseBuild 2026110515 -Label opshub-clean-install-candidate-20261105-build2026110515
 ```
 
-The source tree retains its original bootstrap identity for historical publishing compatibility. A distribution must use the reviewed build that matches its included code. The staged `app/release.json` is generated with the requested build and the committed application version; the source file is not changed. A separate `.build.json` next to the ZIP records source commit, build and version.
+The tracked source identity was aligned with verified signed build 2026113005 on November 30 after confirming that application source still matched that release. Earlier commits retain the original bootstrap identity. A distribution must still use an explicit reviewed build that matches its included code: the clean-install packager generates staged `app/release.json` from the requested build and committed application version without changing the source file. A separate `.build.json` next to the ZIP records source commit, build and version. Source identity alone does not prove customer acceptance or authorize publishing a newer, unreviewed checkout.
 
 Runtime and required distribution files come from a Git archive of that commit, rather than working-copy bytes. This avoids Windows line-ending conversions breaking future signed-update before-hash checks. Pending tracked changes block distribution. Required files absent from the commit fail packaging. Existing runtime type/path, pinned resource-catalog, ZIP path, duplicate-entry and payload-hash checks remain.
 
