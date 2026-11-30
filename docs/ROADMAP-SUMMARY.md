@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## November 30 — independent document approver acceptance
+
+Under explicit operator authorization, custom role **OPSHUB Document Acceptance** was created with only `procedures.view`, `procedures.manage`, and `procedures.approve`, then assigned to test user 3. The shared Operator profile was unchanged; test user 3 now has the dedicated role rather than Operator. Admin created synthetic document 1 (`TEST-APPROVAL-20261130`), saved revision 1 and submitted it. A separate real sign-in as OPSHUB Acceptance Test approved that exact revision with synthetic authority/note. History identifies Admin as author/submitting user and the test account as approver. Reader view shows approved revision 1, the unchanged synthetic body and approval attribution; editing remains locked. Direct user administration still returns 403. No real policy/agreement or attachment was changed. Test role/account and labeled approved document remain for review. Evidence: ignored `outputs/document-approval-20261130/`. This closes independent initial document approval and approved-reader acceptance; replacement-revision self-approval/return/deletion-request cases retain separate local-test evidence.
+
 ## November 30 — independent Operator acceptance
 
 Additional direct-route checks under that real Operator session returned 403 for data backups, configuration backup/restore, role administration, GPIMS inventory/settings and Document Library administration. The disabled Incident Reporting listing returned 404. No privilege expansion, settings mutation, provider call or operational write was performed. This extends actual hosted denial coverage; it does not establish approver workflow acceptance or authorize changing the shared Operator role.
