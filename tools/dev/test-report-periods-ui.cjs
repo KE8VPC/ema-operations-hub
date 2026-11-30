@@ -2,7 +2,7 @@ const {chromium}=require('C:/Users/wapak/.cache/codex-runtimes/codex-primary-run
 const fs=require('fs'),assert=require('assert');
 (async()=>{
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});const context=await browser.newContext();let checks=0;const check=(ok,msg)=>{assert(ok,msg);checks++;};let captured;
- await context.route('https://opshub.test/**',async route=>{const u=new URL(route.request().url());assert.equal(route.request().method(),'GET');captured=u;const name=u.pathname.split('/').pop();assert(['incidents','unit-activity','eoc','damage'].includes(name));await route.fulfill({contentType:'text/html',body:fs.readFileSync('outputs/report-periods/'+name+'.html','utf8')});});
+ await context.route('https://opshub.test/**',async route=>{const u=new URL(route.request().url());assert.equal(route.request().method(),'GET');if(u.pathname.endsWith('/public/assets/report-link.js')){await route.fulfill({contentType:'application/javascript',body:fs.readFileSync('public/assets/report-link.js','utf8')});return;}captured=u;const name=u.pathname.split('/').pop();assert(['incidents','unit-activity','eoc','damage'].includes(name));await route.fulfill({contentType:'text/html',body:fs.readFileSync('outputs/report-periods/'+name+'.html','utf8')});});
  const page=await context.newPage();
  for(const width of [1366,768,390])for(const source of ['incidents','unit-activity','eoc','damage']){
   await page.setViewportSize({width,height:900});await page.goto('https://opshub.test/opshub/reports/'+source);await page.addStyleTag({path:'public/assets/vendor/bootstrap-5.3.8/bootstrap.min.css'});

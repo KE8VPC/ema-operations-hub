@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
+ final class Url {public static function to(string $path=''):string{return 'https://opshub.test/opshub/'.$path;}}
  final class Request {public static array $input=[];public static function input(string $key,mixed $default=null):mixed{return self::$input[$key]??$default;}}
  final class Auth {public static function can(string $p):bool{return true;}public static function requirePermission(string $p):void{}}
  final class ModuleRegistry {public static function requireActive(string $m):void{}public static function available():array{return array_fill_keys(['reports-analytics','eoc-coordination','damage-assessment','incidents'],[]);}}
