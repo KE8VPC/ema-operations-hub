@@ -2,6 +2,8 @@
 
 ## November 30 — independent Operator acceptance
 
+Additional direct-route checks under that real Operator session returned 403 for data backups, configuration backup/restore, role administration, GPIMS inventory/settings and Document Library administration. The disabled Incident Reporting listing returned 404. No privilege expansion, settings mutation, provider call or operational write was performed. This extends actual hosted denial coverage; it does not establish approver workflow acceptance or authorize changing the shared Operator role.
+
 The operator saved a dedicated test account (user 3, OPSHUB Acceptance Test) through the normal admin form with Operator role. A separate actual password sign-in succeeded. Its Home lacks administration settings and labels unauthorized Weather alerts Restricted. Direct user administration and application-updater requests returned 403. The EOC register remained readable, while direct resource print and EOC CSV export returned 403. Activation 1 showed only the internal test resource with **1 tracked**, excluding both the restricted vehicle and its count (the administrator previously saw two). No operational records or role permissions were altered during these checks. Evidence is ignored under `outputs/operator-acceptance-20261130/`. Account creation/ordinary-user denial and restricted EOC list acceptance are now hosted evidence; independent Document Library approval remains untested. No credentials are recorded here.
 
 ## November 30 — hosted CSV receipt acceptance
