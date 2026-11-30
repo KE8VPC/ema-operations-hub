@@ -17,12 +17,12 @@ final class UnitActivityReport
     {
         $today=new \DateTimeImmutable('today');
         $period=ReportPeriods::selection($today);
-        $start=self::date($period['start']??(string)Request::input('start',''),$today->modify('-29 days'));
-        $end=self::date($period['end']??(string)Request::input('end',''),$today);
+        $start=self::date($period['start']??self::text('start'),$today->modify('-29 days'));
+        $end=self::date($period['end']??self::text('end'),$today);
         if($start>$end)throw new HttpException(422,'The report start date must not be after the end date.');
         if($start->diff($end)->days>=self::MAX_DAYS)throw new HttpException(422,'Choose a report period of 366 days or fewer.');
-        $chartStyle=(string)Request::input('chart_style','bar');if(!in_array($chartStyle,['bar','pie','donut','table'],true))$chartStyle='bar';
-        return ['start'=>$start->format('Y-m-d'),'end'=>$end->format('Y-m-d'),'organization_id'=>max(0,(int)Request::input('organization_id',0)),'chart_style'=>$chartStyle];
+        $chartStyle=self::text('chart_style','bar');if(!in_array($chartStyle,['bar','pie','donut','table'],true))$chartStyle='bar';
+        return ['start'=>$start->format('Y-m-d'),'end'=>$end->format('Y-m-d'),'organization_id'=>self::identifier('organization_id'),'chart_style'=>$chartStyle];
     }
 
     public static function run(array $filters):array
@@ -86,8 +86,31 @@ final class UnitActivityReport
         if(!$start||!$end)return null;$a=strtotime($start);$b=strtotime($end);return $a===false||$b===false||$b<$a?null:$b-$a;
     }
 
+    private static function text(string $key,string $default=''):string
+    {
+        $value=Request::input($key,$default);
+        if(!is_string($value))throw new HttpException(422,'Report filters must be text.');
+        return $value;
+    }
+
+    private static function identifier(string $key):int
+    {
+        $value=Request::input($key,'0');
+        if(!is_string($value)&&!is_int($value))throw new HttpException(422,'Select a valid report filter.');
+        $text=(string)$value;
+        if($text==='')return 0;
+        if(!ctype_digit($text))throw new HttpException(422,'Select a valid report filter.');
+        $digits=ltrim($text,'0');$maximum=(string)PHP_INT_MAX;
+        if(strlen($digits)>strlen($maximum)||(strlen($digits)===strlen($maximum)&&strcmp($digits,$maximum)>0))throw new HttpException(422,'Select a valid report filter.');
+        return (int)$text;
+    }
+
     private static function date(string $value,\DateTimeImmutable $fallback):\DateTimeImmutable
     {
-        if($value==='')return $fallback;$date=\DateTimeImmutable::createFromFormat('!Y-m-d',$value);if(!$date||$date->format('Y-m-d')!==$value)throw new HttpException(422,'Enter valid report dates.');return $date;
+        if($value==='')return $fallback;
+        if(!preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/D',$value))throw new HttpException(422,'Enter valid report dates.');
+        $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$value);
+        if(!$date||$date->format('Y-m-d')!==$value)throw new HttpException(422,'Enter valid report dates.');
+        return $date;
     }
 }

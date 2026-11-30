@@ -32,6 +32,24 @@ namespace {
   Request::$input=['period'=>'unknown'];try{$class::filters();throw new RuntimeException('Expected invalid period');}catch(HttpException $e){$check($e->status===422,'Actual source rejects unknown preset');}
   Request::$input=['start'=>'2026-01-02','end'=>'2026-01-03'];$filters=$class::filters();$check($filters['start']==='2026-01-02'&&$filters['end']==='2026-01-03','Manual dates remain valid for '.$name);
  }
+ set_error_handler(static function(int $level,string $message):never{throw new RuntimeException($message);});
+ foreach(['IncidentReport','UnitActivityReport','EocActivationReport','DamageActivityReport'] as $name){
+  $class='Modules\\ReportsAnalytics\\'.$name;
+  foreach(['start','end'] as $field)foreach([['2026-11-01'],"2026-11-\0".'01','2026-02-30','not-a-date'] as $bad){
+   Request::$input=[$field=>$bad];
+   try{$class::filters();throw new RuntimeException('Expected malformed date rejection');}catch(HttpException $e){$check($e->status===422,'Controlled malformed date rejection '.$name.' '.$field);}
+  }
+ }
+ foreach(['IncidentReport','UnitActivityReport'] as $name){
+  $class='Modules\\ReportsAnalytics\\'.$name;
+  foreach(['organization_id',...($name==='IncidentReport'?['type_id','status_id','priority_id']:[])] as $field){
+   foreach([['1'],'1abc','1.5','-1','999999999999999999999999999'] as $bad){Request::$input=[$field=>$bad];try{$class::filters();throw new RuntimeException('Expected invalid identifier rejection');}catch(HttpException $e){$check($e->status===422,'Invalid identifier rejected '.$name.' '.$field);}}
+   foreach(['0','0003',3] as $good){Request::$input=[$field=>$good];$check($class::filters()[$field]===(int)$good,'Valid identifier retained');}
+  }
+  Request::$input=['chart_style'=>['pie']];try{$class::filters();throw new RuntimeException('Expected array chart rejection');}catch(HttpException $e){$check($e->status===422,'Malformed chart rejected');}
+  Request::$input=['chart_style'=>'unknown'];$check($class::filters()['chart_style']==='bar','Unknown scalar chart retains default');
+ }
+ restore_error_handler();
  $out=$root.'/outputs/report-periods';if(!is_dir($out))mkdir($out,0777,true);
  $forms=['incidents'=>['incident-report-filters',['status_id'=>'3','chart_style'=>'donut']],'unit-activity'=>['unit-report-filters',['chart_style'=>'donut']],'eoc'=>['eoc-report-filters',['status'=>'Deactivated','classification'=>'Exercise']],'damage'=>['damage-report-filters',['status'=>'verified','assessment_type'=>'structure','classification'=>'Exercise']]];
  foreach($forms as $path=>[$reportFormId,$fields]){
