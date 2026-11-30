@@ -2,6 +2,8 @@
 
 ## November 30 — Incident Reporting 1.0.0
 
+Signed build **2026113002** is now published on Preview and Stable and installed on ke8vpc.net/opshub. The updater verified database recovery archive **41** and a full-site backup before copying nine files; zero migrations. Health confirmed the new name/version and preserved Disabled state. The install's source was restored to Stable and its current-build offer verified. This is installation/identity acceptance, not an enabled reporting-role workflow test. Evidence: ignored `outputs/incident-reporting-3002/`. Active911 priority (10), keyword/scope/creation (53) and routing (18) local checks passed again; provider acceptance remains open.
+
 Incident Reporting graduates the existing local-only preparation/review/package workflow to 1.0.0 under the operator's revised scope. Navigation and module labels replace NERIS branding, while pinned reference names, saved identifiers, routes, permissions and original evidence remain. Official submission is unsupported and removed from active scope. Local foundation, readiness, mapping, preparation, review and production-view suites pass; foundation/preparation responsive browser suites also pass. Independent-user hosted acceptance remains separate. No schema migration or automatic module activation. Active911 remains Alpha pending authorized live-provider acceptance; agency sharing stays configuration-only.
 
 ## November 30 — Incident Reporting scope supersedes official NERIS submission
