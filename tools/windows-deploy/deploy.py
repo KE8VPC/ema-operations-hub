@@ -60,9 +60,12 @@ def main():
     ap.add_argument('--automation-policy', type=pathlib.Path, help='Previously approved private push-to-live policy; never enabled by default')
     ap.add_argument('--ssh-key', type=pathlib.Path, help='SSH identity file; defaults to the existing workstation key')
     ap.add_argument('--schema-check', action='store_true', help='Require matching hosted migration ledgers before any staging')
+    ap.add_argument('--include', action='append', default=[], help='Limit a manual maintenance payload to these tracked eligible paths; repeat per file')
     args = ap.parse_args()
     automatic = False
     if args.automation_policy:
+        if args.include:
+            raise RuntimeError('Scoped maintenance payloads cannot use automatic publication')
         policy_path = args.automation_policy.resolve()
         if policy_path.is_relative_to(ROOT.resolve()):
             raise RuntimeError('Automation approval must be outside the source checkout')
@@ -84,6 +87,10 @@ def main():
             if path.is_symlink() or not path.is_file():
                 raise RuntimeError('Missing file or symlink: ' + name)
             files[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if args.include:
+        if any(name not in files for name in args.include):
+            raise RuntimeError('Maintenance paths must be tracked eligible application files')
+        files = {name: files[name] for name in sorted(set(args.include))}
     if not files:
         raise RuntimeError('Empty payload')
     print(f'Payload: {len(files)} tracked files. Config, storage, database, hidden files and server-only files preserved.')
