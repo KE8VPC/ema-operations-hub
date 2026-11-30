@@ -2,7 +2,7 @@
   "enabled": false,
   "approval": "",
   "branch": "main",
-  "target": "dh_2xwy54@auglaize.co:/home/dh_2xwy54/auglaize.co/hub",
-  "health_url": "https://www.auglaize.co/hub/login",
+  "target": "ke8vpc@iad1-shared-b8-35.dreamhost.com:/home/ke8vpc/ke8vpc.net/opshub",
+  "health_url": "https://ke8vpc.net/opshub/login",
   "accepted_live_commit": ""
 }

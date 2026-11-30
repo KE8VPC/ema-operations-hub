@@ -4,6 +4,8 @@ This replaces the old manual preview workflow and inactive Windows poller. The m
 
 ## Settings
 
+The reviewed destination is `ke8vpc@iad1-shared-b8-35.dreamhost.com:/home/ke8vpc/ke8vpc.net/opshub`, and its canonical sign-in probe is `https://ke8vpc.net/opshub/login`. The Actions wrapper takes both the destination and health URL from the deployment tool's pinned constants; the remote helper independently rejects other health URLs. The personal website at the domain root is outside the deployment target. Correcting these settings does not enable publication or authorize a deployment. Perform a fresh read-only preview and verify repository SSH credentials before any separately authorized reactivation.
+
 - Repository secret: `DREAMHOST_SSH_KEY`, containing the complete unattended private SSH key authorized on the host. Reuse and test the existing secret first; never reveal it in source, logs or chat.
 - Repository variable: `OPSHUB_DREAMHOST_AUTO_DEPLOY`. Absent or `false` means automatic jobs are skipped without starting a runner. Set `true` only after the first accepted deployment and explicit activation approval. Changing to `false` stops future automatic jobs without interrupting an active deployment.
 - No host/user/path/known-hosts variables are needed. The verified destination and ED25519 fingerprint remain pinned in the reviewed operator code.

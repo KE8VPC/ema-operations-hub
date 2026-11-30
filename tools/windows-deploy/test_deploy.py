@@ -85,7 +85,7 @@ class SafetyTests(unittest.TestCase):
                 failed_stage = pathlib.Path(call({'mode': 'stage'})['stage'])
                 remote.shutil.copyfile(stage / 'payload.tar', failed_stage / 'payload.tar')
                 req['stage'] = str(failed_stage)
-                req['health_url'] = 'https://www.auglaize.co/hub/login'
+                req['health_url'] = 'https://ke8vpc.net/opshub/login'
                 req['commit'] = 'b'*40
                 with patch.object(remote.shutil, 'which', return_value='/fake/bin'), patch.object(remote.subprocess, 'check_output', return_value=json.dumps(backup_info).encode()), patch.object(remote.subprocess, 'run', side_effect=successful_backup), patch.object(remote.urllib.request, 'urlopen', side_effect=RuntimeError('synthetic unhealthy login')):
                     with self.assertRaisesRegex(RuntimeError, 'previous code restored'):
