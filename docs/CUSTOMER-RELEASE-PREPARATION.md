@@ -1,5 +1,11 @@
 # Customer clean-install candidate preparation
 
+## Current Stable clean install — November 30, 2026
+
+`opshub-clean-install-20261130-build2026113002.zip` is published on the [Stable build release](https://github.com/KE8VPC/opshub-releases/releases/tag/build-2026113002), replacing the November 19 artifact for new installs. Source `ac52628`, version 1.3.57/build 2026113002; 1,518 files, 5,982,960 bytes; SHA-256 `f4ec27b4cc2843d1777e38a92eb85f679171881c59e17b75ddadbc95b93c7476`. Includes the updater diagnostics maintenance fix and Incident Reporting 1.0.0. Existing signed update ZIP is unchanged.
+
+Independent validation passed 8,512 package checks including 912 PHP files. That exact archive completed a fresh all-module install on disposable MySQL 8.4.13. Actual-result checks verified setup identity/single-agency mode, every selected module and Weather section, migration completion, paused scheduled jobs and refusal to overwrite the populated schema. The local container was stopped afterward. No customer/production setup was executed. Independent-user, customer-host/browser, device and remaining print/recovery acceptance remain separate; Active911 remains Alpha. Adjacent local manifest/build/hash receipts remain ignored, and published ZIP/checksum asset digests were verified through GitHub.
+
 ## Current candidate — November 19, 2026
 
 November 30 local installation acceptance: the exact published build 2026111905 ZIP was extracted into a new ignored stage and installed with all selectable modules against a disposable MySQL **8.4.13** container bound only to `127.0.0.1:33317`. The actual installer completed. Result checks verified one setup administrator, no premature agency/membership records, single-agency mode, all core and selected-module migrations, all selected Weather sections including CoCoRaHS, disabled scheduled work/pseudo-cron, empty CAD intake, and rejection of a repeated install without overwriting the administrator. This closes native all-module package installation acceptance locally; fresh customer hosting and browser onboarding remain separate.
