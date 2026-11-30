@@ -1,5 +1,31 @@
 # OPSHUB — condensed progress and roadmap
 
+## Active work queue — November 30, 2026
+
+This section and [Current release status](CURRENT-RELEASE-STATUS.md) define the current queue. Dated sections below retain historical evidence; they do not reopen completed work or removed scope.
+
+| Work | Current disposition | Remaining boundary |
+| --- | --- | --- |
+| Single-agency setup | Implemented; current clean package passed all-module local MySQL setup. | Fresh customer-host onboarding remains separate. |
+| Signed GitHub updates | Stable/Preview 3007 published and installed with verified backups and post-checks. | Customer web workflow; SSH publisher stays disabled. Unknown local edits remain conflicts. |
+| Document Library | Released 1.0.0; independent initial approval and requester cancellation passed hosted checks. | Replacement-revision hosted round trip remains. |
+| Weather, HazMat, Mapping, Utility Outages and dashboards | Release versions implemented; bounded hosted results recorded in feature guides. | Provider continuity and device checks are acceptance, not missing implementation. |
+| GPIMS | Module 1.1.0; connector 1.0.0. Write workflows and selected returns have hosted evidence. | Forced lost-response retry and other return outcomes remain separate provider acceptance. |
+| Reports and printing | Reports 1.2.2; all four CSV routes have hosted receipts. | Native pagination, physical printer and saved-photo export remain deferred. |
+| Incident Reporting | Released 1.0.0 for local drafts, review and prepared packages. | Official NERIS submission is outside scope. Host module remains disabled unless separately enabled for use. |
+| Active911 | Only Alpha module: 0.9.0-alpha. | Authorized provider acceptance required before promotion. |
+| Agency API sharing | 0.1.0-preparation; intentionally disabled. | Linking/configuration preparation only; exchange requires a separate implementation decision. |
+| ePCR | Removed from supported scope. | Preserve legacy recovery records; do not reintroduce installer choices or permissions. |
+| Recovery/device exercises | Implemented paths with deferred acceptance. | Isolated hosted interruption/restore and real-device checks; no destructive hosted exercise inferred. |
+
+Lightning/mPING, registration keys and expanded sharing remain future improvements. Do not pull them into release closure merely because older plans mention them. A changelog milestone still requires explicit operator finalization.
+
+### Focused closure regression — November 30
+
+Fifteen successful local suite invocations covered optional reporting scope, document review/approval/change policy/previews, GPIMS inventory parsing, Incident Reporting readiness/local review, module setup/navigation, radar, wind, HazMat catalogs, utility snapshot targets and river snapshot read boundaries. All **692 executed assertions** passed; both Incident Reporting suites include the same 44-check foundation, so these are not 692 unique cases. Tests use SQLite/adapted identity or mocked providers; they do not establish hosted/provider acceptance. Native MySQL suites requiring a disposable installation were not run in this pass. No runtime fix or module promotion was justified by these results.
+
+## Historical checkpoints
+
 ## Latest November 30 result
 
 Stable/Preview build 2026113007 is published and installed through the customer web updater: 120 files, zero migrations, verified database archive 46 and site backup, successful hash/login checks. Automatic scheduler discovery and the new scheduled-check status panel were verified. The current clean 3007 package passed committed-byte validation and disposable MySQL setup. Corrected exact-base routes preserve strict conflict checks. Remaining provider/device/print gates below are unchanged; SSH auto-publication remains disabled.
