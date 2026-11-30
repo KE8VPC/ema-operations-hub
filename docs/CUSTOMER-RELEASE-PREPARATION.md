@@ -2,6 +2,10 @@
 
 ## Current candidate — November 19, 2026
 
+November 30 local installation acceptance: the exact published build 2026111905 ZIP was extracted into a new ignored stage and installed with all selectable modules against a disposable MySQL **8.4.13** container bound only to `127.0.0.1:33317`. The actual installer completed. Result checks verified one setup administrator, no premature agency/membership records, single-agency mode, all core and selected-module migrations, all selected Weather sections including CoCoRaHS, disabled scheduled work/pseudo-cron, empty CAD intake, and rejection of a repeated install without overwriting the administrator. This closes native all-module package installation acceptance locally; fresh customer hosting and browser onboarding remain separate.
+
+On this disposable installation, 52 GPIMS action/journal checks passed with fixture provider replies, followed by 34 EOC/SITREP controller/MySQL workflow checks with injected setup-administrator identity and intercepted redirects. These are local native database results, not live-provider or independent-user hosted acceptance. No production database, credentials or uploaded files were used. The test container was stopped afterward; generated local configuration is confined to ignored `outputs/clean-acceptance-1130/`.
+
 - ZIP: `outputs/opshub-clean-install-20261119-build2026111905.zip`
 - Version/build: **1.3.57 / 2026111905**; committed source `6cb7eea`.
 - Inventory: **1,517 files**, **5,980,438 bytes**.
