@@ -1,5 +1,13 @@
 # Current release status — November 30, 2026
 
+## Latest verified result: build 2026113007
+
+This result supersedes the older installed/published statements below. Stable and Preview publish build **2026113007**. The live `ke8vpc.net/opshub` installation completed the normal signed web update from 3005: **120 files, zero migrations**, verified database recovery archive **46** and full-site backup retained in private update storage, followed by successful file-hash and sign-in-page checks. No SSH was used for this installation.
+
+The new Scheduled release checks panel shows enabled status and a successful automatic check at 1:00 PM. Hosting cron discovered the release without manual Check for updates or Run now. A Home-page notification badge was not separately verified. Earlier build 3006 staging correctly refused a historical byte-baseline conflict before production file changes. Corrected 3007 packages use reviewed exact before-hashes and canonical committed after-bytes; unknown local edits still block staging.
+
+The published clean 3007 ZIP passed **8,523 package checks, including 913 PHP syntax checks**, and actual all-module setup on disposable local MySQL 8.4.13. Its installed stage passed 52 fixture-provider GPIMS and 34 EOC/SITREP controller/database checks. Published-artifact convergence checks cover known clean 1905/3002/3004 and reconstructed historical 3005/3006 code profiles; their backup/HTTP adapters are synthetic. Fresh customer-host onboarding, provider/device and native-printer acceptance remain separate gates.
+
 Confirmed installed application: **1.3.57 / 2026113005** on `ke8vpc.net/opshub`, verified read-only over pinned SSH on November 30. All eight cumulative file hashes from signed updates 3003–3005, including generated release identity, match exactly. Published Stable and Preview are also **2026113005**. The consolidated 3004 clean install remains available and can apply the subsequent signed filter-validation update. Earlier statements that installation was awaiting an administrator session are superseded by this direct verification; update execution/backup receipts and browser behavior were not established by the SSH comparison.
 
 ## Completed acceptance increments

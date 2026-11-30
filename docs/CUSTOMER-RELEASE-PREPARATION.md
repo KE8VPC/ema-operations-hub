@@ -1,5 +1,13 @@
 # Customer clean-install candidate preparation
 
+## Current recommendation: clean build 2026113007
+
+This supersedes the older package recommendations below. Download [opshub-clean-install-20261130-build2026113007.zip](https://github.com/KE8VPC/opshub-releases/releases/download/build-2026113007/opshub-clean-install-20261130-build2026113007.zip): source `18aa157`, version 1.3.57, 1,520 files, 5,986,827 bytes. SHA-256: `4db37bc6e007ccdc1d2a37f5d9edab97403fc1635f6de3739556e4f98c573579`. Public ZIP/checksum asset digests verified; immutable incremental ZIP retained.
+
+The exact archive passed 8,523 independent checks including 913 PHP syntax checks and actual all-module installation on disposable MySQL 8.4.13. Result checks confirmed single-agency setup identity, module/Weather selection, complete migrations, paused jobs, empty CAD intake and populated-schema refusal. The stage passed 52 fixture-provider GPIMS and 34 EOC/SITREP controller/database checks. These do not establish fresh customer-host, provider, device or native-printer acceptance.
+
+Use only with an empty destination and database. Existing sites use signed Application updates and reviewed exact-base routes. The live install completed 3005-to-3007 with database archive 46 and full-site backup, no migrations, and file/login post-checks. SSH publication stays disabled. For future before-hashes start with the canonical clean 3007 manifest and overlay only newer signed manifests; never overlay older historical raw-byte inventories. Unknown local edits remain conflicts.
+
 ## Current Stable clean install — November 30, 2026
 
 The current fresh-install package is **[opshub-clean-install-20261130-build2026113004.zip](https://github.com/KE8VPC/opshub-releases/releases/download/build-2026113004/opshub-clean-install-20261130-build2026113004.zip)**, source `f1c4a96`, version 1.3.57/build 2026113004. It consolidates the earlier installer plus reusable report links, Incident/Unit CSV and print timezones, and private no-store report responses. Inventory: 1,519 files; 5,984,061 bytes; SHA-256 `2c4d28cafe6e4cc9d8c6e45e12ea8d061f2f8f7a470bcb2520fb54a0c48faf62`. The public Stable build release contains the archive and checksum; API asset digests verified. Existing signed incremental ZIP bytes were retained.

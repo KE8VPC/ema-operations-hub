@@ -52,4 +52,8 @@ with tempfile.TemporaryDirectory(prefix='opshub-publisher-test-') as temp:
     assert missing.returncode and b'requires an explicit reviewed inventory' in missing.stderr+missing.stdout
     incomplete=subprocess.run(full_args+['--baseline-manifest='+str(overlay),'--output='+str(task/'incomplete-inventory')],capture_output=True)
     assert incomplete.returncode and b'does not cover' in incomplete.stderr+incomplete.stdout
+    before_schema=git('rev-parse','HEAD');(repo/'database/migrations').mkdir(parents=True);(repo/'database/migrations/001_fixture.sql').write_text('SELECT 1;');git('add','.');git('commit','-qm','schema fixture')
+    schema_args=[arg if arg!='--base-ref=HEAD' else '--base-ref='+before_schema for arg in full_args]
+    blocked_schema=subprocess.run(schema_args+['--baseline-manifest='+str(full_inventory),'--output='+str(task/'schema-must-stop')],capture_output=True)
+    assert blocked_schema.returncode and b'cannot change SQL migrations' in blocked_schema.stderr+blocked_schema.stdout
     print('PASS offline publisher: signed artifact/refresh checks, exact inventories, unchanged-source reconciliation, known absence, incomplete-inventory refusal and protected/SQL exclusion. No network/deployment.')

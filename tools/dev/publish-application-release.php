@@ -57,6 +57,7 @@ $distributionPath=static function(string $name):bool{
 $files=[];$payload=[];$reconciledPayload=[];$changes=trim($git(['diff','--no-renames','--name-status',$base,$target]));
 if(isset($options['reconcile-baseline'])){
     if(!$baselinePaths)throw new RuntimeException('Baseline reconciliation requires an explicit reviewed inventory.');
+    foreach(explode("\n",trim($git(['diff','--name-only',$base,$target]))) as $changedPath)if(preg_match('#^(?:database/migrations/|(?:modules|plugins)/[^/]+/migrations/).+\.sql$#iD',$changedPath))throw new RuntimeException('Code-only reconciliation cannot change SQL migrations. Use a separately reviewed schema release.');
     $changes=[];
         $zip=$sourceArchive($target);$baseArchive=$sourceArchive($base);
         for($i=0;$i<$zip->numFiles;$i++){

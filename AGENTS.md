@@ -50,6 +50,8 @@ A request to implement, commit, or push does not independently authorize a manua
 
 Protect production configuration, credentials, databases, uploaded files, and runtime data during deployment.
 
+For signed release before-hashes after build 2026113007, start with its canonical clean-install manifest and overlay only newer signed manifests. Do not overlay older historical raw-byte inventories over that baseline. Unknown local edits must remain staging conflicts.
+
 ## Documentation and completion
 
 Update relevant documentation when behavior, configuration, or operating procedures change.

@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## Latest November 30 result
+
+Stable/Preview build 2026113007 is published and installed through the customer web updater: 120 files, zero migrations, verified database archive 46 and site backup, successful hash/login checks. Automatic scheduler discovery and the new scheduled-check status panel were verified. The current clean 3007 package passed committed-byte validation and disposable MySQL setup. Corrected exact-base routes preserve strict conflict checks. Remaining provider/device/print gates below are unchanged; SSH auto-publication remains disabled.
+
 The concise current supported scope and remaining acceptance gates are in [Current release status](CURRENT-RELEASE-STATUS.md). Later dated evidence supersedes older pending statements below; documentation-only commits do not require a runtime deployment.
 
 ## November 30 — external-install workflow selected

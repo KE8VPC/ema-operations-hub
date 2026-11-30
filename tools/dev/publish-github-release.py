@@ -412,7 +412,7 @@ def publish_bridge(github, channel, feed_file, archive, apply, repair=False):
             raise RuntimeError('This base build already has a different upgrade route.')
     elif repair:
         raise RuntimeError('A repaired bridge requires an existing older signed route.')
-    print(f"{channel.title()}: add {name} ({offer['base_build']} -> {offer['build']}).")
+    print(f"{channel.title()}: {'repair' if prior_offer else 'add'} {name} ({offer['base_build']} -> {offer['build']}).")
     if not apply:
         return
     feed_bytes, archive_bytes = verified_local_bytes(feed_file, archive, offer)
