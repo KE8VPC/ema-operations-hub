@@ -12,7 +12,7 @@ class SafetyTests(unittest.TestCase):
     def test_apply_refuses_bootstrap_before_backup_or_public_writes(self):
         with tempfile.TemporaryDirectory() as tmp:
             target=pathlib.Path(tmp)/'hub';base=pathlib.Path(tmp)/'private';stage=base/'run-test'
-            (target/'app').mkdir(parents=True);stage.mkdir(parents=True)
+            (target/'app').mkdir(parents=True);(target/'config').mkdir();(target/'config/app.php').write_text('synthetic configuration');stage.mkdir(parents=True)
             current=target/'app/release.json';current.write_text(json.dumps({'build':2026113002,'version':'1.3.57'}))
             original=current.read_bytes();old=json.dumps({'build':2026110401,'version':'1.3.57'}).encode()
             with tarfile.open(stage/'payload.tar','w') as archive:
