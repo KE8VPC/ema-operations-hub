@@ -4,7 +4,7 @@
 
 The operator authorized publishing version 1.3.57 / build 2026111905 as Stable. Existing documented acceptance limits remain; Active911 and NERIS retain their Alpha/provider gates, and interagency exchange stays disabled.
 
-**TODO — updater channel errors:** distinguish a missing release channel/feed from a missing package download. If a selected channel is not published, explain that no release is available on that channel and identify the selected source; retain signature checks and require explicit source selection rather than silently switching channels. Cover manual and scheduled checks. This item is recorded for a later implementation pass.
+**Updater channel errors implemented locally:** missing channel feeds, exact-base upgrade paths, ZIPs, and expired signed feeds now have distinct diagnostics through the shared manual/scheduled path. No automatic channel switch or trust bypass. Seven diagnostic, 18 routing, 86 updater-engine and 13 publisher checks pass. Signed deployment and hosted acceptance remain pending. Unattended feed renewal remains separate work.
 
 ## November 19, 2026 — EOC resource-request register
 

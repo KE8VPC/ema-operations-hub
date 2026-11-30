@@ -28,7 +28,8 @@ final class Trust
     public static function offer(array $feed,int $floor,int $now):array
     {
         foreach(['build','base_build','expires','sequence','package_bytes'] as $field)if(!is_int($feed[$field]??null)||$feed[$field]<1)throw new \RuntimeException('Invalid release number.');
-        if(($feed['format']??'')!=='opshub-feed-v1'||$feed['sequence']<$floor||$feed['expires']<$now||$feed['expires']>$now+1209600||$feed['build']<=$feed['base_build']||$feed['package_bytes']>self::MAX_PACKAGE)throw new \RuntimeException('Expired, replayed or incompatible update feed.');
+        if($feed['expires']<$now)throw new \RuntimeException('The signed release feed has expired. The release publisher must renew it; checking again cannot renew its signature.');
+        if(($feed['format']??'')!=='opshub-feed-v1'||$feed['sequence']<$floor||$feed['expires']>$now+1209600||$feed['build']<=$feed['base_build']||$feed['package_bytes']>self::MAX_PACKAGE)throw new \RuntimeException('Replayed or incompatible update feed.');
         foreach(['package_sha256','manifest_sha256'] as $field)if(!is_string($feed[$field]??null)||!preg_match('/^[a-f0-9]{64}$/D',$feed[$field]))throw new \RuntimeException('Invalid release digest.');
         if(!is_string($feed['version']??null)||!preg_match('/^\d+\.\d+\.\d+$/D',$feed['version']))throw new \RuntimeException('Invalid release version.');
         if(!is_string($feed['notes']??'')||strlen($feed['notes']??'')>10000)throw new \RuntimeException('Invalid release notes.');
@@ -68,8 +69,22 @@ final class Trust
             if(curl_exec($curl)===false)throw new \RuntimeException('Release download failed or exceeded its limit.');
             $status=curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
             if($redirectAllowed&&$status===302)return (string)curl_getinfo($curl,CURLINFO_REDIRECT_URL);
-            if($status!==200)throw new \RuntimeException('Release download failed (HTTP '.$status.').');
+            if($status!==200)throw new \RuntimeException(self::downloadError($url,$status));
             $ok=true;return null;
         }finally{fclose($file);if(!$ok&&is_file($path))unlink($path);}
+    }
+
+    public static function downloadError(string $url,int $status):string
+    {
+        $path=(string)parse_url($url,PHP_URL_PATH);
+        if($status===404&&parse_url($url,PHP_URL_HOST)==='github.com'
+            &&preg_match('#/releases/download/(stable|preview)/(latest|from-[0-9]+)\.json$#D',$path,$match)){
+            $channel=ucfirst($match[1]);
+            return $match[2]==='latest'
+                ? 'No release feed is published for GitHub · '.$channel.'. Check the selected release source or contact the publisher. Your source has not been changed.'
+                : 'GitHub · '.$channel.' has no compatible upgrade path for this installed build. Contact the publisher for a signed bridge update.';
+        }
+        if($status===404&&str_ends_with($path,'.zip'))return 'The release ZIP is unavailable (HTTP 404). Contact the publisher to restore the signed package.';
+        return 'Release download failed (HTTP '.$status.').';
     }
 }

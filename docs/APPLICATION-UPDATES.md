@@ -1,5 +1,7 @@
 # Signed application updates
 
+Download diagnostics distinguish an unpublished GitHub channel feed, a missing exact-base upgrade path, and a missing release ZIP. Expired signed feeds explain that the publisher must renew them. Manual and scheduled checks share these diagnostics. No source is switched automatically; signature, expiry, replay, TLS and host restrictions remain enforced.
+
 OPSHUB can check public GitHub Releases, a static HTTPS release feed, or signed ZIPs in its own `/updates` folder. The scheduled check informs the site administrator. Operators can additionally configure a hosting cron job to install eligible signed code-only GitHub releases. Each installation remains independent. The release service receives ordinary HTTPS requests for public assets and no agency records, credentials or signing keys.
 
 ## Scheduled release checks and notifications
