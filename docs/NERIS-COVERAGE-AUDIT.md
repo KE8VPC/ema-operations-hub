@@ -1,5 +1,11 @@
 # NERIS coverage audit — October 8, 2026
 
+## November 30 scope decision
+
+The operator selected **official submission when provider access is available**, rather than graduating local-only preparation as the finished module. Retain Alpha status and `submittable=false` until integration authentication, authorized department identity, current provider schema/mapping, submission receipts, uncertain outcomes/reconciliation and independent hosted roles pass acceptance. Foundation (44 checks) and readiness (37 additional checks) passed again locally November 30; SQLite adapters are not provider acceptance.
+
+Authoritative starting points: [technical references](https://neris.atlassian.net/wiki/spaces/NKB/pages/152109057/Article+NERIS+Technical+References), [official API documentation](https://api.neris.fsri.org/v1/docs), and [official client](https://github.com/ulfsri/neris-api-client). The client documents a separate test endpoint and warns that test credentials cannot authenticate against other environments. Confirm provider access and department scope before introducing submission transport; do not assume personal login credentials are integration credentials or transmit operational records during development.
+
 This is an implementation inventory against the pinned official OpenAPI 1.5.1. It is not a compliance finding or provider acceptance result. Core 100 adds offline structural and local semantic checks plus a prepared report package. Source: https://api.neris.fsri.org/v1/openapi.json.
 
 | Area | Local implementation | Remaining work |
