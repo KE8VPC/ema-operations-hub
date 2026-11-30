@@ -1,5 +1,11 @@
 # Signed application updates
 
+## Automatic feed renewal — publisher workstation
+
+The Windows task **OPSHUB signed feed renewal** runs daily at 10:00 local time using `tools/dev/renew-release-feeds.py`. It renews existing Stable and Preview feeds within three days of expiry through the verified publisher; immutable ZIPs, build sequences, application files and databases are unchanged. Configuration, signing key and the `.status.json` receipt remain outside Git under the workstation's private signing directory. The receipt records each channel separately. Check Task Scheduler's Last Run Result and the receipt for failures; success requires both channels.
+
+This is an interactive-user task with no saved password: the workstation must be awake and that Windows user signed in, with Python/PHP/Git credentials available. StartWhenAvailable catches missed schedules when possible. An offline workstation cannot renew feeds; prolonged absence requires a manual trusted-workstation renewal. Signing keys are not uploaded to hosting or GitHub. Overlapping invocations stop on a local lock. A timeout can leave partially renewed channel metadata, so inspect the receipt/channel before retrying.
+
 ## November 30 manual maintenance acceptance
 
 The operator approved the exact two-file plan from commit `a456db5`: add `app/Updates/DownloadDiagnostics.php` and replace `app/Updates/Service.php`. The Windows SSH workflow installed both after PHP lint, matching migration ledgers, canonical login preflight, database dump and full-site backups. Private backup location: `/home/ke8vpc/.opshub-deploy/run-gmog6xc8`. No database changes, deletions, configuration or root-site updates. Installed release identity remains 2026111905 because this was a scoped maintenance deployment. Chrome's signed-in Stable check then completed successfully and reported the installed build current. Missing/error-path diagnostics retain local-test evidence; no production failure was deliberately introduced.
