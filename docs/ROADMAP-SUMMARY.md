@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## November 30, 2026 — automatic publisher feed renewal
+
+The trusted Windows workstation now runs **OPSHUB signed feed renewal** daily at 10:00 local time. Its first actual Task Scheduler execution returned zero and privately recorded successful Stable and Preview verification. Existing signed metadata is renewed within three days of expiry through the original publisher; no ZIPs, builds, server code or databases are changed. Signing keys remain local. Workstation uptime/sign-in and Git credentials are prerequisites; this is not an always-online hosted service. See [operating requirements](APPLICATION-UPDATES.md#automatic-feed-renewal--publisher-workstation). Offline orchestration and 13 publisher tests passed. Automatic renewal is now configured and its first run verified; future unattended operation remains dependent on the workstation.
+
 ## November 24, 2026 — Stable publication and updater follow-up
 
 The operator authorized publishing version 1.3.57 / build 2026111905 as Stable. Existing documented acceptance limits remain; Active911 and NERIS retain their Alpha/provider gates, and interagency exchange stays disabled.
