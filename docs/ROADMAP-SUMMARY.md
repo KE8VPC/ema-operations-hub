@@ -1,5 +1,7 @@
 # OPSHUB — condensed progress and roadmap
 
+The concise current supported scope and remaining acceptance gates are in [Current release status](CURRENT-RELEASE-STATUS.md). Later dated evidence supersedes older pending statements below; documentation-only commits do not require a runtime deployment.
+
 ## November 30 — independent document approver acceptance
 
 Follow-up: the test account requested revision of the labeled approved document. Its own pending-request page showed cancellation only, without approve/reject controls. Management remained locked and reader view retained approved revision 1 and its unchanged body/approver. The requester cancelled the synthetic pending request successfully; cancelled history is retained and no replacement revision was created. This verifies hosted UI self-review exclusion, reader stability and requester cancellation. Forged decision-POST rejection remains local regression evidence, not a browser mutation attempted during this pass.
