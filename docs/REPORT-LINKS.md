@@ -8,4 +8,6 @@ Links are bookmarks to live queries, not frozen report snapshots. Counts can cha
 
 This is independent of the later server-stored templates, ownership and sharing workflow. No database changes or browser storage are introduced.
 
+Incident and Unit Activity CSV exports append a `timezone` column, matching EOC and Damage export conventions. Existing columns retain their order; consumers that require an exact column count must allow the new trailing field. Their print headers also identify the installation timezone. Dates remain recorded local values; this does not convert historical timestamps or infer missing ones. Incident and Unit report/print responses now use private, no-store cache policy, consistent with EOC and Damage. Existing authorization and CSV formula protection are retained.
+
 Local validation: `php tools/dev/test-report-periods.php`, `node tools/dev/test-report-link.cjs`, and `node tools/dev/test-report-periods-ui.cjs`. Browser fixtures cover all four report types at desktop, tablet and mobile widths, clipboard success/denial, fixed displayed filters and exclusion of unrelated URL parameters. These are local checks, not hosted acceptance.
