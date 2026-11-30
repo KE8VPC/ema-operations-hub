@@ -1,5 +1,11 @@
 # Signed application updates
 
+## November 30 manual maintenance acceptance
+
+The operator approved the exact two-file plan from commit `a456db5`: add `app/Updates/DownloadDiagnostics.php` and replace `app/Updates/Service.php`. The Windows SSH workflow installed both after PHP lint, matching migration ledgers, canonical login preflight, database dump and full-site backups. Private backup location: `/home/ke8vpc/.opshub-deploy/run-gmog6xc8`. No database changes, deletions, configuration or root-site updates. Installed release identity remains 2026111905 because this was a scoped maintenance deployment. Chrome's signed-in Stable check then completed successfully and reported the installed build current. Missing/error-path diagnostics retain local-test evidence; no production failure was deliberately introduced.
+
+The manual scripts now pin `ke8vpc@iad1-shared-b8-35.dreamhost.com:/home/ke8vpc/ke8vpc.net/opshub`. Repeat `--include` for each reviewed tracked maintenance file; scoped payloads cannot use automatic publication. The broad comparison found 516 differences and was not applied. Only the approved two-file comparison was deployed.
+
 Download diagnostics distinguish an unpublished GitHub channel feed, a missing exact-base upgrade path, and a missing release ZIP. Expired signed feeds explain that the publisher must renew them. Manual and scheduled checks share these diagnostics. No source is switched automatically; signature, expiry, replay, TLS and host restrictions remain enforced.
 
 OPSHUB can check public GitHub Releases, a static HTTPS release feed, or signed ZIPs in its own `/updates` folder. The scheduled check informs the site administrator. Operators can additionally configure a hosting cron job to install eligible signed code-only GitHub releases. Each installation remains independent. The release service receives ordinary HTTPS requests for public assets and no agency records, credentials or signing keys.
