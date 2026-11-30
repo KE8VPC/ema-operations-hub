@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Core {
     final class Auth {public static function requirePermission(string $permission):void {}}
     final class Audit {public static function log(...$args):void {}}
+    final class View {public static function renderModule(...$args):void {echo 'Synthetic report view';}}
 }
 namespace Modules\ReportsAnalytics {
     class IncidentReport {
@@ -18,6 +19,11 @@ namespace {
     $root=dirname(__DIR__,2);
     require $root.'/app/Core/Csv.php';
     require $root.'/modules/reports-analytics/src/Controllers/ReportController.php';
+    if(PHP_SAPI==='cli-server') {
+        $action=$_GET['action']??'';
+        if(!in_array($action,['incidents','printIncidents','unitActivity','printUnitActivity'],true)){http_response_code(404);exit;}
+        (new \Modules\ReportsAnalytics\Controllers\ReportController())->{$action}();exit;
+    }
     if(isset($argv[1])) {
         date_default_timezone_set($argv[2]);$GLOBALS['empty']=$argv[3]==='empty';
         $controller=new \Modules\ReportsAnalytics\Controllers\ReportController();
@@ -35,5 +41,23 @@ namespace {
         if(count($row)!==count($header)||end($row)!==$zone)throw new RuntimeException('Wrong timezone or CSV shape');++$checks;
         if($method==='exportIncidents'&&$row[1]!=="'=synthetic")throw new RuntimeException('Formula protection changed');++$checks;
     }
-    echo "$checks actual CSV serialization checks passed with synthetic report sources; no hosted data used.\n";
+    $socket=stream_socket_server('tcp://127.0.0.1:0',$errno,$message);
+    if(!$socket)throw new RuntimeException('Cannot reserve local test port');
+    $address=stream_socket_get_name($socket,false);fclose($socket);
+    $server=proc_open([PHP_BINARY,'-S',$address,__FILE__],[['pipe','r'],['file',$root.'/outputs/report-header-server.log','a'],['file',$root.'/outputs/report-header-server.log','a']],$pipes);
+    if(!is_resource($server))throw new RuntimeException('Cannot start local header test');
+    fclose($pipes[0]);
+    try {
+        foreach(['incidents','printIncidents','unitActivity','printUnitActivity'] as $action) {
+            $response=false;
+            for($attempt=0;$attempt<30;$attempt++) {
+                $response=@file_get_contents('http://'.$address.'/?action='.$action,false,stream_context_create(['http'=>['timeout'=>1]]));
+                if($response!==false)break;usleep(100000);
+            }
+            if($response!=='Synthetic report view')throw new RuntimeException('Local report response failed');++$checks;
+            $headers=implode("\n",http_get_last_response_headers()??[]);
+            if(!preg_match('/Cache-Control: private, no-store/i',$headers))throw new RuntimeException('Missing private no-store HTTP policy');++$checks;
+        }
+    } finally {proc_terminate($server);proc_close($server);}
+    echo "$checks actual CSV serialization and local HTTP cache-policy checks passed with synthetic report sources; no hosted data used.\n";
 }
