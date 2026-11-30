@@ -1,8 +1,12 @@
 # Current release status — November 30, 2026
 
-Stable application: **1.3.57 / 2026113002**, installed on `ke8vpc.net/opshub`. The matching consolidated clean install is published. The current runtime delta (ten application/module files changed since source 815a1b2) matches committed HEAD after CRLF/LF normalization, verified read-only over pinned SSH. Later acceptance/documentation commits require no application deployment. This is content-equivalence evidence, not exact byte identity or a fresh whole-site comparison.
+Last confirmed installed application: **1.3.57 / 2026113002** on `ke8vpc.net/opshub`. Published Stable and Preview are now **2026113004**; the consolidated 3004 clean install is published too. The earlier 3002 runtime comparison (ten application/module files changed since source 815a1b2) matched the then-current committed runtime after CRLF/LF normalization, verified read-only over pinned SSH. That comparison predates the later report-link/timezone changes and does not claim current HEAD is deployed. It is content-equivalence evidence, not exact byte identity or a fresh whole-site comparison.
 
 ## Completed acceptance increments
+
+### Consolidated clean install — build 2026113004
+
+Published ZIP source `f1c4a96`: 1,519 files, 5,984,061 bytes, SHA-256 `2c4d28cafe6e4cc9d8c6e45e12ea8d061f2f8f7a470bcb2520fb54a0c48faf62`. The exact archive passed 8,517 package checks including 912 PHP syntax checks and an all-module installation on disposable MySQL 8.4.13. Actual-result checks confirmed setup identity, module/section selection, complete migrations, paused jobs and populated-schema refusal. The installed stage passed 52 fixture-provider GPIMS action/journal checks and 34 EOC/SITREP controller/database checks. Public ZIP/checksum asset digests verified; existing signed incremental ZIP retained. Fresh customer-host/browser onboarding remains distinct.
 
 ### Report-link increment — available, not yet installed
 
