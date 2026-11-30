@@ -2,6 +2,8 @@
 
 ## Current scope — operator decision November 30
 
+Incident Reporting **1.0.0** supports local drafts, structured reference fields, local checks, agency review and saved non-submittable packages. Component release is limited to these workflows. It does not certify the pinned references as current provider requirements. The field-mapping screen is a reference view with explicit mapping limits. No provider enrollment, official reporting, network submission or automatic module activation is included. Six PHP suites plus foundation/preparation browser suites passed during graduation; remaining independent-user hosted acceptance is not represented as completed.
+
 The later operator decision supersedes the submission decision below: official reporting will not be used. The existing module is relabeled **Incident Reporting** for local preparation and review. Official submission/authentication/provider enrollment work is removed from the active roadmap. Technical NERIS reference names and existing identifiers remain for compatibility and provenance; packages remain non-submittable. This is a naming/scope change, not a claim of official compliance or a version graduation.
 
 ## November 30 scope decision

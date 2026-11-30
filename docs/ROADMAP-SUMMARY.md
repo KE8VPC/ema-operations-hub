@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## November 30 — Incident Reporting 1.0.0
+
+Incident Reporting graduates the existing local-only preparation/review/package workflow to 1.0.0 under the operator's revised scope. Navigation and module labels replace NERIS branding, while pinned reference names, saved identifiers, routes, permissions and original evidence remain. Official submission is unsupported and removed from active scope. Local foundation, readiness, mapping, preparation, review and production-view suites pass; foundation/preparation responsive browser suites also pass. Independent-user hosted acceptance remains separate. No schema migration or automatic module activation. Active911 remains Alpha pending authorized live-provider acceptance; agency sharing stays configuration-only.
+
 ## November 30 — Incident Reporting scope supersedes official NERIS submission
 
 The operator withdrew official reporting/submission from project scope and requested relabeling the existing module. Its display name/navigation is now **Incident Reporting**, with local draft, readiness, review and prepared-package wording. Official submission is unsupported, not pending. Existing module ID `neris-reporting`, URLs, permission slugs, database tables, saved evidence and NERIS reference identifiers are retained for compatibility and provenance. Earlier official-submission roadmap entries are superseded. No reports are transmitted, no schema/data changes occur, and this naming change alone does not graduate remaining hosted acceptance or change the component version.
