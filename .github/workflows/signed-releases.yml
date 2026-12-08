@@ -1,0 +1,64 @@
+name: OPSHUB signed releases
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 5,17 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Publish eligible code changes or only renew existing feeds
+        type: choice
+        options: [publish, renew]
+        default: publish
+      force:
+        description: Publish an identity-only release for end-to-end acceptance
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opshub-signed-release-publisher
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'KE8VPC/ema-operations-hub' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, sqlite3, zip, sodium
+          coverage: none
+      - name: Validate publisher and updater without release secrets
+        run: |
+          python3 tools/dev/test-publish-github-release.py
+          python3 tools/dev/test-application-update-publisher.py
+          python3 tools/dev/test-github-release-pipeline.py
+          php tools/dev/test-application-updater.php
+          php tools/dev/test-github-release-updates.php
+          php tools/dev/test-application-update-module-policy.php
+          php tools/dev/test-application-update-workflows.php
+      - name: Validate application source before publication
+        if: github.event_name != 'schedule' && inputs.mode != 'renew'
+        run: python3 tools/windows-deploy/github_actions.py --validate
+      - name: Publish signed releases or renew feeds
+        env:
+          GH_TOKEN: ${{ secrets.OPSHUB_RELEASE_PUBLISH_TOKEN }}
+          OPSHUB_RELEASE_SIGNING_KEY: ${{ secrets.OPSHUB_RELEASE_SIGNING_KEY }}
+          RELEASE_MODE: ${{ github.event_name == 'schedule' && 'renew' || inputs.mode || 'publish' }}
+          FORCE_RELEASE: ${{ inputs.force && 'true' || 'false' }}
+          PYTHONUNBUFFERED: '1'
+        run: |
+          args=(--mode "$RELEASE_MODE")
+          if [ "$FORCE_RELEASE" = true ]; then args+=(--force); fi
+          python3 tools/dev/github-release-pipeline.py "${args[@]}"
