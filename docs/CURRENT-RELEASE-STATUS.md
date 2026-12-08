@@ -1,4 +1,10 @@
-# Current release status — November 30, 2026
+# Current release status — December 8, 2026
+
+## GitHub automation cutover — build 20261208191631
+
+The GitHub-hosted signed-release workflow now validates and publishes eligible main pushes to Preview and Stable, and renews feeds twice daily. Run `48139171869` passed and renewed 18 Preview feeds. The workstation renewal task is disabled; SSH auto-publication remains disabled.
+
+Run `48139831203` published a signed identity-only acceptance package from source `608e944`. The hosted automatic worker installed it with verified database backup 49 and site backup, and completed its HTTPS sign-in health check. Read-back confirmed version 1.3.57 / build **20261208191631**, automatic run complete, no error. No feature changes or migrations were included. The existing site's automatic cron now runs at minutes 7/22/37/52, with the previous crontab retained privately. This verifies explicit automatic-worker execution and the saved schedule; a later timer invocation was not observed during acceptance. Other independent sites require their own local enrollment. See `APPLICATION-UPDATES.md` for restrictions and operation.
 
 ## Latest verified result: build 2026113007
 

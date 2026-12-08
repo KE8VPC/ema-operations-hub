@@ -1,4 +1,4 @@
-"""Publish an already signed OPSHUB release from the trusted workstation."""
+"""Publish an already signed OPSHUB release from a trusted publisher."""
 import argparse
 import datetime
 import hashlib
