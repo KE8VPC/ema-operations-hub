@@ -14,16 +14,18 @@ final class AboutController
             $notices[$name]=is_file($path)?(string)file_get_contents($path):'The license notice is missing from this installation. Ask the Site Administrator to upload the complete About package.';
         }
         $summaries=[
-            'active911-cad'=>'Read-only dispatch intake, call routing and incident creation.',
+            'active911-cad'=>'Alpha: read-only dispatch intake, call routing and incident creation; authorized provider acceptance remains required.',
             'agency-procedures'=>'Forms, plans, policies and procedures, checklists, agreements, revisions and approvals.',
             'damage-assessment'=>'Damage assessments, street sheets and Google Sheets exports.',
             'hazmat'=>'Local NIOSH, ERG and EPA lookup, online PubChem/CAMEO tools and reviewed map-file exchange.',
             'emergency-response-guidebook'=>'Hazardous-material reference lookup using the ERG.',
             'eoc-coordination'=>'EOC activations, staffing, resources and situation reports.',
-            'neris-reporting'=>'Agency and unit reporting drafts, review and validation. Direct NERIS submission is planned.',
+            'neris-reporting'=>'Local agency and unit reporting drafts, review and prepared packages. Official submission is not supported.',
+            'gpims'=>'Saved GPIMS inventory, permission-checked stock movements, checkout, returns and activity history.',
+            'gpims-inventory'=>'Configured GPIMS API connection and inventory synchronization; write access depends on upstream and local permissions.',
             'operational-map'=>'Agency maps, GIS imports, field data and road closures.',
             'pager-audio'=>'Pager recording intake, playback and incident links.',
-            'reports-analytics'=>'Incident reporting, charts and printable summaries.',
+            'reports-analytics'=>'Incident, unit activity, EOC activation/resource and damage activity reports, filtered links, print views and CSV exports.',
             'safety-references'=>'NIOSH safety-reference search and incident links.',
             'situational-awareness'=>'Agency dashboards with maps, cameras and other sources.',
             'utility-outages'=>'Agency outage maps, manual observations and fixed reporting snapshots. Provider coverage is partial.',

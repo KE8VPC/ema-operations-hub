@@ -1,5 +1,19 @@
 # About page
 
+## December 13, 2026 publication authorization
+
+The operator requested commit/push of the pending corrections and public repository visibility. The About update also reflects the December 8 signed-release automation: eligible code-only updates can install automatically on locally enrolled sites, while verification, exact-base conflicts and backups remain enforced. The December 6 uncommitted/manual-package note below is historical; normal publication uses the tested signed GitHub workflow. This authorization does not enable the SSH publisher or enroll another installation.
+
+## December 6, 2026 maintenance review — prepared, not published
+
+The module summary still said direct NERIS submission was planned, although the operator removed official submission from scope. The overview also omitted implemented GPIMS stock/checkout/return workflows and the expanded report outputs, and presented Active911 intake without its Alpha/provider-acceptance boundary. Focused controller/view corrections now match the implemented modules, retain disabled cross-install exchange, and preserve Mike Beam/OpenAI Codex credits. The review date is December 6.
+
+Existing direct-library versions were compared with local inventories/package metadata and bundled paths: Bootstrap 5.3.8, TinyMCE 8.9.3, MapLibre 6.4.1, QR Code Generator 2.0.4 and WebAuthn 2.2.0. No dependency, license, provider-attribution fact or notice was changed; no new third-party reuse right is asserted.
+
+Validation passed 23 actual-controller/template sign-in/content/escaping/license checks, changed-runtime PHP lint, and 12 desktop/tablet/mobile local Chrome layout/license-expansion checks. The controller regression includes the retired official-submission wording, GPIMS and Active911 summaries. Local fixtures are not hosted acceptance.
+
+Prepared site-root upload package: `outputs/opshub-about-review-20261206.zip`, containing only `app/Controllers/AboutController.php` and `app/Views/about.php`. It changes no schema, release identity, configuration or credentials. Do not feed it into the signed application updater. Prefer incorporation into the next signed release; manually copying it creates local changes that future strict before-hash checks must account for. No commit, push or hosted modification was performed by this automation.
+
 Built October 6, 2026. Hosted acceptance pending.
 
 About is the last item in the authenticated primary navigation in both sidebar and top layouts. All signed-in users may view it; it does not expose operational records or require an administrator role. Existing pending two-factor and password-change gates still apply.
