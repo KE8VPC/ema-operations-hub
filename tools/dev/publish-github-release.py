@@ -69,6 +69,29 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+RETRY_DELAY_SECONDS = 20
+
+
+def retryable(error):
+    # Server-side hiccups, rate limits and dropped connections are worth one more try.
+    # Other 4xx responses (bad token, missing permission) are real problems and fail at once.
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code == 429 or error.code >= 500
+    return isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError))
+
+
+def retry_once(action):
+    try:
+        return action()
+    except Exception as error:
+        if not retryable(error):
+            raise
+        detail = f'HTTP {error.code}' if isinstance(error, urllib.error.HTTPError) else type(error).__name__
+        print(f'GitHub request failed ({detail}); retrying once in {RETRY_DELAY_SECONDS}s to confirm.', flush=True)
+        time.sleep(RETRY_DELAY_SECONDS)
+        return action()
+
+
 class PublicAssetRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, response, code, message, headers, new_url):
         target = urllib.parse.urlsplit(new_url)
@@ -95,12 +118,15 @@ class GitHub:
         req = urllib.request.Request(url, data=body, method=method,
                                      headers={**self.headers, 'Content-Type': content_type})
         try:
-            with self.api.open(req, timeout=60) as response:
-                return json.load(response)
+            return retry_once(lambda: self._json(req))
         except urllib.error.HTTPError as error:
             if missing and error.code == 404:
                 return None
             raise RuntimeError(f'GitHub {method} failed (HTTP {error.code}).') from None
+
+    def _json(self, req):
+        with self.api.open(req, timeout=60) as response:
+            return json.load(response)
 
     def release(self, tag):
         return self.request('/releases/tags/' + tag, missing=True)
@@ -121,8 +147,10 @@ class GitHub:
         # to an older asset; callers still verify the API digest and signature.
         url = ASSETS + f'{tag}/{name}?opshub_check={time.time_ns()}'
         request = urllib.request.Request(url, headers={'Cache-Control': 'no-cache'})
-        with self.public.open(request, timeout=30) as response:
-            data = response.read(1048577)
+        def read():
+            with self.public.open(request, timeout=30) as response:
+                return response.read(1048577)
+        data = retry_once(read)
         if len(data) > 1048576:
             raise RuntimeError('Remote feed is too large.')
         return data
