@@ -1,4 +1,14 @@
-# Current release status — December 8, 2026
+# Current release status — December 20, 2026
+
+## Current distribution and closure checks
+
+Stable and Preview feed verification confirms **build 20261213144318 / version 1.3.57**. The current source repository is public, as requested December 13. The consolidated [December 20 clean-install ZIP](https://github.com/KE8VPC/opshub-releases/releases/download/build-20261213144318/opshub-clean-install-20261220-build20261213144318.zip) is published with verified API digests and full anonymous download; the signed incremental ZIP is unchanged. See CUSTOMER-RELEASE-PREPARATION.md for source/hash and package boundaries.
+
+That exact package passed 8,523 checks including 913 PHP syntax checks and actual all-module setup on disposable MySQL 8.4.13. Module selection/migrations, single-agency setup and paused jobs passed actual-result checks. Subsequent database checks passed: GPIMS actions/journal 52 (fixture provider), local Incident Reporting main-form/concurrency 33, CoCoRaHS reporting/snapshots 16 (synthetic observations), and disabled-module scheduler filtering. Separate disposable databases passed 46 password/passkey-enrollment-state transition checks and 78 authenticator-state checks, using real helpers with session transport adapters.
+
+The old authentication fixtures lacked current passkey dependencies. The CoCoRaHS reporting fixture depended on an absent ignored provider download and the retired global station selection. Tests now load the actual helpers, use synthetic observations/current agency selection, and fail with a nonzero CLI exit on an unhandled error. No runtime authentication or module behavior changed. These checks do not promote Active911 or replace provider/device/print acceptance.
+
+Current hosted installation was not reverified in this pass: the computer-use inventory exposed no Chrome extension session. The December 8 installation receipt below remains the latest recorded direct hosted proof; publication alone is not installation. SSH auto-publication remains disabled. Feed renewal currently runs once daily under the later `f01e605` workflow change; older twice-daily statements below are historical.
 
 ## GitHub automation cutover — build 20261208191631
 

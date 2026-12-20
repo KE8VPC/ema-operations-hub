@@ -1,5 +1,9 @@
 # OPSHUB — condensed progress and roadmap
 
+## December 20 closure update
+
+The current signed distribution is 1.3.57/build 20261213144318. A consolidated clean installer from committed source `f01e605` is now published and verified through actual disposable MySQL all-module setup plus focused GPIMS, local Incident Reporting, CoCoRaHS and scheduler checks. Native authentication fixtures were repaired for current passkey dependencies and now pass 46 sign-in transition and 78 authenticator-state checks. CoCoRaHS reporting is reproducible using synthetic observations rather than an ignored historical download. No runtime change or module promotion was needed. The current clean-package recommendation is in CUSTOMER-RELEASE-PREPARATION.md; older build numbers below retain historical context. Hosted update status remains unverified in this pass because no Chrome extension session was available.
+
 ## Active work queue — November 30, 2026
 
 This section and [Current release status](CURRENT-RELEASE-STATUS.md) define the current queue. Dated sections below retain historical evidence; they do not reopen completed work or removed scope.

@@ -1,5 +1,15 @@
 # Customer clean-install candidate preparation
 
+## Current recommendation — December 20, 2026
+
+Use [opshub-clean-install-20261220-build20261213144318.zip](https://github.com/KE8VPC/opshub-releases/releases/download/build-20261213144318/opshub-clean-install-20261220-build20261213144318.zip) for an empty destination and database. Source `f01e6053f225f293af9e4c8c123b328331394ad7`, version 1.3.57/build 20261213144318; 1,520 files; 5,988,305 bytes. SHA-256: `b59e56be43880dd5c5191a87e1c21fb19856489d7e42b0118b9a40663c2ed2c4`. GitHub asset digests and the complete anonymous download were verified. The existing signed incremental release ZIP was not changed.
+
+The exact archive passed 8,523 independent package checks including 913 PHP syntax checks. Its actual installer completed against disposable local MySQL 8.4.13 at the guarded loopback port, using `/customer` as the installation path and all selectable modules. Actual-result checks confirmed the single-agency mode, one setup administrator without a prematurely created agency, selected modules/Weather sections, complete core/module migrations, paused scheduled jobs/pseudo-cron, empty CAD intake and refusal to overwrite a populated schema.
+
+The disposable stage then passed 52 GPIMS action/journal checks with fixture provider replies, 33 local Incident Reporting controller/native concurrency checks, 16 synthetic CoCoRaHS report/snapshot checks and the disabled-module scheduler suite. Real Auth/SessionRegistry and TwoFactor helpers separately passed 46 and 78 MySQL state-transition checks using isolated databases and session transport adapters. These are local installation/database checks, not fresh customer hosting, live provider, physical device or native-printer acceptance.
+
+Existing sites use their signed updater; do not overwrite them with a clean-install ZIP. New independent sites require their own provider configuration, update enrollment and hosting scheduler. Active911 remains Alpha pending authorized provider acceptance; agency exchange remains disabled preparation and official NERIS submission is outside scope. Older recommendations below are historical.
+
 ## Current recommendation: clean build 2026113007
 
 This supersedes the older package recommendations below. Download [opshub-clean-install-20261130-build2026113007.zip](https://github.com/KE8VPC/opshub-releases/releases/download/build-2026113007/opshub-clean-install-20261130-build2026113007.zip): source `18aa157`, version 1.3.57, 1,520 files, 5,986,827 bytes. SHA-256: `4db37bc6e007ccdc1d2a37f5d9edab97403fc1635f6de3739556e4f98c573579`. Public ZIP/checksum asset digests verified; immutable incremental ZIP retained.

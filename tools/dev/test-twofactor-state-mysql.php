@@ -13,7 +13,7 @@ namespace App\Core {
 }
 namespace {
  use App\Core\{Config,Database,Fixture,HttpException,Session,Totp,TwoFactor};
- $root=dirname(__DIR__,2);foreach(['HttpException','Totp','TwoFactor','SessionRegistry'] as $name)require $root.'/app/Core/'.$name.'.php';Config::$key=bin2hex(random_bytes(32));
+ $root=dirname(__DIR__,2);foreach(['HttpException','Totp','TwoFactor','SessionRegistry','ConfigurationBackup','Passkeys'] as $name)require $root.'/app/Core/'.$name.'.php';Config::$key=bin2hex(random_bytes(32));
  $options=[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false];$admin=new PDO('mysql:host=127.0.0.1;port=33317','root','',$options);$db='ema_smoke_2fastate_'.bin2hex(random_bytes(5));$admin->exec('CREATE DATABASE `'.$db.'`');
  try{
   $pdo=new PDO('mysql:host=127.0.0.1;port=33317;dbname='.$db,'root','',$options);$other=new PDO('mysql:host=127.0.0.1;port=33317;dbname='.$db,'root','',$options);Database::$pdo=$pdo;$other->exec('SET SESSION innodb_lock_wait_timeout=1');
