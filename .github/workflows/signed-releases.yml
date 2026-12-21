@@ -41,6 +41,9 @@ jobs:
           coverage: none
       - name: Validate publisher and updater without release secrets
         run: |
+          python3 tools/dev/test-cli-error-reporting.py
+          php tools/dev/test-error-response.php
+          php tools/dev/test-error-log-trace.php
           python3 tools/dev/test-publish-github-release.py
           python3 tools/dev/test-application-update-publisher.py
           python3 tools/dev/test-github-release-pipeline.py

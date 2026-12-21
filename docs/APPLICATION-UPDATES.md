@@ -1,5 +1,9 @@
 # Signed application updates
 
+## Command-line failure reporting
+
+The application's global error handler reports an unhandled CLI exception with exit status 1 and a short stderr message pointing to the private application log. This includes the automatic update worker after bootstrap. It does not bypass or retry a failed signature, exact-base conflict, backup or installation check. Successful commands retain their existing output/status. Inspect the updater journal and private error log to determine the cause; a reporting improvement alone does not establish that a site's timer ran or its update installed.
+
 ## Automatic feed renewal — publisher workstation
 
 The GitHub workflow **OPSHUB signed releases** (`.github/workflows/signed-releases.yml`) replaces the workstation renewal task. It runs on pushes to main and twice daily at 05:23 and 17:23 UTC. GitHub-hosted runners renew Stable and Preview feeds within three days of expiry, including older upgrade hops. Renewal preserves immutable ZIPs, build sequences and application contents. The workstation task must be disabled only after a successful GitHub renewal run.

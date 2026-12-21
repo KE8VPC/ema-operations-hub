@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 namespace App\Core {
+ // Exercise the HTTP rendering branch here; test-cli-error-reporting.py also
+ // verifies both transports in real CLI and loopback HTTP processes.
+ const PHP_SAPI = 'cli-server';
  final class Config {public static bool $installed=true;public static function installed():bool{return self::$installed;}public static function get(string $key):bool{return false;}}
  final class Auth {public static bool $signedIn=false;public static bool $fail=false;public static function check():bool{if(self::$fail)throw new \RuntimeException('private auth failure');return self::$signedIn;}}
  final class View {public static string $layout='';public static bool $fail=false;public static function render(string $view,array $data,string $layout):void{self::$layout=$layout;echo 'render-start';if(self::$fail)throw new \RuntimeException('private rendering failure');echo $data['pageTitle'];}}

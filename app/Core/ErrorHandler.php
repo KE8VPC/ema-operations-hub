@@ -13,7 +13,12 @@ final class ErrorHandler
     }
     public static function handle(\Throwable $e): void
     {
-        self::log($e); $status = $e instanceof HttpException ? $e->status : 500; http_response_code($status);
+        self::log($e);
+        if (PHP_SAPI === 'cli') {
+            fwrite(STDERR, 'OPSHUB command failed. Check storage/logs/app-'.date('Y-m-d').".log for details.\n");
+            exit(1);
+        }
+        $status = $e instanceof HttpException ? $e->status : 500; http_response_code($status);
         $message = $status === 500 && !Config::get('app.debug') ? 'An unexpected error occurred. The incident was logged.' : $e->getMessage();
         $pageTitle = $status === 404 ? 'Page not found' : 'Something needs attention';
         $bufferLevel = ob_get_level();

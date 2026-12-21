@@ -29,6 +29,8 @@ Use ordinary CSS rules such as `.app-shell .card { border-radius: .75rem; }`. Th
 
 ## Scheduled tasks
 
+Unhandled command-line failures exit with status 1 and write a short message to stderr pointing to `storage/logs/app-YYYY-MM-DD.log`. Detailed exceptions stay in the private application log; CLI failures do not render an HTML error page. Keep the hosting scheduler's error output observable and inspect that log when a command fails. A zero exit status only establishes that the command did not encounter an unhandled exception; job-specific skipped or partial results still need review. Web error-page behavior is unchanged.
+
 The Pager Audio scanner can be invoked from the application directory with:
 
 ```text
